@@ -1,38 +1,64 @@
 use crate::FortranArray;
 
 #[derive(Debug, Clone, Copy)]
+/// Represents a slice with start, end, and step values for array indexing
 pub struct Slice {
+    /// Starting index of the slice (inclusive)
     pub start: usize,
+    /// Ending index of the slice (inclusive)
     pub end: usize,
+    /// Step size between elements in the slice
     pub step: usize,
 }
 
 impl Slice {
     #[must_use]
+    /// Creates a new `Slice` with the given start and end indices, using a default step size of 1
     pub const fn new(start: usize, end: usize) -> Self {
         Self { start, end, step: 1 }
     }
 
     #[must_use]
+    /// Creates a new `Slice` with the given start and end indices, and a specified step size
     pub const fn with_step(start: usize, end: usize, step: usize) -> Self {
         Self { start, end, step }
     }
 
     #[must_use]
+    /// Returns a vector containing all indices in the slice based on start, end, and step values
     pub fn indices(&self) -> Vec<usize> {
         (self.start..=self.end).step_by(self.step).collect()
     }
 }
 
 #[derive(Debug)]
+/// Represents different types of indices that can be used to access elements in a Fortran array
 pub enum FortranIndex {
+    /// A single index value
     Single(usize),
+    /// A slice of indices with start, end, and step values
     Slice(Slice),
+    /// Represents the entire dimension of an array
     Whole,
 }
 
 impl FortranArray {
     #[must_use]
+    /// Returns a new array containing elements specified by the given indices
+    /// 
+    /// # Arguments
+    /// 
+    /// * `indices` - A slice of `FortranIndex` values specifying which elements to extract
+    /// 
+    /// # Returns
+    /// 
+    /// A new `FortranArray` containing the selected elements
+    ///
+    /// # Panics
+    ///
+    /// Panics if:
+    /// * The length of `indices` does not match the array shape length
+    /// * The slice dimensions are not supported (must be 1D or 2D)
     pub fn get_slice(&self, indices: &[FortranIndex]) -> Self {
         assert_eq!(self.shape.len(), indices.len(), "Indices length must match array shape length");
 
@@ -74,6 +100,19 @@ impl FortranArray {
         }
     }
 
+    /// Updates elements in the array at specified indices with given values
+    /// 
+    /// # Arguments
+    /// 
+    /// * `indices` - A slice of `FortranIndex` values specifying which elements to update
+    /// * `values` - A slice of values to assign to the specified indices
+    /// 
+    /// # Panics
+    /// 
+    /// Panics if:
+    /// * The length of `indices` does not match the array shape length
+    /// * The number of values does not match the number of indices to be updated
+    /// * The slice dimensions are not supported (must be 1D or 2D)
     pub fn update_slice(&mut self, indices: &[FortranIndex], values: &[f64]) {
         assert_eq!(self.shape.len(), indices.len(), "Indices length must match array shape length");
 

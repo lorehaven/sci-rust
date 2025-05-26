@@ -3,6 +3,15 @@ use std::ops::{Index, IndexMut};
 use crate::FortranArray;
 
 impl FortranArray {
+    /// Returns the value at the given index in the array.
+    /// 
+    /// # Arguments
+    /// 
+    /// * `idx` - A slice of indices, must be either 1D or 2D
+    /// 
+    /// # Panics
+    /// 
+    /// Panics if the index dimension doesn't match the array dimension (not 1D or 2D)
     #[must_use]
     pub fn get(&self, idx: &[usize]) -> f64 {
         match idx {
@@ -12,6 +21,15 @@ impl FortranArray {
         }
     }
 
+    /// Returns a mutable reference to the value at the given index in the array.
+    /// 
+    /// # Arguments
+    /// 
+    /// * `idx` - A slice of indices, must be either 1D or 2D
+    /// 
+    /// # Panics
+    /// 
+    /// Panics if the index dimension doesn't match the array dimension (not 1D or 2D)
     pub fn get_mut(&mut self, idx: &[usize]) -> &mut f64 {
         match idx {
             [i] => &mut self[*i],

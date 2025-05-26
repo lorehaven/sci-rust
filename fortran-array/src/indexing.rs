@@ -1,0 +1,58 @@
+use std::ops::{Index, IndexMut};
+
+use crate::FortranArray;
+
+impl FortranArray {
+    #[must_use]
+    pub fn get(&self, idx: &[usize]) -> f64 {
+        match idx {
+            [i] => self[*i],
+            [i, j] => self[(*i, *j)],
+            _ => panic!("Expected 1D or 2D index, but got {}-D index: {:?}", idx.len(), idx),
+        }
+    }
+
+    pub fn get_mut(&mut self, idx: &[usize]) -> &mut f64 {
+        match idx {
+            [i] => &mut self[*i],
+            [i, j] => &mut self[(*i, *j)],
+            _ => panic!("Expected 1D or 2D index, but got {}-D index: {:?}", idx.len(), idx),
+        }
+    }
+}
+
+impl Index<usize> for FortranArray {
+    type Output = f64;
+
+    fn index(&self, idx: usize) -> &Self::Output {
+        assert_eq!(self.shape.len(), 1, "(usize) index can only be used on 1D arrays");
+        &self.data[idx - 1]
+    }
+}
+
+impl IndexMut<usize> for FortranArray {
+    fn index_mut(&mut self, idx: usize) -> &mut Self::Output {
+        assert_eq!(self.shape.len(), 1, "(usize) index can only be used on 1D arrays");
+        &mut self.data[idx - 1]
+    }
+}
+
+impl Index<(usize, usize)> for FortranArray {
+    type Output = f64;
+
+    fn index(&self, idx: (usize, usize)) -> &Self::Output {
+        assert_eq!(self.shape.len(), 2, "(usize, usize) index can only be used on 2D arrays");
+        let (i, j) = (idx.0 - 1, idx.1 - 1);
+        let rows = self.shape[0];
+        &self.data[i + j * rows]
+    }
+}
+
+impl IndexMut<(usize, usize)> for FortranArray {
+    fn index_mut(&mut self, idx: (usize, usize)) -> &mut Self::Output {
+        assert_eq!(self.shape.len(), 2, "(usize, usize) index can only be used on 2D arrays");
+        let (i, j) = (idx.0 - 1, idx.1 - 1);
+        let rows = self.shape[0];
+        &mut self.data[i + j * rows]
+    }
+}

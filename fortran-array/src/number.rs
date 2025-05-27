@@ -35,6 +35,7 @@ macro_rules! impl_indexable {
         $(
             impl Indexable for $t {
                 #[allow(clippy::cast_sign_loss)]
+                #[allow(clippy::cast_possible_truncation)]
                 fn to_usize(self) -> usize {
                     self as usize
                 }

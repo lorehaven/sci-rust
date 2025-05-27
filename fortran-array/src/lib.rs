@@ -46,13 +46,13 @@
 /// Handling visualization and formatting of arrays.
 pub mod display;
 /// Element-wise and range-based indexing.
-pub mod indexing;
+pub mod index;
 /// Element masking capabilities using logical conditions.
-pub mod masking;
+pub mod mask;
 /// Base numeric type.
 pub mod number;
 /// Slicing operations for extracting subarrays.
-pub mod slicing;
+pub mod slice;
 
 /// A representation of a 1D or 2D array with Fortran-style memory layout.
 ///
@@ -62,7 +62,7 @@ pub mod slicing;
 /// # Fields
 /// * `data` - Vector storing the array elements in column-major (Fortran) order
 /// * `shape` - Vector containing the dimensions of the array (1 or 2 elements)
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct FortranArray<T: number::Number> {
     data: Vec<T>,
     shape: Vec<usize>,

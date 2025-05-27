@@ -1,6 +1,6 @@
 #[cfg(test)]
 mod tests_slicing_1d {
-    use fortran_array::{FortranArray, slicing::{FortranIndex, Slice}};
+    use fortran_array::{FortranArray, slice::{FortranIndex, Slice}};
     use rstest::{fixture, rstest};
 
     #[fixture]
@@ -51,7 +51,7 @@ mod tests_slicing_1d {
 
 #[cfg(test)]
 mod tests_slicing_2d {
-    use fortran_array::{FortranArray, slicing::{FortranIndex, Slice}};
+    use fortran_array::{FortranArray, slice::{FortranIndex, Slice}};
     use rstest::{fixture, rstest};
 
     #[fixture]

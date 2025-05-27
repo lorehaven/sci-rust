@@ -20,9 +20,9 @@ mod test_suite {
     
     mod array;
     mod display;
-    mod indexing;
-    mod masking;
-    mod slicing;
+    mod index;
+    mod mask;
+    mod slice;
 }
 mod shared {
     mod compare;

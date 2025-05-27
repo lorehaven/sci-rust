@@ -1,6 +1,6 @@
 use std::fmt::{Debug, Display};
 
-/// A trait that extends functionality for numeric types.
+/// A trait that extends the functionality for numeric types.
 ///
 /// The `Number` trait is a custom addition to the standard numeric traits,
 /// combining the properties of being clonable (`Clone`) and copyable (`Copy`)
@@ -22,3 +22,28 @@ use std::fmt::{Debug, Display};
 /// these constraints.
 pub trait Number: Clone + Copy + Display + Debug + num_traits::Num + num::cast::NumCast {}
 impl<T> Number for T where T: Clone + Copy + Display + Debug + num_traits::Num + num::cast::NumCast {}
+
+/// A trait that extends the functionality for numeric types for array indexing.
+pub trait Indexable: Number + PartialEq + PartialOrd {
+    /// convert index value to usize
+    fn to_usize(self) -> usize;
+}
+
+/// Macro to implement Indexable trait for numeric types
+macro_rules! impl_indexable {
+    ($($t:ty),*) => {
+        $(
+            impl Indexable for $t {
+                #[allow(clippy::cast_sign_loss)]
+                fn to_usize(self) -> usize {
+                    self as usize
+                }
+            }
+        )*
+    };
+}
+
+impl_indexable!(
+    u8, u16, u32, u64, u128, usize,
+    i8, i16, i32, i64, i128, isize
+);

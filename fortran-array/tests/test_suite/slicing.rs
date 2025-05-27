@@ -22,7 +22,7 @@ mod tests_slicing_1d {
     #[case(&[FortranIndex::Whole, FortranIndex::Whole], vec![1., 2., 3., 4., 5., 6.])]
     fn test_get_slice(
         #[from(array)] arr: FortranArray<f64>,
-        #[case] slice: &[FortranIndex],
+        #[case] slice: &[FortranIndex<usize>],
         #[case] expected: Vec<f64>,
     ) {
         let sliced = arr.get_slice(slice);
@@ -38,7 +38,7 @@ mod tests_slicing_1d {
     #[case(&[FortranIndex::Slice(Slice::new(2, 4))], &[1., 2.], &[0.; 6])]
     fn test_update_slice(
         #[from(array)] mut arr: FortranArray<f64>,
-        #[case] slice: &[FortranIndex],
+        #[case] slice: &[FortranIndex<usize>],
         #[case] values: &[f64],
         #[case] expected: &[f64],
     ) {
@@ -71,7 +71,7 @@ mod tests_slicing_2d {
     #[case(&[FortranIndex::Slice(Slice::new(1, 2))], vec![1., 2.])]
     fn test_get_slice(
         #[from(array)] arr: FortranArray<f64>,
-        #[case] slice: &[FortranIndex],
+        #[case] slice: &[FortranIndex<usize>],
         #[case] expected: Vec<f64>,
     ) {
         let sliced = arr.get_slice(slice);
@@ -88,7 +88,7 @@ mod tests_slicing_2d {
     #[case(&[FortranIndex::Whole, FortranIndex::Whole], &[1., 2., 3.], &[0.; 6])]
     fn test_update_slice_2d(
         #[from(array)] mut arr: FortranArray<f64>,
-        #[case] slice: &[FortranIndex],
+        #[case] slice: &[FortranIndex<usize>],
         #[case] values: &[f64],
         #[case] expected: &[f64],
     ) {

@@ -1,7 +1,7 @@
 use std::ops::{Index, IndexMut};
 
 use crate::FortranArray;
-use crate::number::Number;
+use crate::number::{Indexable, Number};
 
 impl <T: Number> FortranArray<T> {
     /// Returns the value at the given index in the array.
@@ -14,7 +14,7 @@ impl <T: Number> FortranArray<T> {
     /// 
     /// Panics if the index dimension doesn't match the array dimension (not 1D or 2D)
     #[must_use]
-    pub fn get(&self, idx: &[usize]) -> T {
+    pub fn get<I: Indexable>(&self, idx: &[I]) -> T {
         match idx {
             [i] => self[*i],
             [i, j] => self[(*i, *j)],
@@ -31,7 +31,7 @@ impl <T: Number> FortranArray<T> {
     /// # Panics
     /// 
     /// Panics if the index dimension doesn't match the array dimension (not 1D or 2D)
-    pub fn get_mut(&mut self, idx: &[usize]) -> &mut T {
+    pub fn get_mut<I: Indexable>(&mut self, idx: &[I]) -> &mut T {
         match idx {
             [i] => &mut self[*i],
             [i, j] => &mut self[(*i, *j)],
@@ -40,38 +40,40 @@ impl <T: Number> FortranArray<T> {
     }
 }
 
-impl <T: Number> Index<usize> for FortranArray<T> {
+impl <T: Number, I: Indexable> Index<I> for FortranArray<T> {
     type Output = T;
 
-    fn index(&self, idx: usize) -> &Self::Output {
-        assert_eq!(self.shape.len(), 1, "(usize) index can only be used on 1D arrays");
-        &self.data[idx - 1]
+    fn index(&self, idx: I) -> &Self::Output {
+        assert_eq!(self.shape.len(), 1, "(Indexable) index can only be used on 1D arrays");
+        assert!(idx.to_usize() >= 1, "Index must be at least 1");
+        &self.data[idx.to_usize() - 1]
     }
 }
 
-impl <T: Number> IndexMut<usize> for FortranArray<T> {
-    fn index_mut(&mut self, idx: usize) -> &mut Self::Output {
-        assert_eq!(self.shape.len(), 1, "(usize) index can only be used on 1D arrays");
-        &mut self.data[idx - 1]
+impl <T: Number, I: Indexable> IndexMut<I> for FortranArray<T> {
+    fn index_mut(&mut self, idx: I) -> &mut Self::Output {
+        assert_eq!(self.shape.len(), 1, "(Indexable) index can only be used on 1D arrays");
+        assert!(idx.to_usize() >= 1, "Index must be at least 1");
+        &mut self.data[idx.to_usize() - 1]
     }
 }
 
-impl <T: Number> Index<(usize, usize)> for FortranArray<T> {
+impl <T: Number, I: Indexable, J: Indexable> Index<(I, J)> for FortranArray<T> {
     type Output = T;
 
-    fn index(&self, idx: (usize, usize)) -> &Self::Output {
-        assert_eq!(self.shape.len(), 2, "(usize, usize) index can only be used on 2D arrays");
-        let (i, j) = (idx.0 - 1, idx.1 - 1);
-        let rows = self.shape[0];
-        &self.data[i + j * rows]
+    fn index(&self, idx: (I, J)) -> &Self::Output {
+        assert_eq!(self.shape.len(), 2, "(Indexable, Indexable) index can only be used on 2D arrays");
+        assert!(idx.0.to_usize() >= 1 && idx.1.to_usize() >= 1, "Both indexes must be at least 1");
+        let (i, j) = (idx.0.to_usize() - 1, idx.1.to_usize() - 1);
+        &self.data[i + j * self.shape[0]]
     }
 }
 
-impl <T: Number> IndexMut<(usize, usize)> for FortranArray<T> {
-    fn index_mut(&mut self, idx: (usize, usize)) -> &mut Self::Output {
-        assert_eq!(self.shape.len(), 2, "(usize, usize) index can only be used on 2D arrays");
-        let (i, j) = (idx.0 - 1, idx.1 - 1);
-        let rows = self.shape[0];
-        &mut self.data[i + j * rows]
+impl <T: Number, I: Indexable, J: Indexable> IndexMut<(I, J)> for FortranArray<T> {
+    fn index_mut(&mut self, idx: (I, J)) -> &mut Self::Output {
+        assert_eq!(self.shape.len(), 2, "(Indexable, Indexable) index can only be used on 2D arrays");
+        assert!(idx.0.to_usize() >= 1 && idx.1.to_usize() >= 1, "Both indexes must be at least 1");
+        let (i, j) = (idx.0.to_usize() - 1, idx.1.to_usize() - 1);
+        &mut self.data[i + j * self.shape[0]]
     }
 }

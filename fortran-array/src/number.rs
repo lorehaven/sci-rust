@@ -20,6 +20,5 @@ use std::fmt::{Debug, Display};
 /// that are lightweight to copy and clone. By using this trait, developers can
 /// write generic code that works seamlessly with all numeric types satisfying
 /// these constraints.
-pub trait Number: Clone + Copy + Display + Debug + num_traits::Num {}
-
-impl<T> Number for T where T: Clone + Copy + Display + Debug + num_traits::Num {}
+pub trait Number: Clone + Copy + Display + Debug + num_traits::Num + num::cast::NumCast {}
+impl<T> Number for T where T: Clone + Copy + Display + Debug + num_traits::Num + num::cast::NumCast {}

@@ -49,6 +49,8 @@ pub mod display;
 pub mod indexing;
 /// Element masking capabilities using logical conditions.
 pub mod masking;
+/// Base numeric type.
+pub mod number;
 /// Slicing operations for extracting subarrays.
 pub mod slicing;
 
@@ -61,12 +63,12 @@ pub mod slicing;
 /// * `data` - Vector storing the array elements in column-major (Fortran) order
 /// * `shape` - Vector containing the dimensions of the array (1 or 2 elements)
 #[derive(Clone, Debug)]
-pub struct FortranArray {
-    data: Vec<f64>,
+pub struct FortranArray<T: number::Number> {
+    data: Vec<T>,
     shape: Vec<usize>,
 }
 
-impl Default for FortranArray {
+impl <T: number::Number> Default for FortranArray<T> {
     fn default() -> Self {
         Self {
             data: vec![],
@@ -75,7 +77,7 @@ impl Default for FortranArray {
     }
 }
 
-impl FortranArray {
+impl <T: number::Number> FortranArray<T> {
     /// Creates an empty array with shape `[0]`.
     ///
     /// # Returns
@@ -94,7 +96,7 @@ impl FortranArray {
     /// # Panics
     /// Panics if `shape` has more than 2 dimensions.
     #[must_use]
-    pub fn new(data: &[f64], shape: &[usize]) -> Self {
+    pub fn new(data: &[T], shape: &[usize]) -> Self {
         assert!(shape.len() <= 2, "Only 1D and 2D arrays are supported");        
         Self {
             data: data.to_vec(),
@@ -104,19 +106,19 @@ impl FortranArray {
 
     /// Returns the total number of elements in the array.
     #[must_use]
-    pub fn len(&self) -> usize {
+    pub const fn len(&self) -> usize {
         self.data.len()
     }
 
     /// Returns `true` if the array contains no elements.
     #[must_use]
-    pub fn is_empty(&self) -> bool {
+    pub const fn is_empty(&self) -> bool {
         self.data.is_empty()
     }
     
     /// Returns a vector containing all array elements in column-major order.
     #[must_use]
-    pub fn data(&self) -> Vec<f64> {
+    pub fn data(&self) -> Vec<T> {
         self.clone().data
     }
     

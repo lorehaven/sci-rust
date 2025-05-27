@@ -1,4 +1,5 @@
 use crate::FortranArray;
+use crate::number::Number;
 
 #[derive(Debug, Clone, Copy)]
 /// Represents a slice with start, end, and step values for array indexing
@@ -42,7 +43,7 @@ pub enum FortranIndex {
     Whole,
 }
 
-impl FortranArray {
+impl <T: Number> FortranArray<T> {
     #[must_use]
     /// Returns a new array containing elements specified by the given indices
     /// 
@@ -113,7 +114,7 @@ impl FortranArray {
     /// * The length of `indices` does not match the array shape length
     /// * The number of values does not match the number of indices to be updated
     /// * The slice dimensions are not supported (must be 1D or 2D)
-    pub fn update_slice(&mut self, indices: &[FortranIndex], values: &[f64]) {
+    pub fn update_slice(&mut self, indices: &[FortranIndex], values: &[T]) {
         assert_eq!(self.shape.len(), indices.len(), "Indices length must match array shape length");
 
         match indices.len() {
@@ -149,7 +150,7 @@ impl FortranArray {
                 for ((&row, col), &val) in row_vec
                     .iter()
                     .cycle()
-                    .zip(col_vec.iter().flat_map(|&c| std::iter::repeat(c).take(row_vec.len())))
+                    .zip(col_vec.iter().flat_map(|&c| std::iter::repeat_n(c, row_vec.len())))
                     .zip(values.iter())
                 {
                     self[(row, col)] = val;

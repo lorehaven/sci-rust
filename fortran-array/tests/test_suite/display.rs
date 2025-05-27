@@ -18,6 +18,6 @@ fn test_print_2d() {
 
 #[rstest]
 fn test_empty_array() {
-    let arr = FortranArray::new(&[], &[]);
+    let arr = FortranArray::<i32>::new(&[], &[]);
     assert_eq!(arr.to_string(), "");
 }

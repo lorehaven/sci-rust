@@ -3,7 +3,7 @@ use rstest::rstest;
 
 #[rstest]
 fn test_new_empty() {
-    let arr = FortranArray::empty();
+    let arr = FortranArray::<i32>::empty();
     assert_eq!(arr.len(), 0);
     assert_eq!(arr.shape().len(), 1);
 }

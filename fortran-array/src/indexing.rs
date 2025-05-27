@@ -1,8 +1,9 @@
 use std::ops::{Index, IndexMut};
 
 use crate::FortranArray;
+use crate::number::Number;
 
-impl FortranArray {
+impl <T: Number> FortranArray<T> {
     /// Returns the value at the given index in the array.
     /// 
     /// # Arguments
@@ -13,7 +14,7 @@ impl FortranArray {
     /// 
     /// Panics if the index dimension doesn't match the array dimension (not 1D or 2D)
     #[must_use]
-    pub fn get(&self, idx: &[usize]) -> f64 {
+    pub fn get(&self, idx: &[usize]) -> T {
         match idx {
             [i] => self[*i],
             [i, j] => self[(*i, *j)],
@@ -30,7 +31,7 @@ impl FortranArray {
     /// # Panics
     /// 
     /// Panics if the index dimension doesn't match the array dimension (not 1D or 2D)
-    pub fn get_mut(&mut self, idx: &[usize]) -> &mut f64 {
+    pub fn get_mut(&mut self, idx: &[usize]) -> &mut T {
         match idx {
             [i] => &mut self[*i],
             [i, j] => &mut self[(*i, *j)],
@@ -39,8 +40,8 @@ impl FortranArray {
     }
 }
 
-impl Index<usize> for FortranArray {
-    type Output = f64;
+impl <T: Number> Index<usize> for FortranArray<T> {
+    type Output = T;
 
     fn index(&self, idx: usize) -> &Self::Output {
         assert_eq!(self.shape.len(), 1, "(usize) index can only be used on 1D arrays");
@@ -48,15 +49,15 @@ impl Index<usize> for FortranArray {
     }
 }
 
-impl IndexMut<usize> for FortranArray {
+impl <T: Number> IndexMut<usize> for FortranArray<T> {
     fn index_mut(&mut self, idx: usize) -> &mut Self::Output {
         assert_eq!(self.shape.len(), 1, "(usize) index can only be used on 1D arrays");
         &mut self.data[idx - 1]
     }
 }
 
-impl Index<(usize, usize)> for FortranArray {
-    type Output = f64;
+impl <T: Number> Index<(usize, usize)> for FortranArray<T> {
+    type Output = T;
 
     fn index(&self, idx: (usize, usize)) -> &Self::Output {
         assert_eq!(self.shape.len(), 2, "(usize, usize) index can only be used on 2D arrays");
@@ -66,7 +67,7 @@ impl Index<(usize, usize)> for FortranArray {
     }
 }
 
-impl IndexMut<(usize, usize)> for FortranArray {
+impl <T: Number> IndexMut<(usize, usize)> for FortranArray<T> {
     fn index_mut(&mut self, idx: (usize, usize)) -> &mut Self::Output {
         assert_eq!(self.shape.len(), 2, "(usize, usize) index can only be used on 2D arrays");
         let (i, j) = (idx.0 - 1, idx.1 - 1);

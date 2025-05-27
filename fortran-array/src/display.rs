@@ -1,8 +1,9 @@
 use std::fmt;
 
 use crate::FortranArray;
+use crate::number::Number;
 
-impl fmt::Display for FortranArray {
+impl <T: Number> fmt::Display for FortranArray<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let p = f.precision().unwrap_or(2);
         

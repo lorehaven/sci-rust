@@ -4,7 +4,7 @@ mod tests_slicing_1d {
     use rstest::{fixture, rstest};
 
     #[fixture]
-    fn array() -> FortranArray {
+    fn array() -> FortranArray<f64> {
         FortranArray::new(&[1., 2., 3., 4., 5., 6.], &[6])
     }
 
@@ -21,7 +21,7 @@ mod tests_slicing_1d {
     #[should_panic(expected = "Indices length must match array shape length")]
     #[case(&[FortranIndex::Whole, FortranIndex::Whole], vec![1., 2., 3., 4., 5., 6.])]
     fn test_get_slice(
-        #[from(array)] arr: FortranArray,
+        #[from(array)] arr: FortranArray<f64>,
         #[case] slice: &[FortranIndex],
         #[case] expected: Vec<f64>,
     ) {
@@ -37,7 +37,7 @@ mod tests_slicing_1d {
     #[should_panic(expected = "Mismatch between number of indices and values")]
     #[case(&[FortranIndex::Slice(Slice::new(2, 4))], &[1., 2.], &[0.; 6])]
     fn test_update_slice(
-        #[from(array)] mut arr: FortranArray,
+        #[from(array)] mut arr: FortranArray<f64>,
         #[case] slice: &[FortranIndex],
         #[case] values: &[f64],
         #[case] expected: &[f64],
@@ -55,7 +55,7 @@ mod tests_slicing_2d {
     use rstest::{fixture, rstest};
 
     #[fixture]
-    fn array() -> FortranArray {
+    fn array() -> FortranArray<f64> {
         FortranArray::new(&[1., 2., 3., 4., 5., 6.], &[2, 3])
     }
 
@@ -70,7 +70,7 @@ mod tests_slicing_2d {
     #[should_panic(expected = "Indices length must match array shape length")]
     #[case(&[FortranIndex::Slice(Slice::new(1, 2))], vec![1., 2.])]
     fn test_get_slice(
-        #[from(array)] arr: FortranArray,
+        #[from(array)] arr: FortranArray<f64>,
         #[case] slice: &[FortranIndex],
         #[case] expected: Vec<f64>,
     ) {
@@ -87,7 +87,7 @@ mod tests_slicing_2d {
     #[should_panic(expected = "Mismatch between number of indices and values")]
     #[case(&[FortranIndex::Whole, FortranIndex::Whole], &[1., 2., 3.], &[0.; 6])]
     fn test_update_slice_2d(
-        #[from(array)] mut arr: FortranArray,
+        #[from(array)] mut arr: FortranArray<f64>,
         #[case] slice: &[FortranIndex],
         #[case] values: &[f64],
         #[case] expected: &[f64],

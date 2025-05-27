@@ -5,7 +5,7 @@ mod tests_indexing_1d {
     use crate::assert_eq_float;
 
     #[fixture]
-    fn array() -> FortranArray {
+    fn array() -> FortranArray<f64> {
         FortranArray::new(&[1., 2., 3.], &[3])
     }
 
@@ -14,7 +14,7 @@ mod tests_indexing_1d {
     #[case(2, 2.)]
     #[case(3, 3.)]
     fn test_index(
-        #[from(array)] arr: FortranArray,
+        #[from(array)] arr: FortranArray<f64>,
         #[case] idx: usize,
         #[case] expected: f64,
     ) {
@@ -30,7 +30,7 @@ mod tests_indexing_1d {
     #[should_panic(expected = "Expected 1D or 2D index, but got 3-D index: [1, 2, 3]")]
     #[case(&[1, 2, 3], 3.)]
     fn test_get(
-        #[from(array)] arr: FortranArray,
+        #[from(array)] arr: FortranArray<f64>,
         #[case] idx: &[usize],
         #[case] expected: f64,
     ) {
@@ -42,7 +42,7 @@ mod tests_indexing_1d {
     #[case(2, 2., 3.)]
     #[case(3, 3., 2.)]
     fn test_index_mut(
-        #[from(array)] mut arr: FortranArray,
+        #[from(array)] mut arr: FortranArray<f64>,
         #[case] idx: usize,
         #[case] old_value: f64,
         #[case] new_value: f64,
@@ -61,7 +61,7 @@ mod tests_indexing_1d {
     #[should_panic(expected = "Expected 1D or 2D index, but got 3-D index: [1, 2, 3]")]
     #[case(&[1, 2, 3], 3., 3.)]
     fn test_get_mut(
-        #[from(array)] mut arr: FortranArray,
+        #[from(array)] mut arr: FortranArray<f64>,
         #[case] idx: &[usize],
         #[case] old_value: f64,
         #[case] new_value: f64,
@@ -79,7 +79,7 @@ mod tests_indexing_2d {
     use crate::assert_eq_float;
 
     #[fixture]
-    fn array() -> FortranArray {
+    fn array() -> FortranArray<f64> {
         FortranArray::new(&[1., 2., 3., 4., 5., 6.], &[2, 3])
     }
 
@@ -88,7 +88,7 @@ mod tests_indexing_2d {
     #[case((1, 2), 3.)]
     #[case((2, 3), 6.)]
     fn test_index(
-        #[from(array)] arr: FortranArray,
+        #[from(array)] arr: FortranArray<f64>,
         #[case] idx: (usize, usize),
         #[case] expected: f64,
     ) {
@@ -104,7 +104,7 @@ mod tests_indexing_2d {
     #[should_panic(expected = "Expected 1D or 2D index, but got 3-D index: [1, 2, 3]")]
     #[case(&[1, 2, 3], 3.)]
     fn test_get(
-        #[from(array)] arr: FortranArray,
+        #[from(array)] arr: FortranArray<f64>,
         #[case] idx: &[usize],
         #[case] expected: f64,
     ) {
@@ -116,7 +116,7 @@ mod tests_indexing_2d {
     #[case((2, 1), 2., 3.)]
     #[case((2, 3), 6., 5.)]
     fn test_index_mut(
-        #[from(array)] mut arr: FortranArray,
+        #[from(array)] mut arr: FortranArray<f64>,
         #[case] idx: (usize, usize),
         #[case] old_value: f64,
         #[case] new_value: f64,
@@ -135,7 +135,7 @@ mod tests_indexing_2d {
     #[should_panic(expected = "Expected 1D or 2D index, but got 3-D index: [1, 2, 3]")]
     #[case(&[1, 2, 3], 3., 3.)]
     fn test_get_mut(
-        #[from(array)] mut arr: FortranArray,
+        #[from(array)] mut arr: FortranArray<f64>,
         #[case] idx: &[usize],
         #[case] old_value: f64,
         #[case] new_value: f64,

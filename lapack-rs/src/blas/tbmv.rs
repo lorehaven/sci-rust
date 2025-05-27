@@ -165,14 +165,12 @@ fn tbmv<T: Number>(
     // will be  ( N - 1 )*INCX   too small for descending loops.
     let mut kx =
         if incx <= 0 { 1 - (n - 1) * incx }
-        else if incx != 1 { 1 }
-        else { 0 };
+        else { i32::from(incx != 1) };
     
     if trans == 'N' {
         if uplo == 'U' {
             let k_plus_1 = k + 1;
             if incx == 1 {
-                println!("1");
                 for j in 1..=n {
                     if x[j] != T::zero() {
                         let temp = x[j];
@@ -186,7 +184,6 @@ fn tbmv<T: Number>(
                     }
                 }
             } else {
-                println!("2");
                 let mut jx = kx;
                 for j in 1..=n {
                     if x[jx] != T::zero() {
@@ -209,17 +206,12 @@ fn tbmv<T: Number>(
             }
         } else {
             if incx == 1 {
-                println!("3");
                 for j in (1..=n).rev() {
                     if x[j] != T::zero() {
                         let temp = x[j];
                         let l = 1 - j;
-
-                        let (upper, lower) = (n.min(j + k), j + 1);
-                        if upper >= lower {
-                            for i in (lower..=upper).rev() {
-                                x[i] = x[i] + temp * a[(l + i, j)];
-                            }
+                        for i in (j + 1..=n.min(j + k)).rev() {
+                            x[i] = x[i] + temp * a[(l + i, j)];
                         }
                         if nounit {
                             x[j] = x[j] * a[(1, j)];
@@ -227,7 +219,6 @@ fn tbmv<T: Number>(
                     }
                 }
             } else {
-                println!("4");
                 kx += (n - 1) * incx;
                 let mut jx = kx;
                 for j in (1..=n).rev() {
@@ -235,13 +226,9 @@ fn tbmv<T: Number>(
                         let temp = x[jx];
                         let mut ix = kx;
                         let l = 1 - j;
-
-                        let (upper, lower) = (n.min(j + k), j + 1);
-                        if upper >= lower {
-                            for i in (lower..=upper).rev() {
-                                x[ix] = x[ix] + temp * a[(l + i, j)];
-                                ix -= incx;
-                            }
+                        for i in (j + 1..=n.min(j + k)).rev() {
+                            x[ix] = x[ix] + temp * a[(l + i, j)];
+                            ix -= incx;
                         }
                         if nounit {
                             x[jx] = x[jx] * a[(1, j)];
@@ -258,21 +245,18 @@ fn tbmv<T: Number>(
         if uplo == 'U' {
             let k_plus_1 = k + 1;
             if incx == 1 {
-                println!("5");
                 for j in (1..=n).rev() {
                     let mut temp = x[j];
                     let l = k_plus_1 - j;
                     if nounit {
                         temp = temp * a[(k_plus_1, j)];
                     }
-
-                    for i in (1.max(j - k)..=j-1).rev() {
+                    for i in (1.max(j - k)..j).rev() {
                         temp = temp + a[(l + i, j)] * x[i];
                     }
                     x[j] = temp;
                 }
             } else {
-                println!("6");
                 kx += (n - 1) * incx;
                 let mut jx = kx;
                 for j in (1..=n).rev() {
@@ -283,7 +267,7 @@ fn tbmv<T: Number>(
                     if nounit {
                         temp = temp * a[(k_plus_1, j)];
                     }
-                    for i in (1.max(j - k)..=j-1).rev() {
+                    for i in (1.max(j - k)..j).rev() {
                         temp = temp + a[(l + i, j)] * x[ix];
                         ix -= incx;
                     }
@@ -293,7 +277,6 @@ fn tbmv<T: Number>(
             }
         } else {
             if incx == 1 {
-                println!("7");
                 for j in 1..=n {
                     let mut temp = x[j];
                     let l = 1 - j;
@@ -306,7 +289,6 @@ fn tbmv<T: Number>(
                     x[j] = temp;
                 }
             } else {
-                println!("8");
                 let mut jx = kx;
                 for j in 1..=n {
                     let mut temp = x[jx];

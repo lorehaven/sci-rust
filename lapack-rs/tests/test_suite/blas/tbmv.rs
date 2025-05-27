@@ -20,6 +20,7 @@ mod tests {
         i32,
     ) -> Result<(), (i32, &'static str)>;
 
+    #[allow(clippy::cast_precision_loss)]
     fn upper_banded_matrix<I: Indexable, J: Indexable, K: Indexable>(n: I, k: J, lda: K) -> FortranArray<f32> {
         let n = n.to_usize();
         let k = k.to_usize();
@@ -33,6 +34,7 @@ mod tests {
         a
     }
 
+    #[allow(clippy::cast_precision_loss)]
     fn lower_banded_matrix<I: Indexable, J: Indexable, K: Indexable>(n: I, k: J, lda: K) -> FortranArray<f32> {
         let n = n.to_usize();
         let k = k.to_usize();
@@ -248,7 +250,7 @@ mod tests {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[0., 0., 0., 0., 0.], &[5]));
 
-        let a = convert(&FortranArray::new(&vec![0.; 15], &[3, 5]));
+        let a = convert(&FortranArray::new(&[0.; 15], &[3, 5]));
         let _ = tbmv_fn('U', 'N', 'N', 5, 2, &a, 3, &mut x, -1);
 
         assert_eq!(x,  expected);

@@ -1,0 +1,35 @@
+//! lapack-rs tests
+
+#![forbid(unsafe_code)]
+#![deny(clippy::all)]
+#![deny(clippy::cargo)]
+#![deny(clippy::complexity)]
+#![deny(clippy::correctness)]
+#![deny(clippy::nursery)]
+#![deny(clippy::pedantic)]
+#![deny(clippy::perf)]
+#![deny(clippy::style)]
+#![deny(clippy::suspicious)]
+#![deny(clippy::missing_panics_doc)]
+#![allow(clippy::cognitive_complexity)]
+#![allow(clippy::collapsible_else_if)]
+#![allow(clippy::many_single_char_names)]
+#![allow(clippy::too_many_arguments)]
+#![allow(clippy::too_many_lines)]
+#![cfg_attr(test, deny(rust_2018_idioms))]
+
+#[cfg(test)]
+mod test_suite {
+    
+    #[test]
+    const fn test_stub() {}
+    
+    mod blas {
+        mod tbmv;
+    }
+    mod labad;
+    mod larscl2;
+}
+pub mod shared {
+    pub mod convert;
+}

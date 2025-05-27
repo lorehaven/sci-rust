@@ -1,0 +1,63 @@
+//! # lapack-rs
+//!
+//! A pure Rust implementation of LAPACK (Linear Algebra Package) operations.
+//!
+//! ## Features
+//!
+//! * Pure Rust implementation
+//! * Safe wrapper interfaces for linear algebra operations
+//! * Support for both real and complex numbers
+//!
+//! ## Performance
+//!
+//! While this implementation prioritizes safety and pure Rust implementation,
+//! we strive to maintain performance comparable to traditional LAPACK implementations.
+//!
+//! ## Safety
+//!
+//! This crate uses safe Rust by default. Operations that could potentially cause
+//! undefined behavior (such as matrix dimensions mismatch) return `Result` types
+//! instead of panicking.
+//!
+//! ## Contributing
+//!
+//! Contributions are welcome! Please feel free to submit a Pull Request.
+//!
+//! ## License
+//!
+//! This project is licensed under the MIT License - see the LICENSE file for details.
+//!
+//! ## References
+//!
+//! * Original LAPACK: <http://www.netlib.org/lapack>
+//! * LAPACK Users' Guide Third Edition
+
+#![forbid(unsafe_code)]
+#![deny(clippy::all)]
+#![deny(clippy::cargo)]
+#![deny(clippy::complexity)]
+#![deny(clippy::correctness)]
+#![deny(clippy::nursery)]
+#![deny(clippy::pedantic)]
+#![deny(clippy::perf)]
+#![deny(clippy::style)]
+#![deny(clippy::suspicious)]
+#![deny(missing_docs)]
+#![deny(missing_debug_implementations)]
+#![deny(clippy::missing_panics_doc)]
+#![allow(clippy::cognitive_complexity)]
+#![allow(clippy::collapsible_else_if)]
+#![allow(clippy::many_single_char_names)]
+#![allow(clippy::too_many_arguments)]
+#![allow(clippy::too_many_lines)]
+#![cfg_attr(test, deny(rust_2018_idioms))]
+
+/// BLAS implementations
+pub mod blas;
+
+/// labad implementation
+pub mod labad;
+
+/// larscl2 implementation
+pub mod larscl2;
+

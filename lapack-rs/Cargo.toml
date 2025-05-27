@@ -1,0 +1,23 @@
+[package]
+name = "lapack-rs"
+version = "0.1.0"
+edition = "2024"
+authors = [ "Paweł Walus <pawel.walus@protonmail.com>" ]
+description = "reimplementation of lapack functions in rust"
+keywords = ["lapack", "linear-algebra", "matrix", "blas", "scientific"]
+categories = ["science", "mathematics", "algorithms"]
+homepage = "https://github.com/lorehaven"
+repository = "https://github.com/lorehaven/sci-rust"
+license = "MIT"
+readme = "README.md"
+
+[lib]
+name = "lapack_rs"
+path = "src/lib.rs"
+
+[dependencies]
+num = "0.4"
+fortran-array = { path = "../fortran-array" }
+
+[dev-dependencies]
+rstest = "0.25"

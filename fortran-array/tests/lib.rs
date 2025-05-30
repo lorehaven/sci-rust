@@ -21,6 +21,7 @@ mod test_suite {
     mod array;
     mod display;
     mod index;
+    mod macros;
     mod mask;
     mod slice;
 }

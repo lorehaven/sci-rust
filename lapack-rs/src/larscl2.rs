@@ -80,8 +80,7 @@ fn larscl2<T: Number>(
 
     for j in 1..n {
         for i in 1..m {
-            println!("{:.2} {:.2} {:.2}", x[(i, j)], d[i], x[(i, j)] / d[i]);
-            x[(i, j)] = x[(i, j)] / d[i];
+            x[(i, j)] /= d[i];
         }
     }
 }

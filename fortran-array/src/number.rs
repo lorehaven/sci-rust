@@ -20,8 +20,12 @@ use std::fmt::{Debug, Display};
 /// that are lightweight to copy and clone. By using this trait, developers can
 /// write generic code that works seamlessly with all numeric types satisfying
 /// these constraints.
-pub trait Number: Clone + Copy + Display + Debug + num_traits::Num + num::cast::NumCast {}
-impl<T> Number for T where T: Clone + Copy + Display + Debug + num_traits::Num + num::cast::NumCast {}
+pub trait Number: Clone + Copy + Display + Debug
++ num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps
++ num::cast::NumCast {}
+impl<T> Number for T where T: Clone + Copy + Display + Debug
++ num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps
++ num::cast::NumCast {}
 
 /// A trait that extends the functionality for numeric types for array indexing.
 pub trait Indexable: Number + PartialEq + PartialOrd {

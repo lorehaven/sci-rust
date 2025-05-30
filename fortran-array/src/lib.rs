@@ -47,6 +47,8 @@
 pub mod display;
 /// Element-wise and range-based indexing.
 pub mod index;
+/// Implementations of macros for `FortranArray`.
+pub mod macros;
 /// Element masking capabilities using logical conditions.
 pub mod mask;
 /// Base numeric type.

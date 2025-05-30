@@ -32,7 +32,7 @@ impl <I: Indexable> Slice<I> {
         let mut current = self.start;
         while current <= self.end {
             result.push(current);
-            current = current + self.step;
+            current += self.step;
         }
         result
     }

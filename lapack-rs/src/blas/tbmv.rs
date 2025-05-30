@@ -176,10 +176,10 @@ fn tbmv<T: Number>(
                         let temp = x[j];
                         let l = k_plus_1 - j;
                         for i in 1.max(j - k)..j {
-                            x[i] = x[i] + temp * a[(l + i, j)];
+                            x[i] += temp * a[(l + i, j)];
                         }
                         if nounit {
-                            x[j] = x[j] * a[(k_plus_1, j)];
+                            x[j] *= a[(k_plus_1, j)];
                         }
                     }
                 }
@@ -191,11 +191,11 @@ fn tbmv<T: Number>(
                         let mut ix = kx;
                         let l = k_plus_1 - j;
                         for i in 1.max(j - k)..j {
-                            x[ix] = x[ix] + temp * a[(l + i, j)];
+                            x[ix] += temp * a[(l + i, j)];
                             ix += incx;
                         }
                         if nounit {
-                            x[jx] = x[jx] * a[(k_plus_1, j)];
+                            x[jx] *= a[(k_plus_1, j)];
                         }
                     }
                     jx += incx;
@@ -211,10 +211,10 @@ fn tbmv<T: Number>(
                         let temp = x[j];
                         let l = 1 - j;
                         for i in (j + 1..=n.min(j + k)).rev() {
-                            x[i] = x[i] + temp * a[(l + i, j)];
+                            x[i] += temp * a[(l + i, j)];
                         }
                         if nounit {
-                            x[j] = x[j] * a[(1, j)];
+                            x[j] *= a[(1, j)];
                         }
                     }
                 }
@@ -227,11 +227,11 @@ fn tbmv<T: Number>(
                         let mut ix = kx;
                         let l = 1 - j;
                         for i in (j + 1..=n.min(j + k)).rev() {
-                            x[ix] = x[ix] + temp * a[(l + i, j)];
+                            x[ix] += temp * a[(l + i, j)];
                             ix -= incx;
                         }
                         if nounit {
-                            x[jx] = x[jx] * a[(1, j)];
+                            x[jx] *= a[(1, j)];
                         }
                         jx -= incx;
                         if (n - j) >= k {
@@ -249,10 +249,10 @@ fn tbmv<T: Number>(
                     let mut temp = x[j];
                     let l = k_plus_1 - j;
                     if nounit {
-                        temp = temp * a[(k_plus_1, j)];
+                        temp *= a[(k_plus_1, j)];
                     }
                     for i in (1.max(j - k)..j).rev() {
-                        temp = temp + a[(l + i, j)] * x[i];
+                        temp += a[(l + i, j)] * x[i];
                     }
                     x[j] = temp;
                 }
@@ -265,10 +265,10 @@ fn tbmv<T: Number>(
                     let mut ix = kx;
                     let l = k_plus_1 - j;
                     if nounit {
-                        temp = temp * a[(k_plus_1, j)];
+                        temp *= a[(k_plus_1, j)];
                     }
                     for i in (1.max(j - k)..j).rev() {
-                        temp = temp + a[(l + i, j)] * x[ix];
+                        temp += a[(l + i, j)] * x[ix];
                         ix -= incx;
                     }
                     x[jx] = temp;
@@ -281,10 +281,10 @@ fn tbmv<T: Number>(
                     let mut temp = x[j];
                     let l = 1 - j;
                     if nounit {
-                        temp = temp * a[(1, j)];
+                        temp *= a[(1, j)];
                     }
                     for i in j + 1..=n.min(j + k) {
-                        temp = temp + a[(l + i, j)] * x[i];
+                        temp += a[(l + i, j)] * x[i];
                     }
                     x[j] = temp;
                 }
@@ -296,10 +296,10 @@ fn tbmv<T: Number>(
                     let mut ix = kx;
                     let l = 1 - j;
                     if nounit {
-                        temp = temp * a[(1, j)];
+                        temp *= a[(1, j)];
                     }
                     for i in j + 1..=n.min(j + k) {
-                        temp = temp + a[(l + i, j)] * x[ix];
+                        temp += a[(l + i, j)] * x[ix];
                         ix += incx;
                     }
                     x[jx] = temp;

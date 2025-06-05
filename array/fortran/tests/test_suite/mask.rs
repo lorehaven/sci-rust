@@ -1,5 +1,5 @@
-use fortran_array::FortranArray;
 use rstest::rstest;
+use fortran_array::prelude::*;
 
 #[rstest]
 fn test_pack_basic() {
@@ -20,7 +20,7 @@ fn test_update_where_increment() {
     let mut arr = FortranArray::new(&[1., 2., 3., 4., 5., 6.], &[2, 3]);
     arr.r#where(|&x| x > 3., |val| *val += 10.);
     let expected = vec![1., 2., 3., 14., 15., 16.];
-    assert_eq!(arr.data(), expected);
+    assert_eq!(arr.get_data(), expected);
 }
 
 #[rstest]
@@ -28,13 +28,13 @@ fn test_update_where_set_zero() {
     let mut arr = FortranArray::new(&[1., 2., 3., 4., 5., 6.], &[2, 3]);
     arr.r#where(|&x| x % 2. == 0., |val| *val = 0.);
     let expected = vec![1., 0., 3., 0., 5., 0.];
-    assert_eq!(arr.data(), expected);
+    assert_eq!(arr.get_data(), expected);
 }
 
 #[rstest]
 fn test_update_where_no_match() {
     let mut arr = FortranArray::new(&[1., 2., 3., 4., 5., 6.], &[2, 3]);
-    let before = arr.data();
+    let before = arr.get_data().to_vec();
     arr.r#where(|&x| x > 10., |val| *val = 0.);
-    assert_eq!(arr.data(), before);
+    assert_eq!(arr.get_data(), before);
 }

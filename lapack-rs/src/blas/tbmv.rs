@@ -43,7 +43,7 @@
 //! # Notes
 //! This is a Level 2 BLAS routine. Arguments are not referenced if n = 0.
 
-use fortran_array::{FortranArray, number::Number};
+use fortran_array::prelude::*;
 
 /// Real Single Precision implementation of tbmv
 ///

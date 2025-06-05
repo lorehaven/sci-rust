@@ -22,8 +22,7 @@
 //! # Note
 //! This function is part of the LAPACK library.
 
-use fortran_array::FortranArray;
-use fortran_array::number::{Indexable, Number};
+use fortran_array::prelude::*;
 
 /// Real Single Precision implementation of larscl2
 pub fn slarscl2(

@@ -1,8 +1,7 @@
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
-    use fortran_array::FortranArray;
-    use fortran_array::get;
+    use fortran_array::prelude::*;
     use crate::assert_eq_float;
 
     #[allow(clippy::cast_precision_loss)]
@@ -26,7 +25,7 @@ mod tests {
     #[case(&[3], &[1, 1], None, 0.)]
     #[should_panic(expected = "(Indexable) index can only be used on 1D arrays")]
     #[case(&[2, 2], &[1], None, 0.)]
-    #[should_panic(expected = "Only 1D and 2D arrays are supported")]
+    #[should_panic(expected = "(Indexable, Indexable) index can only be used on 2D arrays")]
     #[case(&[2, 2, 2], &[1, 1], None, 0.)]
     fn test_get_macro(
         #[case] shape: &[usize],
@@ -50,7 +49,7 @@ mod tests {
             }
             _ => panic!("Invalid test case"),
         };
-
+    
         assert_eq_float!(result, expected);
     }
 }

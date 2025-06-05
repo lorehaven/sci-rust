@@ -2,9 +2,8 @@
 mod tests {
     use rstest::{rstest, fixture};
 
-    use fortran_array::{FortranArray, number::Number};
+    use fortran_array::prelude::*;
     use lapack_rs::larscl2::*;
-
     use crate::shared::convert::convert;
 
     type LarsclFn<T> = fn(

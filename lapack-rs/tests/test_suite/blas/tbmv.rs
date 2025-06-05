@@ -2,10 +2,8 @@
 mod tests {
     use rstest::rstest;
 
-    use fortran_array::{FortranArray, number::Number};
-    use fortran_array::number::Indexable;
+    use fortran_array::prelude::*;
     use lapack_rs::blas::tbmv::*;
-
     use crate::shared::convert::convert;
 
     type TbmvFn<T> = fn(

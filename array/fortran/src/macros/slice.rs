@@ -20,22 +20,22 @@ macro_rules! slice {
     };
 }
 
-/// Helper macro to convert tokens to `FortranIndex`
+/// Helper macro to convert tokens to `SliceIndex`
 #[macro_export]
 macro_rules! slice_index {
-    (:) => { $crate::slice::FortranIndex::Whole::<usize> };
+    (:) => { base_array::slice::SliceIndex::Whole::<usize> };
     ($start:literal : $end:literal) => {
-        $crate::slice::FortranIndex::Slice($crate::slice::Slice::new(
+        base_array::slice::SliceIndex::Slice(base_array::slice::Slice::new(
             $start as usize,
             $end as usize
         ))
     };
     ($start:literal : $end:literal : $step:literal) => {
-        $crate::slice::FortranIndex::Slice($crate::slice::Slice::with_step(
+        base_array::slice::SliceIndex::Slice(base_array::slice::Slice::with_step(
             $start as usize,
             $end as usize,
             $step as usize
         ))
     };
-    ($idx:expr) => { $crate::slice::FortranIndex::Single($idx) };
+    ($idx:expr) => { base_array::slice::SliceIndex::Single($idx) };
 }

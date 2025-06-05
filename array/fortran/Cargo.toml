@@ -1,0 +1,22 @@
+[package]
+name = "fortran-array"
+version = "0.1.0"
+edition = "2024"
+authors = [ "Paweł Walus <pawel.walus@protonmail.com>" ]
+description = "implementation of fortran array in rust"
+keywords = ["arrays", "collections"]
+categories = ["data-structures", "science"]
+homepage = "https://github.com/lorehaven"
+repository = "https://github.com/lorehaven/sci-rust"
+license = "MIT"
+readme = "README.md"
+
+[lib]
+name = "fortran_array"
+path = "src/lib.rs"
+
+[dependencies]
+base-array = { path = "../base" }
+
+[dev-dependencies]
+rstest = "0.25"

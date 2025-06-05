@@ -1,8 +1,7 @@
 #[cfg(test)]
 mod tests {
     use rstest::rstest;
-    use fortran_array::FortranArray;
-    use fortran_array::slice;
+    use fortran_array::prelude::*;
 
     #[rstest]
     #[case(&[6], "1:3", None, &[1., 2., 3.])]
@@ -62,6 +61,6 @@ mod tests {
             },
             _ => panic!("Invalid test case"),
         };
-        assert_eq!(result.data(), expected);
+        assert_eq!(result.get_data(), expected);
     }
 }

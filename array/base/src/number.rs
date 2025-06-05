@@ -1,5 +1,3 @@
-use std::fmt::{Debug, Display};
-
 /// A trait that extends the functionality for numeric types.
 ///
 /// The `Number` trait is a custom addition to the standard numeric traits,
@@ -20,10 +18,13 @@ use std::fmt::{Debug, Display};
 /// that are lightweight to copy and clone. By using this trait, developers can
 /// write generic code that works seamlessly with all numeric types satisfying
 /// these constraints.
-pub trait Number: Clone + Copy + Display + Debug
+pub trait Number: Clone + Copy
++ std::fmt::Display + std::fmt::Debug
 + num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps
 + num::cast::NumCast {}
-impl<T> Number for T where T: Clone + Copy + Display + Debug
+
+impl<T> Number for T where T: Clone + Copy
++ std::fmt::Display + std::fmt::Debug
 + num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps
 + num::cast::NumCast {}
 
@@ -31,6 +32,14 @@ impl<T> Number for T where T: Clone + Copy + Display + Debug
 pub trait Indexable: Number + PartialEq + PartialOrd {
     /// convert index value to usize
     fn to_usize(self) -> usize;
+
+    /// convert index value to indexable
+    fn from_value<T: Number>(value: T) -> Self
+    where
+        Self: From<T>,
+    {
+        value.into()
+    }
 }
 
 /// Macro to implement Indexable trait for numeric types

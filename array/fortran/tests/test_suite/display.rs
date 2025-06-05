@@ -1,5 +1,5 @@
-use fortran_array::FortranArray;
 use rstest::rstest;
+use fortran_array::prelude::*;
 
 #[rstest]
 fn test_print_1d() {

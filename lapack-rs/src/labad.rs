@@ -14,7 +14,7 @@
 //! - small: Underflow threshold (input and output).
 //! - large: Overflow threshold (input and output).
 
-use fortran_array::number::Number;
+use fortran_array::prelude::*;
 
 /// Real Single Precision implementation of labad
 pub const fn slabad(small: &mut f32, large: &mut f32) {

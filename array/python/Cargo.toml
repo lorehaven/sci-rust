@@ -1,0 +1,22 @@
+[package]
+name = "python-array"
+version = "0.1.0"
+edition.workspace = true
+authors.workspace = true
+description = "implementation of python array in rust"
+keywords = ["arrays", "collections"]
+categories = ["data-structures", "science"]
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+
+[lib]
+name = "python_array"
+path = "src/lib.rs"
+
+[dependencies]
+base-array = { path = "../base" }
+
+[dev-dependencies]
+rstest.workspace = true

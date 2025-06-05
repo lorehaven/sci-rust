@@ -5,9 +5,7 @@
 //!
 //! # Purpose
 //! `larscl2` performs a reciprocal diagonal scaling on a matrix:
-//! ```
-//! x <- inv(D) * x
-//! ```
+//! `x <- inv(D) * x`
 //! where the diagonal matrix `D` is stored as a vector.
 //!
 //! Eventually to be replaced by `BLAS_sge_diag_scale` in the new BLAS standard.

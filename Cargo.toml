@@ -1,0 +1,26 @@
+[workspace]
+members = [
+    "array/base",
+    "array/fortran",
+    "array/python",
+    "lapack-rs"
+]
+
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["Paweł Walus <pawel.walus@protonmail.com>"]
+description = "Scientific computing tools in Rust"
+keywords = ["scientific-computing", "arrays", "linear-algebra"]
+categories = ["science", "mathematics"]
+homepage = "https://github.com/lorehaven"
+repository = "https://github.com/lorehaven/sci-rust"
+license = "MIT"
+readme = "README.md"
+
+[workspace.dependencies]
+num = "0.4"
+num-traits = "0.2"
+rstest = "0.25"

@@ -1,20 +1,20 @@
 [package]
 name = "base-array"
 version = "0.1.0"
-edition = "2024"
-authors = [ "Paweł Walus <pawel.walus@protonmail.com>" ]
+edition.workspace = true
+authors.workspace = true
 description = "base array trait"
 keywords = ["arrays", "collections"]
 categories = ["data-structures", "science"]
-homepage = "https://github.com/lorehaven"
-repository = "https://github.com/lorehaven/sci-rust"
-license = "MIT"
-readme = "README.md"
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
 
 [lib]
 name = "base_array"
 path = "src/lib.rs"
 
 [dependencies]
-num = "0.4"
-num-traits = "0.2"
+num.workspace = true
+num-traits.workspace = true

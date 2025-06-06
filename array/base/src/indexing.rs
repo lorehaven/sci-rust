@@ -1,7 +1,7 @@
 use crate::prelude::*;
 
 /// Indexing train for `BaseArray`
-pub trait Indexing <T: Number> {
+pub trait Indexing <N: Number> {
 
     /// Returns the value at the given index in the array.
     ///
@@ -12,7 +12,7 @@ pub trait Indexing <T: Number> {
     /// # Panics
     ///
     /// Panics if the index dimension doesn't match the array dimension (not 1D or 2D)
-    fn get<I: Indexable>(&self, idx: &[I]) -> T;
+    fn get<I: Indexable>(&self, idx: &[I]) -> N;
 
     /// Returns a mutable reference to the value at the given index in the array.
     ///
@@ -23,15 +23,15 @@ pub trait Indexing <T: Number> {
     /// # Panics
     ///
     /// Panics if the index dimension doesn't match the array dimension (not 1D or 2D)
-    fn get_mut<I: Indexable>(&mut self, idx: &[I]) -> &mut T;
+    fn get_mut<I: Indexable>(&mut self, idx: &[I]) -> &mut N;
 }
 
-impl <T, A> Indexing<T> for A
+impl <N, A> Indexing<N> for A
 where
-    T: Number,
-    A: BaseArray<T>,
+    N: Number,
+    A: BaseArray<N>,
 {
-    fn get<I: Indexable>(&self, idx: &[I]) -> T {
+    fn get<I: Indexable>(&self, idx: &[I]) -> N {
         let start_index = self.get_start_index().to_usize();
         validate_indices(idx, start_index);
         
@@ -42,7 +42,7 @@ where
         }
     }
     
-    fn get_mut<I: Indexable>(&mut self, idx: &[I]) -> &mut T {
+    fn get_mut<I: Indexable>(&mut self, idx: &[I]) -> &mut N {
         let start_index = self.get_start_index().to_usize();
         validate_indices(idx, start_index);
 

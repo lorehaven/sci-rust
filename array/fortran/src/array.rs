@@ -6,14 +6,14 @@ use base_array::prelude::*;
 /// * `data` - Vector storing the array elements in column-major (Fortran) order
 /// * `shape` - Vector containing the dimensions of the array (1 or 2 elements)
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct FortranArray<T: Number> {
-    data: Vec<T>,
+pub struct FortranArray<N: Number> {
+    data: Vec<N>,
     shape: Vec<usize>,
 }
 
-impl <T: Number> BaseArray<T> for FortranArray<T> {
+impl <N: Number> BaseArray<N> for FortranArray<N> {
 
-    fn new(data: &[T], shape: &[usize]) -> Self {
+    fn new(data: &[N], shape: &[usize]) -> Self {
         Self {
             data: data.to_vec(),
             shape: shape.to_vec(),
@@ -27,11 +27,11 @@ impl <T: Number> BaseArray<T> for FortranArray<T> {
         }
     }
 
-    fn get_data(&self) -> &[T] {
+    fn get_data(&self) -> &[N] {
         &self.data
     }
 
-    fn get_data_mut(&mut self) -> &mut [T] {
+    fn get_data_mut(&mut self) -> &mut [N] {
         &mut self.data
     }
 

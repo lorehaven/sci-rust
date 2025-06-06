@@ -65,10 +65,10 @@ pub fn zlarscl2(
     larscl2(m, n, d, x, ldx);
 }
 
-fn larscl2<T: Number>(
+fn larscl2<N: Number>(
     m: i32,
-    n: i32, d: &FortranArray<T>,
-    x: &mut FortranArray<T>,
+    n: i32, d: &FortranArray<N>,
+    x: &mut FortranArray<N>,
     ldx: i32,
 ) {
     assert!(d.len() >= m.to_usize(), "Diagonal vector d length must be at least m");

@@ -3,7 +3,7 @@ use crate::number::{Indexable, Number};
 use crate::slice::{SliceIndex, Slice};
 
 /// Slicing train for `BaseArray`
-pub trait Slicing <T: Number> {
+pub trait Slicing <N: Number> {
 
     /// Returns a new array containing elements specified by the given indices
     ///
@@ -38,13 +38,13 @@ pub trait Slicing <T: Number> {
     /// * The length of `indices` does not match the array shape length
     /// * The number of values does not match the number of indices to be updated
     /// * The slice dimensions are not supported (must be 1D or 2D)
-    fn update_slice<I: Indexable + From<usize>>(&mut self, indices: &[SliceIndex<I>], values: &[T]);
+    fn update_slice<I: Indexable + From<usize>>(&mut self, indices: &[SliceIndex<I>], values: &[N]);
 }
 
-impl <T, A> Slicing<T> for A
+impl <N, A> Slicing<N> for A
 where
-    T: Number,
-    A: BaseArray<T>,
+    N: Number,
+    A: BaseArray<N>,
 {
 
     fn get_slice<I: Indexable + From<usize>>(&self, indices: &[SliceIndex<I>]) -> Self {
@@ -103,7 +103,7 @@ where
         }
     }
 
-    fn update_slice<I: Indexable + From<usize>>(&mut self, indices: &[SliceIndex<I>], values: &[T]) {
+    fn update_slice<I: Indexable + From<usize>>(&mut self, indices: &[SliceIndex<I>], values: &[N]) {
         assert_eq!(self.get_shape().len(), indices.len(), "Indices length must match array shape length");
 
         match indices.len() {

@@ -1,4 +1,4 @@
-use crate::{number, number::Indexable};
+use crate::number::{Element, Indexable};
 
 /// Specifies the order of iteration or storage in array operations
 ///
@@ -17,24 +17,24 @@ pub enum RowColOrder {
 /// # Fields
 /// * `data` - Vector storing the array elements
 /// * `shape` - Vector containing the dimensions of the array
-pub trait BaseArray<T: number::Number>: Clone
+pub trait BaseArray<E: Element>: Clone
 + std::fmt::Debug + std::fmt::Display
-+ std::ops::Index<usize, Output = T>
-+ std::ops::Index<(usize, usize), Output = T>
-+ std::ops::IndexMut<usize, Output = T>
-+ std::ops::IndexMut<(usize, usize), Output = T> {
++ std::ops::Index<usize, Output = E>
++ std::ops::Index<(usize, usize), Output = E>
++ std::ops::IndexMut<usize, Output = E>
++ std::ops::IndexMut<(usize, usize), Output = E> {
 
     /// create a new array
-    fn new(data: &[T], shape: &[usize]) -> Self;
+    fn new(data: &[E], shape: &[usize]) -> Self;
 
     /// create a new empty array
     fn empty() -> Self;
 
     /// get `data` vector
-    fn get_data(&self) -> &[T];
+    fn get_data(&self) -> &[E];
 
     /// get mutable `data` vector
-    fn get_data_mut(&mut self) -> &mut [T];
+    fn get_data_mut(&mut self) -> &mut [E];
 
     /// get `shape` vector
     fn get_shape(&self) -> &[usize];

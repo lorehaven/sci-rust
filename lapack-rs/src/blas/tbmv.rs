@@ -121,15 +121,15 @@ pub fn ztbmv(
     tbmv(uplo, trans, diag, n, k, a, lda, x, incx)
 }
 
-fn tbmv<T: Number>(
+fn tbmv<N: Number>(
     uplo: char,
     trans: char,
     diag: char,
     n: i32,
     k: i32,
-    a: &FortranArray<T>,
+    a: &FortranArray<N>,
     lda: i32,
-    x: &mut FortranArray<T>,
+    x: &mut FortranArray<N>,
     incx: i32,
 ) -> Result<(), (i32, &'static str)> {
     // Test input parameters.
@@ -172,7 +172,7 @@ fn tbmv<T: Number>(
             let k_plus_1 = k + 1;
             if incx == 1 {
                 for j in 1..=n {
-                    if x[j] != T::zero() {
+                    if x[j] != N::zero() {
                         let temp = x[j];
                         let l = k_plus_1 - j;
                         for i in 1.max(j - k)..j {
@@ -186,7 +186,7 @@ fn tbmv<T: Number>(
             } else {
                 let mut jx = kx;
                 for j in 1..=n {
-                    if x[jx] != T::zero() {
+                    if x[jx] != N::zero() {
                         let temp = x[jx];
                         let mut ix = kx;
                         let l = k_plus_1 - j;
@@ -207,7 +207,7 @@ fn tbmv<T: Number>(
         } else {
             if incx == 1 {
                 for j in (1..=n).rev() {
-                    if x[j] != T::zero() {
+                    if x[j] != N::zero() {
                         let temp = x[j];
                         let l = 1 - j;
                         for i in (j + 1..=n.min(j + k)).rev() {
@@ -222,7 +222,7 @@ fn tbmv<T: Number>(
                 kx += (n - 1) * incx;
                 let mut jx = kx;
                 for j in (1..=n).rev() {
-                    if x[jx] != T::zero() {
+                    if x[jx] != N::zero() {
                         let temp = x[jx];
                         let mut ix = kx;
                         let l = 1 - j;

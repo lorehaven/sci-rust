@@ -26,7 +26,7 @@ pub const fn dlabad(small: &mut f64, large: &mut f64) {
     labad(small, large);
 }
 
-const fn labad<T: Number>(_small: &mut T, _large: &mut T) {
+const fn labad<N: Number>(_small: &mut N, _large: &mut N) {
     // No operation performed; kept for compatibility.
     // Historically, if large was extremely large (log10(large) > 2000),
     // small and large would be replaced by their square roots to avoid overflow/underflow issues.

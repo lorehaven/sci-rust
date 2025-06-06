@@ -1,3 +1,8 @@
+/// A base array element trait.
+pub trait Element: Clone
++ std::fmt::Display + std::fmt::Debug
++ num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps {}
+
 /// A trait that extends the functionality for numeric types.
 ///
 /// The `Number` trait is a custom addition to the standard numeric traits,
@@ -18,13 +23,12 @@
 /// that are lightweight to copy and clone. By using this trait, developers can
 /// write generic code that works seamlessly with all numeric types satisfying
 /// these constraints.
-pub trait Number: Clone + Copy
-+ std::fmt::Display + std::fmt::Debug
-+ num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps {}
+pub trait Number: Element + Copy {}
 
-impl<T> Number for T where T: Clone + Copy
+impl<E> Element for E where E: Clone
 + std::fmt::Display + std::fmt::Debug
 + num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps {}
+impl<E> Number for E where E: Element + Copy {}
 
 /// A trait that extends the functionality for numeric types for array indexing.
 pub trait Indexable: Number + PartialEq + PartialOrd {

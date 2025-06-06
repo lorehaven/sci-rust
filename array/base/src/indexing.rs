@@ -59,7 +59,7 @@ fn validate_indices<I: Indexable>(
     start_index: usize,
 ) {
     for (dim, i) in idx.iter().enumerate() {
-        let u = i.to_usize().unwrap_or(0);
+        let u = i.to_usize();
         assert!(u >= start_index, "Index at dimension {dim} must be at least 1, got {u}");
     }
 }
@@ -69,6 +69,6 @@ fn format_indices<I: Indexable>(
 ) -> Vec<usize> {
     idx
         .iter()
-        .map(|i| i.to_usize().unwrap_or(0))
+        .map(|i| i.to_usize())
         .collect()
 }

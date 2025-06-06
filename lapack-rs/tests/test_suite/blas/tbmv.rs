@@ -51,7 +51,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_upper_triangular_n<T: Number>(
+    fn test_upper_triangular_n<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
@@ -68,7 +68,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_upper_triangular_n_negative_stride<T: Number>(
+    fn test_upper_triangular_n_negative_stride<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let x = vec![1., 2., 3., 4., 5.].into_iter().rev().collect::<Vec<_>>();
@@ -86,7 +86,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_n<T: Number>(
+    fn test_lower_triangular_n<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
@@ -103,7 +103,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_n_negative_stride<T: Number>(
+    fn test_lower_triangular_n_negative_stride<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let x = vec![1., 2., 3., 4., 5.].into_iter().rev().collect::<Vec<_>>();
@@ -121,7 +121,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_upper_triangular_t<T: Number>(
+    fn test_upper_triangular_t<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
@@ -138,7 +138,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_upper_triangular_t_negative_stride<T: Number>(
+    fn test_upper_triangular_t_negative_stride<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let x = vec![1., 2., 3., 4., 5.].into_iter().rev().collect::<Vec<_>>();
@@ -156,7 +156,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_t<T: Number>(
+    fn test_lower_triangular_t<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
@@ -173,7 +173,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_t_negative_stride<T: Number>(
+    fn test_lower_triangular_t_negative_stride<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let x = vec![1., 2., 3., 4., 5.].into_iter().rev().collect::<Vec<_>>();
@@ -191,7 +191,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_unit_upper_triangular<T: Number>(
+    fn test_unit_upper_triangular<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
@@ -208,7 +208,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_unit_lower_triangular<T: Number>(
+    fn test_unit_lower_triangular<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
@@ -225,7 +225,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_non_unit_stride<T: Number>(
+    fn test_non_unit_stride<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
@@ -242,7 +242,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_zero_elements<T: Number>(
+    fn test_zero_elements<T: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<T>,
     ) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));

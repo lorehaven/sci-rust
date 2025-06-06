@@ -21,7 +21,7 @@ pub trait Slicing <T: Number> {
     /// * The length of `indices` does not match the array shape length
     /// * The slice dimensions are not supported (must be 1D or 2D)
     #[must_use]
-    fn get_slice<I: Indexable>(&self, indices: &[SliceIndex<I>]) -> Self
+    fn get_slice<I: Indexable + From<usize>>(&self, indices: &[SliceIndex<I>]) -> Self
     where
         Self: Sized;
 
@@ -38,7 +38,7 @@ pub trait Slicing <T: Number> {
     /// * The length of `indices` does not match the array shape length
     /// * The number of values does not match the number of indices to be updated
     /// * The slice dimensions are not supported (must be 1D or 2D)
-    fn update_slice<I: Indexable>(&mut self, indices: &[SliceIndex<I>], values: &[T]);
+    fn update_slice<I: Indexable + From<usize>>(&mut self, indices: &[SliceIndex<I>], values: &[T]);
 }
 
 impl <T, A> Slicing<T> for A
@@ -47,9 +47,8 @@ where
     A: BaseArray<T>,
 {
 
-    fn get_slice<I: Indexable>(&self, indices: &[SliceIndex<I>]) -> Self {
+    fn get_slice<I: Indexable + From<usize>>(&self, indices: &[SliceIndex<I>]) -> Self {
         assert_eq!(self.get_shape().len(), indices.len(), "Indices length must match array shape length");
-        let start_index = self.get_start_index().to_usize();
 
         match indices {
             [SliceIndex::Slice(slice)] => {
@@ -63,14 +62,14 @@ where
             }
             [SliceIndex::Single(i), SliceIndex::Slice(slice)] => {
                 let data = slice.indices().iter().map(|&j| {
-                    let (i, j) = (i.to_usize().unwrap_or(start_index), j.to_usize());
+                    let (i, j) = (i.to_usize(), j.to_usize());
                     self[(i, j)]
                 }).collect::<Vec<_>>();
                 Self::new(&data, &[data.len()])
             }
             [SliceIndex::Slice(slice1), SliceIndex::Single(j)] => {
                 let data = slice1.indices().iter().map(|&i| {
-                    let (i, j) = (i.to_usize(), j.to_usize().unwrap_or(start_index));
+                    let (i, j) = (i.to_usize(), j.to_usize());
                     self[(i, j)]
                 }).collect::<Vec<_>>();
                 Self::new(&data, &[data.len()])
@@ -88,12 +87,12 @@ where
             [SliceIndex::Single(i), SliceIndex::Whole] => {
                 self.get_slice(&[
                     SliceIndex::Single(*i),
-                    SliceIndex::Slice(Slice::new(I::one(), I::from(self.get_shape()[1]).expect("Failed to convert index"))),
+                    SliceIndex::Slice(Slice::new(I::one(), I::from(self.get_shape()[1]))),
                 ])
             }
             [SliceIndex::Whole, SliceIndex::Single(j)] => {
                 self.get_slice(&[
-                    SliceIndex::Slice(Slice::new(I::one(), I::from(self.get_shape()[0]).expect("Failed to convert index"))),
+                    SliceIndex::Slice(Slice::new(I::one(), I::from(self.get_shape()[0]))),
                     SliceIndex::Single(*j),
                 ])
             }
@@ -104,9 +103,8 @@ where
         }
     }
 
-    fn update_slice<I: Indexable>(&mut self, indices: &[SliceIndex<I>], values: &[T]) {
+    fn update_slice<I: Indexable + From<usize>>(&mut self, indices: &[SliceIndex<I>], values: &[T]) {
         assert_eq!(self.get_shape().len(), indices.len(), "Indices length must match array shape length");
-        let start_index = self.get_start_index().to_usize();
 
         match indices.len() {
             1 => {
@@ -114,13 +112,13 @@ where
                     SliceIndex::Single(s) => vec![*s],
                     SliceIndex::Slice(s) => s.indices(),
                     SliceIndex::Whole => (1..=self.get_data().len())
-                        .map(|i| I::from(i).expect("Failed to convert index"))
+                        .map(|i| I::from(i))
                         .collect(),
                 };
 
                 assert_eq!(indices_vec.len(), values.len(), "Mismatch between number of indices and values");
                 for (i, &val) in indices_vec.iter().zip(values.iter()) {
-                    let i = i.to_usize().unwrap_or(start_index);
+                    let i = i.to_usize();
                     self[i] = val;
                 }
             }
@@ -129,14 +127,14 @@ where
                     SliceIndex::Single(r) => vec![*r],
                     SliceIndex::Slice(s) => s.indices(),
                     SliceIndex::Whole => (1..=self.get_shape()[0])
-                        .map(|i| I::from(i).expect("Failed to convert index"))
+                        .map(|i| I::from(i))
                         .collect(),
                 };
                 let col_indices = match &indices[1] {
                     SliceIndex::Single(c) => vec![*c],
                     SliceIndex::Slice(s) => s.indices(),
                     SliceIndex::Whole => (1..=self.get_shape()[1])
-                        .map(|i| I::from(i).expect("Failed to convert index"))
+                        .map(|i| I::from(i))
                         .collect(),
                 };
 

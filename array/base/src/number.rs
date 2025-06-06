@@ -20,30 +20,20 @@
 /// these constraints.
 pub trait Number: Clone + Copy
 + std::fmt::Display + std::fmt::Debug
-+ num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps
-+ num::cast::NumCast {}
++ num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps {}
 
 impl<T> Number for T where T: Clone + Copy
 + std::fmt::Display + std::fmt::Debug
-+ num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps
-+ num::cast::NumCast {}
++ num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps {}
 
 /// A trait that extends the functionality for numeric types for array indexing.
 pub trait Indexable: Number + PartialEq + PartialOrd {
-    
+
     /// convert index value to usize
     fn to_usize(self) -> usize;
-    
+
     /// convert index value to isize
     fn to_isize(self) -> isize;
-
-    /// convert index value to indexable
-    fn from_value<T: Number>(value: T) -> Self
-    where
-        Self: From<T>,
-    {
-        value.into()
-    }
 }
 
 /// Macro to implement Indexable trait for numeric types
@@ -56,7 +46,7 @@ macro_rules! impl_indexable {
                 fn to_usize(self) -> usize {
                     self as usize
                 }
-                
+
                 #[allow(clippy::cast_sign_loss)]
                 #[allow(clippy::cast_possible_truncation)]
                 #[allow(clippy::cast_possible_wrap)]

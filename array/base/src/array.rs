@@ -1,5 +1,4 @@
-use crate::{indexing, masking, number, slicing};
-use crate::number::Indexable;
+use crate::{number, number::Indexable};
 
 /// Specifies the order of iteration or storage in array operations
 ///
@@ -20,7 +19,6 @@ pub enum RowColOrder {
 /// * `shape` - Vector containing the dimensions of the array
 pub trait BaseArray<T: number::Number>: Clone
 + std::fmt::Debug + std::fmt::Display
-+ indexing::Indexing<T> + masking::Masking<T> + slicing::Slicing<T>
 + std::ops::Index<usize, Output = T>
 + std::ops::Index<(usize, usize), Output = T>
 + std::ops::IndexMut<usize, Output = T>
@@ -52,7 +50,12 @@ pub trait BaseArray<T: number::Number>: Clone
         self.get_data().len()
     }
 
-    /// get `is_empty` value
+    /// get array dimension
+    fn ndim(&self) -> usize {
+        self.get_shape().len()
+    }
+
+    /// check if an array is empty
     fn is_empty(&self) -> bool {
         self.get_data().is_empty()
     }

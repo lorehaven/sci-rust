@@ -53,7 +53,9 @@ where
 
         match indices {
             [SliceIndex::Slice(slice)] => {
-                let data = slice.indices().iter().map(|&i| self[i.to_usize()]).collect::<Vec<_>>();
+                let data = slice.indices().iter().map(|&i|
+                    self[i.to_usize()]
+                ).collect::<Vec<_>>();
                 Self::new(&data, &[data.len()])
             }
             [SliceIndex::Whole] => {
@@ -84,10 +86,16 @@ where
                 Self::new(&data, &[slice1.indices().len(), slice2.indices().len()])
             }
             [SliceIndex::Single(i), SliceIndex::Whole] => {
-                self.get_slice(&[SliceIndex::Single(*i), SliceIndex::Slice(Slice::new(I::one(), I::from(self.get_shape()[1]).expect("Failed to convert index")))])
+                self.get_slice(&[
+                    SliceIndex::Single(*i),
+                    SliceIndex::Slice(Slice::new(I::one(), I::from(self.get_shape()[1]).expect("Failed to convert index"))),
+                ])
             }
             [SliceIndex::Whole, SliceIndex::Single(j)] => {
-                self.get_slice(&[SliceIndex::Slice(Slice::new(I::one(), I::from(self.get_shape()[0]).expect("Failed to convert index"))), SliceIndex::Single(*j)])
+                self.get_slice(&[
+                    SliceIndex::Slice(Slice::new(I::one(), I::from(self.get_shape()[0]).expect("Failed to convert index"))),
+                    SliceIndex::Single(*j),
+                ])
             }
             [SliceIndex::Whole, SliceIndex::Whole] => {
                 Self::new(self.get_data(), self.get_shape())

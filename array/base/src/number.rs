@@ -30,8 +30,12 @@ impl<T> Number for T where T: Clone + Copy
 
 /// A trait that extends the functionality for numeric types for array indexing.
 pub trait Indexable: Number + PartialEq + PartialOrd {
+    
     /// convert index value to usize
     fn to_usize(self) -> usize;
+    
+    /// convert index value to isize
+    fn to_isize(self) -> isize;
 
     /// convert index value to indexable
     fn from_value<T: Number>(value: T) -> Self
@@ -51,6 +55,13 @@ macro_rules! impl_indexable {
                 #[allow(clippy::cast_possible_truncation)]
                 fn to_usize(self) -> usize {
                     self as usize
+                }
+                
+                #[allow(clippy::cast_sign_loss)]
+                #[allow(clippy::cast_possible_truncation)]
+                #[allow(clippy::cast_possible_wrap)]
+                fn to_isize(self) -> isize {
+                    self as isize
                 }
             }
         )*

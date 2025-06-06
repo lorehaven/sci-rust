@@ -1,9 +1,6 @@
 use base_array::prelude::*;
 
-/// A representation of a 1D or 2D array with Fortran-style memory layout.
-///
-/// The struct stores array data as a contiguous vector of f64 values and maintains
-/// shape information for multidimensional indexing. Supports arrays of up to 2 dimensions.
+/// A representation of a 1D or 2D Fortran-style array.
 ///
 /// # Fields
 /// * `data` - Vector storing the array elements in column-major (Fortran) order

@@ -1,4 +1,4 @@
-use crate::number::{Element, Indexable};
+use crate::element::{Element, Indexable};
 
 /// Specifies the order of iteration or storage in array operations
 ///

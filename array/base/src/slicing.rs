@@ -1,5 +1,5 @@
 use crate::array::BaseArray;
-use crate::number::{Indexable, Number};
+use crate::element::{Indexable, Number};
 use crate::slice::{SliceIndex, Slice};
 
 /// Slicing train for `BaseArray`

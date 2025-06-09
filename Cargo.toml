@@ -3,7 +3,8 @@ members = [
     "array/base",
     "array/fortran",
     "array/python",
-    "lapack-rs"
+    "lapack-rs",
+    "num-rs"
 ]
 
 resolver = "2"

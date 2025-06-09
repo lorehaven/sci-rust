@@ -1,6 +1,8 @@
 use fortran_array::prelude::*;
 
 /// Converts a `FortranArray` of one numeric type into another numeric type.
+/// 
+/// # Panics
 #[must_use]
 pub fn convert<M: Number + num::NumCast, N: Number + num::NumCast>(array: &FortranArray<M>) -> FortranArray<N> {
     let converted_data: Vec<N> = array.get_data()

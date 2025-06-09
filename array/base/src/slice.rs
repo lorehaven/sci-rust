@@ -1,4 +1,4 @@
-use crate::number::Indexable;
+use crate::element::Indexable;
 
 #[derive(Debug, Clone, Copy)]
 /// Represents a slice with start, end, and step values for array indexing

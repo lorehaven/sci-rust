@@ -1,5 +1,5 @@
 use crate::array::BaseArray;
-use crate::number::Number;
+use crate::element::Number;
 
 /// A trait `Masking` that provides methods for conditional packing and in-place updates
 /// of elements in a collection based on predicates.

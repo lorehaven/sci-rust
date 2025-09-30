@@ -43,7 +43,7 @@ mod tests {
         #[case] lapmr_fn: LapmrFn<N>,
     ) {
         let mut x = convert::<f32, N>(&x);
-        let mut k = k.clone();
+        let mut k = k;
         let k_orig = k.clone();
 
         lapmr_fn(true, 3, 2, &mut x, 3, &mut k);
@@ -88,7 +88,7 @@ mod tests {
         #[case] lapmr_fn: LapmrFn<N>,
     ) {
         let mut x = convert::<f32, N>(&x);
-        let mut k = k.clone();
+        let mut k = k;
         let k_orig = k.clone();
 
         lapmr_fn(false, 3, 2, &mut x, 3, &mut k);
@@ -134,7 +134,7 @@ mod tests {
     ) {
         let mut x = convert::<f32, N>(&x);
         let x_orig = x.clone();
-        let mut k = k.clone();
+        let mut k = k;
 
         lapmr_fn(true, 3, 3, &mut x, 3, &mut k);
 
@@ -174,7 +174,7 @@ mod tests {
         #[case] lapmr_fn: LapmrFn<N>,
     ) {
         let mut x = convert::<f32, N>(&x);
-        let mut k = k.clone();
+        let mut k = k;
 
         lapmr_fn(true, 3, 2, &mut x, 3, &mut k);
 
@@ -213,7 +213,7 @@ mod tests {
         #[case] lapmr_fn: LapmrFn<N>,
     ) {
         let mut x = convert::<f32, N>(&x);
-        let mut k = k.clone();
+        let mut k = k;
 
         lapmr_fn(true, 4, 2, &mut x, 4, &mut k);
 
@@ -291,7 +291,7 @@ mod tests {
         #[case] lapmr_fn: LapmrFn<N>,
     ) {
         let mut x = convert::<f32, N>(&x);
-        let mut k = k.clone();
+        let mut k = k;
 
         lapmr_fn(true, 4, 1, &mut x, 4, &mut k);
 
@@ -326,7 +326,7 @@ mod tests {
     ) {
         let mut x = convert::<f32, N>(&x);
         let x_orig = x.clone();
-        let mut k = k.clone();
+        let mut k = k;
 
         // Apply forward permutation
         lapmr_fn(true, 3, 3, &mut x, 3, &mut k);
@@ -366,7 +366,7 @@ mod tests {
         #[case] lapmr_fn: LapmrFn<N>,
     ) {
         let mut x = convert::<f32, N>(&x);
-        let mut k = k.clone();
+        let mut k = k;
 
         lapmr_fn(true, 5, 2, &mut x, 5, &mut k);
 

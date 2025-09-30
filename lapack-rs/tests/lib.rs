@@ -20,15 +20,16 @@
 
 #[cfg(test)]
 mod test_suite {
-    
+
     #[test]
     const fn test_stub() {}
-    
+
     mod blas {
         mod tbmv;
     }
-    mod lacrt;
     mod labad;
+    mod lacrt;
+    mod laesy;
     mod larscl2;
 }
 pub mod shared {

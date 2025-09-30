@@ -133,12 +133,12 @@ mod tests {
 
         // With negative increments, indices are: 4, 3, 2, 1
         let n = 4;
-        let ix_start = (-n + 1) * (-1) + 1; // = 4
-        let iy_start = (-n + 1) * (-1) + 1; // = 4
+        let ix_start = -(-n + 1) + 1; // = 4
+        let iy_start = -(-n + 1) + 1; // = 4
 
         for i in 0..4 {
-            let ix = ix_start + i * (-1);
-            let iy = iy_start + i * (-1);
+            let ix = ix_start + -i;
+            let iy = iy_start + -i;
 
             let expected_cx = c * cx_orig[ix] + s * cy_orig[iy];
             let expected_cy = c * cy_orig[iy] - s * cx_orig[ix];
@@ -181,7 +181,7 @@ mod tests {
 
         let n = 4;
         let mut ix = 1;
-        let mut iy = (-n + 1) * (-1) + 1; // = 4
+        let mut iy = -(-n + 1) + 1; // = 4
 
         for _ in 0..4 {
             let expected_cx = c * cx_orig[ix] + s * cy_orig[iy];

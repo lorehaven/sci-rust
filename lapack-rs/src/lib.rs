@@ -48,6 +48,7 @@
 #![allow(clippy::cognitive_complexity)]
 #![allow(clippy::collapsible_else_if)]
 #![allow(clippy::many_single_char_names)]
+#![allow(clippy::similar_names)]
 #![allow(clippy::too_many_arguments)]
 #![allow(clippy::too_many_lines)]
 #![cfg_attr(test, deny(rust_2018_idioms))]
@@ -55,11 +56,14 @@
 /// BLAS implementations
 pub mod blas;
 
+/// labad implementation
+pub mod labad;
+
 /// lacrt implementation
 pub mod lacrt;
 
-/// labad implementation
-pub mod labad;
+/// laesy implementation
+pub mod laesy;
 
 /// larscl2 implementation
 pub mod larscl2;

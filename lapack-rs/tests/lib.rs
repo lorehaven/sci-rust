@@ -27,6 +27,7 @@ mod test_suite {
     mod blas {
         mod tbmv;
     }
+    mod lacrt;
     mod labad;
     mod larscl2;
 }

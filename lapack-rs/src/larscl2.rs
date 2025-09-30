@@ -67,7 +67,8 @@ pub fn zlarscl2(
 
 fn larscl2<N: Number>(
     m: i32,
-    n: i32, d: &FortranArray<N>,
+    n: i32,
+    d: &FortranArray<N>,
     x: &mut FortranArray<N>,
     ldx: i32,
 ) {

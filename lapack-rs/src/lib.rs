@@ -55,9 +55,11 @@
 /// BLAS implementations
 pub mod blas;
 
+/// lacrt implementation
+pub mod lacrt;
+
 /// labad implementation
 pub mod labad;
 
 /// larscl2 implementation
 pub mod larscl2;
-

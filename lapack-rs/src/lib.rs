@@ -65,5 +65,8 @@ pub mod lacrt;
 /// laesy implementation
 pub mod laesy;
 
+/// lampr implementation
+pub mod lapmr;
+
 /// larscl2 implementation
 pub mod larscl2;

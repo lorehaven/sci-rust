@@ -30,6 +30,7 @@ mod test_suite {
     mod labad;
     mod lacrt;
     mod laesy;
+    mod lapmr;
     mod larscl2;
 }
 pub mod shared {

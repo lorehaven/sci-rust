@@ -18,7 +18,17 @@ use std::process::Command;
 
 /// Reference sources compiled into the parity archive, relative to the
 /// reference tree root. `lsame`/`xerbla` are needed because `?tbmv` calls them.
+///
+/// **Order matters.** The two Fortran modules must come first: `?lassq` does
+/// `use LA_CONSTANTS`, and gfortran needs the compiled `.mod` before it can
+/// compile a file that uses it. Listing them later happened to work only
+/// because a stale `la_constants.mod` was sitting in the reference tree from
+/// an earlier in-tree build -- on a fresh checkout, where `.mod` files do not
+/// exist because they are build products, it fails outright.
 const SOURCES: &[&str] = &[
+    // Modules first -- see above.
+    "SRC/la_constants.f90",
+    "SRC/la_xisnan.F90",
     "SRC/slarscl2.f",
     "SRC/dlarscl2.f",
     "SRC/clarscl2.f",
@@ -55,6 +65,14 @@ const SOURCES: &[&str] = &[
     "BLAS/SRC/dnrm2.f90",
     "BLAS/SRC/scnrm2.f90",
     "BLAS/SRC/dznrm2.f90",
+    "SRC/slassq.f90",
+    "SRC/dlassq.f90",
+    "SRC/classq.f90",
+    "SRC/zlassq.f90",
+    "SRC/clacgv.f",
+    "SRC/zlacgv.f",
+    "INSTALL/slamch.f",
+    "INSTALL/dlamch.f",
     "SRC/slaisnan.f",
     "SRC/dlaisnan.f",
     "SRC/sisnan.f",
@@ -128,8 +146,17 @@ fn main() {
         // unfused IEEE operations. Without this, gfortran may contract a
         // multiply-add into an FMA and produce a differently-rounded result
         // than the Rust side, which would defeat bit-exact comparison.
+        // -J puts generated .mod files in OUT_DIR and -I looks for them
+        // there. Without -J, gfortran writes them into the build script's
+        // working directory -- the package root -- leaving stray binary
+        // artifacts next to the source. Without -I pointing at the same
+        // place, a compile could instead pick up a stale .mod from the
+        // reference tree.
         let status = Command::new("gfortran")
-            .args(["-c", "-O0", "-ffp-contract=off", "-fPIC", "-o"])
+            .args(["-c", "-O0", "-ffp-contract=off", "-fPIC"])
+            .arg(format!("-J{}", out_dir.display()))
+            .arg(format!("-I{}", out_dir.display()))
+            .arg("-o")
             .arg(&object)
             .arg(&path)
             .status()

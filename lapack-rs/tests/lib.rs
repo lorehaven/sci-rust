@@ -36,6 +36,8 @@ mod test_suite {
         mod tbmv;
     }
     mod labad;
+    mod lacgv;
+    mod lassq;
     mod lacrt;
     mod laesy;
     mod lapmr;

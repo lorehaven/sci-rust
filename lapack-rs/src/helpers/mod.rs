@@ -15,3 +15,6 @@
 
 /// Complex elementary operations matching the Fortran intrinsics.
 pub mod complex_math;
+
+/// Overflow-safe sum-of-squares accumulation, shared by nrm2 and lassq.
+pub mod sum_squares;

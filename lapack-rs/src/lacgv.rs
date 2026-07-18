@@ -1,0 +1,43 @@
+//! Conjugates a complex vector in place.
+//!
+//! # [Original] Online Documentation
+//! - [LAPACK Documentation](http://www.netlib.org/lapack/explore-html/)
+//!
+//! # Purpose
+//! `lacgv` replaces each element of a vector by its complex conjugate.
+//!
+//! # Arguments
+//! - `n`: The number of elements in `x`.
+//! - `x`: The vector, conjugated in place.
+//! - `incx`: The stride between elements of `x`. May be negative.
+//!
+//! # Note
+//! This function is part of the LAPACK library.
+
+use fortran_array::prelude::*;
+
+use crate::blas::start_index;
+
+/// Complex Single Precision implementation of lacgv
+pub fn clacgv(n: i32, x: &mut FortranArray<num::complex::Complex<f32>>, incx: i32) {
+    lacgv(n, x, incx);
+}
+
+/// Complex Double Precision implementation of lacgv
+pub fn zlacgv(n: i32, x: &mut FortranArray<num::complex::Complex<f64>>, incx: i32) {
+    lacgv(n, x, incx);
+}
+
+fn lacgv<N: Number + Scalar>(n: i32, x: &mut FortranArray<N>, incx: i32) {
+    if incx == 1 {
+        for i in 1..=n {
+            x[i] = x[i].conjugate();
+        }
+    } else {
+        let mut ioff = start_index(n, incx);
+        for _ in 1..=n {
+            x[ioff] = x[ioff].conjugate();
+            ioff += incx;
+        }
+    }
+}

@@ -71,6 +71,15 @@ pub mod ieeeck;
 /// isnan implementation
 pub mod isnan;
 
+/// lacgv implementation
+pub mod lacgv;
+
+/// lamch implementation
+pub mod lamch;
+
+/// lassq implementation
+pub mod lassq;
+
 /// labad implementation
 pub mod labad;
 

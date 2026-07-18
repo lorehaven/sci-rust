@@ -31,6 +31,21 @@ mod ffi {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn slassq_(n: *const i32, x: *const f32, incx: *const i32,
+                       scale: *mut f32, sumsq: *mut f32);
+        pub fn dlassq_(n: *const i32, x: *const f64, incx: *const i32,
+                       scale: *mut f64, sumsq: *mut f64);
+        pub fn classq_(n: *const i32, x: *const Complex<f32>, incx: *const i32,
+                       scale: *mut f32, sumsq: *mut f32);
+        pub fn zlassq_(n: *const i32, x: *const Complex<f64>, incx: *const i32,
+                       scale: *mut f64, sumsq: *mut f64);
+
+        pub fn clacgv_(n: *const i32, x: *mut Complex<f32>, incx: *const i32);
+        pub fn zlacgv_(n: *const i32, x: *mut Complex<f64>, incx: *const i32);
+
+        pub fn slamch_(cmach: *const c_char, len: usize) -> f32;
+        pub fn dlamch_(cmach: *const c_char, len: usize) -> f64;
+
         pub fn snrm2_(n: *const i32, x: *const f32, incx: *const i32) -> f32;
         pub fn dnrm2_(n: *const i32, x: *const f64, incx: *const i32) -> f64;
         pub fn scnrm2_(n: *const i32, x: *const Complex<f32>, incx: *const i32) -> f32;
@@ -1460,5 +1475,164 @@ fn parity_roundup_lwork() {
         let got = lapack_rs::roundup_lwork::droundup_lwork(lwork);
         let want = unsafe { ffi::droundup_lwork_(&lwork) };
         assert_bit_exact(&[got], &[want], "droundup_lwork", &format!("lwork={lwork}"));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// lassq, lacgv, lamch
+// ---------------------------------------------------------------------------
+
+type RustLassq<T, R> = fn(i32, &FortranArray<T>, i32, &mut R, &mut R);
+type FortranLassq<T, R> = fn(i32, &[T], i32, &mut R, &mut R);
+
+fn check_lassq<T: Elem, R: Elem>(rust: RustLassq<T, R>, fortran: FortranLassq<T, R>,
+                                 seed: u64, extremes: &[T], seeds: &[(R, R)]) {
+    for &(n, incx, _) in XY_CASES {
+        for inject in [None, Some(0_usize), Some(2)] {
+            for ex in extremes {
+                // The incoming (scale, sumsq) is half the routine's input, so
+                // it has to be swept too -- including the zero and NaN cases
+                // the reference special-cases on entry.
+                for &(s0, q0) in seeds {
+                    let mut rng = Rng::new(seed);
+                    let len = vec_len(n, incx);
+                    let mut x: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+                    if let Some(pos) = inject.filter(|&p| p < x.len()) {
+                        x[pos] = *ex;
+                    }
+                    let case = format!(
+                        "n={n} incx={incx} inject={inject:?} val={ex:?} scale={s0:?} sumsq={q0:?}");
+
+                    let (mut sr, mut qr) = (s0, q0);
+                    rust(n, &FortranArray::new(&x, &[len]), incx, &mut sr, &mut qr);
+
+                    let (mut sf, mut qf) = (s0, q0);
+                    fortran(n, &x, incx, &mut sf, &mut qf);
+
+                    assert_bit_exact(&[sr, qr], &[sf, qf], "lassq (scale, sumsq)", &case);
+                }
+            }
+        }
+    }
+}
+
+macro_rules! f_lassq {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(n: i32, x: &[$t], incx: i32, scale: &mut $r, sumsq: &mut $r) {
+            unsafe { ffi::$sym(&n, x.as_ptr(), &incx, scale, sumsq) }
+        }
+    };
+}
+f_lassq!(f_slassq, slassq_, f32, f32);
+f_lassq!(f_dlassq, dlassq_, f64, f64);
+f_lassq!(f_classq, classq_, Complex<f32>, f32);
+f_lassq!(f_zlassq, zlassq_, Complex<f64>, f64);
+
+// The (1.0, huge) and (1.0, tiny) pairs matter specifically: the reference
+// branches on `scale > 1` and `scale < 1`, so a scale of exactly one is the
+// boundary. Without them a `>` / `>=` mix-up goes unnoticed.
+const F32_SEEDS: &[(f32, f32)] = &[
+    (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (0.0, 1.0),
+    (1e20, 4.0), (1e-20, 4.0), (2.0, 1e30), (2.0, 1e-30),
+    (1.0, 1e30), (1.0, 1e-30), (0.5, 1e30), (0.5, 1e-30),
+];
+const F64_SEEDS: &[(f64, f64)] = &[
+    (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (0.0, 1.0),
+    (1e200, 4.0), (1e-200, 4.0), (2.0, 1e300), (2.0, 1e-300),
+    (1.0, 1e300), (1.0, 1e-300), (0.5, 1e300), (0.5, 1e-300),
+];
+
+#[test]
+fn parity_slassq() {
+    check_lassq(lapack_rs::lassq::slassq, f_slassq, 5001,
+                &[0.0, 1.0, 1e30, 1e-30, f32::MAX, F32_TSML, F32_TBIG], F32_SEEDS);
+}
+#[test]
+fn parity_dlassq() {
+    check_lassq(lapack_rs::lassq::dlassq, f_dlassq, 5002,
+                &[0.0, 1.0, 1e300, 1e-300, f64::MAX, F64_TSML, F64_TBIG], F64_SEEDS);
+}
+#[test]
+fn parity_classq() {
+    check_lassq(lapack_rs::lassq::classq, f_classq, 5003, &[
+        Complex::new(0.0, 0.0), Complex::new(1.0, 1.0),
+        Complex::new(1e30, 1e-30), Complex::new(F32_TBIG, F32_TSML),
+    ], F32_SEEDS);
+}
+#[test]
+fn parity_zlassq() {
+    check_lassq(lapack_rs::lassq::zlassq, f_zlassq, 5004, &[
+        Complex::new(0.0, 0.0), Complex::new(1.0, 1.0),
+        Complex::new(1e300, 1e-300), Complex::new(F64_TBIG, F64_TSML),
+    ], F64_SEEDS);
+}
+
+/// A NaN in either accumulator makes the reference return without touching
+/// anything -- worth its own test because it is the one input that produces no
+/// output at all.
+#[test]
+fn parity_lassq_leaves_a_nan_accumulator_alone() {
+    let x = vec![1.0_f64, 2.0, 3.0];
+    for (s0, q0) in [(f64::NAN, 1.0), (1.0, f64::NAN), (f64::NAN, f64::NAN)] {
+        let (mut sr, mut qr) = (s0, q0);
+        lapack_rs::lassq::dlassq(3, &FortranArray::new(&x, &[3]), 1, &mut sr, &mut qr);
+        let (mut sf, mut qf) = (s0, q0);
+        f_dlassq(3, &x, 1, &mut sf, &mut qf);
+        assert_bit_exact(&[sr, qr], &[sf, qf], "dlassq NaN passthrough",
+                         &format!("scale={s0} sumsq={q0}"));
+    }
+}
+
+type RustLacgv<T> = fn(i32, &mut FortranArray<T>, i32);
+type FortranLacgv<T> = fn(i32, &mut [T], i32);
+
+fn check_lacgv<T: Elem>(rust: RustLacgv<T>, fortran: FortranLacgv<T>, seed: u64) {
+    for &(n, incx, _) in XY_CASES {
+        let mut rng = Rng::new(seed);
+        let len = vec_len(n, incx);
+        let x: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+        let case = format!("n={n} incx={incx}");
+
+        let mut x_rust = FortranArray::new(&x, &[len]);
+        rust(n, &mut x_rust, incx);
+
+        let mut x_fortran = x.clone();
+        fortran(n, &mut x_fortran, incx);
+
+        assert_bit_exact(x_rust.get_data(), &x_fortran, "lacgv x", &case);
+    }
+}
+
+macro_rules! f_lacgv {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(n: i32, x: &mut [$t], incx: i32) {
+            unsafe { ffi::$sym(&n, x.as_mut_ptr(), &incx) }
+        }
+    };
+}
+f_lacgv!(f_clacgv, clacgv_, Complex<f32>);
+f_lacgv!(f_zlacgv, zlacgv_, Complex<f64>);
+
+#[test]
+fn parity_clacgv() { check_lacgv(lapack_rs::lacgv::clacgv, f_clacgv, 5101); }
+#[test]
+fn parity_zlacgv() { check_lacgv(lapack_rs::lacgv::zlacgv, f_zlacgv, 5102); }
+
+#[test]
+fn parity_lamch() {
+    use lapack_rs::lamch::MachineParam;
+    for p in [
+        MachineParam::Eps, MachineParam::SafeMin, MachineParam::Base,
+        MachineParam::Precision, MachineParam::Digits, MachineParam::Rounding,
+        MachineParam::MinExp, MachineParam::UnderflowThreshold,
+        MachineParam::MaxExp, MachineParam::OverflowThreshold,
+    ] {
+        let c = p.to_char() as i8;
+        let want_s = unsafe { ffi::slamch_(&c, 1) };
+        let want_d = unsafe { ffi::dlamch_(&c, 1) };
+        assert_bit_exact(&[lapack_rs::lamch::slamch(p)], &[want_s],
+                         "slamch", &format!("{p:?}"));
+        assert_bit_exact(&[lapack_rs::lamch::dlamch(p)], &[want_d],
+                         "dlamch", &format!("{p:?}"));
     }
 }

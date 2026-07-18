@@ -1,4 +1,5 @@
 .fortran/
+external/
 target/
 .idea/
 **/*.rs.bk

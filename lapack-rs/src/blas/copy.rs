@@ -1,0 +1,87 @@
+//! Copies a vector to another vector.
+//!
+//! # [Original] Online Documentation
+//! - [LAPACK Documentation](http://www.netlib.org/lapack/explore-html/)
+//!
+//! # Purpose
+//! `copy` performs the operation
+//!
+//! ```text
+//! y := x
+//! ```
+//!
+//! where `x` and `y` are n-element vectors.
+//!
+//! # Arguments
+//! - `n`: The number of elements in the vectors.
+//! - `sx`: The source vector `x`.
+//! - `incx`: The stride between successive elements of `sx`. May be negative.
+//! - `sy`: The destination vector `y` (mutable). On exit, holds a copy of `x`.
+//! - `incy`: The stride between successive elements of `sy`. May be negative.
+//!
+//! # Note
+//! This function is part of the BLAS library.
+
+use fortran_array::prelude::*;
+
+use super::start_index;
+
+/// Real Single Precision implementation of copy
+pub fn scopy(n: i32, sx: &FortranArray<f32>, incx: i32, sy: &mut FortranArray<f32>, incy: i32) {
+    copy(n, sx, incx, sy, incy);
+}
+
+/// Real Double Precision implementation of copy
+pub fn dcopy(n: i32, sx: &FortranArray<f64>, incx: i32, sy: &mut FortranArray<f64>, incy: i32) {
+    copy(n, sx, incx, sy, incy);
+}
+
+/// Complex Single Precision implementation of copy
+pub fn ccopy(
+    n: i32,
+    cx: &FortranArray<num::complex::Complex<f32>>,
+    incx: i32,
+    cy: &mut FortranArray<num::complex::Complex<f32>>,
+    incy: i32,
+) {
+    copy(n, cx, incx, cy, incy);
+}
+
+/// Complex Double Precision implementation of copy
+pub fn zcopy(
+    n: i32,
+    cx: &FortranArray<num::complex::Complex<f64>>,
+    incx: i32,
+    cy: &mut FortranArray<num::complex::Complex<f64>>,
+    incy: i32,
+) {
+    copy(n, cx, incx, cy, incy);
+}
+
+fn copy<N: Number>(
+    n: i32,
+    sx: &FortranArray<N>,
+    incx: i32,
+    sy: &mut FortranArray<N>,
+    incy: i32,
+) {
+    if n <= 0 {
+        return;
+    }
+
+    // The reference unrolls the unit-stride loop seven at a time; that is a
+    // scheduling detail and does not affect the values copied.
+    if incx == 1 && incy == 1 {
+        for i in 1..=n {
+            sy[i] = sx[i];
+        }
+    } else {
+        let mut ix = start_index(n, incx);
+        let mut iy = start_index(n, incy);
+        for _ in 1..=n {
+            sy[iy] = sx[ix];
+            ix += incx;
+            iy += incy;
+        }
+    }
+}

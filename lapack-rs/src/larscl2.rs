@@ -44,10 +44,13 @@ pub fn dlarscl2(
 }
 
 /// Complex Single Precision implementation of larscl2
+///
+/// Note that `d` is *real* even though `x` is complex, matching the reference
+/// `CLARSCL2`, which declares `REAL D( * )` against `COMPLEX X( LDX, * )`.
 pub fn clarscl2(
     m: i32,
     n: i32,
-    d: &FortranArray<num::complex::Complex<f32>>,
+    d: &FortranArray<f32>,
     x: &mut FortranArray<num::complex::Complex<f32>>,
     ldx: i32,
 ) {
@@ -55,29 +58,39 @@ pub fn clarscl2(
 }
 
 /// Complex Double Precision implementation of larscl2
+///
+/// Note that `d` is *real* even though `x` is complex, matching the reference
+/// `ZLARSCL2`, which declares `DOUBLE PRECISION D( * )` against
+/// `COMPLEX*16 X( LDX, * )`.
 pub fn zlarscl2(
     m: i32,
     n: i32,
-    d: &FortranArray<num::complex::Complex<f64>>,
+    d: &FortranArray<f64>,
     x: &mut FortranArray<num::complex::Complex<f64>>,
     ldx: i32,
 ) {
     larscl2(m, n, d, x, ldx);
 }
 
-fn larscl2<N: Number>(
+/// The scaling vector `d` has its own element type `R`: LAPACK scales a
+/// complex matrix by a *real* diagonal, so `R` is not always `N`.
+fn larscl2<N, R>(
     m: i32,
     n: i32,
-    d: &FortranArray<N>,
+    d: &FortranArray<R>,
     x: &mut FortranArray<N>,
     ldx: i32,
-) {
+)
+where
+    N: Number + core::ops::DivAssign<R>,
+    R: Number,
+{
     assert!(d.len() >= m.to_usize(), "Diagonal vector d length must be at least m");
     assert!(x.len() >= (ldx * n).to_usize(), "Matrix x length must be at least ldx * n");
     assert!(ldx >= m, "Leading dimension ldx must be at least m");
 
-    for j in 1..n {
-        for i in 1..m {
+    for j in 1..=n {
+        for i in 1..=m {
             x[(i, j)] /= d[i];
         }
     }

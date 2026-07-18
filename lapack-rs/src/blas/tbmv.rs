@@ -17,7 +17,8 @@
 //! - trans: Specifies the operation to perform.
 //! - 'N' or 'n': x := A * x
 //! - 'T' or 't': x := Aᵀ * x
-//! - 'C' or 'c': x := Aᵀ * x (same as transpose for real matrices)
+//! - 'C' or 'c': x := Aᴴ * x (conjugate transpose; identical to 'T' for real
+//!   matrices, but conjugates the entries of A for complex ones)
 //!
 //! - diag: Specifies whether A is unit triangular.
 //! - 'U' or 'u': A is assumed unit triangular (diagonal elements are 1 and not referenced).
@@ -44,6 +45,8 @@
 //! This is a Level 2 BLAS routine. Arguments are not referenced if n = 0.
 
 use fortran_array::prelude::*;
+
+use crate::helpers::conjugate::Conjugate;
 
 /// Real Single Precision implementation of tbmv
 ///
@@ -121,7 +124,7 @@ pub fn ztbmv(
     tbmv(uplo, trans, diag, n, k, a, lda, x, incx)
 }
 
-fn tbmv<N: Number>(
+fn tbmv<N: Number + Conjugate>(
     uplo: char,
     trans: char,
     diag: char,
@@ -170,33 +173,35 @@ fn tbmv<N: Number>(
     if trans == 'N' {
         if uplo == 'U' {
             let k_plus_1 = k + 1;
+            // NOTE: the reference does not guard these loops with a
+            // `x[j] != 0` early-out, and neither do we. Skipping the work
+            // when x[j] is zero is *not* value-preserving: the reference
+            // still evaluates `x[j] * a[..]`, which yields -0.0 for a
+            // negative multiplier where the guarded version would leave
+            // +0.0 in place.
             if incx == 1 {
                 for j in 1..=n {
-                    if x[j] != N::zero() {
-                        let temp = x[j];
-                        let l = k_plus_1 - j;
-                        for i in 1.max(j - k)..j {
-                            x[i] += temp * a[(l + i, j)];
-                        }
-                        if nounit {
-                            x[j] *= a[(k_plus_1, j)];
-                        }
+                    let temp = x[j];
+                    let l = k_plus_1 - j;
+                    for i in 1.max(j - k)..j {
+                        x[i] += temp * a[(l + i, j)];
+                    }
+                    if nounit {
+                        x[j] *= a[(k_plus_1, j)];
                     }
                 }
             } else {
                 let mut jx = kx;
                 for j in 1..=n {
-                    if x[jx] != N::zero() {
-                        let temp = x[jx];
-                        let mut ix = kx;
-                        let l = k_plus_1 - j;
-                        for i in 1.max(j - k)..j {
-                            x[ix] += temp * a[(l + i, j)];
-                            ix += incx;
-                        }
-                        if nounit {
-                            x[jx] *= a[(k_plus_1, j)];
-                        }
+                    let temp = x[jx];
+                    let mut ix = kx;
+                    let l = k_plus_1 - j;
+                    for i in 1.max(j - k)..j {
+                        x[ix] += temp * a[(l + i, j)];
+                        ix += incx;
+                    }
+                    if nounit {
+                        x[jx] *= a[(k_plus_1, j)];
                     }
                     jx += incx;
                     if j > k {
@@ -207,41 +212,42 @@ fn tbmv<N: Number>(
         } else {
             if incx == 1 {
                 for j in (1..=n).rev() {
-                    if x[j] != N::zero() {
-                        let temp = x[j];
-                        let l = 1 - j;
-                        for i in (j + 1..=n.min(j + k)).rev() {
-                            x[i] += temp * a[(l + i, j)];
-                        }
-                        if nounit {
-                            x[j] *= a[(1, j)];
-                        }
+                    let temp = x[j];
+                    let l = 1 - j;
+                    for i in (j + 1..=n.min(j + k)).rev() {
+                        x[i] += temp * a[(l + i, j)];
+                    }
+                    if nounit {
+                        x[j] *= a[(1, j)];
                     }
                 }
             } else {
                 kx += (n - 1) * incx;
                 let mut jx = kx;
                 for j in (1..=n).rev() {
-                    if x[jx] != N::zero() {
-                        let temp = x[jx];
-                        let mut ix = kx;
-                        let l = 1 - j;
-                        for i in (j + 1..=n.min(j + k)).rev() {
-                            x[ix] += temp * a[(l + i, j)];
-                            ix -= incx;
-                        }
-                        if nounit {
-                            x[jx] *= a[(1, j)];
-                        }
-                        jx -= incx;
-                        if (n - j) >= k {
-                            kx -= incx;
-                        }
+                    let temp = x[jx];
+                    let mut ix = kx;
+                    let l = 1 - j;
+                    for i in (j + 1..=n.min(j + k)).rev() {
+                        x[ix] += temp * a[(l + i, j)];
+                        ix -= incx;
+                    }
+                    if nounit {
+                        x[jx] *= a[(1, j)];
+                    }
+                    jx -= incx;
+                    if (n - j) >= k {
+                        kx -= incx;
                     }
                 }
             }
         }
     } else {
+        // TRANS = 'T' transposes; TRANS = 'C' conjugate-transposes. For real
+        // element types conjugation is the identity, so the two coincide.
+        let noconj = trans == 'T';
+        let ca = |v: N| if noconj { v } else { v.conjugate() };
+
         if uplo == 'U' {
             let k_plus_1 = k + 1;
             if incx == 1 {
@@ -249,10 +255,10 @@ fn tbmv<N: Number>(
                     let mut temp = x[j];
                     let l = k_plus_1 - j;
                     if nounit {
-                        temp *= a[(k_plus_1, j)];
+                        temp *= ca(a[(k_plus_1, j)]);
                     }
                     for i in (1.max(j - k)..j).rev() {
-                        temp += a[(l + i, j)] * x[i];
+                        temp += ca(a[(l + i, j)]) * x[i];
                     }
                     x[j] = temp;
                 }
@@ -265,10 +271,10 @@ fn tbmv<N: Number>(
                     let mut ix = kx;
                     let l = k_plus_1 - j;
                     if nounit {
-                        temp *= a[(k_plus_1, j)];
+                        temp *= ca(a[(k_plus_1, j)]);
                     }
                     for i in (1.max(j - k)..j).rev() {
-                        temp += a[(l + i, j)] * x[ix];
+                        temp += ca(a[(l + i, j)]) * x[ix];
                         ix -= incx;
                     }
                     x[jx] = temp;
@@ -281,10 +287,10 @@ fn tbmv<N: Number>(
                     let mut temp = x[j];
                     let l = 1 - j;
                     if nounit {
-                        temp *= a[(1, j)];
+                        temp *= ca(a[(1, j)]);
                     }
                     for i in j + 1..=n.min(j + k) {
-                        temp += a[(l + i, j)] * x[i];
+                        temp += ca(a[(l + i, j)]) * x[i];
                     }
                     x[j] = temp;
                 }
@@ -296,10 +302,10 @@ fn tbmv<N: Number>(
                     let mut ix = kx;
                     let l = 1 - j;
                     if nounit {
-                        temp *= a[(1, j)];
+                        temp *= ca(a[(1, j)]);
                     }
                     for i in j + 1..=n.min(j + k) {
-                        temp += a[(l + i, j)] * x[ix];
+                        temp += ca(a[(l + i, j)]) * x[ix];
                         ix += incx;
                     }
                     x[jx] = temp;

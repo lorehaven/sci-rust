@@ -38,6 +38,8 @@
 //! # Note
 //! This function is part of the LAPACK library.
 
+use crate::helpers::complex_math::{cdiv, csqrt};
+
 /// Complex Single Precision implementation of laesy
 pub fn claesy(
     a: num::complex::Complex<f32>,
@@ -115,9 +117,9 @@ fn laesy<T>(
         let z = if babs > tabs { babs } else { tabs };
 
         if z > zero {
-            let t_over_z = t / num::complex::Complex::new(z, zero);
-            let b_over_z = b / num::complex::Complex::new(z, zero);
-            t = num::complex::Complex::new(z, zero) * (t_over_z * t_over_z + b_over_z * b_over_z).sqrt();
+            let t_over_z = cdiv(t, num::complex::Complex::new(z, zero));
+            let b_over_z = cdiv(b, num::complex::Complex::new(z, zero));
+            t = num::complex::Complex::new(z, zero) * csqrt(t_over_z * t_over_z + b_over_z * b_over_z);
         }
 
         // Compute the two eigenvalues. RT1 and RT2 are exchanged
@@ -132,24 +134,30 @@ fn laesy<T>(
         // scale the components of this eigenvector so that the matrix
         // of eigenvectors X satisfies X * X^T = I. (No scaling is
         // done if the norm of the eigenvalue matrix is less than THRESH.)
-        *sn1 = (*rt1 - a) / b;
+        *sn1 = cdiv(*rt1 - a, b);
         let tabs = sn1.norm();
 
-        // Compute T = sqrt(1 + |sn1|^2)
+        // Compute T = sqrt(1 + sn1**2), using complex arithmetic throughout:
+        // sn1 is complex, so sn1**2 is complex and T is generally complex.
         let t = if tabs > one {
             // If |sn1| > 1, factor out |sn1| for numerical stability
-            // T = |sn1| * sqrt(1/|sn1|^2 + 1)
+            // T = |sn1| * sqrt((1/|sn1|)**2 + (sn1/|sn1|)**2)
             let tabs_recip = one / tabs;
-            num::complex::Complex::new(tabs, zero) * (num::complex::Complex::new(tabs_recip * tabs_recip + one, zero)).sqrt()
+            let sn1_over_tabs = cdiv(*sn1, num::complex::Complex::new(tabs, zero));
+            num::complex::Complex::new(tabs, zero)
+                * csqrt(
+                    num::complex::Complex::new(tabs_recip * tabs_recip, zero)
+                        + sn1_over_tabs * sn1_over_tabs,
+                )
         } else {
-            // T = sqrt(1 + |sn1|^2)
-            num::complex::Complex::new((one + tabs * tabs).sqrt(), zero)
+            // T = sqrt(1 + sn1**2)
+            csqrt(cone + *sn1 * *sn1)
         };
 
         let evnorm = t.norm();
         let thresh = T::from(THRESH).unwrap();
         if evnorm >= thresh {
-            *evscal = cone / t;
+            *evscal = cdiv(cone, t);
             *cs1 = *evscal;
             *sn1 = *sn1 * *evscal;
         } else {

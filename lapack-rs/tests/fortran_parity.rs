@@ -1,0 +1,1034 @@
+//! Differential tests against the reference Fortran LAPACK.
+//!
+//! Every test here drives the original Fortran routine and the Rust
+//! reimplementation with *the same* inputs and requires the outputs to agree
+//! **bit for bit** — not merely to within a tolerance. Anything less would let
+//! a real discrepancy hide behind a generous epsilon.
+//!
+//! These tests are compiled only when `build.rs` located a reference LAPACK
+//! tree and a working `gfortran`; otherwise the whole module compiles out. See
+//! `build.rs` for details.
+//!
+//! Note on invalid arguments: the reference `XERBLA` terminates the process,
+//! so the parity tests only ever pass *valid* arguments. Rust's argument
+//! validation (which returns `Err` instead of aborting) is a deliberate
+//! deviation and is covered by `tests/test_suite/blas/tbmv.rs`.
+
+#![cfg(fortran_parity)]
+#![allow(clippy::many_single_char_names, clippy::too_many_arguments)]
+
+use fortran_array::prelude::*;
+use num::complex::Complex;
+
+/// Raw bindings to the reference Fortran routines.
+///
+/// gfortran lowercases names and appends a trailing underscore. Every argument
+/// is passed by reference. `CHARACTER*1` arguments additionally pass a hidden
+/// length argument (`usize`) appended after all the visible ones.
+#[allow(non_snake_case)]
+mod ffi {
+    use num::complex::Complex;
+    use std::os::raw::c_char;
+
+    unsafe extern "C" {
+        pub fn sscal_(n: *const i32, sa: *const f32, sx: *mut f32, incx: *const i32);
+        pub fn dscal_(n: *const i32, sa: *const f64, sx: *mut f64, incx: *const i32);
+        pub fn cscal_(n: *const i32, ca: *const Complex<f32>, cx: *mut Complex<f32>,
+                      incx: *const i32);
+        pub fn zscal_(n: *const i32, ca: *const Complex<f64>, cx: *mut Complex<f64>,
+                      incx: *const i32);
+        // Real scalar, complex vector.
+        pub fn csscal_(n: *const i32, sa: *const f32, cx: *mut Complex<f32>, incx: *const i32);
+        pub fn zdscal_(n: *const i32, sa: *const f64, cx: *mut Complex<f64>, incx: *const i32);
+
+        pub fn scopy_(n: *const i32, sx: *const f32, incx: *const i32, sy: *mut f32,
+                      incy: *const i32);
+        pub fn dcopy_(n: *const i32, sx: *const f64, incx: *const i32, sy: *mut f64,
+                      incy: *const i32);
+        pub fn ccopy_(n: *const i32, cx: *const Complex<f32>, incx: *const i32,
+                      cy: *mut Complex<f32>, incy: *const i32);
+        pub fn zcopy_(n: *const i32, cx: *const Complex<f64>, incx: *const i32,
+                      cy: *mut Complex<f64>, incy: *const i32);
+
+        pub fn saxpy_(n: *const i32, sa: *const f32, sx: *const f32, incx: *const i32,
+                      sy: *mut f32, incy: *const i32);
+        pub fn daxpy_(n: *const i32, sa: *const f64, sx: *const f64, incx: *const i32,
+                      sy: *mut f64, incy: *const i32);
+        pub fn caxpy_(n: *const i32, ca: *const Complex<f32>, cx: *const Complex<f32>,
+                      incx: *const i32, cy: *mut Complex<f32>, incy: *const i32);
+        pub fn zaxpy_(n: *const i32, ca: *const Complex<f64>, cx: *const Complex<f64>,
+                      incx: *const i32, cy: *mut Complex<f64>, incy: *const i32);
+
+        pub fn sswap_(n: *const i32, sx: *mut f32, incx: *const i32, sy: *mut f32,
+                      incy: *const i32);
+        pub fn dswap_(n: *const i32, sx: *mut f64, incx: *const i32, sy: *mut f64,
+                      incy: *const i32);
+        pub fn cswap_(n: *const i32, cx: *mut Complex<f32>, incx: *const i32,
+                      cy: *mut Complex<f32>, incy: *const i32);
+        pub fn zswap_(n: *const i32, cx: *mut Complex<f64>, incx: *const i32,
+                      cy: *mut Complex<f64>, incy: *const i32);
+
+        pub fn slarscl2_(m: *const i32, n: *const i32, d: *const f32, x: *mut f32, ldx: *const i32);
+        pub fn dlarscl2_(m: *const i32, n: *const i32, d: *const f64, x: *mut f64, ldx: *const i32);
+        pub fn clarscl2_(
+            m: *const i32,
+            n: *const i32,
+            d: *const f32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+        );
+        pub fn zlarscl2_(
+            m: *const i32,
+            n: *const i32,
+            d: *const f64,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+        );
+
+        pub fn clacrt_(
+            n: *const i32,
+            cx: *mut Complex<f32>,
+            incx: *const i32,
+            cy: *mut Complex<f32>,
+            incy: *const i32,
+            c: *const Complex<f32>,
+            s: *const Complex<f32>,
+        );
+        pub fn zlacrt_(
+            n: *const i32,
+            cx: *mut Complex<f64>,
+            incx: *const i32,
+            cy: *mut Complex<f64>,
+            incy: *const i32,
+            c: *const Complex<f64>,
+            s: *const Complex<f64>,
+        );
+
+        pub fn claesy_(
+            a: *const Complex<f32>,
+            b: *const Complex<f32>,
+            c: *const Complex<f32>,
+            rt1: *mut Complex<f32>,
+            rt2: *mut Complex<f32>,
+            evscal: *mut Complex<f32>,
+            cs1: *mut Complex<f32>,
+            sn1: *mut Complex<f32>,
+        );
+        pub fn zlaesy_(
+            a: *const Complex<f64>,
+            b: *const Complex<f64>,
+            c: *const Complex<f64>,
+            rt1: *mut Complex<f64>,
+            rt2: *mut Complex<f64>,
+            evscal: *mut Complex<f64>,
+            cs1: *mut Complex<f64>,
+            sn1: *mut Complex<f64>,
+        );
+
+        pub fn slabad_(small: *mut f32, large: *mut f32);
+        pub fn dlabad_(small: *mut f64, large: *mut f64);
+
+        // FORWRD is a Fortran LOGICAL(4): .TRUE. is 1, .FALSE. is 0.
+        pub fn slapmr_(
+            forwrd: *const i32,
+            m: *const i32,
+            n: *const i32,
+            x: *mut f32,
+            ldx: *const i32,
+            k: *mut i32,
+        );
+        pub fn dlapmr_(
+            forwrd: *const i32,
+            m: *const i32,
+            n: *const i32,
+            x: *mut f64,
+            ldx: *const i32,
+            k: *mut i32,
+        );
+        pub fn clapmr_(
+            forwrd: *const i32,
+            m: *const i32,
+            n: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            k: *mut i32,
+        );
+        pub fn zlapmr_(
+            forwrd: *const i32,
+            m: *const i32,
+            n: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            k: *mut i32,
+        );
+
+        pub fn stbmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            x: *mut f32,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
+        );
+        pub fn dtbmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            x: *mut f64,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
+        );
+        pub fn ctbmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *mut Complex<f32>,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
+        );
+        pub fn ztbmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Bit-exact comparison
+// ---------------------------------------------------------------------------
+
+/// Bit-for-bit equality. Deliberately *not* an epsilon comparison: these are
+/// the same arithmetic operations in the same order, so the results should be
+/// identical down to the last bit. NaNs compare equal by payload so that a
+/// NaN-producing input still has a well-defined expectation.
+trait BitExact: Copy + std::fmt::Debug {
+    fn bit_exact(self, other: Self) -> bool;
+}
+
+impl BitExact for f32 {
+    fn bit_exact(self, other: Self) -> bool {
+        self.to_bits() == other.to_bits()
+    }
+}
+
+impl BitExact for f64 {
+    fn bit_exact(self, other: Self) -> bool {
+        self.to_bits() == other.to_bits()
+    }
+}
+
+impl BitExact for i32 {
+    fn bit_exact(self, other: Self) -> bool {
+        self == other
+    }
+}
+
+impl<T: BitExact + num::traits::Num> BitExact for Complex<T> {
+    fn bit_exact(self, other: Self) -> bool {
+        self.re.bit_exact(other.re) && self.im.bit_exact(other.im)
+    }
+}
+
+/// Asserts two buffers agree bit for bit, reporting the first divergence.
+fn assert_bit_exact<T: BitExact>(rust: &[T], fortran: &[T], what: &str, case: &str) {
+    assert_eq!(
+        rust.len(),
+        fortran.len(),
+        "{what}: length mismatch for case {case}"
+    );
+    for (i, (r, f)) in rust.iter().zip(fortran.iter()).enumerate() {
+        assert!(
+            r.bit_exact(*f),
+            "{what}: mismatch at index {i} for case {case}\n  \
+             rust    = {r:?}\n  fortran = {f:?}",
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Deterministic input generation
+// ---------------------------------------------------------------------------
+
+/// A small deterministic LCG, so the pseudo-random sweeps are reproducible and
+/// the exact same values reach both implementations.
+struct Rng(u64);
+
+impl Rng {
+    const fn new(seed: u64) -> Self {
+        Self(seed)
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        self.0
+    }
+
+    /// A value in roughly [-2, 2), kept well away from zero for divisors.
+    fn unit(&mut self) -> f64 {
+        #[allow(clippy::cast_precision_loss)]
+        let v = (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64;
+        v.mul_add(4.0, -2.0)
+    }
+
+    /// A value guaranteed not to be near zero, for use as a divisor.
+    fn nonzero(&mut self) -> f64 {
+        let v = self.unit();
+        if v.abs() < 0.25 {
+            v + 0.75_f64.copysign(v)
+        } else {
+            v
+        }
+    }
+}
+
+/// An element type that both implementations can be driven with.
+trait Elem: Number + BitExact {
+    /// A generic value.
+    fn sample(rng: &mut Rng) -> Self;
+    /// A value safe to divide by.
+    fn gen_nonzero(rng: &mut Rng) -> Self;
+    fn from_f64(v: f64) -> Self;
+}
+
+impl Elem for f32 {
+    #[allow(clippy::cast_possible_truncation)]
+    fn sample(rng: &mut Rng) -> Self {
+        rng.unit() as Self
+    }
+    #[allow(clippy::cast_possible_truncation)]
+    fn gen_nonzero(rng: &mut Rng) -> Self {
+        rng.nonzero() as Self
+    }
+    #[allow(clippy::cast_possible_truncation)]
+    fn from_f64(v: f64) -> Self {
+        v as Self
+    }
+}
+
+impl Elem for f64 {
+    fn sample(rng: &mut Rng) -> Self {
+        rng.unit()
+    }
+    fn gen_nonzero(rng: &mut Rng) -> Self {
+        rng.nonzero()
+    }
+    fn from_f64(v: f64) -> Self {
+        v
+    }
+}
+
+impl Elem for Complex<f32> {
+    fn sample(rng: &mut Rng) -> Self {
+        Self::new(f32::sample(rng), f32::sample(rng))
+    }
+    fn gen_nonzero(rng: &mut Rng) -> Self {
+        Self::new(f32::gen_nonzero(rng), f32::gen_nonzero(rng))
+    }
+    fn from_f64(v: f64) -> Self {
+        Self::new(f32::from_f64(v), 0.0)
+    }
+}
+
+impl Elem for Complex<f64> {
+    fn sample(rng: &mut Rng) -> Self {
+        Self::new(f64::sample(rng), f64::sample(rng))
+    }
+    fn gen_nonzero(rng: &mut Rng) -> Self {
+        Self::new(f64::gen_nonzero(rng), f64::gen_nonzero(rng))
+    }
+    fn from_f64(v: f64) -> Self {
+        Self::new(v, 0.0)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// larscl2
+// ---------------------------------------------------------------------------
+
+/// Signature of the Rust `?larscl2` entry points. `R` is the element type of
+/// the scaling vector, which is *real* even when the matrix `T` is complex.
+type RustLarscl2<T, R> = fn(i32, i32, &FortranArray<R>, &mut FortranArray<T>, i32);
+/// Slice-based wrapper around the Fortran `?larscl2`.
+type FortranLarscl2<T, R> = fn(i32, i32, &[R], &mut [T], i32);
+
+fn check_larscl2<T: Elem, R: Elem>(
+    rust: RustLarscl2<T, R>,
+    fortran: FortranLarscl2<T, R>,
+    seed: u64,
+) {
+    // (m, n, ldx) shapes, including ldx > m and the empty cases.
+    let cases: &[(i32, i32, i32)] =
+        &[(2, 3, 2), (3, 4, 3), (2, 3, 5), (1, 1, 1), (4, 1, 6), (0, 0, 1)];
+    for &(m, n, ldx) in cases {
+        let mut rng = Rng::new(seed);
+        let d: Vec<R> = (0..m.max(1)).map(|_| R::gen_nonzero(&mut rng)).collect();
+        let x: Vec<T> = (0..(ldx * n).max(1)).map(|_| T::sample(&mut rng)).collect();
+
+        let case = format!("m={m} n={n} ldx={ldx}");
+
+        let mut x_rust = FortranArray::new(&x, &[ldx as usize, n as usize]);
+        rust(m, n, &FortranArray::new(&d, &[m.max(1) as usize]), &mut x_rust, ldx);
+
+        let mut x_fortran = x.clone();
+        fortran(m, n, &d, &mut x_fortran, ldx);
+
+        assert_bit_exact(x_rust.get_data(), &x_fortran, "larscl2 x", &case);
+    }
+}
+
+fn f_slarscl2(m: i32, n: i32, d: &[f32], x: &mut [f32], ldx: i32) {
+    unsafe { ffi::slarscl2_(&m, &n, d.as_ptr(), x.as_mut_ptr(), &ldx) }
+}
+fn f_dlarscl2(m: i32, n: i32, d: &[f64], x: &mut [f64], ldx: i32) {
+    unsafe { ffi::dlarscl2_(&m, &n, d.as_ptr(), x.as_mut_ptr(), &ldx) }
+}
+fn f_clarscl2(m: i32, n: i32, d: &[f32], x: &mut [Complex<f32>], ldx: i32) {
+    unsafe { ffi::clarscl2_(&m, &n, d.as_ptr(), x.as_mut_ptr(), &ldx) }
+}
+fn f_zlarscl2(m: i32, n: i32, d: &[f64], x: &mut [Complex<f64>], ldx: i32) {
+    unsafe { ffi::zlarscl2_(&m, &n, d.as_ptr(), x.as_mut_ptr(), &ldx) }
+}
+
+#[test]
+fn parity_slarscl2() {
+    check_larscl2(lapack_rs::larscl2::slarscl2, f_slarscl2, 1001);
+}
+#[test]
+fn parity_dlarscl2() {
+    check_larscl2(lapack_rs::larscl2::dlarscl2, f_dlarscl2, 1002);
+}
+#[test]
+fn parity_clarscl2() {
+    check_larscl2(lapack_rs::larscl2::clarscl2, f_clarscl2, 1003);
+}
+#[test]
+fn parity_zlarscl2() {
+    check_larscl2(lapack_rs::larscl2::zlarscl2, f_zlarscl2, 1004);
+}
+
+// ---------------------------------------------------------------------------
+// lacrt
+// ---------------------------------------------------------------------------
+
+type RustLacrt<T> = fn(i32, &mut FortranArray<T>, i32, &mut FortranArray<T>, i32, T, T);
+type FortranLacrt<T> = fn(i32, &mut [T], i32, &mut [T], i32, T, T);
+
+fn check_lacrt<T: Elem>(rust: RustLacrt<T>, fortran: FortranLacrt<T>, seed: u64) {
+    // Unit, non-unit, negative and mixed-sign increments.
+    let cases: &[(i32, i32, i32)] = &[
+        (5, 1, 1),
+        (5, 2, 1),
+        (5, 1, 3),
+        (4, -1, -1),
+        (4, -2, 3),
+        (3, 2, -2),
+        (1, 1, 1),
+        (0, 1, 1),
+    ];
+    for &(n, incx, incy) in cases {
+        let mut rng = Rng::new(seed);
+        let lenx = (1 + (n - 1).max(0) * incx.abs()).max(1) as usize;
+        let leny = (1 + (n - 1).max(0) * incy.abs()).max(1) as usize;
+
+        let cx: Vec<T> = (0..lenx).map(|_| T::sample(&mut rng)).collect();
+        let cy: Vec<T> = (0..leny).map(|_| T::sample(&mut rng)).collect();
+        let c = T::sample(&mut rng);
+        let s = T::sample(&mut rng);
+
+        let case = format!("n={n} incx={incx} incy={incy}");
+
+        let mut cx_rust = FortranArray::new(&cx, &[lenx]);
+        let mut cy_rust = FortranArray::new(&cy, &[leny]);
+        rust(n, &mut cx_rust, incx, &mut cy_rust, incy, c, s);
+
+        let mut cx_fortran = cx.clone();
+        let mut cy_fortran = cy.clone();
+        fortran(n, &mut cx_fortran, incx, &mut cy_fortran, incy, c, s);
+
+        assert_bit_exact(cx_rust.get_data(), &cx_fortran, "lacrt cx", &case);
+        assert_bit_exact(cy_rust.get_data(), &cy_fortran, "lacrt cy", &case);
+    }
+}
+
+fn f_clacrt(
+    n: i32,
+    cx: &mut [Complex<f32>],
+    incx: i32,
+    cy: &mut [Complex<f32>],
+    incy: i32,
+    c: Complex<f32>,
+    s: Complex<f32>,
+) {
+    unsafe { ffi::clacrt_(&n, cx.as_mut_ptr(), &incx, cy.as_mut_ptr(), &incy, &c, &s) }
+}
+fn f_zlacrt(
+    n: i32,
+    cx: &mut [Complex<f64>],
+    incx: i32,
+    cy: &mut [Complex<f64>],
+    incy: i32,
+    c: Complex<f64>,
+    s: Complex<f64>,
+) {
+    unsafe { ffi::zlacrt_(&n, cx.as_mut_ptr(), &incx, cy.as_mut_ptr(), &incy, &c, &s) }
+}
+
+#[test]
+fn parity_clacrt() {
+    check_lacrt(lapack_rs::lacrt::clacrt, f_clacrt, 1005);
+}
+#[test]
+fn parity_zlacrt() {
+    check_lacrt(lapack_rs::lacrt::zlacrt, f_zlacrt, 1006);
+}
+
+// ---------------------------------------------------------------------------
+// lapmr
+// ---------------------------------------------------------------------------
+
+type RustLapmr<T> = fn(bool, i32, i32, &mut FortranArray<T>, i32, &mut FortranArray<i32>);
+type FortranLapmr<T> = fn(bool, i32, i32, &mut [T], i32, &mut [i32]);
+
+fn check_lapmr<T: Elem>(rust: RustLapmr<T>, fortran: FortranLapmr<T>, seed: u64) {
+    // A mix of permutations: identity, a full reversal, a multi-cycle
+    // permutation, a single transposition, and degenerate sizes.
+    let permutations: &[(i32, Vec<i32>)] = &[
+        (4, vec![1, 2, 3, 4]),
+        (4, vec![4, 3, 2, 1]),
+        (5, vec![3, 1, 5, 2, 4]),
+        (5, vec![2, 1, 3, 5, 4]),
+        (6, vec![6, 5, 4, 3, 2, 1]),
+        (1, vec![1]),
+    ];
+
+    for (m, k) in permutations {
+        let m = *m;
+        for &forwrd in &[true, false] {
+            // Exercise both ldx == m and ldx > m.
+            for &ldx in &[m, m + 2] {
+                for &n in &[3, 1] {
+                    let mut rng = Rng::new(seed);
+                    let x: Vec<T> = (0..(ldx * n) as usize).map(|_| T::sample(&mut rng)).collect();
+
+                    let case = format!("m={m} n={n} ldx={ldx} forwrd={forwrd} k={k:?}");
+
+                    let mut x_rust = FortranArray::new(&x, &[ldx as usize, n as usize]);
+                    let mut k_rust = FortranArray::new(k, &[m as usize]);
+                    rust(forwrd, m, n, &mut x_rust, ldx, &mut k_rust);
+
+                    let mut x_fortran = x.clone();
+                    let mut k_fortran = k.clone();
+                    fortran(forwrd, m, n, &mut x_fortran, ldx, &mut k_fortran);
+
+                    assert_bit_exact(x_rust.get_data(), &x_fortran, "lapmr x", &case);
+                    // K is used as scratch but must be restored on exit.
+                    assert_bit_exact(k_rust.get_data(), &k_fortran, "lapmr k", &case);
+                }
+            }
+        }
+    }
+}
+
+/// Fortran `LOGICAL(4)`: `.TRUE.` is 1, `.FALSE.` is 0.
+const fn logical(v: bool) -> i32 {
+    v as i32
+}
+
+fn f_slapmr(forwrd: bool, m: i32, n: i32, x: &mut [f32], ldx: i32, k: &mut [i32]) {
+    unsafe { ffi::slapmr_(&logical(forwrd), &m, &n, x.as_mut_ptr(), &ldx, k.as_mut_ptr()) }
+}
+fn f_dlapmr(forwrd: bool, m: i32, n: i32, x: &mut [f64], ldx: i32, k: &mut [i32]) {
+    unsafe { ffi::dlapmr_(&logical(forwrd), &m, &n, x.as_mut_ptr(), &ldx, k.as_mut_ptr()) }
+}
+fn f_clapmr(forwrd: bool, m: i32, n: i32, x: &mut [Complex<f32>], ldx: i32, k: &mut [i32]) {
+    unsafe { ffi::clapmr_(&logical(forwrd), &m, &n, x.as_mut_ptr(), &ldx, k.as_mut_ptr()) }
+}
+fn f_zlapmr(forwrd: bool, m: i32, n: i32, x: &mut [Complex<f64>], ldx: i32, k: &mut [i32]) {
+    unsafe { ffi::zlapmr_(&logical(forwrd), &m, &n, x.as_mut_ptr(), &ldx, k.as_mut_ptr()) }
+}
+
+#[test]
+fn parity_slapmr() {
+    check_lapmr(lapack_rs::lapmr::slapmr, f_slapmr, 1007);
+}
+#[test]
+fn parity_dlapmr() {
+    check_lapmr(lapack_rs::lapmr::dlapmr, f_dlapmr, 1008);
+}
+#[test]
+fn parity_clapmr() {
+    check_lapmr(lapack_rs::lapmr::clapmr, f_clapmr, 1009);
+}
+#[test]
+fn parity_zlapmr() {
+    check_lapmr(lapack_rs::lapmr::zlapmr, f_zlapmr, 1010);
+}
+
+// ---------------------------------------------------------------------------
+// laesy
+// ---------------------------------------------------------------------------
+
+type RustLaesy<T> = fn(T, T, T, &mut T, &mut T, &mut T, &mut T, &mut T);
+type FortranLaesy<T> = fn(T, T, T) -> [T; 5];
+
+fn check_laesy<T: Elem>(rust: RustLaesy<T>, fortran: FortranLaesy<T>, seed: u64) {
+    let mut rng = Rng::new(seed);
+
+    let mut cases: Vec<(T, T, T)> = Vec::new();
+
+    // Handcrafted edge cases: diagonal matrices (b == 0, both orderings),
+    // an identity, and a zero matrix.
+    let zero = T::from_f64(0.0);
+    cases.push((T::from_f64(3.0), zero, T::from_f64(1.0)));
+    cases.push((T::from_f64(1.0), zero, T::from_f64(3.0)));
+    cases.push((T::from_f64(1.0), zero, T::from_f64(1.0)));
+    cases.push((zero, zero, zero));
+    // Tiny and huge off-diagonals, to reach both branches of the |sn1| test.
+    cases.push((T::from_f64(4.0), T::from_f64(1e-6), T::from_f64(4.0)));
+    cases.push((T::from_f64(1.0), T::from_f64(1e6), T::from_f64(1.0)));
+    cases.push((T::from_f64(1.0), T::from_f64(10.0), T::from_f64(1.0)));
+
+    // Plus a pseudo-random sweep over general complex matrices.
+    for _ in 0..64 {
+        cases.push((T::sample(&mut rng), T::sample(&mut rng), T::sample(&mut rng)));
+    }
+
+    for (a, b, c) in cases {
+        let case = format!("a={a:?} b={b:?} c={c:?}");
+
+        let mut out = [T::zero(); 5];
+        let (rt1, rest) = out.split_at_mut(1);
+        let (rt2, rest) = rest.split_at_mut(1);
+        let (evscal, rest) = rest.split_at_mut(1);
+        let (cs1, sn1) = rest.split_at_mut(1);
+        rust(
+            a,
+            b,
+            c,
+            &mut rt1[0],
+            &mut rt2[0],
+            &mut evscal[0],
+            &mut cs1[0],
+            &mut sn1[0],
+        );
+
+        let expected = fortran(a, b, c);
+        assert_bit_exact(&out, &expected, "laesy [rt1,rt2,evscal,cs1,sn1]", &case);
+    }
+}
+
+fn f_claesy(a: Complex<f32>, b: Complex<f32>, c: Complex<f32>) -> [Complex<f32>; 5] {
+    let mut o = [Complex::new(0.0, 0.0); 5];
+    unsafe {
+        let p = o.as_mut_ptr();
+        ffi::claesy_(&a, &b, &c, p, p.add(1), p.add(2), p.add(3), p.add(4));
+    }
+    o
+}
+fn f_zlaesy(a: Complex<f64>, b: Complex<f64>, c: Complex<f64>) -> [Complex<f64>; 5] {
+    let mut o = [Complex::new(0.0, 0.0); 5];
+    unsafe {
+        let p = o.as_mut_ptr();
+        ffi::zlaesy_(&a, &b, &c, p, p.add(1), p.add(2), p.add(3), p.add(4));
+    }
+    o
+}
+
+#[test]
+fn parity_claesy() {
+    check_laesy(lapack_rs::laesy::claesy, f_claesy, 1011);
+}
+#[test]
+fn parity_zlaesy() {
+    check_laesy(lapack_rs::laesy::zlaesy, f_zlaesy, 1012);
+}
+
+// ---------------------------------------------------------------------------
+// labad
+// ---------------------------------------------------------------------------
+
+#[test]
+fn parity_slabad() {
+    for &(small, large) in &[(1e-30_f32, 1e30_f32), (0.0, 0.0), (1.0, 2.0)] {
+        let (mut rs, mut rl) = (small, large);
+        lapack_rs::labad::slabad(&mut rs, &mut rl);
+
+        let (mut fs, mut fl) = (small, large);
+        unsafe { ffi::slabad_(&mut fs, &mut fl) };
+
+        assert_bit_exact(&[rs, rl], &[fs, fl], "slabad", &format!("{small},{large}"));
+    }
+}
+
+#[test]
+fn parity_dlabad() {
+    for &(small, large) in &[(1e-300_f64, 1e300_f64), (0.0, 0.0), (1.0, 2.0)] {
+        let (mut rs, mut rl) = (small, large);
+        lapack_rs::labad::dlabad(&mut rs, &mut rl);
+
+        let (mut fs, mut fl) = (small, large);
+        unsafe { ffi::dlabad_(&mut fs, &mut fl) };
+
+        assert_bit_exact(&[rs, rl], &[fs, fl], "dlabad", &format!("{small},{large}"));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// tbmv
+// ---------------------------------------------------------------------------
+
+type RustTbmv<T> = fn(
+    char,
+    char,
+    char,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<(), (i32, &'static str)>;
+type FortranTbmv<T> = fn(char, char, char, i32, i32, &[T], i32, &mut [T], i32);
+
+fn check_tbmv<T: Elem>(rust: RustTbmv<T>, fortran: FortranTbmv<T>, seed: u64) {
+    for &uplo in &['U', 'L'] {
+        for &trans in &['N', 'T', 'C'] {
+            for &diag in &['N', 'U'] {
+                for &(n, k, lda) in &[(5, 2, 3), (6, 0, 1), (4, 3, 4), (1, 0, 1), (7, 2, 5)] {
+                    for &incx in &[1_i32, -1, 2, -3] {
+                        let mut rng = Rng::new(seed);
+                        let a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let lenx = (1 + (n - 1) * incx.abs()) as usize;
+                        let mut x: Vec<T> = (0..lenx).map(|_| T::sample(&mut rng)).collect();
+                        // Force zeros into x: the reference has no early-out on
+                        // zero, but the Rust port added one, so the zero path
+                        // has to be exercised deliberately.
+                        for (i, v) in x.iter_mut().enumerate() {
+                            if i % 3 == 1 {
+                                *v = T::zero();
+                            }
+                        }
+
+                        let case =
+                            format!("{uplo}{trans}{diag} n={n} k={k} lda={lda} incx={incx}");
+
+                        let mut x_rust = FortranArray::new(&x, &[lenx]);
+                        rust(
+                            uplo,
+                            trans,
+                            diag,
+                            n,
+                            k,
+                            &FortranArray::new(&a, &[lda as usize, n as usize]),
+                            lda,
+                            &mut x_rust,
+                            incx,
+                        )
+                        .unwrap_or_else(|e| panic!("tbmv rejected valid args for {case}: {e:?}"));
+
+                        let mut x_fortran = x.clone();
+                        fortran(uplo, trans, diag, n, k, &a, lda, &mut x_fortran, incx);
+
+                        assert_bit_exact(x_rust.get_data(), &x_fortran, "tbmv x", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+
+macro_rules! fortran_tbmv {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(
+            uplo: char,
+            trans: char,
+            diag: char,
+            n: i32,
+            k: i32,
+            a: &[$t],
+            lda: i32,
+            x: &mut [$t],
+            incx: i32,
+        ) {
+            let (u, t, d) = (uplo as i8, trans as i8, diag as i8);
+            unsafe {
+                ffi::$sym(
+                    &u,
+                    &t,
+                    &d,
+                    &n,
+                    &k,
+                    a.as_ptr(),
+                    &lda,
+                    x.as_mut_ptr(),
+                    &incx,
+                    1,
+                    1,
+                    1,
+                );
+            }
+        }
+    };
+}
+
+fortran_tbmv!(f_stbmv, stbmv_, f32);
+fortran_tbmv!(f_dtbmv, dtbmv_, f64);
+fortran_tbmv!(f_ctbmv, ctbmv_, Complex<f32>);
+fortran_tbmv!(f_ztbmv, ztbmv_, Complex<f64>);
+
+#[test]
+fn parity_stbmv() {
+    check_tbmv(lapack_rs::blas::tbmv::stbmv, f_stbmv, 1013);
+}
+#[test]
+fn parity_dtbmv() {
+    check_tbmv(lapack_rs::blas::tbmv::dtbmv, f_dtbmv, 1014);
+}
+#[test]
+fn parity_ctbmv() {
+    check_tbmv(lapack_rs::blas::tbmv::ctbmv, f_ctbmv, 1015);
+}
+#[test]
+fn parity_ztbmv() {
+    check_tbmv(lapack_rs::blas::tbmv::ztbmv, f_ztbmv, 1016);
+}
+
+// ---------------------------------------------------------------------------
+// Level-1 BLAS: scal, copy, axpy, swap
+// ---------------------------------------------------------------------------
+
+/// Vector length needed to address `n` elements at stride `inc`.
+fn vec_len(n: i32, inc: i32) -> usize {
+    (1 + (n - 1).max(0) * inc.abs()).max(1) as usize
+}
+
+type RustScal<T, S> = fn(i32, S, &mut FortranArray<T>, i32);
+type FortranScal<T, S> = fn(i32, S, &mut [T], i32);
+
+fn check_scal<T: Elem, S: Elem>(rust: RustScal<T, S>, fortran: FortranScal<T, S>, seed: u64) {
+    // scal rejects incx <= 0 by returning, so only positive strides are legal.
+    // The 1 and 0 scalars are included deliberately: the reference short
+    // circuits on a scalar of exactly one, and zero is the other edge.
+    // incx = 0 and incx < 0 are included because scal treats them as a quick
+    // return rather than as a traversal direction -- unlike copy/axpy/swap.
+    let cases: &[(i32, i32)] = &[(6, 1), (6, 2), (5, 3), (1, 1), (0, 1), (4, 1),
+                                 (5, 0), (5, -1), (5, -2)];
+    for &(n, incx) in cases {
+        for special in [None, Some(S::one()), Some(S::zero())] {
+            let mut rng = Rng::new(seed);
+            let len = vec_len(n, incx);
+            let x: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+            let sa = special.unwrap_or_else(|| S::sample(&mut rng));
+
+            let case = format!("n={n} incx={incx} sa={sa:?}");
+
+            let mut x_rust = FortranArray::new(&x, &[len]);
+            rust(n, sa, &mut x_rust, incx);
+
+            let mut x_fortran = x.clone();
+            fortran(n, sa, &mut x_fortran, incx);
+
+            assert_bit_exact(x_rust.get_data(), &x_fortran, "scal x", &case);
+        }
+    }
+}
+
+macro_rules! f_scal {
+    ($name:ident, $sym:ident, $t:ty, $s:ty) => {
+        fn $name(n: i32, sa: $s, x: &mut [$t], incx: i32) {
+            unsafe { ffi::$sym(&n, &sa, x.as_mut_ptr(), &incx) }
+        }
+    };
+}
+f_scal!(f_sscal, sscal_, f32, f32);
+f_scal!(f_dscal, dscal_, f64, f64);
+f_scal!(f_cscal, cscal_, Complex<f32>, Complex<f32>);
+f_scal!(f_zscal, zscal_, Complex<f64>, Complex<f64>);
+f_scal!(f_csscal, csscal_, Complex<f32>, f32);
+f_scal!(f_zdscal, zdscal_, Complex<f64>, f64);
+
+#[test]
+fn parity_sscal() { check_scal(lapack_rs::blas::scal::sscal, f_sscal, 2001); }
+#[test]
+fn parity_dscal() { check_scal(lapack_rs::blas::scal::dscal, f_dscal, 2002); }
+#[test]
+fn parity_cscal() { check_scal(lapack_rs::blas::scal::cscal, f_cscal, 2003); }
+#[test]
+fn parity_zscal() { check_scal(lapack_rs::blas::scal::zscal, f_zscal, 2004); }
+#[test]
+fn parity_csscal() { check_scal(lapack_rs::blas::scal::csscal, f_csscal, 2005); }
+#[test]
+fn parity_zdscal() { check_scal(lapack_rs::blas::scal::zdscal, f_zdscal, 2006); }
+
+/// Stride combinations shared by copy, axpy and swap: unit, non-unit,
+/// negative, and mixed signs -- the negative cases are what exercise the
+/// backwards-traversal start index.
+const XY_CASES: &[(i32, i32, i32)] = &[
+    (5, 1, 1), (5, 2, 1), (5, 1, 3), (4, -1, -1),
+    (4, -2, 3), (3, 2, -2), (1, 1, 1), (0, 1, 1), (6, -1, 2),
+];
+
+type RustCopy<T> = fn(i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32);
+type FortranCopy<T> = fn(i32, &[T], i32, &mut [T], i32);
+
+fn check_copy<T: Elem>(rust: RustCopy<T>, fortran: FortranCopy<T>, seed: u64) {
+    for &(n, incx, incy) in XY_CASES {
+        let mut rng = Rng::new(seed);
+        let (lx, ly) = (vec_len(n, incx), vec_len(n, incy));
+        let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+        let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+        let case = format!("n={n} incx={incx} incy={incy}");
+
+        let mut y_rust = FortranArray::new(&y, &[ly]);
+        rust(n, &FortranArray::new(&x, &[lx]), incx, &mut y_rust, incy);
+
+        let mut y_fortran = y.clone();
+        fortran(n, &x, incx, &mut y_fortran, incy);
+
+        assert_bit_exact(y_rust.get_data(), &y_fortran, "copy y", &case);
+    }
+}
+
+macro_rules! f_copy {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(n: i32, x: &[$t], incx: i32, y: &mut [$t], incy: i32) {
+            unsafe { ffi::$sym(&n, x.as_ptr(), &incx, y.as_mut_ptr(), &incy) }
+        }
+    };
+}
+f_copy!(f_scopy, scopy_, f32);
+f_copy!(f_dcopy, dcopy_, f64);
+f_copy!(f_ccopy, ccopy_, Complex<f32>);
+f_copy!(f_zcopy, zcopy_, Complex<f64>);
+
+#[test]
+fn parity_scopy() { check_copy(lapack_rs::blas::copy::scopy, f_scopy, 2101); }
+#[test]
+fn parity_dcopy() { check_copy(lapack_rs::blas::copy::dcopy, f_dcopy, 2102); }
+#[test]
+fn parity_ccopy() { check_copy(lapack_rs::blas::copy::ccopy, f_ccopy, 2103); }
+#[test]
+fn parity_zcopy() { check_copy(lapack_rs::blas::copy::zcopy, f_zcopy, 2104); }
+
+type RustAxpy<T> = fn(i32, T, &FortranArray<T>, i32, &mut FortranArray<T>, i32);
+type FortranAxpy<T> = fn(i32, T, &[T], i32, &mut [T], i32);
+
+fn check_axpy<T: Elem>(rust: RustAxpy<T>, fortran: FortranAxpy<T>, seed: u64) {
+    for &(n, incx, incy) in XY_CASES {
+        // A zero scalar makes the reference return early; include it so the
+        // guard is compared rather than assumed.
+        for special in [None, Some(T::zero()), Some(T::one())] {
+            let mut rng = Rng::new(seed);
+            let (lx, ly) = (vec_len(n, incx), vec_len(n, incy));
+            let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+            let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+            let sa = special.unwrap_or_else(|| T::sample(&mut rng));
+            let case = format!("n={n} incx={incx} incy={incy} sa={sa:?}");
+
+            let mut y_rust = FortranArray::new(&y, &[ly]);
+            rust(n, sa, &FortranArray::new(&x, &[lx]), incx, &mut y_rust, incy);
+
+            let mut y_fortran = y.clone();
+            fortran(n, sa, &x, incx, &mut y_fortran, incy);
+
+            assert_bit_exact(y_rust.get_data(), &y_fortran, "axpy y", &case);
+        }
+    }
+}
+
+macro_rules! f_axpy {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(n: i32, sa: $t, x: &[$t], incx: i32, y: &mut [$t], incy: i32) {
+            unsafe { ffi::$sym(&n, &sa, x.as_ptr(), &incx, y.as_mut_ptr(), &incy) }
+        }
+    };
+}
+f_axpy!(f_saxpy, saxpy_, f32);
+f_axpy!(f_daxpy, daxpy_, f64);
+f_axpy!(f_caxpy, caxpy_, Complex<f32>);
+f_axpy!(f_zaxpy, zaxpy_, Complex<f64>);
+
+#[test]
+fn parity_saxpy() { check_axpy(lapack_rs::blas::axpy::saxpy, f_saxpy, 2201); }
+#[test]
+fn parity_daxpy() { check_axpy(lapack_rs::blas::axpy::daxpy, f_daxpy, 2202); }
+#[test]
+fn parity_caxpy() { check_axpy(lapack_rs::blas::axpy::caxpy, f_caxpy, 2203); }
+#[test]
+fn parity_zaxpy() { check_axpy(lapack_rs::blas::axpy::zaxpy, f_zaxpy, 2204); }
+
+type RustSwap<T> = fn(i32, &mut FortranArray<T>, i32, &mut FortranArray<T>, i32);
+type FortranSwap<T> = fn(i32, &mut [T], i32, &mut [T], i32);
+
+fn check_swap<T: Elem>(rust: RustSwap<T>, fortran: FortranSwap<T>, seed: u64) {
+    for &(n, incx, incy) in XY_CASES {
+        let mut rng = Rng::new(seed);
+        let (lx, ly) = (vec_len(n, incx), vec_len(n, incy));
+        let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+        let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+        let case = format!("n={n} incx={incx} incy={incy}");
+
+        let mut x_rust = FortranArray::new(&x, &[lx]);
+        let mut y_rust = FortranArray::new(&y, &[ly]);
+        rust(n, &mut x_rust, incx, &mut y_rust, incy);
+
+        let (mut x_fortran, mut y_fortran) = (x.clone(), y.clone());
+        fortran(n, &mut x_fortran, incx, &mut y_fortran, incy);
+
+        // Both vectors are outputs here, so both must be compared.
+        assert_bit_exact(x_rust.get_data(), &x_fortran, "swap x", &case);
+        assert_bit_exact(y_rust.get_data(), &y_fortran, "swap y", &case);
+    }
+}
+
+macro_rules! f_swap {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(n: i32, x: &mut [$t], incx: i32, y: &mut [$t], incy: i32) {
+            unsafe { ffi::$sym(&n, x.as_mut_ptr(), &incx, y.as_mut_ptr(), &incy) }
+        }
+    };
+}
+f_swap!(f_sswap, sswap_, f32);
+f_swap!(f_dswap, dswap_, f64);
+f_swap!(f_cswap, cswap_, Complex<f32>);
+f_swap!(f_zswap, zswap_, Complex<f64>);
+
+#[test]
+fn parity_sswap() { check_swap(lapack_rs::blas::swap::sswap, f_sswap, 2301); }
+#[test]
+fn parity_dswap() { check_swap(lapack_rs::blas::swap::dswap, f_dswap, 2302); }
+#[test]
+fn parity_cswap() { check_swap(lapack_rs::blas::swap::cswap, f_cswap, 2303); }
+#[test]
+fn parity_zswap() { check_swap(lapack_rs::blas::swap::zswap, f_zswap, 2304); }

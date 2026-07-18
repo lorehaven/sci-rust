@@ -180,18 +180,13 @@ mod tests {
         lacrt_fn(4, &mut cx, 1, &mut cy, -1, c, s);
 
         let n = 4;
-        let mut ix = 1;
-        let mut iy = -(-n + 1) + 1; // = 4
-
-        for _ in 0..4 {
+        // cx walks forward from 1, cy walks backward from n (incy = -1).
+        for (ix, iy) in (1..=n).zip((1..=n).rev()) {
             let expected_cx = c * cx_orig[ix] + s * cy_orig[iy];
             let expected_cy = c * cy_orig[iy] - s * cx_orig[ix];
 
             assert_eq!(cx[ix], expected_cx);
             assert_eq!(cy[iy], expected_cy);
-
-            ix += 1;
-            iy += -1;
         }
     }
 

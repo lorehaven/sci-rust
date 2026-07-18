@@ -1,0 +1,157 @@
+//! Build script for `lapack-rs`.
+//!
+//! Its only job is to make the *reference Fortran LAPACK* available to the
+//! differential parity tests in `tests/fortran_parity.rs`. Those tests call the
+//! original Fortran routine and the Rust reimplementation with identical inputs
+//! and require bit-for-bit identical results.
+//!
+//! The reference tree is not committed to this repository, and `gfortran` is
+//! not guaranteed to be installed, so this is strictly best-effort: when either
+//! is missing we emit a warning and leave the `fortran_parity` cfg unset, which
+//! compiles the parity tests out. A normal `cargo test` therefore keeps working
+//! on a machine with no Fortran toolchain.
+//!
+//! Set `LAPACK_REFERENCE_DIR` to point at a reference tree in a custom location.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// Reference sources compiled into the parity archive, relative to the
+/// reference tree root. `lsame`/`xerbla` are needed because `?tbmv` calls them.
+const SOURCES: &[&str] = &[
+    "SRC/slarscl2.f",
+    "SRC/dlarscl2.f",
+    "SRC/clarscl2.f",
+    "SRC/zlarscl2.f",
+    "SRC/claesy.f",
+    "SRC/zlaesy.f",
+    "SRC/clacrt.f",
+    "SRC/zlacrt.f",
+    "SRC/slapmr.f",
+    "SRC/dlapmr.f",
+    "SRC/clapmr.f",
+    "SRC/zlapmr.f",
+    "SRC/slabad.f",
+    "SRC/dlabad.f",
+    "BLAS/SRC/sscal.f",
+    "BLAS/SRC/dscal.f",
+    "BLAS/SRC/cscal.f",
+    "BLAS/SRC/zscal.f",
+    "BLAS/SRC/csscal.f",
+    "BLAS/SRC/zdscal.f",
+    "BLAS/SRC/scopy.f",
+    "BLAS/SRC/dcopy.f",
+    "BLAS/SRC/ccopy.f",
+    "BLAS/SRC/zcopy.f",
+    "BLAS/SRC/saxpy.f",
+    "BLAS/SRC/daxpy.f",
+    "BLAS/SRC/caxpy.f",
+    "BLAS/SRC/zaxpy.f",
+    "BLAS/SRC/sswap.f",
+    "BLAS/SRC/dswap.f",
+    "BLAS/SRC/cswap.f",
+    "BLAS/SRC/zswap.f",
+    "BLAS/SRC/stbmv.f",
+    "BLAS/SRC/dtbmv.f",
+    "BLAS/SRC/ctbmv.f",
+    "BLAS/SRC/ztbmv.f",
+    "BLAS/SRC/lsame.f",
+    "BLAS/SRC/xerbla.f",
+];
+
+fn main() {
+    // Custom cfg, so declare it to keep `unexpected_cfgs` quiet.
+    println!("cargo::rustc-check-cfg=cfg(fortran_parity)");
+    println!("cargo::rerun-if-env-changed=LAPACK_REFERENCE_DIR");
+    println!("cargo::rerun-if-changed=build.rs");
+
+    let Some(reference) = find_reference_tree() else {
+        println!(
+            "cargo::warning=reference LAPACK sources not found; \
+             skipping Fortran parity tests (set LAPACK_REFERENCE_DIR to enable)"
+        );
+        return;
+    };
+
+    if !have_gfortran() {
+        println!(
+            "cargo::warning=gfortran not found on PATH; skipping Fortran parity tests"
+        );
+        return;
+    }
+
+    let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR is always set by cargo"));
+
+    let mut objects = Vec::new();
+    for source in SOURCES {
+        let path = reference.join(source);
+        println!("cargo::rerun-if-changed={}", path.display());
+
+        let object = out_dir.join(format!(
+            "{}.o",
+            Path::new(source)
+                .file_stem()
+                .expect("every source has a file stem")
+                .to_string_lossy()
+        ));
+
+        // -O0 and -ffp-contract=off keep the Fortran arithmetic to plain,
+        // unfused IEEE operations. Without this, gfortran may contract a
+        // multiply-add into an FMA and produce a differently-rounded result
+        // than the Rust side, which would defeat bit-exact comparison.
+        let status = Command::new("gfortran")
+            .args(["-c", "-O0", "-ffp-contract=off", "-fPIC", "-o"])
+            .arg(&object)
+            .arg(&path)
+            .status()
+            .expect("failed to invoke gfortran");
+        assert!(status.success(), "gfortran failed to compile {}", path.display());
+
+        objects.push(object);
+    }
+
+    let archive = out_dir.join("liblapack_reference.a");
+    let _ = std::fs::remove_file(&archive);
+    let status = Command::new("ar")
+        .arg("crs")
+        .arg(&archive)
+        .args(&objects)
+        .status()
+        .expect("failed to invoke ar");
+    assert!(status.success(), "ar failed to build the reference archive");
+
+    println!("cargo::rustc-link-search=native={}", out_dir.display());
+    println!("cargo::rustc-link-lib=static=lapack_reference");
+    println!("cargo::rustc-link-lib=dylib=gfortran");
+    println!("cargo::rustc-cfg=fortran_parity");
+}
+
+/// Locates the reference LAPACK tree, preferring an explicit override.
+fn find_reference_tree() -> Option<PathBuf> {
+    if let Ok(dir) = std::env::var("LAPACK_REFERENCE_DIR") {
+        let dir = PathBuf::from(dir);
+        return has_sources(&dir).then_some(dir);
+    }
+
+    let manifest =
+        PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is set"));
+    let root = manifest.parent()?;
+
+    // `external/lapack` is where the reference tree lives; the plain sibling
+    // is kept as a fallback for checkouts that have not moved it yet.
+    [root.join("external/lapack"), root.join("lapack")]
+        .into_iter()
+        .find(|dir| has_sources(dir))
+}
+
+/// A tree is usable only if every source we need is actually present.
+fn has_sources(dir: &Path) -> bool {
+    SOURCES.iter().all(|source| dir.join(source).is_file())
+}
+
+fn have_gfortran() -> bool {
+    Command::new("gfortran")
+        .arg("--version")
+        .output()
+        .is_ok_and(|output| output.status.success())
+}

@@ -53,6 +53,9 @@
 #![allow(clippy::too_many_lines)]
 #![cfg_attr(test, deny(rust_2018_idioms))]
 
+/// Internal numeric helpers. Private: not part of the public API.
+mod helpers;
+
 /// BLAS implementations
 pub mod blas;
 

@@ -116,6 +116,26 @@ mod tests {
         assert_eq!(x,  expected);
     }
 
+    /// Zeros in `x` must not disturb the index bookkeeping on the
+    /// non-unit-increment path. Ground truth from reference BLAS STBMV:
+    /// x=[5,0,3,0,1], 'L','N','N', n=5, k=2, lda=3, incx=-1 => [170,42,42,2,1].
+    #[rstest]
+    #[case::f32_tbmv(stbmv)]
+    #[case::f64_tbmv(dtbmv)]
+    #[case::c32_tbmv(ctbmv)]
+    #[case::c64_tbmv(ztbmv)]
+    fn test_lower_triangular_n_negative_stride_with_zeros<N: Number + num::NumCast>(
+        #[case] tbmv_fn: TbmvFn<N>,
+    ) {
+        let mut x = convert(&FortranArray::new(&[5., 0., 3., 0., 1.], &[5]));
+        let expected = convert(&FortranArray::new(&[170., 42., 42., 2., 1.], &[5]));
+
+        let a = convert(&lower_banded_matrix(5, 2, 3));
+        let _ = tbmv_fn('L', 'N', 'N', 5, 2, &a, 3, &mut x, -1);
+
+        assert_eq!(x,  expected);
+    }
+
     #[rstest]
     #[case::f32_tbmv(stbmv)]
     #[case::f64_tbmv(dtbmv)]
@@ -252,5 +272,71 @@ mod tests {
         let _ = tbmv_fn('U', 'N', 'N', 5, 2, &a, 3, &mut x, -1);
 
         assert_eq!(x,  expected);
+    }
+
+    /// A genuinely complex band matrix, used to separate `TRANS='C'`
+    /// (conjugate transpose) from `TRANS='T'` (plain transpose).
+    ///
+    /// The other tests in this file build `A` with `convert`, which produces
+    /// complex values with a zero imaginary part -- and for those, conjugation
+    /// is a no-op, so `'C'` and `'T'` agree no matter what the implementation
+    /// does. Only a matrix with non-zero imaginary parts can tell them apart.
+    #[allow(clippy::cast_precision_loss)]
+    fn complex_upper_band() -> FortranArray<num::complex::Complex<f32>> {
+        let mut a = FortranArray::new(&[num::complex::Complex::new(0., 0.); 12], &[3, 4]);
+        for j in 1..=4_i32 {
+            for i in 1.max(j - 2)..=j {
+                a[(3 - (j - i), j)] =
+                    num::complex::Complex::new((i + j) as f32, (i - 2 * j) as f32);
+            }
+        }
+        a
+    }
+
+    fn complex_x() -> FortranArray<num::complex::Complex<f32>> {
+        FortranArray::new(
+            &[
+                num::complex::Complex::new(1., 2.),
+                num::complex::Complex::new(0., 0.),
+                num::complex::Complex::new(-1., 0.5),
+                num::complex::Complex::new(2., -1.),
+            ],
+            &[4],
+        )
+    }
+
+    /// Ground truth from reference BLAS CTBMV, 'U','C','N', n=4, k=2, lda=3.
+    #[test]
+    fn test_complex_conjugate_transpose_differs_from_transpose() {
+        let a = complex_upper_band();
+
+        let mut x_c = complex_x();
+        ctbmv('U', 'C', 'N', 4, 2, &a, 3, &mut x_c, 1).unwrap();
+        let expected_c = FortranArray::new(
+            &[
+                num::complex::Complex::new(0., 5.),
+                num::complex::Complex::new(-3., 9.),
+                num::complex::Complex::new(-13.5, 13.),
+                num::complex::Complex::new(10.5, -1.5),
+            ],
+            &[4],
+        );
+        assert_eq!(x_c, expected_c, "conjugate transpose");
+
+        let mut x_t = complex_x();
+        ctbmv('U', 'T', 'N', 4, 2, &a, 3, &mut x_t, 1).unwrap();
+        let expected_t = FortranArray::new(
+            &[
+                num::complex::Complex::new(4., 3.),
+                num::complex::Complex::new(9., 3.),
+                num::complex::Complex::new(9.5, 9.),
+                num::complex::Complex::new(7.5, -7.5),
+            ],
+            &[4],
+        );
+        assert_eq!(x_t, expected_t, "plain transpose");
+
+        // The whole point: for a complex matrix these must not coincide.
+        assert_ne!(expected_c, expected_t);
     }
 }

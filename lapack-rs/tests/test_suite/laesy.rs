@@ -35,12 +35,14 @@ mod tests {
 
         // If eigenvectors were computed (evscal != 0)
         if evscal.norm() > T::zero() {
-            // Verify eigenvector normalization: |cs1|^2 + |sn1|^2 = 1
-            // Use norm_sqr() which gives |z|^2 = re^2 + im^2
-            let norm_sq = cs1.norm_sqr() + sn1.norm_sqr();
+            // Verify eigenvector normalization. The matrix is complex
+            // *symmetric*, and laesy scales X so that X * X**T = I (not
+            // X * X**H = I), so the identity is cs1**2 + sn1**2 = 1 in
+            // complex arithmetic -- no conjugation.
+            let norm_sq = cs1 * cs1 + sn1 * sn1;
             assert!(
-                (norm_sq - T::one()).abs() < tolerance,
-                "Eigenvector norm squared {norm_sq:?} differs from 1 by more than tolerance {tolerance:?}",
+                (norm_sq - num::complex::Complex::new(T::one(), T::zero())).norm() < tolerance,
+                "cs1**2 + sn1**2 = {norm_sq:?} differs from 1 by more than tolerance {tolerance:?}",
             );
 
             // Verify eigenvector equation: (A - rt1*I) * v1 = 0
@@ -242,6 +244,45 @@ mod tests {
         if evscal.norm() > T::zero() {
             verify_eigendecomposition(a, b, c, rt1, rt2, evscal, cs1, sn1, tolerance);
         }
+    }
+
+    /// Ground truth from reference LAPACK CLAESY with
+    /// a=(1,2), b=(0.5,-0.3), c=(-1,1). This pins the eigenvector outputs,
+    /// which depend on T = sqrt(1 + sn1**2) being evaluated in *complex*
+    /// arithmetic rather than on |sn1|.
+    #[rstest]
+    #[case::c32_laesy(claesy)]
+    #[case::c64_laesy(zlaesy)]
+    fn test_matches_reference_lapack<T: num::traits::Float + num::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    ) {
+        let a = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(2.0).unwrap());
+        let b = num::complex::Complex::new(num::cast(0.5).unwrap(), num::cast(-0.3).unwrap());
+        let c = num::complex::Complex::new(num::cast(-1.0).unwrap(), num::cast(1.0).unwrap());
+
+        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+
+        laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
+
+        let tolerance: T = num::cast(1e-5).unwrap();
+        let expect = |re: f64, im: f64| {
+            num::complex::Complex::new(
+                num::cast::<f64, T>(re).unwrap(),
+                num::cast::<f64, T>(im).unwrap(),
+            )
+        };
+
+        assert!((rt1 - expect(1.014_417_41, 1.845_025_54)).norm() < tolerance, "rt1 = {rt1:?}");
+        assert!((rt2 - expect(-1.014_417_41, 1.154_974_46)).norm() < tolerance, "rt2 = {rt2:?}");
+        assert!((evscal - expect(1.009_030_34, 0.034_999_97)).norm() < tolerance, "evscal = {evscal:?}");
+        assert!((cs1 - expect(1.009_030_34, 0.034_999_97)).norm() < tolerance, "cs1 = {cs1:?}");
+        assert!((sn1 - expect(0.166_901_92, -0.211_597_49)).norm() < tolerance, "sn1 = {sn1:?}");
+
+        verify_eigendecomposition(a, b, c, rt1, rt2, evscal, cs1, sn1, tolerance);
     }
 
     // ========== Test: Large Off-Diagonal Element ==========

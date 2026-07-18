@@ -1,2 +1,28 @@
+/// axpy implementation
+pub mod axpy;
+
+/// copy implementation
+pub mod copy;
+
+/// scal implementation
+pub mod scal;
+
+/// swap implementation
+pub mod swap;
+
 /// tmbv implementation
 pub mod tbmv;
+
+/// First index of a vector traversed with stride `inc`.
+///
+/// A negative increment walks the vector backwards, so traversal starts at the
+/// far end. The reference spells this as
+/// `IF (INCX.LT.0) IX = (-N+1)*INCX + 1` in every Level-1 routine that accepts
+/// a negative stride; it is factored out here so the expression exists once.
+pub(crate) const fn start_index(n: i32, inc: i32) -> i32 {
+    if inc < 0 {
+        (-n + 1) * inc + 1
+    } else {
+        1
+    }
+}

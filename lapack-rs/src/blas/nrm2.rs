@@ -28,7 +28,6 @@
 //! This function is part of the BLAS library.
 
 use fortran_array::prelude::*;
-use num::traits::Float;
 
 use super::start_index;
 
@@ -44,7 +43,7 @@ use super::start_index;
 /// | `tbig` | `2^52` | `2^486` |
 /// | `ssml` | `2^75` | `2^537` |
 /// | `sbig` | `2^-76` | `2^-538` |
-trait Nrm2Real: Float {
+trait Nrm2Real: RealScalar {
     /// Below this an element is "small" and is scaled up before squaring.
     fn tsml() -> Self;
     /// Above this an element is "large" and is scaled down before squaring.
@@ -110,15 +109,15 @@ impl<T: Nrm2Real> Bins<T> {
     fn push(&mut self, ax: T) {
         if ax > T::tbig() {
             let scaled = ax * T::sbig();
-            self.abig = self.abig + scaled * scaled;
+            self.abig += scaled * scaled;
             self.notbig = false;
         } else if ax < T::tsml() {
             if self.notbig {
                 let scaled = ax * T::ssml();
-                self.asml = self.asml + scaled * scaled;
+                self.asml += scaled * scaled;
             }
         } else {
-            self.amed = self.amed + ax * ax;
+            self.amed += ax * ax;
         }
     }
 
@@ -136,7 +135,7 @@ impl<T: Nrm2Real> Bins<T> {
 
         let (scl, sumsq) = if abig > zero {
             if amed_contributes {
-                abig = abig + (amed * T::sbig()) * T::sbig();
+                abig += (amed * T::sbig()) * T::sbig();
             }
             (one / T::sbig(), abig)
         } else if asml > zero {

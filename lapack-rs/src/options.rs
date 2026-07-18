@@ -1,0 +1,140 @@
+//! Typed replacements for LAPACK's `CHARACTER*1` option arguments.
+//!
+//! Reference LAPACK selects behaviour with single characters: `UPLO = 'U'`,
+//! `TRANS = 'N'`, and so on. Every routine that takes one validates it at
+//! entry and reports `INFO = -k` if it is not recognised — roughly 1425
+//! routines do this.
+//!
+//! Here those arguments are enums. An unrecognised option becomes impossible
+//! to construct rather than something to check for, which removes that entire
+//! class of error from the API: `tbmv` has nine arguments and the reference
+//! validates six of them, but three of those checks are for option characters
+//! and simply do not exist here.
+//!
+//! [`from_char`](Uplo::from_char) is provided on each type for callers holding
+//! a character — reading a driver file, or bridging from Fortran-shaped code.
+//! It applies the same case-insensitive matching as [`crate::blas::lsame`], so
+//! `'u'` and `'U'` are both accepted.
+
+use crate::blas::lsame::lsame;
+
+/// Which triangle of a matrix is referenced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Uplo {
+    /// Upper triangle (`'U'`).
+    Upper,
+    /// Lower triangle (`'L'`).
+    Lower,
+}
+
+/// Whether and how a matrix is transposed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Trans {
+    /// Use the matrix as-is (`'N'`).
+    NoTranspose,
+    /// Use its transpose (`'T'`).
+    Transpose,
+    /// Use its conjugate transpose (`'C'`).
+    ///
+    /// For real element types this is the same operation as
+    /// [`Trans::Transpose`], but for complex ones it conjugates the entries as
+    /// well — a distinction the reference is easy to get wrong on.
+    ConjugateTranspose,
+}
+
+/// Whether a triangular matrix is assumed to have a unit diagonal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Diag {
+    /// The diagonal is stored and used (`'N'`).
+    NonUnit,
+    /// The diagonal is assumed to be all ones and is not referenced (`'U'`).
+    Unit,
+}
+
+/// Which side of a product a matrix appears on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Side {
+    /// The matrix multiplies from the left (`'L'`).
+    Left,
+    /// The matrix multiplies from the right (`'R'`).
+    Right,
+}
+
+macro_rules! option_enum {
+    ($t:ty, $doc:literal, $($variant:path => $ch:literal),+ $(,)?) => {
+        impl $t {
+            #[doc = concat!("Parses the reference LAPACK character for ", $doc, ".")]
+            ///
+            /// Matching is case-insensitive, as `lsame` does. Returns `None`
+            /// for any other character.
+            #[must_use]
+            pub const fn from_char(c: char) -> Option<Self> {
+                $(if lsame(c, $ch) { return Some($variant); })+
+                None
+            }
+
+            #[doc = concat!("The reference LAPACK character for this ", $doc, ".")]
+            #[must_use]
+            pub const fn to_char(self) -> char {
+                match self {
+                    $($variant => $ch,)+
+                }
+            }
+        }
+    };
+}
+
+option_enum!(Uplo, "triangle", Self::Upper => 'U', Self::Lower => 'L');
+option_enum!(
+    Trans,
+    "transposition",
+    Self::NoTranspose => 'N',
+    Self::Transpose => 'T',
+    Self::ConjugateTranspose => 'C',
+);
+option_enum!(Diag, "diagonal", Self::NonUnit => 'N', Self::Unit => 'U');
+option_enum!(Side, "side", Self::Left => 'L', Self::Right => 'R');
+
+#[cfg(test)]
+mod tests {
+    use super::{Diag, Side, Trans, Uplo};
+
+    #[test]
+    fn characters_round_trip() {
+        for v in [Uplo::Upper, Uplo::Lower] {
+            assert_eq!(Uplo::from_char(v.to_char()), Some(v));
+        }
+        for v in [Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+            assert_eq!(Trans::from_char(v.to_char()), Some(v));
+        }
+        for v in [Diag::NonUnit, Diag::Unit] {
+            assert_eq!(Diag::from_char(v.to_char()), Some(v));
+        }
+        for v in [Side::Left, Side::Right] {
+            assert_eq!(Side::from_char(v.to_char()), Some(v));
+        }
+    }
+
+    /// Case-insensitive, matching lsame.
+    #[test]
+    fn lowercase_is_accepted() {
+        assert_eq!(Uplo::from_char('u'), Some(Uplo::Upper));
+        assert_eq!(Trans::from_char('c'), Some(Trans::ConjugateTranspose));
+        assert_eq!(Side::from_char('r'), Some(Side::Right));
+    }
+
+    #[test]
+    fn unrecognised_characters_are_rejected() {
+        assert_eq!(Uplo::from_char('X'), None);
+        assert_eq!(Trans::from_char('Z'), None);
+        assert_eq!(Diag::from_char('L'), None);
+    }
+
+    /// `Diag` and `Uplo` share the letter 'U' with different meanings, so
+    /// parsing must be per-type rather than through a shared table.
+    #[test]
+    fn u_means_different_things_per_option() {
+        assert_eq!(Uplo::from_char('U'), Some(Uplo::Upper));
+        assert_eq!(Diag::from_char('U'), Some(Diag::Unit));
+    }
+}

@@ -13,11 +13,5 @@
 //! this crate is validated against reference LAPACK bit-for-bit, that
 //! difference is the difference between a passing and a failing test.
 
-/// The reference BLAS CABS1 magnitude.
-pub mod abs1;
-
 /// Complex elementary operations matching the Fortran intrinsics.
 pub mod complex_math;
-
-/// Complex conjugation for real and complex element types.
-pub mod conjugate;

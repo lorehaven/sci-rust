@@ -29,8 +29,6 @@ use fortran_array::prelude::*;
 
 use num::traits::{Float, One};
 
-use crate::helpers::abs1::Abs1;
-
 /// Real Single Precision implementation of iamax
 #[must_use]
 pub fn isamax(n: i32, sx: &FortranArray<f32>, incx: i32) -> i32 {
@@ -67,7 +65,7 @@ pub fn izamax(n: i32, cx: &FortranArray<num::complex::Complex<f64>>, incx: i32) 
 
 fn iamax_real<N>(n: i32, sx: &FortranArray<N>, incx: i32) -> i32
 where
-    N: Number + Abs1,
+    N: Number + Scalar,
 {
     if n < 1 || incx <= 0 {
         return 0;
@@ -93,7 +91,7 @@ where
 
 fn iamax_complex<N>(n: i32, cx: &FortranArray<N>, incx: i32, huge: N::Real) -> i32
 where
-    N: Number + Abs1Parts,
+    N: Number + Scalar,
 {
     if n < 1 || incx < 1 {
         return 0;
@@ -114,7 +112,7 @@ where
     let mut ix: i32 = 1;
     for i in 1..=n {
         let z = cx[ix];
-        let (re, im) = (z.abs1_re(), z.abs1_im());
+        let (re, im) = (z.real_part().abs(), z.imag_part().abs());
 
         if re.is_nan() || im.is_nan() {
             // A NaN outranks everything, including infinities.
@@ -127,7 +125,7 @@ where
             let mut jx = ix + incx;
             for j in (i + 1)..=n {
                 let w = cx[jx];
-                if w.abs1_re().is_nan() || w.abs1_im().is_nan() {
+                if w.real_part().is_nan() || w.imag_part().is_nan() {
                     return j;
                 }
                 jx += incx;
@@ -159,31 +157,4 @@ where
     }
 
     index
-}
-
-/// Component-wise absolute values, needed by [`icamax`] because it inspects
-/// the real and imaginary parts separately rather than only their sum.
-trait Abs1Parts: Abs1 {
-    /// `|Re(self)|`.
-    fn abs1_re(self) -> Self::Real;
-    /// `|Im(self)|`.
-    fn abs1_im(self) -> Self::Real;
-}
-
-impl Abs1Parts for num::complex::Complex<f32> {
-    fn abs1_re(self) -> Self::Real {
-        self.re.abs()
-    }
-    fn abs1_im(self) -> Self::Real {
-        self.im.abs()
-    }
-}
-
-impl Abs1Parts for num::complex::Complex<f64> {
-    fn abs1_re(self) -> Self::Real {
-        self.re.abs()
-    }
-    fn abs1_im(self) -> Self::Real {
-        self.im.abs()
-    }
 }

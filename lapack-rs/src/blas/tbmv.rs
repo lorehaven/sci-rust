@@ -46,7 +46,8 @@
 
 use fortran_array::prelude::*;
 
-use crate::helpers::conjugate::Conjugate;
+use crate::error::{LapackError, Result};
+use crate::options::{Diag, Trans, Uplo};
 
 /// Real Single Precision implementation of tbmv
 ///
@@ -54,16 +55,16 @@ use crate::helpers::conjugate::Conjugate;
 ///
 /// This function validates its arguments.
 pub fn stbmv(
-    uplo: char,
-    trans: char,
-    diag: char,
+    uplo: Uplo,
+    trans: Trans,
+    diag: Diag,
     n: i32,
     k: i32,
     a: &FortranArray<f32>,
     lda: i32,
     x: &mut FortranArray<f32>,
     incx: i32,
-) -> Result<(), (i32, &'static str)> {
+) -> Result<()> {
     tbmv(uplo, trans, diag, n, k, a, lda, x, incx)
 }
 
@@ -73,16 +74,16 @@ pub fn stbmv(
 ///
 /// This function validates its arguments.
 pub fn dtbmv(
-    uplo: char,
-    trans: char,
-    diag: char,
+    uplo: Uplo,
+    trans: Trans,
+    diag: Diag,
     n: i32,
     k: i32,
     a: &FortranArray<f64>,
     lda: i32,
     x: &mut FortranArray<f64>,
     incx: i32,
-) -> Result<(), (i32, &'static str)> {
+) -> Result<()> {
     tbmv(uplo, trans, diag, n, k, a, lda, x, incx)
 }
 
@@ -92,16 +93,16 @@ pub fn dtbmv(
 ///
 /// This function validates its arguments.
 pub fn ctbmv(
-    uplo: char,
-    trans: char,
-    diag: char,
+    uplo: Uplo,
+    trans: Trans,
+    diag: Diag,
     n: i32,
     k: i32,
     a: &FortranArray<num::complex::Complex<f32>>,
     lda: i32,
     x: &mut FortranArray<num::complex::Complex<f32>>,
     incx: i32,
-) -> Result<(), (i32, &'static str)> {
+) -> Result<()> {
     tbmv(uplo, trans, diag, n, k, a, lda, x, incx)
 }
 
@@ -111,51 +112,45 @@ pub fn ctbmv(
 ///
 /// This function validates its arguments.
 pub fn ztbmv(
-    uplo: char,
-    trans: char,
-    diag: char,
+    uplo: Uplo,
+    trans: Trans,
+    diag: Diag,
     n: i32,
     k: i32,
     a: &FortranArray<num::complex::Complex<f64>>,
     lda: i32,
     x: &mut FortranArray<num::complex::Complex<f64>>,
     incx: i32,
-) -> Result<(), (i32, &'static str)> {
+) -> Result<()> {
     tbmv(uplo, trans, diag, n, k, a, lda, x, incx)
 }
 
-fn tbmv<N: Number + Conjugate>(
-    uplo: char,
-    trans: char,
-    diag: char,
+fn tbmv<N: Number + Scalar>(
+    uplo: Uplo,
+    trans: Trans,
+    diag: Diag,
     n: i32,
     k: i32,
     a: &FortranArray<N>,
     lda: i32,
     x: &mut FortranArray<N>,
     incx: i32,
-) -> Result<(), (i32, &'static str)> {
-    // Test input parameters.
-    if !matches!(uplo, 'U' | 'L') {
-        return Err((1, "UPLO must be 'U' or 'L'"));
-    }
-    if !matches!(trans, 'N' | 'T' | 'C') {
-        return Err((2, "TRANS must be 'N', 'T', or 'C'"));
-    }
-    if !matches!(diag, 'U' | 'N') {
-        return Err((3, "DIAG must be 'U' or 'N'"));
-    }
+) -> Result<()> {
+    // Argument validation. The reference also checks UPLO, TRANS and DIAG
+    // here (arguments 1, 2 and 3); those checks are absent because the enums
+    // make an invalid option impossible to construct. Positions of the
+    // remaining checks still match the reference, so `info()` lines up.
     if n < 0 {
-        return Err((4, "N must be non-negative"));
+        return Err(LapackError::invalid_argument(4, "N must be non-negative"));
     }
     if k < 0 {
-        return Err((5, "K must be non-negative"));
+        return Err(LapackError::invalid_argument(5, "K must be non-negative"));
     }
     if lda < k + 1 {
-        return Err((7, "LDA must be at least K+1"));
+        return Err(LapackError::invalid_argument(7, "LDA must be at least K+1"));
     }
     if incx == 0 {
-        return Err((9, "INCX must not be zero"));
+        return Err(LapackError::invalid_argument(9, "INCX must not be zero"));
     }
 
     // Quick return if possible.
@@ -163,15 +158,15 @@ fn tbmv<N: Number + Conjugate>(
         return Ok(())
     }
 
-    let nounit = diag == 'N';
+    let nounit = diag == Diag::NonUnit;
     // Set up the start point in X if the increment is not unity. This
     // will be  ( N - 1 )*INCX   too small for descending loops.
     let mut kx =
         if incx <= 0 { 1 - (n - 1) * incx }
         else { i32::from(incx != 1) };
     
-    if trans == 'N' {
-        if uplo == 'U' {
+    if trans == Trans::NoTranspose {
+        if uplo == Uplo::Upper {
             let k_plus_1 = k + 1;
             // NOTE: the reference does not guard these loops with a
             // `x[j] != 0` early-out, and neither do we. Skipping the work
@@ -245,10 +240,10 @@ fn tbmv<N: Number + Conjugate>(
     } else {
         // TRANS = 'T' transposes; TRANS = 'C' conjugate-transposes. For real
         // element types conjugation is the identity, so the two coincide.
-        let noconj = trans == 'T';
+        let noconj = trans == Trans::Transpose;
         let ca = |v: N| if noconj { v } else { v.conjugate() };
 
-        if uplo == 'U' {
+        if uplo == Uplo::Upper {
             let k_plus_1 = k + 1;
             if incx == 1 {
                 for j in (1..=n).rev() {

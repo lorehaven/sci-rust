@@ -20,7 +20,7 @@
 //! # Note
 //! This function is part of the BLAS library.
 
-use crate::helpers::abs1::Abs1;
+use fortran_array::prelude::*;
 
 /// Complex Single Precision implementation of cabs1
 #[must_use]

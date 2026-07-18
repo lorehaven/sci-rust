@@ -56,6 +56,12 @@
 /// Internal numeric helpers. Private: not part of the public API.
 mod helpers;
 
+/// The crate error type and its correspondence to LAPACK's INFO
+pub mod error;
+
+/// Typed replacements for LAPACK's CHARACTER*1 option arguments
+pub mod options;
+
 /// BLAS implementations
 pub mod blas;
 

@@ -29,8 +29,6 @@ use fortran_array::prelude::*;
 
 use num::traits::Zero;
 
-use crate::helpers::abs1::Abs1;
-
 /// Real Single Precision implementation of asum
 #[must_use]
 pub fn sasum(n: i32, sx: &FortranArray<f32>, incx: i32) -> f32 {
@@ -70,7 +68,7 @@ pub fn dzasum(n: i32, cx: &FortranArray<num::complex::Complex<f64>>, incx: i32) 
 ///
 /// Those round differently, and a bit-exact comparison against the reference
 /// catches it. The asymmetry is in reference LAPACK, not an accident here.
-trait AsumTerm: Abs1 {
+trait AsumTerm: Scalar {
     /// Folds `self` into `acc` exactly as the corresponding reference routine
     /// does.
     fn accumulate(self, acc: Self::Real) -> Self::Real;

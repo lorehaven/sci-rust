@@ -32,7 +32,6 @@
 use fortran_array::prelude::*;
 
 use super::start_index;
-use crate::helpers::conjugate::Conjugate;
 
 /// Real Single Precision implementation of dot
 #[must_use]
@@ -94,7 +93,7 @@ pub fn zdotu(
     dot(n, cx, incx, cy, incy, false)
 }
 
-fn dot<N: Number + Conjugate>(
+fn dot<N: Number + Scalar>(
     n: i32,
     sx: &FortranArray<N>,
     incx: i32,

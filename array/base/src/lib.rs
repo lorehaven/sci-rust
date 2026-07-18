@@ -27,6 +27,9 @@ pub mod indexing;
 /// Element masking capabilities using logical conditions.
 pub mod masking;
 
+/// Real and complex scalar capabilities.
+pub mod scalar;
+
 /// Base slice type.
 pub mod slice;
 
@@ -39,6 +42,7 @@ pub mod prelude {
     pub use super::indexing::*;
     pub use super::masking::*;
     pub use super::element::*;
+    pub use super::scalar::*;
     pub use super::slice::*;
     pub use super::slicing::*;
 }

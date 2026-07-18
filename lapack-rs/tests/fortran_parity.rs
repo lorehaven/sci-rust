@@ -425,7 +425,8 @@ impl Elem for Complex<f64> {
 
 /// Signature of the Rust `?larscl2` entry points. `R` is the element type of
 /// the scaling vector, which is *real* even when the matrix `T` is complex.
-type RustLarscl2<T, R> = fn(i32, i32, &FortranArray<R>, &mut FortranArray<T>, i32);
+type RustLarscl2<T, R> =
+    fn(i32, i32, &FortranArray<R>, &mut FortranArray<T>, i32) -> lapack_rs::error::Result<()>;
 /// Slice-based wrapper around the Fortran `?larscl2`.
 type FortranLarscl2<T, R> = fn(i32, i32, &[R], &mut [T], i32);
 
@@ -445,7 +446,8 @@ fn check_larscl2<T: Elem, R: Elem>(
         let case = format!("m={m} n={n} ldx={ldx}");
 
         let mut x_rust = FortranArray::new(&x, &[ldx as usize, n as usize]);
-        rust(m, n, &FortranArray::new(&d, &[m.max(1) as usize]), &mut x_rust, ldx);
+        rust(m, n, &FortranArray::new(&d, &[m.max(1) as usize]), &mut x_rust, ldx)
+            .unwrap_or_else(|e| panic!("larscl2 rejected valid args for {case}: {e}"));
 
         let mut x_fortran = x.clone();
         fortran(m, n, &d, &mut x_fortran, ldx);
@@ -756,22 +758,23 @@ fn parity_dlabad() {
 // ---------------------------------------------------------------------------
 
 type RustTbmv<T> = fn(
-    char,
-    char,
-    char,
+    lapack_rs::options::Uplo,
+    lapack_rs::options::Trans,
+    lapack_rs::options::Diag,
     i32,
     i32,
     &FortranArray<T>,
     i32,
     &mut FortranArray<T>,
     i32,
-) -> Result<(), (i32, &'static str)>;
+) -> lapack_rs::error::Result<()>;
 type FortranTbmv<T> = fn(char, char, char, i32, i32, &[T], i32, &mut [T], i32);
 
 fn check_tbmv<T: Elem>(rust: RustTbmv<T>, fortran: FortranTbmv<T>, seed: u64) {
-    for &uplo in &['U', 'L'] {
-        for &trans in &['N', 'T', 'C'] {
-            for &diag in &['N', 'U'] {
+    use lapack_rs::options::{Diag, Trans, Uplo};
+    for &uplo in &[Uplo::Upper, Uplo::Lower] {
+        for &trans in &[Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+            for &diag in &[Diag::NonUnit, Diag::Unit] {
                 for &(n, k, lda) in &[(5, 2, 3), (6, 0, 1), (4, 3, 4), (1, 0, 1), (7, 2, 5)] {
                     for &incx in &[1_i32, -1, 2, -3] {
                         let mut rng = Rng::new(seed);
@@ -787,8 +790,12 @@ fn check_tbmv<T: Elem>(rust: RustTbmv<T>, fortran: FortranTbmv<T>, seed: u64) {
                             }
                         }
 
+                        // The Fortran side still takes characters; the enums
+                        // convert back so both sides get the same option.
+                        let (cu, ct, cd) =
+                            (uplo.to_char(), trans.to_char(), diag.to_char());
                         let case =
-                            format!("{uplo}{trans}{diag} n={n} k={k} lda={lda} incx={incx}");
+                            format!("{cu}{ct}{cd} n={n} k={k} lda={lda} incx={incx}");
 
                         let mut x_rust = FortranArray::new(&x, &[lenx]);
                         rust(
@@ -802,10 +809,10 @@ fn check_tbmv<T: Elem>(rust: RustTbmv<T>, fortran: FortranTbmv<T>, seed: u64) {
                             &mut x_rust,
                             incx,
                         )
-                        .unwrap_or_else(|e| panic!("tbmv rejected valid args for {case}: {e:?}"));
+                        .unwrap_or_else(|e| panic!("tbmv rejected valid args for {case}: {e}"));
 
                         let mut x_fortran = x.clone();
-                        fortran(uplo, trans, diag, n, k, &a, lda, &mut x_fortran, incx);
+                        fortran(cu, ct, cd, n, k, &a, lda, &mut x_fortran, incx);
 
                         assert_bit_exact(x_rust.get_data(), &x_fortran, "tbmv x", &case);
                     }

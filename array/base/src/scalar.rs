@@ -1,0 +1,164 @@
+//! Numeric capabilities for the scalar types linear algebra operates on.
+//!
+//! [`Number`](crate::element::Number) is deliberately broad: it is a blanket
+//! impl over anything `Copy + Num`, which includes the integer types, and
+//! [`Indexable`](crate::element::Indexable) depends on that. Methods like
+//! `conjugate` or `modulus` cannot be added to it — a blanket impl has no way
+//! to supply them, and there is no sensible `sqrt` for `i32`.
+//!
+//! So the numeric-analysis capabilities live here instead, in a trait layered
+//! *on* `Number` and implemented explicitly for the four types BLAS and LAPACK
+//! are written for. Kernels that need to conjugate, take a magnitude, or reach
+//! for a machine constant bound on [`Scalar`] rather than inventing a local
+//! trait each time.
+//!
+//! The `Real` associated type is what makes mixed real/complex routines
+//! expressible. LAPACK is full of them: `CLARSCL2` scales a *complex* matrix
+//! by a *real* vector, `SCASUM` sums complex magnitudes into a real total.
+//! Without a way to name "the real type belonging to this scalar", each such
+//! routine has to be written twice.
+
+use num::complex::Complex;
+
+use crate::element::Number;
+
+/// A real or complex floating point scalar.
+pub trait Scalar: Number {
+    /// The real type this scalar is built from. `f32` for `Complex<f32>`, and
+    /// `f32` for `f32` itself.
+    type Real: RealScalar;
+
+    /// Complex conjugate; the identity for real types.
+    #[must_use]
+    fn conjugate(self) -> Self;
+
+    /// The reference BLAS `CABS1` magnitude: `|x|` for a real scalar,
+    /// `|Re| + |Im|` for a complex one.
+    ///
+    /// This is the 1-norm, **not** the modulus — it is what `CAXPY`,
+    /// `SCASUM` and `ICAMAX` actually compute, and substituting
+    /// [`Scalar::modulus`] would give different answers.
+    #[must_use]
+    fn abs1(self) -> Self::Real;
+
+    /// The true magnitude: `|x|` for a real scalar, `sqrt(Re² + Im²)` for a
+    /// complex one.
+    #[must_use]
+    fn modulus(self) -> Self::Real;
+
+    /// The real part.
+    #[must_use]
+    fn real_part(self) -> Self::Real;
+
+    /// The imaginary part; zero for real types.
+    #[must_use]
+    fn imag_part(self) -> Self::Real;
+
+    /// Builds a scalar from a real value, with zero imaginary part.
+    #[must_use]
+    fn from_real(re: Self::Real) -> Self;
+}
+
+/// A [`Scalar`] that is itself real, and so carries the full floating point
+/// interface: `sqrt`, `hypot`, machine constants and the rest.
+pub trait RealScalar: Scalar<Real = Self> + num::traits::Float + PartialOrd {}
+
+impl RealScalar for f32 {}
+impl RealScalar for f64 {}
+
+macro_rules! impl_real_scalar {
+    ($t:ty) => {
+        impl Scalar for $t {
+            type Real = $t;
+
+            fn conjugate(self) -> Self {
+                self
+            }
+            fn abs1(self) -> Self::Real {
+                self.abs()
+            }
+            fn modulus(self) -> Self::Real {
+                self.abs()
+            }
+            fn real_part(self) -> Self::Real {
+                self
+            }
+            fn imag_part(self) -> Self::Real {
+                0.0
+            }
+            fn from_real(re: Self::Real) -> Self {
+                re
+            }
+        }
+    };
+}
+
+impl_real_scalar!(f32);
+impl_real_scalar!(f64);
+
+macro_rules! impl_complex_scalar {
+    ($t:ty) => {
+        impl Scalar for Complex<$t> {
+            type Real = $t;
+
+            fn conjugate(self) -> Self {
+                Self::new(self.re, -self.im)
+            }
+            fn abs1(self) -> Self::Real {
+                self.re.abs() + self.im.abs()
+            }
+            fn modulus(self) -> Self::Real {
+                self.norm()
+            }
+            fn real_part(self) -> Self::Real {
+                self.re
+            }
+            fn imag_part(self) -> Self::Real {
+                self.im
+            }
+            fn from_real(re: Self::Real) -> Self {
+                Self::new(re, 0.0)
+            }
+        }
+    };
+}
+
+impl_complex_scalar!(f32);
+impl_complex_scalar!(f64);
+
+#[cfg(test)]
+mod tests {
+    // Exact comparisons throughout: every value here is exactly representable.
+    #![allow(clippy::float_cmp)]
+
+    use super::Scalar;
+    use num::complex::Complex;
+
+    #[test]
+    fn conjugation_is_identity_on_reals_and_flips_complex() {
+        assert_eq!((2.5_f32).conjugate(), 2.5);
+        assert_eq!(Complex::new(1.5_f64, 2.5).conjugate(), Complex::new(1.5, -2.5));
+    }
+
+    /// The two magnitudes differ, and the difference matters: for 3-4i the
+    /// modulus is 5 but CABS1 is 7.
+    #[test]
+    fn abs1_is_the_one_norm_and_modulus_is_not() {
+        let z = Complex::new(3.0_f64, -4.0);
+        assert_eq!(z.abs1(), 7.0);
+        assert_eq!(z.modulus(), 5.0);
+
+        assert_eq!((-3.0_f64).abs1(), 3.0);
+        assert_eq!((-3.0_f64).modulus(), 3.0);
+    }
+
+    #[test]
+    fn parts_round_trip_through_from_real() {
+        let z = Complex::new(1.5_f32, -2.5);
+        assert_eq!(z.real_part(), 1.5);
+        assert_eq!(z.imag_part(), -2.5);
+        assert_eq!(Complex::<f32>::from_real(4.0), Complex::new(4.0, 0.0));
+        assert_eq!(f64::from_real(4.0), 4.0);
+        assert_eq!((7.0_f64).imag_part(), 0.0);
+    }
+}

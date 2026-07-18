@@ -15,7 +15,7 @@ mod tests {
         &FortranArray<R>,
         &mut FortranArray<N>,
         i32,
-    );
+    ) -> lapack_rs::error::Result<()>;
 
     #[fixture]
     fn valid_d() -> FortranArray<f32> {
@@ -44,7 +44,7 @@ mod tests {
         let mut x = convert::<f32, N>(&x);
         let x_orig = x.clone();
         // Scale the whole m-by-n matrix: every row and every column.
-        larscl_fn(2, 3, &d, &mut x, 2);
+        larscl_fn(2, 3, &d, &mut x, 2).expect("valid arguments");
         for j in 1..=3 {
             for i in 1..=2 {
                 assert_eq!(x[(i, j)], x_orig[(i, j)] / d[i]);
@@ -67,7 +67,7 @@ mod tests {
         let d = convert::<f32, R>(&d);
         let mut x = convert::<f32, N>(&x);
         let expected = convert::<f32, N>(&FortranArray::new(&[1., 1., 3., 2., 5., 3.], &[2, 3]));
-        larscl_fn(2, 3, &d, &mut x, 2);
+        larscl_fn(2, 3, &d, &mut x, 2).expect("valid arguments");
         assert_eq!(x, expected);
     }
 
@@ -86,7 +86,6 @@ mod tests {
     #[case::f64_larscl2(dlarscl2)]
     #[case::c32_larscl2(clarscl2)]
     #[case::c64_larscl2(zlarscl2)]
-    #[should_panic(expected = "Diagonal vector d length must be at least m")]
     fn test_invalid_d_length<N: Number + num::NumCast, R: Number + num::NumCast>(
         #[from(invalid_d_length_d)] d: FortranArray<f32>,
         #[from(invalid_d_length_x)] x: FortranArray<f32>,
@@ -94,7 +93,9 @@ mod tests {
     ) {
         let d = convert::<f32, R>(&d);
         let mut x = convert::<f32, N>(&x);
-        larscl_fn(2, 2, &d, &mut x, 2);
+        let err = larscl_fn(2, 2, &d, &mut x, 2).expect_err("D is too short");
+        assert_eq!(err.position(), 3);
+        assert_eq!(err.info(), -3);
     }
 
     #[fixture]
@@ -112,7 +113,6 @@ mod tests {
     #[case::f64_larscl2(dlarscl2)]
     #[case::c32_larscl2(clarscl2)]
     #[case::c64_larscl2(zlarscl2)]
-    #[should_panic(expected = "Matrix x length must be at least ldx * n")]
     fn test_invalid_x_length<N: Number + num::NumCast, R: Number + num::NumCast>(
         #[from(invalid_x_length_d)] d: FortranArray<f32>,
         #[from(invalid_x_length_x)] x: FortranArray<f32>,
@@ -120,7 +120,8 @@ mod tests {
     ) {
         let d = convert::<f32, R>(&d);
         let mut x = convert::<f32, N>(&x);
-        larscl_fn(2, 2, &d, &mut x, 2);
+        let err = larscl_fn(2, 2, &d, &mut x, 2).expect_err("X is too short");
+        assert_eq!(err.position(), 4);
     }
 
     #[fixture]
@@ -138,7 +139,6 @@ mod tests {
     #[case::f64_larscl2(dlarscl2)]
     #[case::c32_larscl2(clarscl2)]
     #[case::c64_larscl2(zlarscl2)]
-    #[should_panic(expected = "Leading dimension ldx must be at least m")]
     fn test_invalid_ldx<N: Number + num::NumCast, R: Number + num::NumCast>(
         #[from(invalid_ldx_d)] d: FortranArray<f32>,
         #[from(invalid_ldx_x)] x: FortranArray<f32>,
@@ -146,7 +146,9 @@ mod tests {
     ) {
         let d = convert::<f32, R>(&d);
         let mut x = convert::<f32, N>(&x);
-        larscl_fn(2, 2, &d, &mut x, 1);
+        let err = larscl_fn(2, 2, &d, &mut x, 1).expect_err("LDX is below M");
+        assert_eq!(err.position(), 5);
+        assert_eq!(err.info(), -5, "must reproduce the reference INFO value");
     }
 
     #[rstest]
@@ -160,7 +162,7 @@ mod tests {
         let empty = FortranArray::<f32>::empty();
         let d = convert::<f32, R>(&empty);
         let mut x = convert::<f32, N>(&empty);
-        larscl_fn(0, 0, &d, &mut x, 0);
+        larscl_fn(0, 0, &d, &mut x, 0).expect("valid arguments");
         assert_eq!(x.len(), 0);
     }
 
@@ -194,7 +196,7 @@ mod tests {
             &[3, 2],
         );
 
-        clarscl2(3, 2, &d, &mut x, 3);
+        clarscl2(3, 2, &d, &mut x, 3).expect("valid arguments");
         assert_eq!(x, expected);
     }
 }

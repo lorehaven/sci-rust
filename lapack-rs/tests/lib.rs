@@ -25,8 +25,12 @@ mod test_suite {
     const fn test_stub() {}
 
     mod blas {
+        mod asum;
         mod axpy;
+        mod cabs1;
         mod copy;
+        mod dot;
+        mod iamax;
         mod scal;
         mod swap;
         mod tbmv;

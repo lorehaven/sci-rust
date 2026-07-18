@@ -66,7 +66,7 @@ pub fn caxpy(
     cy: &mut FortranArray<num::complex::Complex<f32>>,
     incy: i32,
 ) {
-    if cabs1_f32(ca) == 0.0 {
+    if super::cabs1::scabs1(ca) == 0.0 {
         return;
     }
     axpy(n, ca, cx, incx, cy, incy);
@@ -81,23 +81,10 @@ pub fn zaxpy(
     cy: &mut FortranArray<num::complex::Complex<f64>>,
     incy: i32,
 ) {
-    if cabs1_f64(ca) == 0.0 {
+    if super::cabs1::dcabs1(ca) == 0.0 {
         return;
     }
     axpy(n, ca, cx, incx, cy, incy);
-}
-
-/// The reference guards the complex variants with `CABS1(CA) == 0`, the
-/// 1-norm `|Re| + |Im|`, rather than comparing against complex zero. The two
-/// agree for finite values but the reference's own predicate is reproduced
-/// here so the guard behaves identically at the edges.
-fn cabs1_f32(z: num::complex::Complex<f32>) -> f32 {
-    z.re.abs() + z.im.abs()
-}
-
-/// See [`cabs1_f32`].
-fn cabs1_f64(z: num::complex::Complex<f64>) -> f64 {
-    z.re.abs() + z.im.abs()
 }
 
 fn axpy<N: Number>(

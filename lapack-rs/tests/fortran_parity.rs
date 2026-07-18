@@ -31,6 +31,38 @@ mod ffi {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn sasum_(n: *const i32, sx: *const f32, incx: *const i32) -> f32;
+        pub fn dasum_(n: *const i32, sx: *const f64, incx: *const i32) -> f64;
+        pub fn scasum_(n: *const i32, cx: *const Complex<f32>, incx: *const i32) -> f32;
+        pub fn dzasum_(n: *const i32, cx: *const Complex<f64>, incx: *const i32) -> f64;
+
+        pub fn sdot_(n: *const i32, sx: *const f32, incx: *const i32, sy: *const f32,
+                     incy: *const i32) -> f32;
+        pub fn ddot_(n: *const i32, sx: *const f64, incx: *const i32, sy: *const f64,
+                     incy: *const i32) -> f64;
+        pub fn dsdot_(n: *const i32, sx: *const f32, incx: *const i32, sy: *const f32,
+                      incy: *const i32) -> f64;
+        pub fn sdsdot_(n: *const i32, sb: *const f32, sx: *const f32, incx: *const i32,
+                       sy: *const f32, incy: *const i32) -> f32;
+
+        // gfortran returns COMPLEX results following the C ABI for
+        // float/double _Complex, which matches repr(C) Complex<T> on x86-64.
+        // The parity tests below verify that empirically rather than trusting
+        // it -- a mismatch would show up as garbage, not silence.
+        pub fn cdotc_(n: *const i32, cx: *const Complex<f32>, incx: *const i32,
+                      cy: *const Complex<f32>, incy: *const i32) -> Complex<f32>;
+        pub fn cdotu_(n: *const i32, cx: *const Complex<f32>, incx: *const i32,
+                      cy: *const Complex<f32>, incy: *const i32) -> Complex<f32>;
+        pub fn zdotc_(n: *const i32, cx: *const Complex<f64>, incx: *const i32,
+                      cy: *const Complex<f64>, incy: *const i32) -> Complex<f64>;
+        pub fn zdotu_(n: *const i32, cx: *const Complex<f64>, incx: *const i32,
+                      cy: *const Complex<f64>, incy: *const i32) -> Complex<f64>;
+
+        pub fn isamax_(n: *const i32, sx: *const f32, incx: *const i32) -> i32;
+        pub fn idamax_(n: *const i32, sx: *const f64, incx: *const i32) -> i32;
+        pub fn icamax_(n: *const i32, cx: *const Complex<f32>, incx: *const i32) -> i32;
+        pub fn izamax_(n: *const i32, cx: *const Complex<f64>, incx: *const i32) -> i32;
+
         pub fn sscal_(n: *const i32, sa: *const f32, sx: *mut f32, incx: *const i32);
         pub fn dscal_(n: *const i32, sa: *const f64, sx: *mut f64, incx: *const i32);
         pub fn cscal_(n: *const i32, ca: *const Complex<f32>, cx: *mut Complex<f32>,
@@ -1032,3 +1064,195 @@ fn parity_dswap() { check_swap(lapack_rs::blas::swap::dswap, f_dswap, 2302); }
 fn parity_cswap() { check_swap(lapack_rs::blas::swap::cswap, f_cswap, 2303); }
 #[test]
 fn parity_zswap() { check_swap(lapack_rs::blas::swap::zswap, f_zswap, 2304); }
+
+// ---------------------------------------------------------------------------
+// Level-1 BLAS reductions: asum, dot, iamax
+// ---------------------------------------------------------------------------
+
+/// Strides for the reductions that reject a non-positive increment.
+const POS_STRIDE_CASES: &[(i32, i32)] = &[
+    (6, 1), (6, 2), (5, 3), (1, 1), (0, 1), (4, 1), (5, 0), (5, -1),
+];
+
+type RustAsum<T, R> = fn(i32, &FortranArray<T>, i32) -> R;
+type FortranAsum<T, R> = fn(i32, &[T], i32) -> R;
+
+fn check_asum<T: Elem, R: BitExact>(rust: RustAsum<T, R>, fortran: FortranAsum<T, R>, seed: u64) {
+    for &(n, incx) in POS_STRIDE_CASES {
+        let mut rng = Rng::new(seed);
+        let len = vec_len(n, incx);
+        let x: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+        let case = format!("n={n} incx={incx}");
+
+        let got = rust(n, &FortranArray::new(&x, &[len]), incx);
+        let want = fortran(n, &x, incx);
+        assert_bit_exact(&[got], &[want], "asum", &case);
+    }
+}
+
+macro_rules! f_asum {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(n: i32, x: &[$t], incx: i32) -> $r {
+            unsafe { ffi::$sym(&n, x.as_ptr(), &incx) }
+        }
+    };
+}
+f_asum!(f_sasum, sasum_, f32, f32);
+f_asum!(f_dasum, dasum_, f64, f64);
+f_asum!(f_scasum, scasum_, Complex<f32>, f32);
+f_asum!(f_dzasum, dzasum_, Complex<f64>, f64);
+
+#[test]
+fn parity_sasum() { check_asum(lapack_rs::blas::asum::sasum, f_sasum, 3001); }
+#[test]
+fn parity_dasum() { check_asum(lapack_rs::blas::asum::dasum, f_dasum, 3002); }
+#[test]
+fn parity_scasum() { check_asum(lapack_rs::blas::asum::scasum, f_scasum, 3003); }
+#[test]
+fn parity_dzasum() { check_asum(lapack_rs::blas::asum::dzasum, f_dzasum, 3004); }
+
+type RustDot<T, R> = fn(i32, &FortranArray<T>, i32, &FortranArray<T>, i32) -> R;
+type FortranDot<T, R> = fn(i32, &[T], i32, &[T], i32) -> R;
+
+fn check_dot<T: Elem, R: BitExact>(rust: RustDot<T, R>, fortran: FortranDot<T, R>, seed: u64) {
+    for &(n, incx, incy) in XY_CASES {
+        let mut rng = Rng::new(seed);
+        let (lx, ly) = (vec_len(n, incx), vec_len(n, incy));
+        let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+        let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+        let case = format!("n={n} incx={incx} incy={incy}");
+
+        let got = rust(n, &FortranArray::new(&x, &[lx]), incx,
+                       &FortranArray::new(&y, &[ly]), incy);
+        let want = fortran(n, &x, incx, &y, incy);
+        assert_bit_exact(&[got], &[want], "dot", &case);
+    }
+}
+
+macro_rules! f_dot {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(n: i32, x: &[$t], incx: i32, y: &[$t], incy: i32) -> $r {
+            unsafe { ffi::$sym(&n, x.as_ptr(), &incx, y.as_ptr(), &incy) }
+        }
+    };
+}
+f_dot!(f_sdot, sdot_, f32, f32);
+f_dot!(f_ddot, ddot_, f64, f64);
+f_dot!(f_dsdot, dsdot_, f32, f64);
+f_dot!(f_cdotc, cdotc_, Complex<f32>, Complex<f32>);
+f_dot!(f_cdotu, cdotu_, Complex<f32>, Complex<f32>);
+f_dot!(f_zdotc, zdotc_, Complex<f64>, Complex<f64>);
+f_dot!(f_zdotu, zdotu_, Complex<f64>, Complex<f64>);
+
+#[test]
+fn parity_sdot() { check_dot(lapack_rs::blas::dot::sdot, f_sdot, 3101); }
+#[test]
+fn parity_ddot() { check_dot(lapack_rs::blas::dot::ddot, f_ddot, 3102); }
+#[test]
+fn parity_dsdot() { check_dot(lapack_rs::blas::dot::dsdot, f_dsdot, 3103); }
+#[test]
+fn parity_cdotc() { check_dot(lapack_rs::blas::dot::cdotc, f_cdotc, 3104); }
+#[test]
+fn parity_cdotu() { check_dot(lapack_rs::blas::dot::cdotu, f_cdotu, 3105); }
+#[test]
+fn parity_zdotc() { check_dot(lapack_rs::blas::dot::zdotc, f_zdotc, 3106); }
+#[test]
+fn parity_zdotu() { check_dot(lapack_rs::blas::dot::zdotu, f_zdotu, 3107); }
+
+/// `sdsdot` carries an extra initial value, so it needs its own driver.
+#[test]
+fn parity_sdsdot() {
+    for &(n, incx, incy) in XY_CASES {
+        for sb in [0.0_f32, 1.5, -0.25] {
+            let mut rng = Rng::new(3108);
+            let (lx, ly) = (vec_len(n, incx), vec_len(n, incy));
+            let x: Vec<f32> = (0..lx).map(|_| f32::sample(&mut rng)).collect();
+            let y: Vec<f32> = (0..ly).map(|_| f32::sample(&mut rng)).collect();
+            let case = format!("n={n} incx={incx} incy={incy} sb={sb}");
+
+            let got = lapack_rs::blas::dot::sdsdot(
+                n, sb, &FortranArray::new(&x, &[lx]), incx,
+                &FortranArray::new(&y, &[ly]), incy);
+            let want = unsafe {
+                ffi::sdsdot_(&n, &sb, x.as_ptr(), &incx, y.as_ptr(), &incy)
+            };
+            assert_bit_exact(&[got], &[want], "sdsdot", &case);
+        }
+    }
+}
+
+type RustIamax<T> = fn(i32, &FortranArray<T>, i32) -> i32;
+type FortranIamax<T> = fn(i32, &[T], i32) -> i32;
+
+fn check_iamax<T: Elem>(rust: RustIamax<T>, fortran: FortranIamax<T>, seed: u64,
+                        specials: &[T]) {
+    for &(n, incx) in POS_STRIDE_CASES {
+        // Plain data, then data seeded with the awkward values: the complex
+        // variants treat NaN and infinity specially, and ties must resolve to
+        // the first maximal element.
+        for inject in [None, Some(0_usize), Some(2), Some(4)] {
+            for sp in specials {
+                let mut rng = Rng::new(seed);
+                let len = vec_len(n, incx);
+                let mut x: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+                if let Some(pos) = inject.filter(|&p| p < x.len()) {
+                    x[pos] = *sp;
+                }
+                let case = format!("n={n} incx={incx} inject={inject:?} val={sp:?}");
+
+                let got = rust(n, &FortranArray::new(&x, &[len]), incx);
+                let want = fortran(n, &x, incx);
+                assert_eq!(got, want, "iamax: mismatch for case {case}");
+            }
+        }
+    }
+}
+
+macro_rules! f_iamax {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(n: i32, x: &[$t], incx: i32) -> i32 {
+            unsafe { ffi::$sym(&n, x.as_ptr(), &incx) }
+        }
+    };
+}
+f_iamax!(f_isamax, isamax_, f32);
+f_iamax!(f_idamax, idamax_, f64);
+f_iamax!(f_icamax, icamax_, Complex<f32>);
+f_iamax!(f_izamax, izamax_, Complex<f64>);
+
+#[test]
+fn parity_isamax() {
+    check_iamax(lapack_rs::blas::iamax::isamax, f_isamax, 3201,
+                &[0.0, 1.0, -1.0, f32::INFINITY, f32::NAN, f32::MAX]);
+}
+#[test]
+fn parity_idamax() {
+    check_iamax(lapack_rs::blas::iamax::idamax, f_idamax, 3202,
+                &[0.0, 1.0, -1.0, f64::INFINITY, f64::NAN, f64::MAX]);
+}
+#[test]
+fn parity_icamax() {
+    check_iamax(lapack_rs::blas::iamax::icamax, f_icamax, 3203, &[
+        Complex::new(0.0, 0.0),
+        Complex::new(1.0, 1.0),
+        Complex::new(f32::INFINITY, 0.0),
+        Complex::new(0.0, f32::NAN),
+        Complex::new(f32::NAN, f32::NAN),
+        // Both components near the top of the range: their sum overflows,
+        // which is what drives the reference into its quarter-scale path.
+        Complex::new(f32::MAX, f32::MAX),
+        Complex::new(f32::MAX, 0.0),
+    ]);
+}
+#[test]
+fn parity_izamax() {
+    check_iamax(lapack_rs::blas::iamax::izamax, f_izamax, 3204, &[
+        Complex::new(0.0, 0.0),
+        Complex::new(1.0, 1.0),
+        Complex::new(f64::INFINITY, 0.0),
+        Complex::new(0.0, f64::NAN),
+        Complex::new(f64::NAN, f64::NAN),
+        Complex::new(f64::MAX, f64::MAX),
+        Complex::new(f64::MAX, 0.0),
+    ]);
+}

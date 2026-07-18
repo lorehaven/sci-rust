@@ -1,8 +1,20 @@
+/// asum implementation
+pub mod asum;
+
 /// axpy implementation
 pub mod axpy;
 
+/// cabs1 implementation
+pub mod cabs1;
+
 /// copy implementation
 pub mod copy;
+
+/// dot implementation
+pub mod dot;
+
+/// iamax implementation
+pub mod iamax;
 
 /// scal implementation
 pub mod scal;

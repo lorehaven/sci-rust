@@ -31,6 +31,21 @@ mod ffi {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn snrm2_(n: *const i32, x: *const f32, incx: *const i32) -> f32;
+        pub fn dnrm2_(n: *const i32, x: *const f64, incx: *const i32) -> f64;
+        pub fn scnrm2_(n: *const i32, x: *const Complex<f32>, incx: *const i32) -> f32;
+        pub fn dznrm2_(n: *const i32, x: *const Complex<f64>, incx: *const i32) -> f64;
+
+        // LOGICAL results come back as Fortran LOGICAL(4): 1 or 0.
+        pub fn slaisnan_(a: *const f32, b: *const f32) -> i32;
+        pub fn dlaisnan_(a: *const f64, b: *const f64) -> i32;
+        pub fn sisnan_(x: *const f32) -> i32;
+        pub fn disnan_(x: *const f64) -> i32;
+        pub fn ieeeck_(ispec: *const i32, zero: *const f32, one: *const f32) -> i32;
+        pub fn lsame_(a: *const c_char, b: *const c_char, la: usize, lb: usize) -> i32;
+        pub fn sroundup_lwork_(lwork: *const i32) -> f32;
+        pub fn droundup_lwork_(lwork: *const i32) -> f64;
+
         pub fn sasum_(n: *const i32, sx: *const f32, incx: *const i32) -> f32;
         pub fn dasum_(n: *const i32, sx: *const f64, incx: *const i32) -> f64;
         pub fn scasum_(n: *const i32, cx: *const Complex<f32>, incx: *const i32) -> f32;
@@ -1255,4 +1270,188 @@ fn parity_izamax() {
         Complex::new(f64::MAX, f64::MAX),
         Complex::new(f64::MAX, 0.0),
     ]);
+}
+
+// ---------------------------------------------------------------------------
+// nrm2, and the LAPACK utility layer
+// ---------------------------------------------------------------------------
+
+type RustNrm2<T, R> = fn(i32, &FortranArray<T>, i32) -> R;
+type FortranNrm2<T, R> = fn(i32, &[T], i32) -> R;
+
+fn check_nrm2<T: Elem, R: BitExact>(rust: RustNrm2<T, R>, fortran: FortranNrm2<T, R>,
+                                    seed: u64, extremes: &[T]) {
+    // nrm2 accepts negative strides, unlike asum.
+    for &(n, incx, _) in XY_CASES {
+        // The whole point of the algorithm is the magnitude binning, so the
+        // sweep injects values that land in the small and large bins as well
+        // as ordinary ones -- a test using only moderate values would exercise
+        // a single branch.
+        for inject in [None, Some(0_usize), Some(1), Some(3)] {
+            for ex in extremes {
+                let mut rng = Rng::new(seed);
+                let len = vec_len(n, incx);
+                let mut x: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+                if let Some(pos) = inject.filter(|&p| p < x.len()) {
+                    x[pos] = *ex;
+                }
+                let case = format!("n={n} incx={incx} inject={inject:?} val={ex:?}");
+
+                let got = rust(n, &FortranArray::new(&x, &[len]), incx);
+                let want = fortran(n, &x, incx);
+                assert_bit_exact(&[got], &[want], "nrm2", &case);
+            }
+        }
+    }
+}
+
+macro_rules! f_nrm2 {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(n: i32, x: &[$t], incx: i32) -> $r {
+            unsafe { ffi::$sym(&n, x.as_ptr(), &incx) }
+        }
+    };
+}
+f_nrm2!(f_snrm2, snrm2_, f32, f32);
+f_nrm2!(f_dnrm2, dnrm2_, f64, f64);
+f_nrm2!(f_scnrm2, scnrm2_, Complex<f32>, f32);
+f_nrm2!(f_dznrm2, dznrm2_, Complex<f64>, f64);
+
+/// Values that straddle the binning thresholds. Without these the sweep never
+/// lands in the narrow band where a wrong threshold changes which accumulator
+/// an element goes into -- an off-by-one in the tsml exponent passed a sweep
+/// of ordinary magnitudes unnoticed.
+const F32_TSML: f32 = 1.0842021e-19; // 2^-63
+const F32_TBIG: f32 = 4.5035996e15; //  2^52
+const F64_TSML: f64 = 1.4916681462400413e-154; // 2^-511
+const F64_TBIG: f64 = 1.9958403095347198e146; // 2^486
+
+#[test]
+fn parity_snrm2() {
+    check_nrm2(lapack_rs::blas::nrm2::snrm2, f_snrm2, 4001, &[
+        0.0, 1.0, f32::MIN_POSITIVE, 1e-30, 1e30, f32::MAX, -1e30,
+        // Straddle tsml and tbig from both sides, and sit exactly on them.
+        F32_TSML, F32_TSML * 0.5, F32_TSML * 2.0,
+        F32_TBIG, F32_TBIG * 0.5, F32_TBIG * 2.0,
+    ]);
+}
+#[test]
+fn parity_dnrm2() {
+    check_nrm2(lapack_rs::blas::nrm2::dnrm2, f_dnrm2, 4002, &[
+        0.0, 1.0, f64::MIN_POSITIVE, 1e-300, 1e300, f64::MAX, -1e300,
+        F64_TSML, F64_TSML * 0.5, F64_TSML * 2.0,
+        F64_TBIG, F64_TBIG * 0.5, F64_TBIG * 2.0,
+    ]);
+}
+#[test]
+fn parity_scnrm2() {
+    check_nrm2(lapack_rs::blas::nrm2::scnrm2, f_scnrm2, 4003, &[
+        Complex::new(0.0, 0.0),
+        Complex::new(1.0, 1.0),
+        Complex::new(1e30, 1e-30),
+        Complex::new(f32::MAX, 0.0),
+        Complex::new(1e-30, 1e-30),
+        Complex::new(F32_TSML, F32_TSML * 0.5),
+        Complex::new(F32_TBIG, F32_TBIG * 2.0),
+        Complex::new(F32_TSML * 2.0, F32_TBIG * 0.5),
+    ]);
+}
+#[test]
+fn parity_dznrm2() {
+    check_nrm2(lapack_rs::blas::nrm2::dznrm2, f_dznrm2, 4004, &[
+        Complex::new(0.0, 0.0),
+        Complex::new(1.0, 1.0),
+        Complex::new(1e300, 1e-300),
+        Complex::new(f64::MAX, 0.0),
+        Complex::new(1e-300, 1e-300),
+        Complex::new(F64_TSML, F64_TSML * 0.5),
+        Complex::new(F64_TBIG, F64_TBIG * 2.0),
+        Complex::new(F64_TSML * 2.0, F64_TBIG * 0.5),
+    ]);
+}
+
+/// The scaled bins only engage for extreme magnitudes, so this drives whole
+/// vectors of them rather than a single injected element.
+#[test]
+fn parity_dnrm2_uniformly_extreme_vectors() {
+    for fill in [1e300_f64, 1e-300, f64::MIN_POSITIVE, f64::MAX, 0.0,
+                 F64_TSML, F64_TSML * 0.5, F64_TBIG, F64_TBIG * 2.0] {
+        for n in [1_i32, 2, 5, 9] {
+            let x = vec![fill; n as usize];
+            let got = lapack_rs::blas::nrm2::dnrm2(
+                n, &FortranArray::new(&x, &[n as usize]), 1);
+            let want = f_dnrm2(n, &x, 1);
+            assert_bit_exact(&[got], &[want], "dnrm2", &format!("n={n} fill={fill:e}"));
+        }
+    }
+}
+
+#[test]
+fn parity_isnan_family() {
+    let vals_s = [0.0_f32, 1.0, -1.5, f32::NAN, f32::INFINITY, f32::NEG_INFINITY, f32::MAX];
+    for &v in &vals_s {
+        let got = lapack_rs::isnan::sisnan(v);
+        let want = unsafe { ffi::sisnan_(&v) } != 0;
+        assert_eq!(got, want, "sisnan({v})");
+        for &w in &vals_s {
+            let got = lapack_rs::laisnan::slaisnan(v, w);
+            let want = unsafe { ffi::slaisnan_(&v, &w) } != 0;
+            assert_eq!(got, want, "slaisnan({v}, {w})");
+        }
+    }
+
+    let vals_d = [0.0_f64, 1.0, -1.5, f64::NAN, f64::INFINITY, f64::NEG_INFINITY, f64::MAX];
+    for &v in &vals_d {
+        let got = lapack_rs::isnan::disnan(v);
+        let want = unsafe { ffi::disnan_(&v) } != 0;
+        assert_eq!(got, want, "disnan({v})");
+        for &w in &vals_d {
+            let got = lapack_rs::laisnan::dlaisnan(v, w);
+            let want = unsafe { ffi::dlaisnan_(&v, &w) } != 0;
+            assert_eq!(got, want, "dlaisnan({v}, {w})");
+        }
+    }
+}
+
+#[test]
+fn parity_ieeeck() {
+    for ispec in [0_i32, 1, 2] {
+        let (zero, one) = (0.0_f32, 1.0_f32);
+        let got = lapack_rs::ieeeck::ieeeck(ispec, zero, one);
+        let want = unsafe { ffi::ieeeck_(&ispec, &zero, &one) };
+        assert_eq!(got, want, "ieeeck({ispec})");
+    }
+}
+
+#[test]
+fn parity_lsame() {
+    // Every ASCII letter in both cases, plus digits and punctuation.
+    let chars: Vec<char> = ('A'..='Z').chain('a'..='z').chain('0'..='9')
+        .chain(['*', ' ', '-']).collect();
+    for &a in &chars {
+        for &b in &chars {
+            let got = lapack_rs::blas::lsame::lsame(a, b);
+            let (ca, cb) = (a as i8, b as i8);
+            let want = unsafe { ffi::lsame_(&ca, &cb, 1, 1) } != 0;
+            assert_eq!(got, want, "lsame({a:?}, {b:?})");
+        }
+    }
+}
+
+#[test]
+fn parity_roundup_lwork() {
+    // i32::MAX and i32::MAX-1 are deliberately excluded: there the reference
+    // relies on an INT() overflow that Fortran leaves undefined. See the
+    // divergence note on sroundup_lwork, and the unit test that pins our
+    // behaviour at those inputs.
+    for lwork in [0_i32, 1, 2, 1023, 1024, 16_777_216, 16_777_217, 16_777_219,
+                  33_554_433, 1_000_000_007, 2_000_000_000, 2_147_483_000] {
+        let got = lapack_rs::roundup_lwork::sroundup_lwork(lwork);
+        let want = unsafe { ffi::sroundup_lwork_(&lwork) };
+        assert_bit_exact(&[got], &[want], "sroundup_lwork", &format!("lwork={lwork}"));
+
+        let got = lapack_rs::roundup_lwork::droundup_lwork(lwork);
+        let want = unsafe { ffi::droundup_lwork_(&lwork) };
+        assert_bit_exact(&[got], &[want], "droundup_lwork", &format!("lwork={lwork}"));
+    }
 }

@@ -16,6 +16,12 @@ pub mod dot;
 /// iamax implementation
 pub mod iamax;
 
+/// lsame implementation
+pub mod lsame;
+
+/// nrm2 implementation
+pub mod nrm2;
+
 /// scal implementation
 pub mod scal;
 

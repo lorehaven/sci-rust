@@ -59,11 +59,20 @@ mod helpers;
 /// BLAS implementations
 pub mod blas;
 
+/// ieeeck implementation
+pub mod ieeeck;
+
+/// isnan implementation
+pub mod isnan;
+
 /// labad implementation
 pub mod labad;
 
 /// lacrt implementation
 pub mod lacrt;
+
+/// laisnan implementation
+pub mod laisnan;
 
 /// laesy implementation
 pub mod laesy;
@@ -73,3 +82,6 @@ pub mod lapmr;
 
 /// larscl2 implementation
 pub mod larscl2;
+
+/// roundup_lwork implementation
+pub mod roundup_lwork;

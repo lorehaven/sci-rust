@@ -238,6 +238,20 @@ mod ffi {
 
         pub fn slartg_(f: *const f32, g: *const f32, c: *mut f32, s: *mut f32, r: *mut f32);
         pub fn dlartg_(f: *const f64, g: *const f64, c: *mut f64, s: *mut f64, r: *mut f64);
+        pub fn clartg_(
+            f: *const Complex<f32>,
+            g: *const Complex<f32>,
+            c: *mut f32,
+            s: *mut Complex<f32>,
+            r: *mut Complex<f32>,
+        );
+        pub fn zlartg_(
+            f: *const Complex<f64>,
+            g: *const Complex<f64>,
+            c: *mut f64,
+            s: *mut Complex<f64>,
+            r: *mut Complex<f64>,
+        );
 
         pub fn scsum1_(n: *const i32, cx: *const Complex<f32>, incx: *const i32) -> f32;
         pub fn dzsum1_(n: *const i32, cx: *const Complex<f64>, incx: *const i32) -> f64;
@@ -6840,6 +6854,72 @@ fn parity_dlartg() {
         f64::MIN_POSITIVE,
     ];
     check_lartg(lapack_rs::lartg::dlartg, ffi::dlartg_, vals);
+}
+
+/// The complex generator: `c` is real while `f`, `g`, `r`, `s` are complex. The
+/// value list mixes in-range, tiny, huge, purely-real, purely-imaginary and
+/// wildly-different-scale-parts values so every branch — including the
+/// independent per-operand rescaling — is exercised across the `f x g` grid.
+fn check_clartg<T: Elem, C: Elem>(
+    rust: fn(C, C, &mut T, &mut C, &mut C),
+    fortran: unsafe extern "C" fn(*const C, *const C, *mut T, *mut C, *mut C),
+    vals: &[C],
+) {
+    for &f in vals {
+        for &g in vals {
+            let (mut cr, mut sr, mut rr) = (T::zero(), C::zero(), C::zero());
+            rust(f, g, &mut cr, &mut sr, &mut rr);
+
+            let (mut cf, mut sf, mut rf) = (T::zero(), C::zero(), C::zero());
+            unsafe { fortran(&f, &g, &mut cf, &mut sf, &mut rf) };
+
+            let case = format!("f={f:?} g={g:?}");
+            assert_bit_exact(&[cr], &[cf], "clartg c", &case);
+            assert_bit_exact(&[sr, rr], &[sf, rf], "clartg (s, r)", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_clartg() {
+    let vals: &[Complex<f32>] = &[
+        Complex::new(0.0, 0.0),
+        Complex::new(1.0, 0.0),
+        Complex::new(0.0, 1.0),
+        Complex::new(1.0, 1.0),
+        Complex::new(3.0, -4.0),
+        Complex::new(-3.0, 4.0),
+        Complex::new(0.5, -0.25),
+        Complex::new(1e-10, 2e-10),
+        Complex::new(1e10, -3e10),
+        Complex::new(1e-30, 1e-30),
+        Complex::new(1e30, 1e30),
+        Complex::new(1e-30, 3.0),
+        Complex::new(1e20, 1e-20),
+        Complex::new(F32_TSML, F32_TBIG),
+    ];
+    check_clartg(lapack_rs::lartg::clartg, ffi::clartg_, vals);
+}
+
+#[test]
+fn parity_zlartg() {
+    let vals: &[Complex<f64>] = &[
+        Complex::new(0.0, 0.0),
+        Complex::new(1.0, 0.0),
+        Complex::new(0.0, 1.0),
+        Complex::new(1.0, 1.0),
+        Complex::new(3.0, -4.0),
+        Complex::new(-3.0, 4.0),
+        Complex::new(0.5, -0.25),
+        Complex::new(1e-100, 2e-100),
+        Complex::new(1e100, -3e100),
+        Complex::new(1e-300, 1e-300),
+        Complex::new(1e300, 1e300),
+        Complex::new(1e-300, 3.0),
+        Complex::new(1e200, 1e-200),
+        Complex::new(F64_TSML, F64_TBIG),
+    ];
+    check_clartg(lapack_rs::lartg::zlartg, ffi::zlartg_, vals);
 }
 
 // ---------------------------------------------------------------------------

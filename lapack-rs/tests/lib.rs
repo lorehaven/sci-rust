@@ -60,6 +60,7 @@ mod test_suite {
     }
     mod ilalc;
     mod ilalr;
+    mod imax1;
     mod labad;
     mod lacgv;
     mod lacpy;
@@ -69,8 +70,10 @@ mod test_suite {
     mod lapy2;
     mod lapy3;
     mod larscl2;
+    mod lartg;
     mod laset;
     mod lassq;
+    mod sum1;
 }
 pub mod shared {
     pub mod convert;

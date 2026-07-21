@@ -236,6 +236,15 @@ mod ffi {
             lda: *const i32,
         ) -> i32;
 
+        pub fn slartg_(f: *const f32, g: *const f32, c: *mut f32, s: *mut f32, r: *mut f32);
+        pub fn dlartg_(f: *const f64, g: *const f64, c: *mut f64, s: *mut f64, r: *mut f64);
+
+        pub fn scsum1_(n: *const i32, cx: *const Complex<f32>, incx: *const i32) -> f32;
+        pub fn dzsum1_(n: *const i32, cx: *const Complex<f64>, incx: *const i32) -> f64;
+
+        pub fn icmax1_(n: *const i32, cx: *const Complex<f32>, incx: *const i32) -> i32;
+        pub fn izmax1_(n: *const i32, cx: *const Complex<f64>, incx: *const i32) -> i32;
+
         pub fn sroundup_lwork_(lwork: *const i32) -> f32;
         pub fn droundup_lwork_(lwork: *const i32) -> f64;
 
@@ -6755,4 +6764,180 @@ fn parity_ilaclr() {
 #[test]
 fn parity_ilazlr() {
     check_ilalr(lapack_rs::ilalr::ilazlr, f_ilazlr, 1704);
+}
+
+// ---------------------------------------------------------------------------
+// lartg (generate a plane rotation) -- real precisions only
+// ---------------------------------------------------------------------------
+
+/// Sweeps `(f, g)` across every branch: a zero component, both components in
+/// the safe range, and values below `rtmin` or above `rtmax` that force the
+/// rescaling branch. Sign combinations exercise the `sign(d, f)` handling.
+fn check_lartg<T: Elem + num::traits::Float>(
+    rust: fn(T, T, &mut T, &mut T, &mut T),
+    fortran: unsafe extern "C" fn(*const T, *const T, *mut T, *mut T, *mut T),
+    vals: &[T],
+) {
+    for &f in vals {
+        for &g in vals {
+            let (mut cr, mut sr, mut rr) = (T::zero(), T::zero(), T::zero());
+            rust(f, g, &mut cr, &mut sr, &mut rr);
+
+            let (mut cf, mut sf, mut rf) = (T::zero(), T::zero(), T::zero());
+            unsafe { fortran(&f, &g, &mut cf, &mut sf, &mut rf) };
+
+            let case = format!("f={f:?} g={g:?}");
+            assert_bit_exact(&[cr, sr, rr], &[cf, sf, rf], "lartg (c, s, r)", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_slartg() {
+    let vals: &[f32] = &[
+        0.0,
+        -0.0,
+        1.0,
+        -1.0,
+        3.0,
+        -4.0,
+        0.5,
+        -0.25,
+        1e-10,
+        -1e-10,
+        1e10,
+        -1e10,
+        1e-30,
+        1e30,
+        -1e30,
+        F32_TSML,
+        F32_TBIG,
+        f32::MIN_POSITIVE,
+    ];
+    check_lartg(lapack_rs::lartg::slartg, ffi::slartg_, vals);
+}
+
+#[test]
+fn parity_dlartg() {
+    let vals: &[f64] = &[
+        0.0,
+        -0.0,
+        1.0,
+        -1.0,
+        3.0,
+        -4.0,
+        0.5,
+        -0.25,
+        1e-100,
+        -1e-100,
+        1e100,
+        -1e100,
+        1e-300,
+        1e300,
+        -1e300,
+        F64_TSML,
+        F64_TBIG,
+        f64::MIN_POSITIVE,
+    ];
+    check_lartg(lapack_rs::lartg::dlartg, ffi::dlartg_, vals);
+}
+
+// ---------------------------------------------------------------------------
+// sum1 / imax1 (complex-vector reductions)
+// ---------------------------------------------------------------------------
+
+/// Strides are kept positive: the reference walks from index 1 with step
+/// `incx` and does not fold negative strides to a start offset.
+const SUM1_STRIDE_CASES: &[(i32, i32)] = &[
+    (5, 1),
+    (5, 2),
+    (5, 3),
+    (1, 1),
+    (3, 2),
+    (0, 1),
+    (6, 1),
+    (4, 2),
+];
+
+type RustSum1<T, R> = fn(i32, &FortranArray<T>, i32) -> R;
+type FortranSum1<T, R> = fn(i32, &[T], i32) -> R;
+
+fn check_sum1<T: Elem, R: Elem>(rust: RustSum1<T, R>, fortran: FortranSum1<T, R>, seed: u64) {
+    for &(n, incx) in SUM1_STRIDE_CASES {
+        let mut rng = Rng::new(seed);
+        let len = vec_len(n, incx);
+        let x: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+        let case = format!("n={n} incx={incx}");
+
+        let r = rust(n, &FortranArray::new(&x, &[len]), incx);
+        let f = fortran(n, &x, incx);
+        assert_bit_exact(&[r], &[f], "sum1", &case);
+    }
+}
+
+macro_rules! f_sum1 {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(n: i32, cx: &[$t], incx: i32) -> $r {
+            unsafe { ffi::$sym(&n, cx.as_ptr(), &incx) }
+        }
+    };
+}
+f_sum1!(f_scsum1, scsum1_, Complex<f32>, f32);
+f_sum1!(f_dzsum1, dzsum1_, Complex<f64>, f64);
+
+#[test]
+fn parity_scsum1() {
+    check_sum1(lapack_rs::sum1::scsum1, f_scsum1, 1801);
+}
+#[test]
+fn parity_dzsum1() {
+    check_sum1(lapack_rs::sum1::dzsum1, f_dzsum1, 1802);
+}
+
+type RustImax1<T> = fn(i32, &FortranArray<T>, i32) -> i32;
+type FortranImax1<T> = fn(i32, &[T], i32) -> i32;
+
+fn check_imax1<T: Elem>(rust: RustImax1<T>, fortran: FortranImax1<T>, seed: u64) {
+    // Includes non-positive strides, which must return 0 without reading.
+    let cases: &[(i32, i32)] = &[
+        (5, 1),
+        (5, 2),
+        (5, 3),
+        (1, 1),
+        (3, 2),
+        (0, 1),
+        (6, 1),
+        (2, 1),
+        (5, 0),
+        (3, -1),
+    ];
+    for &(n, incx) in cases {
+        let mut rng = Rng::new(seed);
+        let len = vec_len(n, incx);
+        let x: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+        let case = format!("n={n} incx={incx}");
+
+        let r = rust(n, &FortranArray::new(&x, &[len]), incx);
+        let f = fortran(n, &x, incx);
+        assert_eq!(r, f, "imax1 index mismatch for {case}");
+    }
+}
+
+macro_rules! f_imax1 {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(n: i32, cx: &[$t], incx: i32) -> i32 {
+            unsafe { ffi::$sym(&n, cx.as_ptr(), &incx) }
+        }
+    };
+}
+f_imax1!(f_icmax1, icmax1_, Complex<f32>);
+f_imax1!(f_izmax1, izmax1_, Complex<f64>);
+
+#[test]
+fn parity_icmax1() {
+    check_imax1(lapack_rs::imax1::icmax1, f_icmax1, 1901);
+}
+#[test]
+fn parity_izmax1() {
+    check_imax1(lapack_rs::imax1::izmax1, f_izmax1, 1902);
 }

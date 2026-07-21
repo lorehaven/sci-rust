@@ -226,6 +226,12 @@ const SOURCES: &[&str] = &[
     "SRC/ilaclr.f",
     "SRC/ilazlc.f",
     "SRC/ilazlr.f",
+    "SRC/slartg.f90",
+    "SRC/dlartg.f90",
+    "SRC/scsum1.f",
+    "SRC/dzsum1.f",
+    "SRC/icmax1.f",
+    "SRC/izmax1.f",
     "BLAS/SRC/lsame.f",
     "BLAS/SRC/xerbla.f",
 ];

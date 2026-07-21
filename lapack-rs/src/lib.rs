@@ -95,6 +95,9 @@ pub mod laesy;
 /// ilalc implementation
 pub mod ilalc;
 
+/// imax1 implementation
+pub mod imax1;
+
 /// ilalr implementation
 pub mod ilalr;
 
@@ -115,6 +118,12 @@ pub mod lapy3;
 
 /// larscl2 implementation
 pub mod larscl2;
+
+/// lartg implementation
+pub mod lartg;
+
+/// sum1 implementation
+pub mod sum1;
 
 /// roundup_lwork implementation
 pub mod roundup_lwork;

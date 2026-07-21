@@ -38,6 +38,9 @@ mod test_suite {
         mod scal;
         mod swap;
         mod tbmv;
+        mod trmm;
+        mod trmv;
+        mod trsm;
     }
     mod labad;
     mod lacgv;

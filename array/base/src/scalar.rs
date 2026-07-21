@@ -57,6 +57,18 @@ pub trait Scalar: Number {
     /// Builds a scalar from a real value, with zero imaginary part.
     #[must_use]
     fn from_real(re: Self::Real) -> Self;
+
+    /// Division matching the reference Fortran complex divide.
+    ///
+    /// For real types this is ordinary IEEE division. For complex types the
+    /// naive `(ac + bd) / (c² + d²)` that `num-complex` uses rounds differently
+    /// from what gfortran emits (libgcc's `__divdc3`/`__divsc3`, which uses
+    /// Smith's algorithm), so the complex implementations reproduce Smith's
+    /// method instead. Kernels shared across real and complex types — the
+    /// triangular solves in particular — divide through this so they stay
+    /// bit-for-bit identical to the reference at every element type.
+    #[must_use]
+    fn fortran_div(self, rhs: Self) -> Self;
 }
 
 /// A [`Scalar`] that is itself real, and so carries the full floating point
@@ -89,6 +101,9 @@ macro_rules! impl_real_scalar {
             fn from_real(re: Self::Real) -> Self {
                 re
             }
+            fn fortran_div(self, rhs: Self) -> Self {
+                self / rhs
+            }
         }
     };
 }
@@ -118,6 +133,25 @@ macro_rules! impl_complex_scalar {
             }
             fn from_real(re: Self::Real) -> Self {
                 Self::new(re, 0.0)
+            }
+            // The separate multiplies and adds are deliberate: libgcc does not
+            // fuse these, so contracting them into an FMA (what `mul_add` would
+            // do) rounds differently from the reference. That is the whole
+            // reason this method exists, so the FMA lint is suppressed here.
+            #[allow(clippy::suboptimal_flops)]
+            fn fortran_div(self, rhs: Self) -> Self {
+                // Smith's algorithm, as libgcc's complex divide.
+                let (a, b) = (self.re, self.im);
+                let (c, d) = (rhs.re, rhs.im);
+                if c.abs() < d.abs() {
+                    let ratio = c / d;
+                    let denom = (c * ratio) + d;
+                    Self::new(((a * ratio) + b) / denom, ((b * ratio) - a) / denom)
+                } else {
+                    let ratio = d / c;
+                    let denom = (d * ratio) + c;
+                    Self::new(((b * ratio) + a) / denom, (b - (a * ratio)) / denom)
+                }
             }
         }
     };
@@ -150,6 +184,17 @@ mod tests {
 
         assert_eq!((-3.0_f64).abs1(), 3.0);
         assert_eq!((-3.0_f64).modulus(), 3.0);
+    }
+
+    /// Real division is ordinary division; complex division is componentwise
+    /// when the divisor is real, which the naive `num-complex` formula is not.
+    #[test]
+    fn fortran_div_is_real_division_and_smith_for_complex() {
+        assert_eq!((6.0_f64).fortran_div(4.0), 1.5);
+        assert_eq!(Complex::new(1.0_f64, 2.0).fortran_div(Complex::new(4.0, 0.0)), Complex::new(0.25, 0.5));
+        // Survives a divisor whose square would overflow the naive formula.
+        let huge = Complex::new(1e200_f64, 1e200);
+        assert_eq!(huge.fortran_div(huge), Complex::new(1.0, 0.0));
     }
 
     #[test]

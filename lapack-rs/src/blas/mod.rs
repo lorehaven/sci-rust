@@ -40,6 +40,15 @@ pub mod swap;
 /// tmbv implementation
 pub mod tbmv;
 
+/// trmm implementation
+pub mod trmm;
+
+/// trmv implementation
+pub mod trmv;
+
+/// trsm implementation
+pub mod trsm;
+
 /// First index of a vector traversed with stride `inc`.
 ///
 /// A negative increment walks the vector backwards, so traversal starts at the

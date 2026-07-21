@@ -280,6 +280,81 @@ mod ffi {
             trans_len: usize,
             diag_len: usize,
         );
+
+        pub fn sgemv_(
+            trans: *const c_char, m: *const i32, n: *const i32, alpha: *const f32,
+            a: *const f32, lda: *const i32, x: *const f32, incx: *const i32,
+            beta: *const f32, y: *mut f32, incy: *const i32, trans_len: usize,
+        );
+        pub fn dgemv_(
+            trans: *const c_char, m: *const i32, n: *const i32, alpha: *const f64,
+            a: *const f64, lda: *const i32, x: *const f64, incx: *const i32,
+            beta: *const f64, y: *mut f64, incy: *const i32, trans_len: usize,
+        );
+        pub fn cgemv_(
+            trans: *const c_char, m: *const i32, n: *const i32, alpha: *const Complex<f32>,
+            a: *const Complex<f32>, lda: *const i32, x: *const Complex<f32>, incx: *const i32,
+            beta: *const Complex<f32>, y: *mut Complex<f32>, incy: *const i32, trans_len: usize,
+        );
+        pub fn zgemv_(
+            trans: *const c_char, m: *const i32, n: *const i32, alpha: *const Complex<f64>,
+            a: *const Complex<f64>, lda: *const i32, x: *const Complex<f64>, incx: *const i32,
+            beta: *const Complex<f64>, y: *mut Complex<f64>, incy: *const i32, trans_len: usize,
+        );
+
+        pub fn sgemm_(
+            transa: *const c_char, transb: *const c_char, m: *const i32, n: *const i32,
+            k: *const i32, alpha: *const f32, a: *const f32, lda: *const i32, b: *const f32,
+            ldb: *const i32, beta: *const f32, c: *mut f32, ldc: *const i32,
+            transa_len: usize, transb_len: usize,
+        );
+        pub fn dgemm_(
+            transa: *const c_char, transb: *const c_char, m: *const i32, n: *const i32,
+            k: *const i32, alpha: *const f64, a: *const f64, lda: *const i32, b: *const f64,
+            ldb: *const i32, beta: *const f64, c: *mut f64, ldc: *const i32,
+            transa_len: usize, transb_len: usize,
+        );
+        pub fn cgemm_(
+            transa: *const c_char, transb: *const c_char, m: *const i32, n: *const i32,
+            k: *const i32, alpha: *const Complex<f32>, a: *const Complex<f32>, lda: *const i32,
+            b: *const Complex<f32>, ldb: *const i32, beta: *const Complex<f32>,
+            c: *mut Complex<f32>, ldc: *const i32, transa_len: usize, transb_len: usize,
+        );
+        pub fn zgemm_(
+            transa: *const c_char, transb: *const c_char, m: *const i32, n: *const i32,
+            k: *const i32, alpha: *const Complex<f64>, a: *const Complex<f64>, lda: *const i32,
+            b: *const Complex<f64>, ldb: *const i32, beta: *const Complex<f64>,
+            c: *mut Complex<f64>, ldc: *const i32, transa_len: usize, transb_len: usize,
+        );
+
+        pub fn sger_(
+            m: *const i32, n: *const i32, alpha: *const f32, x: *const f32, incx: *const i32,
+            y: *const f32, incy: *const i32, a: *mut f32, lda: *const i32,
+        );
+        pub fn dger_(
+            m: *const i32, n: *const i32, alpha: *const f64, x: *const f64, incx: *const i32,
+            y: *const f64, incy: *const i32, a: *mut f64, lda: *const i32,
+        );
+        pub fn cgeru_(
+            m: *const i32, n: *const i32, alpha: *const Complex<f32>, x: *const Complex<f32>,
+            incx: *const i32, y: *const Complex<f32>, incy: *const i32, a: *mut Complex<f32>,
+            lda: *const i32,
+        );
+        pub fn zgeru_(
+            m: *const i32, n: *const i32, alpha: *const Complex<f64>, x: *const Complex<f64>,
+            incx: *const i32, y: *const Complex<f64>, incy: *const i32, a: *mut Complex<f64>,
+            lda: *const i32,
+        );
+        pub fn cgerc_(
+            m: *const i32, n: *const i32, alpha: *const Complex<f32>, x: *const Complex<f32>,
+            incx: *const i32, y: *const Complex<f32>, incy: *const i32, a: *mut Complex<f32>,
+            lda: *const i32,
+        );
+        pub fn zgerc_(
+            m: *const i32, n: *const i32, alpha: *const Complex<f64>, x: *const Complex<f64>,
+            incx: *const i32, y: *const Complex<f64>, incy: *const i32, a: *mut Complex<f64>,
+            lda: *const i32,
+        );
     }
 }
 
@@ -891,6 +966,376 @@ fn parity_ctbmv() {
 #[test]
 fn parity_ztbmv() {
     check_tbmv(lapack_rs::blas::tbmv::ztbmv, f_ztbmv, 1016);
+}
+
+// ---------------------------------------------------------------------------
+// gemv
+// ---------------------------------------------------------------------------
+
+type RustGemv<T> = fn(
+    lapack_rs::options::Trans,
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+type FortranGemv<T> = fn(char, i32, i32, T, &[T], i32, &[T], i32, T, &mut [T], i32);
+
+fn check_gemv<T: Elem>(rust: RustGemv<T>, fortran: FortranGemv<T>, seed: u64) {
+    use lapack_rs::options::Trans;
+    for &trans in &[Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+        // (m, n, lda) with lda == m and lda > m, plus empty and 1x1 cases.
+        for &(m, n, lda) in &[(4, 3, 4), (3, 5, 6), (1, 1, 1), (5, 2, 5), (0, 3, 1), (2, 0, 2)] {
+            for &incx in &[1_i32, 2, -1, -2] {
+                for &incy in &[1_i32, 2, -1, -3] {
+                    // alpha/beta sweep includes the reference's special values:
+                    // alpha = 0 short-circuits after scaling, beta = 0 clears y,
+                    // beta = 1 skips the scaling pass entirely.
+                    for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.75)] {
+                        for &beta in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(0.5)] {
+                            let mut rng = Rng::new(seed);
+                            // x has length lenx, y length leny -- swapped by trans.
+                            let (lenx, leny) = if trans == Trans::NoTranspose {
+                                (n, m)
+                            } else {
+                                (m, n)
+                            };
+                            let a: Vec<T> =
+                                (0..(lda * n).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                            let lx = vec_len(lenx, incx);
+                            let ly = vec_len(leny, incy);
+                            let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+                            let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+
+                            let ct = trans.to_char();
+                            let case = format!(
+                                "{ct} m={m} n={n} lda={lda} incx={incx} incy={incy} \
+                                 alpha={alpha:?} beta={beta:?}"
+                            );
+
+                            let mut y_rust = FortranArray::new(&y, &[ly]);
+                            rust(
+                                trans,
+                                m,
+                                n,
+                                alpha,
+                                &FortranArray::new(&a, &[lda as usize, n.max(1) as usize]),
+                                lda,
+                                &FortranArray::new(&x, &[lx]),
+                                incx,
+                                beta,
+                                &mut y_rust,
+                                incy,
+                            )
+                            .unwrap_or_else(|e| panic!("gemv rejected valid args for {case}: {e}"));
+
+                            let mut y_fortran = y.clone();
+                            fortran(ct, m, n, alpha, &a, lda, &x, incx, beta, &mut y_fortran, incy);
+
+                            assert_bit_exact(y_rust.get_data(), &y_fortran, "gemv y", &case);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+macro_rules! fortran_gemv {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(
+            trans: char,
+            m: i32,
+            n: i32,
+            alpha: $t,
+            a: &[$t],
+            lda: i32,
+            x: &[$t],
+            incx: i32,
+            beta: $t,
+            y: &mut [$t],
+            incy: i32,
+        ) {
+            let t = trans as i8;
+            unsafe {
+                ffi::$sym(
+                    &t, &m, &n, &alpha, a.as_ptr(), &lda, x.as_ptr(), &incx, &beta,
+                    y.as_mut_ptr(), &incy, 1,
+                );
+            }
+        }
+    };
+}
+
+fortran_gemv!(f_sgemv, sgemv_, f32);
+fortran_gemv!(f_dgemv, dgemv_, f64);
+fortran_gemv!(f_cgemv, cgemv_, Complex<f32>);
+fortran_gemv!(f_zgemv, zgemv_, Complex<f64>);
+
+#[test]
+fn parity_sgemv() {
+    check_gemv(lapack_rs::blas::gemv::sgemv, f_sgemv, 1017);
+}
+#[test]
+fn parity_dgemv() {
+    check_gemv(lapack_rs::blas::gemv::dgemv, f_dgemv, 1018);
+}
+#[test]
+fn parity_cgemv() {
+    check_gemv(lapack_rs::blas::gemv::cgemv, f_cgemv, 1019);
+}
+#[test]
+fn parity_zgemv() {
+    check_gemv(lapack_rs::blas::gemv::zgemv, f_zgemv, 1020);
+}
+
+// ---------------------------------------------------------------------------
+// gemm
+// ---------------------------------------------------------------------------
+
+type RustGemm<T> = fn(
+    lapack_rs::options::Trans,
+    lapack_rs::options::Trans,
+    i32,
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+type FortranGemm<T> =
+    fn(char, char, i32, i32, i32, T, &[T], i32, &[T], i32, T, &mut [T], i32);
+
+fn check_gemm<T: Elem>(rust: RustGemm<T>, fortran: FortranGemm<T>, seed: u64) {
+    use lapack_rs::options::Trans;
+    let transes = [Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose];
+    for &transa in &transes {
+        for &transb in &transes {
+            // (m, n, k) shapes, including empty dimensions and 1x1x1.
+            for &(m, n, k) in &[(3, 4, 2), (2, 2, 3), (1, 1, 1), (4, 1, 5), (0, 3, 2), (3, 0, 2), (3, 4, 0)] {
+                // A is nrowa by (k or m); B is nrowb by (n or k). Leading
+                // dimensions are padded past the row count to exercise ldx > n.
+                let nota = transa == Trans::NoTranspose;
+                let notb = transb == Trans::NoTranspose;
+                let (nrowa, ncola) = if nota { (m, k) } else { (k, m) };
+                let (nrowb, ncolb) = if notb { (k, n) } else { (n, k) };
+                let lda = nrowa + 1;
+                let ldb = nrowb + 1;
+                let ldc = m + 2;
+
+                for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.5)] {
+                    for &beta in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(0.75)] {
+                        let mut rng = Rng::new(seed);
+                        let a: Vec<T> =
+                            (0..(lda * ncola).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let b: Vec<T> =
+                            (0..(ldb * ncolb).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let c: Vec<T> =
+                            (0..(ldc * n).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+
+                        let (cta, ctb) = (transa.to_char(), transb.to_char());
+                        let case = format!(
+                            "{cta}{ctb} m={m} n={n} k={k} lda={lda} ldb={ldb} ldc={ldc} \
+                             alpha={alpha:?} beta={beta:?}"
+                        );
+
+                        let mut c_rust = FortranArray::new(&c, &[ldc as usize, n.max(1) as usize]);
+                        rust(
+                            transa,
+                            transb,
+                            m,
+                            n,
+                            k,
+                            alpha,
+                            &FortranArray::new(&a, &[lda as usize, ncola.max(1) as usize]),
+                            lda,
+                            &FortranArray::new(&b, &[ldb as usize, ncolb.max(1) as usize]),
+                            ldb,
+                            beta,
+                            &mut c_rust,
+                            ldc,
+                        )
+                        .unwrap_or_else(|e| panic!("gemm rejected valid args for {case}: {e}"));
+
+                        let mut c_fortran = c.clone();
+                        fortran(cta, ctb, m, n, k, alpha, &a, lda, &b, ldb, beta, &mut c_fortran, ldc);
+
+                        assert_bit_exact(c_rust.get_data(), &c_fortran, "gemm c", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+
+macro_rules! fortran_gemm {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(
+            transa: char,
+            transb: char,
+            m: i32,
+            n: i32,
+            k: i32,
+            alpha: $t,
+            a: &[$t],
+            lda: i32,
+            b: &[$t],
+            ldb: i32,
+            beta: $t,
+            c: &mut [$t],
+            ldc: i32,
+        ) {
+            let (ta, tb) = (transa as i8, transb as i8);
+            unsafe {
+                ffi::$sym(
+                    &ta, &tb, &m, &n, &k, &alpha, a.as_ptr(), &lda, b.as_ptr(), &ldb, &beta,
+                    c.as_mut_ptr(), &ldc, 1, 1,
+                );
+            }
+        }
+    };
+}
+
+fortran_gemm!(f_sgemm, sgemm_, f32);
+fortran_gemm!(f_dgemm, dgemm_, f64);
+fortran_gemm!(f_cgemm, cgemm_, Complex<f32>);
+fortran_gemm!(f_zgemm, zgemm_, Complex<f64>);
+
+#[test]
+fn parity_sgemm() {
+    check_gemm(lapack_rs::blas::gemm::sgemm, f_sgemm, 1021);
+}
+#[test]
+fn parity_dgemm() {
+    check_gemm(lapack_rs::blas::gemm::dgemm, f_dgemm, 1022);
+}
+#[test]
+fn parity_cgemm() {
+    check_gemm(lapack_rs::blas::gemm::cgemm, f_cgemm, 1023);
+}
+#[test]
+fn parity_zgemm() {
+    check_gemm(lapack_rs::blas::gemm::zgemm, f_zgemm, 1024);
+}
+
+// ---------------------------------------------------------------------------
+// ger / geru / gerc (rank-1 update)
+// ---------------------------------------------------------------------------
+
+type RustGer<T> = fn(
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+type FortranGer<T> = fn(i32, i32, T, &[T], i32, &[T], i32, &mut [T], i32);
+
+fn check_ger<T: Elem>(rust: RustGer<T>, fortran: FortranGer<T>, seed: u64) {
+    // (m, n, lda) with lda == m and lda > m, plus empty and 1x1 cases.
+    for &(m, n, lda) in &[(4, 3, 4), (3, 5, 6), (1, 1, 1), (5, 2, 5), (0, 3, 1), (2, 0, 2)] {
+        for &incx in &[1_i32, 2, -1, -2] {
+            for &incy in &[1_i32, 2, -1, -3] {
+                for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.75)] {
+                    let mut rng = Rng::new(seed);
+                    let a: Vec<T> =
+                        (0..(lda * n).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                    let lx = vec_len(m, incx);
+                    let ly = vec_len(n, incy);
+                    let mut x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+                    let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+                    // Force a zero into x so the negative-stride bookkeeping is
+                    // exercised, and a zero into y so the `Y(JY) != 0`
+                    // column-skip guard is compared rather than assumed.
+                    if lx > 1 {
+                        x[lx / 2] = T::zero();
+                    }
+                    let mut y = y;
+                    if ly > 1 {
+                        y[ly / 2] = T::zero();
+                    }
+
+                    let case = format!("m={m} n={n} lda={lda} incx={incx} incy={incy} alpha={alpha:?}");
+
+                    let mut a_rust = FortranArray::new(&a, &[lda as usize, n.max(1) as usize]);
+                    rust(
+                        m,
+                        n,
+                        alpha,
+                        &FortranArray::new(&x, &[lx]),
+                        incx,
+                        &FortranArray::new(&y, &[ly]),
+                        incy,
+                        &mut a_rust,
+                        lda,
+                    )
+                    .unwrap_or_else(|e| panic!("ger rejected valid args for {case}: {e}"));
+
+                    let mut a_fortran = a.clone();
+                    fortran(m, n, alpha, &x, incx, &y, incy, &mut a_fortran, lda);
+
+                    assert_bit_exact(a_rust.get_data(), &a_fortran, "ger a", &case);
+                }
+            }
+        }
+    }
+}
+
+macro_rules! fortran_ger {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(m: i32, n: i32, alpha: $t, x: &[$t], incx: i32, y: &[$t], incy: i32, a: &mut [$t], lda: i32) {
+            unsafe {
+                ffi::$sym(&m, &n, &alpha, x.as_ptr(), &incx, y.as_ptr(), &incy, a.as_mut_ptr(), &lda);
+            }
+        }
+    };
+}
+
+fortran_ger!(f_sger, sger_, f32);
+fortran_ger!(f_dger, dger_, f64);
+fortran_ger!(f_cgeru, cgeru_, Complex<f32>);
+fortran_ger!(f_zgeru, zgeru_, Complex<f64>);
+fortran_ger!(f_cgerc, cgerc_, Complex<f32>);
+fortran_ger!(f_zgerc, zgerc_, Complex<f64>);
+
+#[test]
+fn parity_sger() {
+    check_ger(lapack_rs::blas::ger::sger, f_sger, 1025);
+}
+#[test]
+fn parity_dger() {
+    check_ger(lapack_rs::blas::ger::dger, f_dger, 1026);
+}
+#[test]
+fn parity_cgeru() {
+    check_ger(lapack_rs::blas::ger::cgeru, f_cgeru, 1027);
+}
+#[test]
+fn parity_zgeru() {
+    check_ger(lapack_rs::blas::ger::zgeru, f_zgeru, 1028);
+}
+#[test]
+fn parity_cgerc() {
+    check_ger(lapack_rs::blas::ger::cgerc, f_cgerc, 1029);
+}
+#[test]
+fn parity_zgerc() {
+    check_ger(lapack_rs::blas::ger::zgerc, f_zgerc, 1030);
 }
 
 // ---------------------------------------------------------------------------

@@ -13,6 +13,15 @@ pub mod copy;
 /// dot implementation
 pub mod dot;
 
+/// gemm implementation
+pub mod gemm;
+
+/// gemv implementation
+pub mod gemv;
+
+/// ger, geru and gerc (rank-1 update) implementation
+pub mod ger;
+
 /// iamax implementation
 pub mod iamax;
 

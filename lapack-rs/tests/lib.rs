@@ -14,6 +14,7 @@
 #![allow(clippy::cognitive_complexity)]
 #![allow(clippy::collapsible_else_if)]
 #![allow(clippy::many_single_char_names)]
+#![allow(clippy::similar_names)]
 #![allow(clippy::too_many_arguments)]
 #![allow(clippy::too_many_lines)]
 #![cfg_attr(test, deny(rust_2018_idioms))]
@@ -30,6 +31,9 @@ mod test_suite {
         mod cabs1;
         mod copy;
         mod dot;
+        mod gemm;
+        mod gemv;
+        mod ger;
         mod iamax;
         mod scal;
         mod swap;

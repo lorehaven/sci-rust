@@ -19,6 +19,9 @@ pub mod gemm;
 /// gemv implementation
 pub mod gemv;
 
+/// herk implementation
+pub mod herk;
+
 /// ger, geru and gerc (rank-1 update) implementation
 pub mod ger;
 
@@ -37,8 +40,26 @@ pub mod scal;
 /// swap implementation
 pub mod swap;
 
-/// tmbv implementation
+/// symm and hemm implementation
+pub mod symm;
+
+/// symv and hemv implementation
+pub mod symv;
+
+/// syr and her implementation
+pub mod syr;
+
+/// syrk implementation
+pub mod syrk;
+
+/// tbmv implementation
 pub mod tbmv;
+
+/// tbsv implementation
+pub mod tbsv;
+
+/// tpsv implementation
+pub mod tpsv;
 
 /// trmm implementation
 pub mod trmm;
@@ -48,6 +69,9 @@ pub mod trmv;
 
 /// trsm implementation
 pub mod trsm;
+
+/// trsv implementation
+pub mod trsv;
 
 /// First index of a vector traversed with stride `inc`.
 ///

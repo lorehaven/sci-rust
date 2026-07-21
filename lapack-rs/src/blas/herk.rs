@@ -1,0 +1,217 @@
+//! Hermitian rank-k update: `herk`.
+//!
+//! # [Original] Online Documentation
+//! - [LAPACK Documentation](http://www.netlib.org/lapack/explore-html/)
+//!
+//! # Purpose
+//! `herk` performs one of the Hermitian rank-k operations
+//!
+//! ```text
+//! C := alpha * A * Aᴴ + beta * C,   or   C := alpha * Aᴴ * A + beta * C,
+//! ```
+//!
+//! where `alpha` and `beta` are **real** scalars, `C` is an `n` by `n`
+//! Hermitian matrix and `A` is `n` by `k` (first form) or `k` by `n` (second).
+//! Only the triangle named by `uplo` is referenced, and the imaginary part of
+//! the diagonal of `C` is kept zero throughout, as a Hermitian matrix requires.
+//!
+//! # Arguments
+//! - `uplo`: Which triangle of `C` is written, [`Uplo::Upper`] or [`Uplo::Lower`].
+//! - `trans`: [`Trans::NoTranspose`] for `A*Aᴴ`, [`Trans::ConjugateTranspose`]
+//!   for `Aᴴ*A`. [`Trans::Transpose`] is rejected (`INFO = -2`).
+//! - `n`: The order of `C`. Must be `>= 0`.
+//! - `k`: The inner dimension. Must be `>= 0`.
+//! - `alpha`, `beta`: The real scalars.
+//! - `a`: The matrix `A`, column-major.
+//! - `lda`: Leading dimension of `a`. At least `max(1, n)` for `N`, else
+//!   `max(1, k)`.
+//! - `c`: The `n` by `n` Hermitian matrix `C` (mutable); only the `uplo`
+//!   triangle is referenced.
+//! - `ldc`: Leading dimension of `c`. Must be at least `max(1, n)`.
+//!
+//! # Notes
+//! This is a Level 3 BLAS routine.
+
+use fortran_array::prelude::*;
+
+use crate::error::{LapackError, Result};
+use crate::options::{Trans, Uplo};
+
+/// Complex Single Precision Hermitian rank-k update (real `alpha`/`beta`).
+///
+/// # Errors
+///
+/// This function validates its arguments. `trans = Transpose` is rejected.
+pub fn cherk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: f32, a: &FortranArray<num::complex::Complex<f32>>, lda: i32, beta: f32, c: &mut FortranArray<num::complex::Complex<f32>>, ldc: i32) -> Result<()> {
+    if trans == Trans::Transpose {
+        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for HERK"));
+    }
+    herk(trans == Trans::NoTranspose, uplo == Uplo::Upper, n, k, alpha, a, lda, beta, c, ldc)
+}
+
+/// Complex Double Precision Hermitian rank-k update (real `alpha`/`beta`).
+///
+/// # Errors
+///
+/// This function validates its arguments. `trans = Transpose` is rejected.
+pub fn zherk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: f64, a: &FortranArray<num::complex::Complex<f64>>, lda: i32, beta: f64, c: &mut FortranArray<num::complex::Complex<f64>>, ldc: i32) -> Result<()> {
+    if trans == Trans::Transpose {
+        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for HERK"));
+    }
+    herk(trans == Trans::NoTranspose, uplo == Uplo::Upper, n, k, alpha, a, lda, beta, c, ldc)
+}
+
+/// Forces the imaginary part of a diagonal entry to zero.
+fn real_diag<N: Scalar>(v: N) -> N {
+    N::from_real(v.real_part())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn herk<N: Number + Scalar>(
+    nota: bool,
+    upper: bool,
+    n: i32,
+    k: i32,
+    alpha: N::Real,
+    a: &FortranArray<N>,
+    lda: i32,
+    beta: N::Real,
+    c: &mut FortranArray<N>,
+    ldc: i32,
+) -> Result<()> {
+    let nrowa = if nota { n } else { k };
+    let zero_r = <N::Real as num::Zero>::zero();
+    let one_r = <N::Real as num::One>::one();
+
+    if n < 0 {
+        return Err(LapackError::invalid_argument(3, "N must be non-negative"));
+    }
+    if k < 0 {
+        return Err(LapackError::invalid_argument(4, "K must be non-negative"));
+    }
+    if lda < 1.max(nrowa) {
+        return Err(LapackError::invalid_argument(7, "LDA is too small for A"));
+    }
+    if ldc < 1.max(n) {
+        return Err(LapackError::invalid_argument(10, "LDC must be at least max(1, N)"));
+    }
+
+    // Quick return if possible.
+    if n == 0 || ((alpha == zero_r || k == 0) && beta == one_r) {
+        return Ok(());
+    }
+
+    let alpha_c = N::from_real(alpha);
+    let beta_c = N::from_real(beta);
+
+    if alpha == zero_r {
+        for j in 1..=n {
+            if upper {
+                if beta == zero_r {
+                    for i in 1..=j {
+                        c[(i, j)] = N::zero();
+                    }
+                } else {
+                    for i in 1..j {
+                        c[(i, j)] = beta_c * c[(i, j)];
+                    }
+                    c[(j, j)] = N::from_real(beta * c[(j, j)].real_part());
+                }
+            } else if beta == zero_r {
+                for i in j..=n {
+                    c[(i, j)] = N::zero();
+                }
+            } else {
+                c[(j, j)] = N::from_real(beta * c[(j, j)].real_part());
+                for i in j + 1..=n {
+                    c[(i, j)] = beta_c * c[(i, j)];
+                }
+            }
+        }
+        return Ok(());
+    }
+
+    if nota {
+        // C := alpha*A*Aᴴ + beta*C.
+        for j in 1..=n {
+            // Beta scaling, keeping the diagonal real.
+            if upper {
+                if beta == zero_r {
+                    for i in 1..=j {
+                        c[(i, j)] = N::zero();
+                    }
+                } else if beta != one_r {
+                    for i in 1..j {
+                        c[(i, j)] = beta_c * c[(i, j)];
+                    }
+                    c[(j, j)] = N::from_real(beta * c[(j, j)].real_part());
+                } else {
+                    c[(j, j)] = real_diag(c[(j, j)]);
+                }
+            } else if beta == zero_r {
+                for i in j..=n {
+                    c[(i, j)] = N::zero();
+                }
+            } else if beta != one_r {
+                c[(j, j)] = N::from_real(beta * c[(j, j)].real_part());
+                for i in j + 1..=n {
+                    c[(i, j)] = beta_c * c[(i, j)];
+                }
+            } else {
+                c[(j, j)] = real_diag(c[(j, j)]);
+            }
+
+            for l in 1..=k {
+                if a[(j, l)] != N::zero() {
+                    let temp = alpha_c * a[(j, l)].conjugate();
+                    if upper {
+                        for i in 1..j {
+                            c[(i, j)] += temp * a[(i, l)];
+                        }
+                        c[(j, j)] = N::from_real(c[(j, j)].real_part() + (temp * a[(j, l)]).real_part());
+                    } else {
+                        c[(j, j)] = N::from_real(c[(j, j)].real_part() + (temp * a[(j, l)]).real_part());
+                        for i in j + 1..=n {
+                            c[(i, j)] += temp * a[(i, l)];
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        // C := alpha*Aᴴ*A + beta*C.
+        for j in 1..=n {
+            let off = |c: &mut FortranArray<N>, i: i32| {
+                let mut temp = N::zero();
+                for l in 1..=k {
+                    temp += a[(l, i)].conjugate() * a[(l, j)];
+                }
+                c[(i, j)] = if beta == zero_r { alpha_c * temp } else { alpha_c * temp + beta_c * c[(i, j)] };
+            };
+            let diag = |c: &mut FortranArray<N>| {
+                let mut rtemp = zero_r;
+                for l in 1..=k {
+                    rtemp += (a[(l, j)].conjugate() * a[(l, j)]).real_part();
+                }
+                c[(j, j)] = if beta == zero_r {
+                    N::from_real(alpha * rtemp)
+                } else {
+                    N::from_real(alpha * rtemp + beta * c[(j, j)].real_part())
+                };
+            };
+            if upper {
+                for i in 1..j {
+                    off(c, i);
+                }
+                diag(c);
+            } else {
+                diag(c);
+                for i in j + 1..=n {
+                    off(c, i);
+                }
+            }
+        }
+    }
+
+    Ok(())
+}

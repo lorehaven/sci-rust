@@ -37,10 +37,17 @@ mod test_suite {
         mod iamax;
         mod scal;
         mod swap;
+        mod symm;
+        mod symv;
+        mod syr;
+        mod syrk;
         mod tbmv;
+        mod tbsv;
+        mod tpsv;
         mod trmm;
         mod trmv;
         mod trsm;
+        mod trsv;
     }
     mod labad;
     mod lacgv;

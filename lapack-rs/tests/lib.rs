@@ -65,12 +65,15 @@ mod test_suite {
     mod lacgv;
     mod lacpy;
     mod lacrt;
+    mod lae2;
     mod laesy;
+    mod laev2;
     mod lapmr;
     mod lapy2;
     mod lapy3;
     mod larscl2;
     mod lartg;
+    mod las2;
     mod laset;
     mod lassq;
     mod sum1;

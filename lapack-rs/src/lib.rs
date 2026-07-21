@@ -104,6 +104,15 @@ pub mod ilalr;
 /// lacpy implementation
 pub mod lacpy;
 
+/// lae2 implementation
+pub mod lae2;
+
+/// laev2 implementation
+pub mod laev2;
+
+/// las2 implementation
+pub mod las2;
+
 /// lampr implementation
 pub mod lapmr;
 

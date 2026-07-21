@@ -259,6 +259,61 @@ mod ffi {
         pub fn icmax1_(n: *const i32, cx: *const Complex<f32>, incx: *const i32) -> i32;
         pub fn izmax1_(n: *const i32, cx: *const Complex<f64>, incx: *const i32) -> i32;
 
+        pub fn slae2_(a: *const f32, b: *const f32, c: *const f32, rt1: *mut f32, rt2: *mut f32);
+        pub fn dlae2_(a: *const f64, b: *const f64, c: *const f64, rt1: *mut f64, rt2: *mut f64);
+
+        pub fn slaev2_(
+            a: *const f32,
+            b: *const f32,
+            c: *const f32,
+            rt1: *mut f32,
+            rt2: *mut f32,
+            cs1: *mut f32,
+            sn1: *mut f32,
+        );
+        pub fn dlaev2_(
+            a: *const f64,
+            b: *const f64,
+            c: *const f64,
+            rt1: *mut f64,
+            rt2: *mut f64,
+            cs1: *mut f64,
+            sn1: *mut f64,
+        );
+        pub fn claev2_(
+            a: *const Complex<f32>,
+            b: *const Complex<f32>,
+            c: *const Complex<f32>,
+            rt1: *mut f32,
+            rt2: *mut f32,
+            cs1: *mut f32,
+            sn1: *mut Complex<f32>,
+        );
+        pub fn zlaev2_(
+            a: *const Complex<f64>,
+            b: *const Complex<f64>,
+            c: *const Complex<f64>,
+            rt1: *mut f64,
+            rt2: *mut f64,
+            cs1: *mut f64,
+            sn1: *mut Complex<f64>,
+        );
+
+        pub fn slas2_(
+            f: *const f32,
+            g: *const f32,
+            h: *const f32,
+            ssmin: *mut f32,
+            ssmax: *mut f32,
+        );
+        pub fn dlas2_(
+            f: *const f64,
+            g: *const f64,
+            h: *const f64,
+            ssmin: *mut f64,
+            ssmax: *mut f64,
+        );
+
         pub fn sroundup_lwork_(lwork: *const i32) -> f32;
         pub fn droundup_lwork_(lwork: *const i32) -> f64;
 
@@ -7020,4 +7075,162 @@ fn parity_icmax1() {
 #[test]
 fn parity_izmax1() {
     check_imax1(lapack_rs::imax1::izmax1, f_izmax1, 1902);
+}
+
+// ---------------------------------------------------------------------------
+// lae2 / las2 (real 2x2 eigenvalues / singular values): 3 inputs, 2 outputs
+// ---------------------------------------------------------------------------
+
+/// Shared harness for the `(x, y, z) -> (out1, out2)` real kernels. Both `lae2`
+/// (eigenvalues of `[[a,b],[b,c]]`) and `las2` (singular values of
+/// `[[f,g],[0,h]]`) have this shape.
+fn check_3in2out<T: Elem + num::traits::Float>(
+    rust: fn(T, T, T, &mut T, &mut T),
+    fortran: unsafe extern "C" fn(*const T, *const T, *const T, *mut T, *mut T),
+    vals: &[T],
+    what: &str,
+) {
+    for &x in vals {
+        for &y in vals {
+            for &z in vals {
+                let (mut o1, mut o2) = (T::zero(), T::zero());
+                rust(x, y, z, &mut o1, &mut o2);
+                let (mut f1, mut f2) = (T::zero(), T::zero());
+                unsafe { fortran(&x, &y, &z, &mut f1, &mut f2) };
+                let case = format!("x={x:?} y={y:?} z={z:?}");
+                assert_bit_exact(&[o1, o2], &[f1, f2], what, &case);
+            }
+        }
+    }
+}
+
+const F32_2X2_VALS: &[f32] = &[
+    0.0, -0.0, 1.0, -1.0, 2.0, -3.0, 0.5, 1e-18, 1e18, F32_TSML, F32_TBIG,
+];
+const F64_2X2_VALS: &[f64] = &[
+    0.0, -0.0, 1.0, -1.0, 2.0, -3.0, 0.5, 1e-150, 1e150, F64_TSML, F64_TBIG,
+];
+
+#[test]
+fn parity_slae2() {
+    check_3in2out(
+        lapack_rs::lae2::slae2,
+        ffi::slae2_,
+        F32_2X2_VALS,
+        "slae2 (rt1, rt2)",
+    );
+}
+#[test]
+fn parity_dlae2() {
+    check_3in2out(
+        lapack_rs::lae2::dlae2,
+        ffi::dlae2_,
+        F64_2X2_VALS,
+        "dlae2 (rt1, rt2)",
+    );
+}
+#[test]
+fn parity_slas2() {
+    check_3in2out(
+        lapack_rs::las2::slas2,
+        ffi::slas2_,
+        F32_2X2_VALS,
+        "slas2 (ssmin, ssmax)",
+    );
+}
+#[test]
+fn parity_dlas2() {
+    check_3in2out(
+        lapack_rs::las2::dlas2,
+        ffi::dlas2_,
+        F64_2X2_VALS,
+        "dlas2 (ssmin, ssmax)",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// laev2 (2x2 eigendecomposition with rotation)
+// ---------------------------------------------------------------------------
+
+fn check_laev2_real<T: Elem + num::traits::Float>(
+    rust: fn(T, T, T, &mut T, &mut T, &mut T, &mut T),
+    fortran: unsafe extern "C" fn(*const T, *const T, *const T, *mut T, *mut T, *mut T, *mut T),
+    vals: &[T],
+) {
+    for &a in vals {
+        for &b in vals {
+            for &c in vals {
+                let (mut r1, mut r2, mut c1, mut s1) = (T::zero(), T::zero(), T::zero(), T::zero());
+                rust(a, b, c, &mut r1, &mut r2, &mut c1, &mut s1);
+                let (mut f1, mut f2, mut fc, mut fs) = (T::zero(), T::zero(), T::zero(), T::zero());
+                unsafe { fortran(&a, &b, &c, &mut f1, &mut f2, &mut fc, &mut fs) };
+                let case = format!("a={a:?} b={b:?} c={c:?}");
+                assert_bit_exact(
+                    &[r1, r2, c1, s1],
+                    &[f1, f2, fc, fs],
+                    "laev2 (rt1,rt2,cs1,sn1)",
+                    &case,
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slaev2() {
+    check_laev2_real(lapack_rs::laev2::slaev2, ffi::slaev2_, F32_2X2_VALS);
+}
+#[test]
+fn parity_dlaev2() {
+    check_laev2_real(lapack_rs::laev2::dlaev2, ffi::dlaev2_, F64_2X2_VALS);
+}
+
+#[allow(clippy::type_complexity)]
+fn check_laev2_complex<T: Elem, C: Elem>(
+    rust: fn(C, C, C, &mut T, &mut T, &mut T, &mut C),
+    fortran: unsafe extern "C" fn(*const C, *const C, *const C, *mut T, *mut T, *mut T, *mut C),
+    vals: &[C],
+) {
+    for &a in vals {
+        for &b in vals {
+            for &c in vals {
+                let (mut r1, mut r2, mut c1) = (T::zero(), T::zero(), T::zero());
+                let mut s1 = C::zero();
+                rust(a, b, c, &mut r1, &mut r2, &mut c1, &mut s1);
+                let (mut f1, mut f2, mut fc) = (T::zero(), T::zero(), T::zero());
+                let mut fs = C::zero();
+                unsafe { fortran(&a, &b, &c, &mut f1, &mut f2, &mut fc, &mut fs) };
+                let case = format!("a={a:?} b={b:?} c={c:?}");
+                assert_bit_exact(&[r1, r2, c1], &[f1, f2, fc], "laev2 c (rt1,rt2,cs1)", &case);
+                assert_bit_exact(&[s1], &[fs], "laev2 c (sn1)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_claev2() {
+    let vals: &[Complex<f32>] = &[
+        Complex::new(0.0, 0.0),
+        Complex::new(1.0, 0.0),
+        Complex::new(0.0, 1.0),
+        Complex::new(1.0, -1.0),
+        Complex::new(3.0, -4.0),
+        Complex::new(1e-18, 2e-18),
+        Complex::new(1e18, 1e18),
+    ];
+    check_laev2_complex(lapack_rs::laev2::claev2, ffi::claev2_, vals);
+}
+#[test]
+fn parity_zlaev2() {
+    let vals: &[Complex<f64>] = &[
+        Complex::new(0.0, 0.0),
+        Complex::new(1.0, 0.0),
+        Complex::new(0.0, 1.0),
+        Complex::new(1.0, -1.0),
+        Complex::new(3.0, -4.0),
+        Complex::new(1e-150, 2e-150),
+        Complex::new(1e150, 1e150),
+    ];
+    check_laev2_complex(lapack_rs::laev2::zlaev2, ffi::zlaev2_, vals);
 }

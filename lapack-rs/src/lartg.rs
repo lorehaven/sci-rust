@@ -155,7 +155,10 @@ fn givens_core<T: num::traits::Float>(
         let r = if c >= safmin {
             fnum / c
         } else {
-            fnum * (h2 / d)
+            // COMPLEX*REAL as gfortran evaluates it: a full multiply, so a
+            // signed zero in a component is handled the same way (see the note
+            // on the final rescaling below).
+            fnum * Complex::new(h2 / d, T::zero())
         };
         let s = (fnum / f2.sqrt()) * (gnum.conj() / h2.sqrt());
         (c, r, s)
@@ -243,8 +246,11 @@ fn clartg_generic<T: num::traits::Float>(
             };
             let (cc, rr, ss) = givens_core(fs, gs, f2, h2, safmin, rtmin, rtmax, two);
             // Undo the scaling on c and r only; s is a unit-modulus ratio.
+            // `r * u` is COMPLEX*REAL, which gfortran does as a full multiply
+            // (`r.re*u`, `r.re*0 + r.im*u`); going through `Complex::new(u, 0)`
+            // reproduces that, so a signed zero in a component matches.
             *c = cc * w;
-            *r = rr * u;
+            *r = rr * Complex::new(u, zero);
             *s = ss;
         }
     }

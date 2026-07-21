@@ -31,18 +31,26 @@ mod test_suite {
         mod cabs1;
         mod copy;
         mod dot;
+        mod gbmv;
         mod gemm;
         mod gemv;
         mod ger;
         mod iamax;
+        mod sbmv;
         mod scal;
+        mod spmv;
+        mod spr;
+        mod spr2;
         mod swap;
         mod symm;
         mod symv;
         mod syr;
+        mod syr2;
+        mod syr2k;
         mod syrk;
         mod tbmv;
         mod tbsv;
+        mod tpmv;
         mod tpsv;
         mod trmm;
         mod trmv;
@@ -51,11 +59,11 @@ mod test_suite {
     }
     mod labad;
     mod lacgv;
-    mod lassq;
     mod lacrt;
     mod laesy;
     mod lapmr;
     mod larscl2;
+    mod lassq;
 }
 pub mod shared {
     pub mod convert;

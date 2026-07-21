@@ -2,11 +2,11 @@
 mod tests {
     use rstest::rstest;
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::gemm::*;
     use lapack_rs::options::Trans;
     use num::complex::Complex;
-    use crate::shared::convert::convert;
 
     type GemmFn<N> = fn(
         Trans,
@@ -30,12 +30,18 @@ mod tests {
 
     /// The 3x3 matrix `[[1,2,3],[4,5,6],[7,8,9]]`, column-major.
     fn matrix_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
-        convert(&FortranArray::new(&[1., 4., 7., 2., 5., 8., 3., 6., 9.], &[3, 3]))
+        convert(&FortranArray::new(
+            &[1., 4., 7., 2., 5., 8., 3., 6., 9.],
+            &[3, 3],
+        ))
     }
 
     /// The 3x3 identity, column-major.
     fn identity_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
-        convert(&FortranArray::new(&[1., 0., 0., 0., 1., 0., 0., 0., 1.], &[3, 3]))
+        convert(&FortranArray::new(
+            &[1., 0., 0., 0., 1., 0., 0., 0., 1.],
+            &[3, 3],
+        ))
     }
 
     /// `C := A * I = A`, the cleanest check of the N/N accumulation path.
@@ -50,8 +56,19 @@ mod tests {
         let mut c = convert(&FortranArray::new(&[0.; 9], &[3, 3]));
 
         gemm_fn(
-            Trans::NoTranspose, Trans::NoTranspose, 3, 3, 3,
-            scalar(1.0), &a, 3, &id, 3, scalar(0.0), &mut c, 3,
+            Trans::NoTranspose,
+            Trans::NoTranspose,
+            3,
+            3,
+            3,
+            scalar(1.0),
+            &a,
+            3,
+            &id,
+            3,
+            scalar(0.0),
+            &mut c,
+            3,
         )
         .unwrap();
 
@@ -70,13 +87,30 @@ mod tests {
         let mut c = convert(&FortranArray::new(&[0.; 9], &[3, 3]));
 
         gemm_fn(
-            Trans::Transpose, Trans::NoTranspose, 3, 3, 3,
-            scalar(1.0), &a, 3, &id, 3, scalar(0.0), &mut c, 3,
+            Trans::Transpose,
+            Trans::NoTranspose,
+            3,
+            3,
+            3,
+            scalar(1.0),
+            &a,
+            3,
+            &id,
+            3,
+            scalar(0.0),
+            &mut c,
+            3,
         )
         .unwrap();
 
         // Aᵀ, column-major.
-        assert_eq!(c, convert(&FortranArray::new(&[1., 2., 3., 4., 5., 6., 7., 8., 9.], &[3, 3])));
+        assert_eq!(
+            c,
+            convert(&FortranArray::new(
+                &[1., 2., 3., 4., 5., 6., 7., 8., 9.],
+                &[3, 3]
+            ))
+        );
     }
 
     /// `alpha` and `beta` blend: `2*(A*I) + 1*C0`.
@@ -91,13 +125,30 @@ mod tests {
         let mut c = convert(&FortranArray::new(&[1.; 9], &[3, 3]));
 
         gemm_fn(
-            Trans::NoTranspose, Trans::NoTranspose, 3, 3, 3,
-            scalar(2.0), &a, 3, &id, 3, scalar(1.0), &mut c, 3,
+            Trans::NoTranspose,
+            Trans::NoTranspose,
+            3,
+            3,
+            3,
+            scalar(2.0),
+            &a,
+            3,
+            &id,
+            3,
+            scalar(1.0),
+            &mut c,
+            3,
         )
         .unwrap();
 
         // 2*[1..9] + 1
-        assert_eq!(c, convert(&FortranArray::new(&[3., 9., 15., 5., 11., 17., 7., 13., 19.], &[3, 3])));
+        assert_eq!(
+            c,
+            convert(&FortranArray::new(
+                &[3., 9., 15., 5., 11., 17., 7., 13., 19.],
+                &[3, 3]
+            ))
+        );
     }
 
     /// A genuinely complex 2x2 matrix, to separate `Aᴴ` from `Aᵀ`.
@@ -116,7 +167,12 @@ mod tests {
 
     fn complex_identity() -> FortranArray<Complex<f32>> {
         FortranArray::new(
-            &[Complex::new(1., 0.), Complex::new(0., 0.), Complex::new(0., 0.), Complex::new(1., 0.)],
+            &[
+                Complex::new(1., 0.),
+                Complex::new(0., 0.),
+                Complex::new(0., 0.),
+                Complex::new(1., 0.),
+            ],
             &[2, 2],
         )
     }
@@ -129,14 +185,30 @@ mod tests {
         // Aᵀ * I = Aᵀ (column-major: A(1,1), A(1,2), A(2,1), A(2,2)).
         let mut c_t = FortranArray::new(&[Complex::new(0., 0.); 4], &[2, 2]);
         cgemm(
-            Trans::Transpose, Trans::NoTranspose, 2, 2, 2,
-            Complex::new(1., 0.), &a, 2, &id, 2, Complex::new(0., 0.), &mut c_t, 2,
+            Trans::Transpose,
+            Trans::NoTranspose,
+            2,
+            2,
+            2,
+            Complex::new(1., 0.),
+            &a,
+            2,
+            &id,
+            2,
+            Complex::new(0., 0.),
+            &mut c_t,
+            2,
         )
         .unwrap();
         assert_eq!(
             c_t,
             FortranArray::new(
-                &[Complex::new(1., 1.), Complex::new(2., -1.), Complex::new(3., 2.), Complex::new(-1., 1.)],
+                &[
+                    Complex::new(1., 1.),
+                    Complex::new(2., -1.),
+                    Complex::new(3., 2.),
+                    Complex::new(-1., 1.)
+                ],
                 &[2, 2],
             ),
             "plain transpose",
@@ -145,14 +217,30 @@ mod tests {
         // Aᴴ * I = Aᴴ = conj(Aᵀ).
         let mut c_h = FortranArray::new(&[Complex::new(0., 0.); 4], &[2, 2]);
         cgemm(
-            Trans::ConjugateTranspose, Trans::NoTranspose, 2, 2, 2,
-            Complex::new(1., 0.), &a, 2, &id, 2, Complex::new(0., 0.), &mut c_h, 2,
+            Trans::ConjugateTranspose,
+            Trans::NoTranspose,
+            2,
+            2,
+            2,
+            Complex::new(1., 0.),
+            &a,
+            2,
+            &id,
+            2,
+            Complex::new(0., 0.),
+            &mut c_h,
+            2,
         )
         .unwrap();
         assert_eq!(
             c_h,
             FortranArray::new(
-                &[Complex::new(1., -1.), Complex::new(2., 1.), Complex::new(3., -2.), Complex::new(-1., -1.)],
+                &[
+                    Complex::new(1., -1.),
+                    Complex::new(2., 1.),
+                    Complex::new(3., -2.),
+                    Complex::new(-1., -1.)
+                ],
                 &[2, 2],
             ),
             "conjugate transpose",
@@ -169,8 +257,22 @@ mod tests {
         let id = identity_3x3::<f64>();
         let mut c = FortranArray::new(&[9.; 9], &[3, 3]);
 
-        dgemm(Trans::NoTranspose, Trans::NoTranspose, 3, 3, 3, 0.0, &a, 3, &id, 3, 0.0, &mut c, 3)
-            .unwrap();
+        dgemm(
+            Trans::NoTranspose,
+            Trans::NoTranspose,
+            3,
+            3,
+            3,
+            0.0,
+            &a,
+            3,
+            &id,
+            3,
+            0.0,
+            &mut c,
+            3,
+        )
+        .unwrap();
 
         assert_eq!(c, FortranArray::new(&[0.; 9], &[3, 3]));
     }
@@ -197,7 +299,9 @@ mod tests {
         let a = FortranArray::new(&[0.0_f32; 64], &[8, 8]);
         let b = FortranArray::new(&[0.0_f32; 64], &[8, 8]);
         let mut c = FortranArray::new(&[0.0_f32; 64], &[8, 8]);
-        sgemm(transa, transb, m, n, k, 1.0, &a, lda, &b, ldb, 1.0, &mut c, ldc)
+        sgemm(
+            transa, transb, m, n, k, 1.0, &a, lda, &b, ldb, 1.0, &mut c, ldc,
+        )
     }
 
     #[test]

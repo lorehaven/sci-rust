@@ -45,7 +45,15 @@ use crate::options::Uplo;
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn ssyr(uplo: Uplo, n: i32, alpha: f32, x: &FortranArray<f32>, incx: i32, a: &mut FortranArray<f32>, lda: i32) -> Result<()> {
+pub fn ssyr(
+    uplo: Uplo,
+    n: i32,
+    alpha: f32,
+    x: &FortranArray<f32>,
+    incx: i32,
+    a: &mut FortranArray<f32>,
+    lda: i32,
+) -> Result<()> {
     syr(false, uplo, n, alpha, x, incx, a, lda)
 }
 
@@ -54,7 +62,15 @@ pub fn ssyr(uplo: Uplo, n: i32, alpha: f32, x: &FortranArray<f32>, incx: i32, a:
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn dsyr(uplo: Uplo, n: i32, alpha: f64, x: &FortranArray<f64>, incx: i32, a: &mut FortranArray<f64>, lda: i32) -> Result<()> {
+pub fn dsyr(
+    uplo: Uplo,
+    n: i32,
+    alpha: f64,
+    x: &FortranArray<f64>,
+    incx: i32,
+    a: &mut FortranArray<f64>,
+    lda: i32,
+) -> Result<()> {
     syr(false, uplo, n, alpha, x, incx, a, lda)
 }
 
@@ -63,7 +79,15 @@ pub fn dsyr(uplo: Uplo, n: i32, alpha: f64, x: &FortranArray<f64>, incx: i32, a:
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn csyr(uplo: Uplo, n: i32, alpha: Complex<f32>, x: &FortranArray<Complex<f32>>, incx: i32, a: &mut FortranArray<Complex<f32>>, lda: i32) -> Result<()> {
+pub fn csyr(
+    uplo: Uplo,
+    n: i32,
+    alpha: Complex<f32>,
+    x: &FortranArray<Complex<f32>>,
+    incx: i32,
+    a: &mut FortranArray<Complex<f32>>,
+    lda: i32,
+) -> Result<()> {
     syr(false, uplo, n, alpha, x, incx, a, lda)
 }
 
@@ -72,7 +96,15 @@ pub fn csyr(uplo: Uplo, n: i32, alpha: Complex<f32>, x: &FortranArray<Complex<f3
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn zsyr(uplo: Uplo, n: i32, alpha: Complex<f64>, x: &FortranArray<Complex<f64>>, incx: i32, a: &mut FortranArray<Complex<f64>>, lda: i32) -> Result<()> {
+pub fn zsyr(
+    uplo: Uplo,
+    n: i32,
+    alpha: Complex<f64>,
+    x: &FortranArray<Complex<f64>>,
+    incx: i32,
+    a: &mut FortranArray<Complex<f64>>,
+    lda: i32,
+) -> Result<()> {
     syr(false, uplo, n, alpha, x, incx, a, lda)
 }
 
@@ -81,7 +113,15 @@ pub fn zsyr(uplo: Uplo, n: i32, alpha: Complex<f64>, x: &FortranArray<Complex<f6
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn cher(uplo: Uplo, n: i32, alpha: f32, x: &FortranArray<Complex<f32>>, incx: i32, a: &mut FortranArray<Complex<f32>>, lda: i32) -> Result<()> {
+pub fn cher(
+    uplo: Uplo,
+    n: i32,
+    alpha: f32,
+    x: &FortranArray<Complex<f32>>,
+    incx: i32,
+    a: &mut FortranArray<Complex<f32>>,
+    lda: i32,
+) -> Result<()> {
     syr(true, uplo, n, Complex::new(alpha, 0.0), x, incx, a, lda)
 }
 
@@ -90,7 +130,15 @@ pub fn cher(uplo: Uplo, n: i32, alpha: f32, x: &FortranArray<Complex<f32>>, incx
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn zher(uplo: Uplo, n: i32, alpha: f64, x: &FortranArray<Complex<f64>>, incx: i32, a: &mut FortranArray<Complex<f64>>, lda: i32) -> Result<()> {
+pub fn zher(
+    uplo: Uplo,
+    n: i32,
+    alpha: f64,
+    x: &FortranArray<Complex<f64>>,
+    incx: i32,
+    a: &mut FortranArray<Complex<f64>>,
+    lda: i32,
+) -> Result<()> {
     syr(true, uplo, n, Complex::new(alpha, 0.0), x, incx, a, lda)
 }
 
@@ -118,7 +166,10 @@ fn syr<N: Number + Scalar>(
         return Err(LapackError::invalid_argument(5, "INCX must not be zero"));
     }
     if lda < 1.max(n) {
-        return Err(LapackError::invalid_argument(7, "LDA must be at least max(1, N)"));
+        return Err(LapackError::invalid_argument(
+            7,
+            "LDA must be at least max(1, N)",
+        ));
     }
 
     // Quick return if possible.
@@ -134,7 +185,11 @@ fn syr<N: Number + Scalar>(
             // The reference guards on `x != 0` and skips the column, which
             // preserves a stored `-0.0` that `a + x*0` would flip.
             if x[jx] != N::zero() {
-                let temp = if hermitian { alpha * x[jx].conjugate() } else { alpha * x[jx] };
+                let temp = if hermitian {
+                    alpha * x[jx].conjugate()
+                } else {
+                    alpha * x[jx]
+                };
                 let mut ix = kx;
                 let iend = if hermitian { j - 1 } else { j };
                 for i in 1..=iend {
@@ -153,7 +208,11 @@ fn syr<N: Number + Scalar>(
     } else {
         for j in 1..=n {
             if x[jx] != N::zero() {
-                let temp = if hermitian { alpha * x[jx].conjugate() } else { alpha * x[jx] };
+                let temp = if hermitian {
+                    alpha * x[jx].conjugate()
+                } else {
+                    alpha * x[jx]
+                };
                 if hermitian {
                     let ajj = real_diagonal(a[(j, j)]);
                     a[(j, j)] = ajj + real_diagonal(temp * x[jx]);

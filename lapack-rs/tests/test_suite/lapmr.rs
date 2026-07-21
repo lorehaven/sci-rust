@@ -1,19 +1,12 @@
 #[cfg(test)]
 mod tests {
-    use rstest::{rstest, fixture};
+    use rstest::{fixture, rstest};
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::lapmr::*;
-    use crate::shared::convert::convert;
 
-    type LapmrFn<N> = fn(
-        bool,
-        i32,
-        i32,
-        &mut FortranArray<N>,
-        i32,
-        &mut FortranArray<i32>,
-    );
+    type LapmrFn<N> = fn(bool, i32, i32, &mut FortranArray<N>, i32, &mut FortranArray<i32>);
 
     // ========== Test: Forward Permutation - Simple Case ==========
 
@@ -235,9 +228,7 @@ mod tests {
     #[case::f64_lapmr(dlapmr)]
     #[case::c32_lapmr(clapmr)]
     #[case::c64_lapmr(zlapmr)]
-    fn test_single_row<N: Number + num::NumCast>(
-        #[case] lapmr_fn: LapmrFn<N>,
-    ) {
+    fn test_single_row<N: Number + num::NumCast>(#[case] lapmr_fn: LapmrFn<N>) {
         let mut x = convert::<f32, N>(&FortranArray::new(&[1., 2., 3.], &[1, 3]));
         let x_orig = x.clone();
         let mut k = FortranArray::new(&[1], &[1]);
@@ -257,9 +248,7 @@ mod tests {
     #[case::f64_lapmr(dlapmr)]
     #[case::c32_lapmr(clapmr)]
     #[case::c64_lapmr(zlapmr)]
-    fn test_zero_rows<N: Number + num::NumCast>(
-        #[case] lapmr_fn: LapmrFn<N>,
-    ) {
+    fn test_zero_rows<N: Number + num::NumCast>(#[case] lapmr_fn: LapmrFn<N>) {
         let mut x = FortranArray::<N>::empty();
         let mut k = FortranArray::<i32>::empty();
 
@@ -346,7 +335,10 @@ mod tests {
 
     #[fixture]
     fn cyclic_x() -> FortranArray<f32> {
-        FortranArray::new(&[10., 20., 30., 40., 50., 100., 200., 300., 400., 500.], &[5, 2])
+        FortranArray::new(
+            &[10., 20., 30., 40., 50., 100., 200., 300., 400., 500.],
+            &[5, 2],
+        )
     }
 
     #[fixture]

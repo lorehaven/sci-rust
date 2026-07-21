@@ -1,21 +1,16 @@
 #[cfg(test)]
 mod tests {
-    use rstest::{rstest, fixture};
+    use rstest::{fixture, rstest};
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::larscl2::*;
-    use crate::shared::convert::convert;
 
     /// `N` is the matrix element type, `R` the element type of the scaling
     /// vector `d`. LAPACK scales a complex matrix by a *real* diagonal, so for
     /// the complex variants `R` is the corresponding real type, not `N`.
-    type LarsclFn<N, R> = fn(
-        i32,
-        i32,
-        &FortranArray<R>,
-        &mut FortranArray<N>,
-        i32,
-    ) -> lapack_rs::error::Result<()>;
+    type LarsclFn<N, R> =
+        fn(i32, i32, &FortranArray<R>, &mut FortranArray<N>, i32) -> lapack_rs::error::Result<()>;
 
     #[fixture]
     fn valid_d() -> FortranArray<f32> {

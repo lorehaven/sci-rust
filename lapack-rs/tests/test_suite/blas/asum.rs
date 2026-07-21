@@ -39,8 +39,7 @@ mod tests {
 
     #[test]
     fn test_complex_double_precision() {
-        let cx = FortranArray::new(
-            &[num::complex::Complex::new(3.0_f64, -4.0)], &[1]);
+        let cx = FortranArray::new(&[num::complex::Complex::new(3.0_f64, -4.0)], &[1]);
         assert_eq!(dzasum(1, &cx, 1), 7.0);
     }
 

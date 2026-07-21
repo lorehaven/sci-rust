@@ -32,7 +32,8 @@ use crate::error::{LapackError, Result};
 /// note on the private kernel.
 pub fn slarscl2(
     m: i32,
-    n: i32, d: &FortranArray<f32>,
+    n: i32,
+    d: &FortranArray<f32>,
     x: &mut FortranArray<f32>,
     ldx: i32,
 ) -> Result<()> {
@@ -112,16 +113,19 @@ where
     // over it, catching a caller mistake that would otherwise read past the
     // end of an array. Argument positions follow the reference's numbering.
     if ldx < m {
-        return Err(LapackError::invalid_argument(
-            5, "LDX must be at least M"));
+        return Err(LapackError::invalid_argument(5, "LDX must be at least M"));
     }
     if d.len() < m.to_usize() {
         return Err(LapackError::invalid_argument(
-            3, "D must hold at least M elements"));
+            3,
+            "D must hold at least M elements",
+        ));
     }
     if x.len() < (ldx * n).to_usize() {
         return Err(LapackError::invalid_argument(
-            4, "X must hold at least LDX*N elements"));
+            4,
+            "X must hold at least LDX*N elements",
+        ));
     }
 
     for j in 1..=n {

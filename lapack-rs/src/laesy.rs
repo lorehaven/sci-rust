@@ -1,4 +1,3 @@
-
 //! Computes the eigenvalues and eigenvectors of a 2-by-2 complex symmetric matrix.
 //!
 //! # [Original] Online Documentation
@@ -68,7 +67,6 @@ pub fn zlaesy(
     laesy(a, b, c, rt1, rt2, evscal, cs1, sn1);
 }
 
-
 fn laesy<T>(
     a: num::complex::Complex<T>,
     b: num::complex::Complex<T>,
@@ -119,7 +117,8 @@ fn laesy<T>(
         if z > zero {
             let t_over_z = cdiv(t, num::complex::Complex::new(z, zero));
             let b_over_z = cdiv(b, num::complex::Complex::new(z, zero));
-            t = num::complex::Complex::new(z, zero) * csqrt(t_over_z * t_over_z + b_over_z * b_over_z);
+            t = num::complex::Complex::new(z, zero)
+                * csqrt(t_over_z * t_over_z + b_over_z * b_over_z);
         }
 
         // Compute the two eigenvalues. RT1 and RT2 are exchanged

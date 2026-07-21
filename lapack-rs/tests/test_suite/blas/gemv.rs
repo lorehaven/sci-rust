@@ -2,11 +2,11 @@
 mod tests {
     use rstest::rstest;
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::gemv::*;
     use lapack_rs::options::Trans;
     use num::complex::Complex;
-    use crate::shared::convert::convert;
 
     type GemvFn<N> = fn(
         Trans,
@@ -35,7 +35,10 @@ mod tests {
     /// ```
     /// stored column-major, as real values convertible to any element type.
     fn matrix_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
-        convert(&FortranArray::new(&[1., 4., 7., 2., 5., 8., 3., 6., 9.], &[3, 3]))
+        convert(&FortranArray::new(
+            &[1., 4., 7., 2., 5., 8., 3., 6., 9.],
+            &[3, 3],
+        ))
     }
 
     /// `y := A*x` with `x = [1,1,1]`, `alpha = 1`, `beta = 0`. The column sums
@@ -50,7 +53,20 @@ mod tests {
         let x = convert(&FortranArray::new(&[1., 1., 1.], &[3]));
         let mut y = convert(&FortranArray::new(&[0., 0., 0.], &[3]));
 
-        gemv_fn(Trans::NoTranspose, 3, 3, scalar(1.0), &a, 3, &x, 1, scalar(0.0), &mut y, 1).unwrap();
+        gemv_fn(
+            Trans::NoTranspose,
+            3,
+            3,
+            scalar(1.0),
+            &a,
+            3,
+            &x,
+            1,
+            scalar(0.0),
+            &mut y,
+            1,
+        )
+        .unwrap();
 
         assert_eq!(y, convert(&FortranArray::new(&[6., 15., 24.], &[3])));
     }
@@ -67,7 +83,20 @@ mod tests {
         let x = convert(&FortranArray::new(&[1., 1., 1.], &[3]));
         let mut y = convert(&FortranArray::new(&[1., 1., 1.], &[3]));
 
-        gemv_fn(Trans::NoTranspose, 3, 3, scalar(2.0), &a, 3, &x, 1, scalar(1.0), &mut y, 1).unwrap();
+        gemv_fn(
+            Trans::NoTranspose,
+            3,
+            3,
+            scalar(2.0),
+            &a,
+            3,
+            &x,
+            1,
+            scalar(1.0),
+            &mut y,
+            1,
+        )
+        .unwrap();
 
         // 2*[6,15,24] + [1,1,1]
         assert_eq!(y, convert(&FortranArray::new(&[13., 31., 49.], &[3])));
@@ -84,7 +113,20 @@ mod tests {
         let x = convert(&FortranArray::new(&[1., 1., 1.], &[3]));
         let mut y = convert(&FortranArray::new(&[0., 0., 0.], &[3]));
 
-        gemv_fn(Trans::Transpose, 3, 3, scalar(1.0), &a, 3, &x, 1, scalar(0.0), &mut y, 1).unwrap();
+        gemv_fn(
+            Trans::Transpose,
+            3,
+            3,
+            scalar(1.0),
+            &a,
+            3,
+            &x,
+            1,
+            scalar(0.0),
+            &mut y,
+            1,
+        )
+        .unwrap();
 
         assert_eq!(y, convert(&FortranArray::new(&[12., 15., 18.], &[3])));
     }
@@ -104,7 +146,20 @@ mod tests {
 
         // x walked backwards is [1,2,3]; y walked backwards writes [.., .., ..]
         // in reverse, giving the same values as a forward A*[1,2,3].
-        gemv_fn(Trans::NoTranspose, 3, 3, scalar(1.0), &a, 3, &x, -1, scalar(0.0), &mut y, -1).unwrap();
+        gemv_fn(
+            Trans::NoTranspose,
+            3,
+            3,
+            scalar(1.0),
+            &a,
+            3,
+            &x,
+            -1,
+            scalar(0.0),
+            &mut y,
+            -1,
+        )
+        .unwrap();
 
         // Forward A*[1,2,3] = [1+4+9, 4+10+18, 7+16+27] = [14, 32, 50], written
         // into y in reverse order.
@@ -137,8 +192,17 @@ mod tests {
 
         let mut y_t = FortranArray::new(&[Complex::new(0., 0.); 2], &[2]);
         cgemv(
-            Trans::Transpose, 2, 2, Complex::new(1., 0.), &a, 2, &complex_x(), 1,
-            Complex::new(0., 0.), &mut y_t, 1,
+            Trans::Transpose,
+            2,
+            2,
+            Complex::new(1., 0.),
+            &a,
+            2,
+            &complex_x(),
+            1,
+            Complex::new(0., 0.),
+            &mut y_t,
+            1,
         )
         .unwrap();
         assert_eq!(
@@ -149,8 +213,17 @@ mod tests {
 
         let mut y_c = FortranArray::new(&[Complex::new(0., 0.); 2], &[2]);
         cgemv(
-            Trans::ConjugateTranspose, 2, 2, Complex::new(1., 0.), &a, 2, &complex_x(), 1,
-            Complex::new(0., 0.), &mut y_c, 1,
+            Trans::ConjugateTranspose,
+            2,
+            2,
+            Complex::new(1., 0.),
+            &a,
+            2,
+            &complex_x(),
+            1,
+            Complex::new(0., 0.),
+            &mut y_c,
+            1,
         )
         .unwrap();
         assert_eq!(
@@ -188,7 +261,19 @@ mod tests {
         let a = FortranArray::new(&[0.0_f32; 16], &[4, 4]);
         let x = FortranArray::new(&[0.0_f32; 8], &[8]);
         let mut y = FortranArray::new(&[0.0_f32; 8], &[8]);
-        sgemv(Trans::NoTranspose, m, n, 1.0, &a, lda, &x, incx, 1.0, &mut y, incy)
+        sgemv(
+            Trans::NoTranspose,
+            m,
+            n,
+            1.0,
+            &a,
+            lda,
+            &x,
+            incx,
+            1.0,
+            &mut y,
+            incy,
+        )
     }
 
     #[test]

@@ -43,8 +43,30 @@ use crate::options::{Trans, Uplo};
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn ssyrk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: f32, a: &FortranArray<f32>, lda: i32, beta: f32, c: &mut FortranArray<f32>, ldc: i32) -> Result<()> {
-    syrk(trans == Trans::NoTranspose, uplo == Uplo::Upper, n, k, alpha, a, lda, beta, c, ldc)
+pub fn ssyrk(
+    uplo: Uplo,
+    trans: Trans,
+    n: i32,
+    k: i32,
+    alpha: f32,
+    a: &FortranArray<f32>,
+    lda: i32,
+    beta: f32,
+    c: &mut FortranArray<f32>,
+    ldc: i32,
+) -> Result<()> {
+    syrk(
+        trans == Trans::NoTranspose,
+        uplo == Uplo::Upper,
+        n,
+        k,
+        alpha,
+        a,
+        lda,
+        beta,
+        c,
+        ldc,
+    )
 }
 
 /// Real Double Precision symmetric rank-k update.
@@ -52,8 +74,30 @@ pub fn ssyrk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: f32, a: &FortranAr
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn dsyrk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: f64, a: &FortranArray<f64>, lda: i32, beta: f64, c: &mut FortranArray<f64>, ldc: i32) -> Result<()> {
-    syrk(trans == Trans::NoTranspose, uplo == Uplo::Upper, n, k, alpha, a, lda, beta, c, ldc)
+pub fn dsyrk(
+    uplo: Uplo,
+    trans: Trans,
+    n: i32,
+    k: i32,
+    alpha: f64,
+    a: &FortranArray<f64>,
+    lda: i32,
+    beta: f64,
+    c: &mut FortranArray<f64>,
+    ldc: i32,
+) -> Result<()> {
+    syrk(
+        trans == Trans::NoTranspose,
+        uplo == Uplo::Upper,
+        n,
+        k,
+        alpha,
+        a,
+        lda,
+        beta,
+        c,
+        ldc,
+    )
 }
 
 /// Complex Single Precision symmetric rank-k update.
@@ -62,11 +106,36 @@ pub fn dsyrk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: f64, a: &FortranAr
 ///
 /// This function validates its arguments. `trans = ConjugateTranspose` is
 /// rejected (`INFO = -2`), as the reference does for the complex variant.
-pub fn csyrk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: num::complex::Complex<f32>, a: &FortranArray<num::complex::Complex<f32>>, lda: i32, beta: num::complex::Complex<f32>, c: &mut FortranArray<num::complex::Complex<f32>>, ldc: i32) -> Result<()> {
+pub fn csyrk(
+    uplo: Uplo,
+    trans: Trans,
+    n: i32,
+    k: i32,
+    alpha: num::complex::Complex<f32>,
+    a: &FortranArray<num::complex::Complex<f32>>,
+    lda: i32,
+    beta: num::complex::Complex<f32>,
+    c: &mut FortranArray<num::complex::Complex<f32>>,
+    ldc: i32,
+) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or T for complex SYRK"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or T for complex SYRK",
+        ));
     }
-    syrk(trans == Trans::NoTranspose, uplo == Uplo::Upper, n, k, alpha, a, lda, beta, c, ldc)
+    syrk(
+        trans == Trans::NoTranspose,
+        uplo == Uplo::Upper,
+        n,
+        k,
+        alpha,
+        a,
+        lda,
+        beta,
+        c,
+        ldc,
+    )
 }
 
 /// Complex Double Precision symmetric rank-k update.
@@ -75,11 +144,36 @@ pub fn csyrk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: num::complex::Comp
 ///
 /// This function validates its arguments. `trans = ConjugateTranspose` is
 /// rejected (`INFO = -2`), as the reference does for the complex variant.
-pub fn zsyrk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: num::complex::Complex<f64>, a: &FortranArray<num::complex::Complex<f64>>, lda: i32, beta: num::complex::Complex<f64>, c: &mut FortranArray<num::complex::Complex<f64>>, ldc: i32) -> Result<()> {
+pub fn zsyrk(
+    uplo: Uplo,
+    trans: Trans,
+    n: i32,
+    k: i32,
+    alpha: num::complex::Complex<f64>,
+    a: &FortranArray<num::complex::Complex<f64>>,
+    lda: i32,
+    beta: num::complex::Complex<f64>,
+    c: &mut FortranArray<num::complex::Complex<f64>>,
+    ldc: i32,
+) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or T for complex SYRK"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or T for complex SYRK",
+        ));
     }
-    syrk(trans == Trans::NoTranspose, uplo == Uplo::Upper, n, k, alpha, a, lda, beta, c, ldc)
+    syrk(
+        trans == Trans::NoTranspose,
+        uplo == Uplo::Upper,
+        n,
+        k,
+        alpha,
+        a,
+        lda,
+        beta,
+        c,
+        ldc,
+    )
 }
 
 /// Scales the referenced part of column `j` of `C` by `beta`, matching the
@@ -121,7 +215,10 @@ fn syrk<N: Number + Scalar>(
         return Err(LapackError::invalid_argument(7, "LDA is too small for A"));
     }
     if ldc < 1.max(n) {
-        return Err(LapackError::invalid_argument(10, "LDC must be at least max(1, N)"));
+        return Err(LapackError::invalid_argument(
+            10,
+            "LDC must be at least max(1, N)",
+        ));
     }
 
     // Quick return if possible.
@@ -173,7 +270,11 @@ fn syrk<N: Number + Scalar>(
                 for l in 1..=k {
                     temp += a[(l, i)] * a[(l, j)];
                 }
-                c[(i, j)] = if beta == N::zero() { alpha * temp } else { alpha * temp + beta * c[(i, j)] };
+                c[(i, j)] = if beta == N::zero() {
+                    alpha * temp
+                } else {
+                    alpha * temp + beta * c[(i, j)]
+                };
             }
         }
     }

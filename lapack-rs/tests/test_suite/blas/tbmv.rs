@@ -2,10 +2,10 @@
 mod tests {
     use rstest::rstest;
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::tbmv::*;
     use lapack_rs::options::{Diag, Trans, Uplo};
-    use crate::shared::convert::convert;
 
     type TbmvFn<N> = fn(
         Uplo,
@@ -20,7 +20,11 @@ mod tests {
     ) -> lapack_rs::error::Result<()>;
 
     #[allow(clippy::cast_precision_loss)]
-    fn upper_banded_matrix<I: Indexable, J: Indexable, K: Indexable>(n: I, k: J, lda: K) -> FortranArray<f32> {
+    fn upper_banded_matrix<I: Indexable, J: Indexable, K: Indexable>(
+        n: I,
+        k: J,
+        lda: K,
+    ) -> FortranArray<f32> {
         let n = n.to_usize();
         let k = k.to_usize();
         let lda = lda.to_usize();
@@ -34,7 +38,11 @@ mod tests {
     }
 
     #[allow(clippy::cast_precision_loss)]
-    fn lower_banded_matrix<I: Indexable, J: Indexable, K: Indexable>(n: I, k: J, lda: K) -> FortranArray<f32> {
+    fn lower_banded_matrix<I: Indexable, J: Indexable, K: Indexable>(
+        n: I,
+        k: J,
+        lda: K,
+    ) -> FortranArray<f32> {
         let n = n.to_usize();
         let k = k.to_usize();
         let lda = lda.to_usize();
@@ -52,16 +60,24 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_upper_triangular_n<N: Number + num::NumCast>(
-        #[case] tbmv_fn: TbmvFn<N>,
-    ) {
+    fn test_upper_triangular_n<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[46., 118., 226., 196., 125.], &[5]));
 
         let a = convert(&upper_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, 5, 2, &a, 3, &mut x, 1);
+        let _ = tbmv_fn(
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -72,14 +88,27 @@ mod tests {
     fn test_upper_triangular_n_negative_stride<N: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<N>,
     ) {
-        let x = vec![1., 2., 3., 4., 5.].into_iter().rev().collect::<Vec<_>>();
+        let x = vec![1., 2., 3., 4., 5.]
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>();
         let mut x = convert(&FortranArray::new(&x, &[5]));
         let expected = convert(&FortranArray::new(&[125., 196., 226., 118., 46.], &[5]));
 
         let a = convert(&upper_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, 5, 2, &a, 3, &mut x, -1);
+        let _ = tbmv_fn(
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            -1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -87,16 +116,24 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_n<N: Number + num::NumCast>(
-        #[case] tbmv_fn: TbmvFn<N>,
-    ) {
+    fn test_lower_triangular_n<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[1., 16., 58., 136., 250.], &[5]));
 
         let a = convert(&lower_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Lower, Trans::NoTranspose, Diag::NonUnit, 5, 2, &a, 3, &mut x, 1);
+        let _ = tbmv_fn(
+            Uplo::Lower,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -107,14 +144,27 @@ mod tests {
     fn test_lower_triangular_n_negative_stride<N: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<N>,
     ) {
-        let x = vec![1., 2., 3., 4., 5.].into_iter().rev().collect::<Vec<_>>();
+        let x = vec![1., 2., 3., 4., 5.]
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>();
         let mut x = convert(&FortranArray::new(&x, &[5]));
         let expected = convert(&FortranArray::new(&[250., 136., 58., 16., 1.], &[5]));
 
         let a = convert(&lower_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Lower, Trans::NoTranspose, Diag::NonUnit, 5, 2, &a, 3, &mut x, -1);
+        let _ = tbmv_fn(
+            Uplo::Lower,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            -1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     /// Zeros in `x` must not disturb the index bookkeeping on the
@@ -132,9 +182,19 @@ mod tests {
         let expected = convert(&FortranArray::new(&[170., 42., 42., 2., 1.], &[5]));
 
         let a = convert(&lower_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Lower, Trans::NoTranspose, Diag::NonUnit, 5, 2, &a, 3, &mut x, -1);
+        let _ = tbmv_fn(
+            Uplo::Lower,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            -1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -142,16 +202,24 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_upper_triangular_t<N: Number + num::NumCast>(
-        #[case] tbmv_fn: TbmvFn<N>,
-    ) {
+    fn test_upper_triangular_t<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[1., 20., 74., 164., 290.], &[5]));
 
         let a = convert(&upper_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Upper, Trans::Transpose, Diag::NonUnit, 5, 2, &a, 3, &mut x, 1);
+        let _ = tbmv_fn(
+            Uplo::Upper,
+            Trans::Transpose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -162,14 +230,27 @@ mod tests {
     fn test_upper_triangular_t_negative_stride<N: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<N>,
     ) {
-        let x = vec![1., 2., 3., 4., 5.].into_iter().rev().collect::<Vec<_>>();
+        let x = vec![1., 2., 3., 4., 5.]
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>();
         let mut x = convert(&FortranArray::new(&x, &[5]));
         let expected = convert(&FortranArray::new(&[290., 164., 74., 20., 1.], &[5]));
 
         let a = convert(&upper_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Upper, Trans::Transpose, Diag::NonUnit, 5, 2, &a, 3, &mut x, -1);
+        let _ = tbmv_fn(
+            Uplo::Upper,
+            Trans::Transpose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            -1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -177,16 +258,24 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_t<N: Number + num::NumCast>(
-        #[case] tbmv_fn: TbmvFn<N>,
-    ) {
+    fn test_lower_triangular_t<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[14., 74., 170., 176., 125.], &[5]));
 
         let a = convert(&lower_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Lower, Trans::Transpose, Diag::NonUnit, 5, 2, &a, 3, &mut x, 1);
+        let _ = tbmv_fn(
+            Uplo::Lower,
+            Trans::Transpose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -197,14 +286,27 @@ mod tests {
     fn test_lower_triangular_t_negative_stride<N: Number + num::NumCast>(
         #[case] tbmv_fn: TbmvFn<N>,
     ) {
-        let x = vec![1., 2., 3., 4., 5.].into_iter().rev().collect::<Vec<_>>();
+        let x = vec![1., 2., 3., 4., 5.]
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>();
         let mut x = convert(&FortranArray::new(&x, &[5]));
         let expected = convert(&FortranArray::new(&[125., 176., 170., 74., 14.], &[5]));
 
         let a = convert(&lower_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Lower, Trans::Transpose, Diag::NonUnit, 5, 2, &a, 3, &mut x, -1);
+        let _ = tbmv_fn(
+            Uplo::Lower,
+            Trans::Transpose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            -1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -212,16 +314,24 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_unit_upper_triangular<N: Number + num::NumCast>(
-        #[case] tbmv_fn: TbmvFn<N>,
-    ) {
+    fn test_unit_upper_triangular<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[46., 106., 190., 124., 5.], &[5]));
 
         let a = convert(&upper_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Upper, Trans::NoTranspose, Diag::Unit, 5, 2, &a, 3, &mut x, 1);
+        let _ = tbmv_fn(
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::Unit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -229,16 +339,24 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_unit_lower_triangular<N: Number + num::NumCast>(
-        #[case] tbmv_fn: TbmvFn<N>,
-    ) {
+    fn test_unit_lower_triangular<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[1., 4., 22., 64., 130.], &[5]));
 
         let a = convert(&lower_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Lower, Trans::NoTranspose, Diag::Unit, 5, 2, &a, 3, &mut x, 1);
+        let _ = tbmv_fn(
+            Uplo::Lower,
+            Trans::NoTranspose,
+            Diag::Unit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -246,16 +364,24 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_non_unit_stride<N: Number + num::NumCast>(
-        #[case] tbmv_fn: TbmvFn<N>,
-    ) {
+    fn test_non_unit_stride<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[46., 118., 226., 196., 125.], &[5]));
 
         let a = convert(&upper_banded_matrix(5, 2, 3));
-        let _ = tbmv_fn(Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, 5, 2, &a, 3, &mut x, 1);
+        let _ = tbmv_fn(
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     #[rstest]
@@ -263,16 +389,24 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_zero_elements<N: Number + num::NumCast>(
-        #[case] tbmv_fn: TbmvFn<N>,
-    ) {
+    fn test_zero_elements<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[0., 0., 0., 0., 0.], &[5]));
 
         let a = convert(&FortranArray::new(&[0.; 15], &[3, 5]));
-        let _ = tbmv_fn(Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, 5, 2, &a, 3, &mut x, -1);
+        let _ = tbmv_fn(
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            5,
+            2,
+            &a,
+            3,
+            &mut x,
+            -1,
+        );
 
-        assert_eq!(x,  expected);
+        assert_eq!(x, expected);
     }
 
     /// A genuinely complex band matrix, used to separate `TRANS='C'`
@@ -312,7 +446,18 @@ mod tests {
         let a = complex_upper_band();
 
         let mut x_c = complex_x();
-        ctbmv(Uplo::Upper, Trans::ConjugateTranspose, Diag::NonUnit, 4, 2, &a, 3, &mut x_c, 1).unwrap();
+        ctbmv(
+            Uplo::Upper,
+            Trans::ConjugateTranspose,
+            Diag::NonUnit,
+            4,
+            2,
+            &a,
+            3,
+            &mut x_c,
+            1,
+        )
+        .unwrap();
         let expected_c = FortranArray::new(
             &[
                 num::complex::Complex::new(0., 5.),
@@ -325,7 +470,18 @@ mod tests {
         assert_eq!(x_c, expected_c, "conjugate transpose");
 
         let mut x_t = complex_x();
-        ctbmv(Uplo::Upper, Trans::Transpose, Diag::NonUnit, 4, 2, &a, 3, &mut x_t, 1).unwrap();
+        ctbmv(
+            Uplo::Upper,
+            Trans::Transpose,
+            Diag::NonUnit,
+            4,
+            2,
+            &a,
+            3,
+            &mut x_t,
+            1,
+        )
+        .unwrap();
         let expected_t = FortranArray::new(
             &[
                 num::complex::Complex::new(4., 3.),

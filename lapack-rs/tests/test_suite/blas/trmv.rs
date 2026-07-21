@@ -2,11 +2,11 @@
 mod tests {
     use rstest::rstest;
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::trmv::*;
     use lapack_rs::options::{Diag, Trans, Uplo};
     use num::complex::Complex;
-    use crate::shared::convert::convert;
 
     type TrmvFn<N> = fn(
         Uplo,
@@ -22,12 +22,18 @@ mod tests {
     /// Upper triangular `[[1,2,3],[0,4,5],[0,0,6]]`, column-major (the strict
     /// lower part is stored as zero but never referenced).
     fn upper_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
-        convert(&FortranArray::new(&[1., 0., 0., 2., 4., 0., 3., 5., 6.], &[3, 3]))
+        convert(&FortranArray::new(
+            &[1., 0., 0., 2., 4., 0., 3., 5., 6.],
+            &[3, 3],
+        ))
     }
 
     /// Lower triangular `[[1,0,0],[2,4,0],[3,5,6]]`, column-major.
     fn lower_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
-        convert(&FortranArray::new(&[1., 2., 3., 0., 4., 5., 0., 0., 6.], &[3, 3]))
+        convert(&FortranArray::new(
+            &[1., 2., 3., 0., 4., 5., 0., 0., 6.],
+            &[3, 3],
+        ))
     }
 
     /// `x := A*x` with the upper matrix and `x = [1,2,3]`.
@@ -40,7 +46,17 @@ mod tests {
         let a = upper_3x3::<N>();
         let mut x = convert(&FortranArray::new(&[1., 2., 3.], &[3]));
 
-        trmv_fn(Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, 3, &a, 3, &mut x, 1).unwrap();
+        trmv_fn(
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            3,
+            &a,
+            3,
+            &mut x,
+            1,
+        )
+        .unwrap();
 
         assert_eq!(x, convert(&FortranArray::new(&[14., 23., 18.], &[3])));
     }
@@ -55,7 +71,17 @@ mod tests {
         let a = upper_3x3::<N>();
         let mut x = convert(&FortranArray::new(&[1., 2., 3.], &[3]));
 
-        trmv_fn(Uplo::Upper, Trans::Transpose, Diag::NonUnit, 3, &a, 3, &mut x, 1).unwrap();
+        trmv_fn(
+            Uplo::Upper,
+            Trans::Transpose,
+            Diag::NonUnit,
+            3,
+            &a,
+            3,
+            &mut x,
+            1,
+        )
+        .unwrap();
 
         assert_eq!(x, convert(&FortranArray::new(&[1., 10., 31.], &[3])));
     }
@@ -70,7 +96,17 @@ mod tests {
         let a = lower_3x3::<N>();
         let mut x = convert(&FortranArray::new(&[1., 2., 3.], &[3]));
 
-        trmv_fn(Uplo::Lower, Trans::NoTranspose, Diag::NonUnit, 3, &a, 3, &mut x, 1).unwrap();
+        trmv_fn(
+            Uplo::Lower,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            3,
+            &a,
+            3,
+            &mut x,
+            1,
+        )
+        .unwrap();
 
         assert_eq!(x, convert(&FortranArray::new(&[1., 10., 31.], &[3])));
     }
@@ -85,7 +121,17 @@ mod tests {
         let a = upper_3x3::<N>();
         let mut x = convert(&FortranArray::new(&[1., 2., 3.], &[3]));
 
-        trmv_fn(Uplo::Upper, Trans::NoTranspose, Diag::Unit, 3, &a, 3, &mut x, 1).unwrap();
+        trmv_fn(
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::Unit,
+            3,
+            &a,
+            3,
+            &mut x,
+            1,
+        )
+        .unwrap();
 
         // Diagonal forced to 1: [1*1 + 2*2 + 3*3, 1*2 + 5*3, 1*3] = [14, 17, 3].
         assert_eq!(x, convert(&FortranArray::new(&[14., 17., 3.], &[3])));
@@ -103,7 +149,17 @@ mod tests {
         // x laid out reversed; with incx = -1 it is read as [1,2,3].
         let mut x = convert(&FortranArray::new(&[3., 2., 1.], &[3]));
 
-        trmv_fn(Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, 3, &a, 3, &mut x, -1).unwrap();
+        trmv_fn(
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            3,
+            &a,
+            3,
+            &mut x,
+            -1,
+        )
+        .unwrap();
 
         // A*[1,2,3] = [14,23,18], written back reversed.
         assert_eq!(x, convert(&FortranArray::new(&[18., 23., 14.], &[3])));
@@ -113,7 +169,12 @@ mod tests {
     /// `[[1+i, 2-i],[0, 3+2i]]`, column-major; `x = [1, i]`.
     fn complex_upper_2x2() -> FortranArray<Complex<f32>> {
         FortranArray::new(
-            &[Complex::new(1., 1.), Complex::new(0., 0.), Complex::new(2., -1.), Complex::new(3., 2.)],
+            &[
+                Complex::new(1., 1.),
+                Complex::new(0., 0.),
+                Complex::new(2., -1.),
+                Complex::new(3., 2.),
+            ],
             &[2, 2],
         )
     }
@@ -123,7 +184,17 @@ mod tests {
         let a = complex_upper_2x2();
 
         let mut x_t = FortranArray::new(&[Complex::new(1., 0.), Complex::new(0., 1.)], &[2]);
-        ctrmv(Uplo::Upper, Trans::Transpose, Diag::NonUnit, 2, &a, 2, &mut x_t, 1).unwrap();
+        ctrmv(
+            Uplo::Upper,
+            Trans::Transpose,
+            Diag::NonUnit,
+            2,
+            &a,
+            2,
+            &mut x_t,
+            1,
+        )
+        .unwrap();
         assert_eq!(
             x_t,
             FortranArray::new(&[Complex::new(1., 1.), Complex::new(0., 2.)], &[2]),
@@ -131,7 +202,17 @@ mod tests {
         );
 
         let mut x_c = FortranArray::new(&[Complex::new(1., 0.), Complex::new(0., 1.)], &[2]);
-        ctrmv(Uplo::Upper, Trans::ConjugateTranspose, Diag::NonUnit, 2, &a, 2, &mut x_c, 1).unwrap();
+        ctrmv(
+            Uplo::Upper,
+            Trans::ConjugateTranspose,
+            Diag::NonUnit,
+            2,
+            &a,
+            2,
+            &mut x_c,
+            1,
+        )
+        .unwrap();
         assert_eq!(
             x_c,
             FortranArray::new(&[Complex::new(1., -1.), Complex::new(4., 4.)], &[2]),
@@ -146,7 +227,16 @@ mod tests {
     fn valid_call(n: i32, lda: i32, incx: i32) -> lapack_rs::error::Result<()> {
         let a = FortranArray::new(&[0.0_f32; 64], &[8, 8]);
         let mut x = FortranArray::new(&[0.0_f32; 32], &[32]);
-        strmv(Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, n, &a, lda, &mut x, incx)
+        strmv(
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            n,
+            &a,
+            lda,
+            &mut x,
+            incx,
+        )
     }
 
     #[test]

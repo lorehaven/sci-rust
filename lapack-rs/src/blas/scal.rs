@@ -62,24 +62,14 @@ pub fn zscal(
 /// The reference `CSSCAL` multiplies the real and imaginary parts separately
 /// rather than promoting the scalar to a complex value, so the scalar type is
 /// `f32` here and not `Complex<f32>`.
-pub fn csscal(
-    n: i32,
-    sa: f32,
-    cx: &mut FortranArray<num::complex::Complex<f32>>,
-    incx: i32,
-) {
+pub fn csscal(n: i32, sa: f32, cx: &mut FortranArray<num::complex::Complex<f32>>, incx: i32) {
     scal(n, sa, cx, incx);
 }
 
 /// Scales a Complex Double Precision vector by a *real* scalar
 ///
 /// See [`csscal`] for why the scalar is real.
-pub fn zdscal(
-    n: i32,
-    sa: f64,
-    cx: &mut FortranArray<num::complex::Complex<f64>>,
-    incx: i32,
-) {
+pub fn zdscal(n: i32, sa: f64, cx: &mut FortranArray<num::complex::Complex<f64>>, incx: i32) {
     scal(n, sa, cx, incx);
 }
 

@@ -59,8 +59,14 @@ mod tests {
             &[2],
         );
 
-        assert_eq!(cdotc(2, &cx, 1, &cx, 1), num::complex::Complex::new(27.0, 0.0));
-        assert_eq!(cdotu(2, &cx, 1, &cx, 1), num::complex::Complex::new(-7.0, -22.0));
+        assert_eq!(
+            cdotc(2, &cx, 1, &cx, 1),
+            num::complex::Complex::new(27.0, 0.0)
+        );
+        assert_eq!(
+            cdotu(2, &cx, 1, &cx, 1),
+            num::complex::Complex::new(-7.0, -22.0)
+        );
     }
 
     #[test]
@@ -72,8 +78,14 @@ mod tests {
             ],
             &[2],
         );
-        assert_eq!(zdotc(2, &cx, 1, &cx, 1), num::complex::Complex::new(27.0, 0.0));
-        assert_eq!(zdotu(2, &cx, 1, &cx, 1), num::complex::Complex::new(-7.0, -22.0));
+        assert_eq!(
+            zdotc(2, &cx, 1, &cx, 1),
+            num::complex::Complex::new(27.0, 0.0)
+        );
+        assert_eq!(
+            zdotu(2, &cx, 1, &cx, 1),
+            num::complex::Complex::new(-7.0, -22.0)
+        );
     }
 
     #[test]

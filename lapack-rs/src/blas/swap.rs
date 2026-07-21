@@ -25,24 +25,12 @@ use fortran_array::prelude::*;
 use super::start_index;
 
 /// Real Single Precision implementation of swap
-pub fn sswap(
-    n: i32,
-    sx: &mut FortranArray<f32>,
-    incx: i32,
-    sy: &mut FortranArray<f32>,
-    incy: i32,
-) {
+pub fn sswap(n: i32, sx: &mut FortranArray<f32>, incx: i32, sy: &mut FortranArray<f32>, incy: i32) {
     swap(n, sx, incx, sy, incy);
 }
 
 /// Real Double Precision implementation of swap
-pub fn dswap(
-    n: i32,
-    sx: &mut FortranArray<f64>,
-    incx: i32,
-    sy: &mut FortranArray<f64>,
-    incy: i32,
-) {
+pub fn dswap(n: i32, sx: &mut FortranArray<f64>, incx: i32, sy: &mut FortranArray<f64>, incy: i32) {
     swap(n, sx, incx, sy, incy);
 }
 

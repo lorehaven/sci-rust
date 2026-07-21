@@ -153,7 +153,10 @@ fn gemv<N: Number + Scalar>(
         return Err(LapackError::invalid_argument(3, "N must be non-negative"));
     }
     if lda < 1.max(m) {
-        return Err(LapackError::invalid_argument(6, "LDA must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            6,
+            "LDA must be at least max(1, M)",
+        ));
     }
     if incx == 0 {
         return Err(LapackError::invalid_argument(8, "INCX must not be zero"));
@@ -172,8 +175,11 @@ fn gemv<N: Number + Scalar>(
     let noconj = trans == Trans::Transpose;
 
     // LENX and LENY are the lengths of the vectors x and y.
-    let (lenx, leny) =
-        if trans == Trans::NoTranspose { (n, m) } else { (m, n) };
+    let (lenx, leny) = if trans == Trans::NoTranspose {
+        (n, m)
+    } else {
+        (m, n)
+    };
     let kx = start_index(lenx, incx);
     let ky = start_index(leny, incy);
 
@@ -183,7 +189,11 @@ fn gemv<N: Number + Scalar>(
     if beta != N::one() {
         let mut iy = ky;
         for _ in 1..=leny {
-            y[iy] = if beta == N::zero() { N::zero() } else { beta * y[iy] };
+            y[iy] = if beta == N::zero() {
+                N::zero()
+            } else {
+                beta * y[iy]
+            };
             iy += incy;
         }
     }
@@ -210,7 +220,11 @@ fn gemv<N: Number + Scalar>(
             let mut temp = N::zero();
             let mut ix = kx;
             for i in 1..=m {
-                let aij = if noconj { a[(i, j)] } else { a[(i, j)].conjugate() };
+                let aij = if noconj {
+                    a[(i, j)]
+                } else {
+                    a[(i, j)].conjugate()
+                };
                 temp += aij * x[ix];
                 ix += incx;
             }

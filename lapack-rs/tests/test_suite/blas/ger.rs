@@ -2,10 +2,10 @@
 mod tests {
     use rstest::rstest;
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::ger::*;
     use num::complex::Complex;
-    use crate::shared::convert::convert;
 
     type GerFn<N> = fn(
         i32,
@@ -89,7 +89,12 @@ mod tests {
         assert_eq!(
             a_u,
             FortranArray::new(
-                &[Complex::new(1., 1.), Complex::new(-1., 1.), Complex::new(2., -1.), Complex::new(1., 2.)],
+                &[
+                    Complex::new(1., 1.),
+                    Complex::new(-1., 1.),
+                    Complex::new(2., -1.),
+                    Complex::new(1., 2.)
+                ],
                 &[2, 2],
             ),
             "unconjugated (yᵀ)",
@@ -100,7 +105,12 @@ mod tests {
         assert_eq!(
             a_c,
             FortranArray::new(
-                &[Complex::new(1., -1.), Complex::new(1., 1.), Complex::new(2., 1.), Complex::new(-1., 2.)],
+                &[
+                    Complex::new(1., -1.),
+                    Complex::new(1., 1.),
+                    Complex::new(2., 1.),
+                    Complex::new(-1., 2.)
+                ],
                 &[2, 2],
             ),
             "conjugated (yᴴ)",

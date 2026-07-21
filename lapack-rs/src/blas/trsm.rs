@@ -161,7 +161,10 @@ fn trsm<N: Number + Scalar>(
         return Err(LapackError::invalid_argument(9, "LDA is too small for A"));
     }
     if ldb < 1.max(m) {
-        return Err(LapackError::invalid_argument(11, "LDB must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            11,
+            "LDB must be at least max(1, M)",
+        ));
     }
 
     // Quick return if possible.

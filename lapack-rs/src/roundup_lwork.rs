@@ -57,7 +57,11 @@ pub fn droundup_lwork(lwork: i32) -> f64 {
 #[cfg(test)]
 mod tests {
     // The casts to f32 are the behaviour under test, not an oversight.
-    #![allow(clippy::float_cmp, clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+    #![allow(
+        clippy::float_cmp,
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss
+    )]
 
     use super::{droundup_lwork, sroundup_lwork};
 
@@ -89,7 +93,10 @@ mod tests {
     fn extreme_sizes_diverge_from_the_reference_but_stay_safe() {
         for lwork in [i32::MAX - 1, i32::MAX] {
             let rounded = sroundup_lwork(lwork);
-            assert_eq!(rounded, 2_147_483_648.0, "expected exactly 2^31 for {lwork}");
+            assert_eq!(
+                rounded, 2_147_483_648.0,
+                "expected exactly 2^31 for {lwork}"
+            );
             assert!(rounded >= lwork as f32);
         }
     }

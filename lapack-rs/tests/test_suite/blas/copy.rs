@@ -2,9 +2,9 @@
 mod tests {
     use rstest::rstest;
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::copy::*;
-    use crate::shared::convert::convert;
 
     type CopyFn<N> = fn(i32, &FortranArray<N>, i32, &mut FortranArray<N>, i32);
 

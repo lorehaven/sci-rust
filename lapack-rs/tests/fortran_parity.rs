@@ -15,7 +15,7 @@
 //! deviation and is covered by `tests/test_suite/blas/tbmv.rs`.
 
 #![cfg(fortran_parity)]
-#![allow(clippy::many_single_char_names, clippy::too_many_arguments)]
+#![allow(clippy::many_single_char_names, clippy::too_many_arguments, clippy::type_complexity)]
 
 use fortran_array::prelude::*;
 use num::complex::Complex;
@@ -31,14 +31,34 @@ mod ffi {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
-        pub fn slassq_(n: *const i32, x: *const f32, incx: *const i32,
-                       scale: *mut f32, sumsq: *mut f32);
-        pub fn dlassq_(n: *const i32, x: *const f64, incx: *const i32,
-                       scale: *mut f64, sumsq: *mut f64);
-        pub fn classq_(n: *const i32, x: *const Complex<f32>, incx: *const i32,
-                       scale: *mut f32, sumsq: *mut f32);
-        pub fn zlassq_(n: *const i32, x: *const Complex<f64>, incx: *const i32,
-                       scale: *mut f64, sumsq: *mut f64);
+        pub fn slassq_(
+            n: *const i32,
+            x: *const f32,
+            incx: *const i32,
+            scale: *mut f32,
+            sumsq: *mut f32,
+        );
+        pub fn dlassq_(
+            n: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            scale: *mut f64,
+            sumsq: *mut f64,
+        );
+        pub fn classq_(
+            n: *const i32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            scale: *mut f32,
+            sumsq: *mut f32,
+        );
+        pub fn zlassq_(
+            n: *const i32,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            scale: *mut f64,
+            sumsq: *mut f64,
+        );
 
         pub fn clacgv_(n: *const i32, x: *mut Complex<f32>, incx: *const i32);
         pub fn zlacgv_(n: *const i32, x: *mut Complex<f64>, incx: *const i32);
@@ -66,27 +86,68 @@ mod ffi {
         pub fn scasum_(n: *const i32, cx: *const Complex<f32>, incx: *const i32) -> f32;
         pub fn dzasum_(n: *const i32, cx: *const Complex<f64>, incx: *const i32) -> f64;
 
-        pub fn sdot_(n: *const i32, sx: *const f32, incx: *const i32, sy: *const f32,
-                     incy: *const i32) -> f32;
-        pub fn ddot_(n: *const i32, sx: *const f64, incx: *const i32, sy: *const f64,
-                     incy: *const i32) -> f64;
-        pub fn dsdot_(n: *const i32, sx: *const f32, incx: *const i32, sy: *const f32,
-                      incy: *const i32) -> f64;
-        pub fn sdsdot_(n: *const i32, sb: *const f32, sx: *const f32, incx: *const i32,
-                       sy: *const f32, incy: *const i32) -> f32;
+        pub fn sdot_(
+            n: *const i32,
+            sx: *const f32,
+            incx: *const i32,
+            sy: *const f32,
+            incy: *const i32,
+        ) -> f32;
+        pub fn ddot_(
+            n: *const i32,
+            sx: *const f64,
+            incx: *const i32,
+            sy: *const f64,
+            incy: *const i32,
+        ) -> f64;
+        pub fn dsdot_(
+            n: *const i32,
+            sx: *const f32,
+            incx: *const i32,
+            sy: *const f32,
+            incy: *const i32,
+        ) -> f64;
+        pub fn sdsdot_(
+            n: *const i32,
+            sb: *const f32,
+            sx: *const f32,
+            incx: *const i32,
+            sy: *const f32,
+            incy: *const i32,
+        ) -> f32;
 
         // gfortran returns COMPLEX results following the C ABI for
         // float/double _Complex, which matches repr(C) Complex<T> on x86-64.
         // The parity tests below verify that empirically rather than trusting
         // it -- a mismatch would show up as garbage, not silence.
-        pub fn cdotc_(n: *const i32, cx: *const Complex<f32>, incx: *const i32,
-                      cy: *const Complex<f32>, incy: *const i32) -> Complex<f32>;
-        pub fn cdotu_(n: *const i32, cx: *const Complex<f32>, incx: *const i32,
-                      cy: *const Complex<f32>, incy: *const i32) -> Complex<f32>;
-        pub fn zdotc_(n: *const i32, cx: *const Complex<f64>, incx: *const i32,
-                      cy: *const Complex<f64>, incy: *const i32) -> Complex<f64>;
-        pub fn zdotu_(n: *const i32, cx: *const Complex<f64>, incx: *const i32,
-                      cy: *const Complex<f64>, incy: *const i32) -> Complex<f64>;
+        pub fn cdotc_(
+            n: *const i32,
+            cx: *const Complex<f32>,
+            incx: *const i32,
+            cy: *const Complex<f32>,
+            incy: *const i32,
+        ) -> Complex<f32>;
+        pub fn cdotu_(
+            n: *const i32,
+            cx: *const Complex<f32>,
+            incx: *const i32,
+            cy: *const Complex<f32>,
+            incy: *const i32,
+        ) -> Complex<f32>;
+        pub fn zdotc_(
+            n: *const i32,
+            cx: *const Complex<f64>,
+            incx: *const i32,
+            cy: *const Complex<f64>,
+            incy: *const i32,
+        ) -> Complex<f64>;
+        pub fn zdotu_(
+            n: *const i32,
+            cx: *const Complex<f64>,
+            incx: *const i32,
+            cy: *const Complex<f64>,
+            incy: *const i32,
+        ) -> Complex<f64>;
 
         pub fn isamax_(n: *const i32, sx: *const f32, incx: *const i32) -> i32;
         pub fn idamax_(n: *const i32, sx: *const f64, incx: *const i32) -> i32;
@@ -95,40 +156,112 @@ mod ffi {
 
         pub fn sscal_(n: *const i32, sa: *const f32, sx: *mut f32, incx: *const i32);
         pub fn dscal_(n: *const i32, sa: *const f64, sx: *mut f64, incx: *const i32);
-        pub fn cscal_(n: *const i32, ca: *const Complex<f32>, cx: *mut Complex<f32>,
-                      incx: *const i32);
-        pub fn zscal_(n: *const i32, ca: *const Complex<f64>, cx: *mut Complex<f64>,
-                      incx: *const i32);
+        pub fn cscal_(
+            n: *const i32,
+            ca: *const Complex<f32>,
+            cx: *mut Complex<f32>,
+            incx: *const i32,
+        );
+        pub fn zscal_(
+            n: *const i32,
+            ca: *const Complex<f64>,
+            cx: *mut Complex<f64>,
+            incx: *const i32,
+        );
         // Real scalar, complex vector.
         pub fn csscal_(n: *const i32, sa: *const f32, cx: *mut Complex<f32>, incx: *const i32);
         pub fn zdscal_(n: *const i32, sa: *const f64, cx: *mut Complex<f64>, incx: *const i32);
 
-        pub fn scopy_(n: *const i32, sx: *const f32, incx: *const i32, sy: *mut f32,
-                      incy: *const i32);
-        pub fn dcopy_(n: *const i32, sx: *const f64, incx: *const i32, sy: *mut f64,
-                      incy: *const i32);
-        pub fn ccopy_(n: *const i32, cx: *const Complex<f32>, incx: *const i32,
-                      cy: *mut Complex<f32>, incy: *const i32);
-        pub fn zcopy_(n: *const i32, cx: *const Complex<f64>, incx: *const i32,
-                      cy: *mut Complex<f64>, incy: *const i32);
+        pub fn scopy_(
+            n: *const i32,
+            sx: *const f32,
+            incx: *const i32,
+            sy: *mut f32,
+            incy: *const i32,
+        );
+        pub fn dcopy_(
+            n: *const i32,
+            sx: *const f64,
+            incx: *const i32,
+            sy: *mut f64,
+            incy: *const i32,
+        );
+        pub fn ccopy_(
+            n: *const i32,
+            cx: *const Complex<f32>,
+            incx: *const i32,
+            cy: *mut Complex<f32>,
+            incy: *const i32,
+        );
+        pub fn zcopy_(
+            n: *const i32,
+            cx: *const Complex<f64>,
+            incx: *const i32,
+            cy: *mut Complex<f64>,
+            incy: *const i32,
+        );
 
-        pub fn saxpy_(n: *const i32, sa: *const f32, sx: *const f32, incx: *const i32,
-                      sy: *mut f32, incy: *const i32);
-        pub fn daxpy_(n: *const i32, sa: *const f64, sx: *const f64, incx: *const i32,
-                      sy: *mut f64, incy: *const i32);
-        pub fn caxpy_(n: *const i32, ca: *const Complex<f32>, cx: *const Complex<f32>,
-                      incx: *const i32, cy: *mut Complex<f32>, incy: *const i32);
-        pub fn zaxpy_(n: *const i32, ca: *const Complex<f64>, cx: *const Complex<f64>,
-                      incx: *const i32, cy: *mut Complex<f64>, incy: *const i32);
+        pub fn saxpy_(
+            n: *const i32,
+            sa: *const f32,
+            sx: *const f32,
+            incx: *const i32,
+            sy: *mut f32,
+            incy: *const i32,
+        );
+        pub fn daxpy_(
+            n: *const i32,
+            sa: *const f64,
+            sx: *const f64,
+            incx: *const i32,
+            sy: *mut f64,
+            incy: *const i32,
+        );
+        pub fn caxpy_(
+            n: *const i32,
+            ca: *const Complex<f32>,
+            cx: *const Complex<f32>,
+            incx: *const i32,
+            cy: *mut Complex<f32>,
+            incy: *const i32,
+        );
+        pub fn zaxpy_(
+            n: *const i32,
+            ca: *const Complex<f64>,
+            cx: *const Complex<f64>,
+            incx: *const i32,
+            cy: *mut Complex<f64>,
+            incy: *const i32,
+        );
 
-        pub fn sswap_(n: *const i32, sx: *mut f32, incx: *const i32, sy: *mut f32,
-                      incy: *const i32);
-        pub fn dswap_(n: *const i32, sx: *mut f64, incx: *const i32, sy: *mut f64,
-                      incy: *const i32);
-        pub fn cswap_(n: *const i32, cx: *mut Complex<f32>, incx: *const i32,
-                      cy: *mut Complex<f32>, incy: *const i32);
-        pub fn zswap_(n: *const i32, cx: *mut Complex<f64>, incx: *const i32,
-                      cy: *mut Complex<f64>, incy: *const i32);
+        pub fn sswap_(
+            n: *const i32,
+            sx: *mut f32,
+            incx: *const i32,
+            sy: *mut f32,
+            incy: *const i32,
+        );
+        pub fn dswap_(
+            n: *const i32,
+            sx: *mut f64,
+            incx: *const i32,
+            sy: *mut f64,
+            incy: *const i32,
+        );
+        pub fn cswap_(
+            n: *const i32,
+            cx: *mut Complex<f32>,
+            incx: *const i32,
+            cy: *mut Complex<f32>,
+            incy: *const i32,
+        );
+        pub fn zswap_(
+            n: *const i32,
+            cx: *mut Complex<f64>,
+            incx: *const i32,
+            cy: *mut Complex<f64>,
+            incy: *const i32,
+        );
 
         pub fn slarscl2_(m: *const i32, n: *const i32, d: *const f32, x: *mut f32, ldx: *const i32);
         pub fn dlarscl2_(m: *const i32, n: *const i32, d: *const f64, x: *mut f64, ldx: *const i32);
@@ -282,245 +415,1371 @@ mod ffi {
         );
 
         pub fn sgemv_(
-            trans: *const c_char, m: *const i32, n: *const i32, alpha: *const f32,
-            a: *const f32, lda: *const i32, x: *const f32, incx: *const i32,
-            beta: *const f32, y: *mut f32, incy: *const i32, trans_len: usize,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            x: *const f32,
+            incx: *const i32,
+            beta: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            trans_len: usize,
         );
         pub fn dgemv_(
-            trans: *const c_char, m: *const i32, n: *const i32, alpha: *const f64,
-            a: *const f64, lda: *const i32, x: *const f64, incx: *const i32,
-            beta: *const f64, y: *mut f64, incy: *const i32, trans_len: usize,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            beta: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            trans_len: usize,
         );
         pub fn cgemv_(
-            trans: *const c_char, m: *const i32, n: *const i32, alpha: *const Complex<f32>,
-            a: *const Complex<f32>, lda: *const i32, x: *const Complex<f32>, incx: *const i32,
-            beta: *const Complex<f32>, y: *mut Complex<f32>, incy: *const i32, trans_len: usize,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            beta: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            trans_len: usize,
         );
         pub fn zgemv_(
-            trans: *const c_char, m: *const i32, n: *const i32, alpha: *const Complex<f64>,
-            a: *const Complex<f64>, lda: *const i32, x: *const Complex<f64>, incx: *const i32,
-            beta: *const Complex<f64>, y: *mut Complex<f64>, incy: *const i32, trans_len: usize,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            beta: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            trans_len: usize,
         );
 
         pub fn sgemm_(
-            transa: *const c_char, transb: *const c_char, m: *const i32, n: *const i32,
-            k: *const i32, alpha: *const f32, a: *const f32, lda: *const i32, b: *const f32,
-            ldb: *const i32, beta: *const f32, c: *mut f32, ldc: *const i32,
-            transa_len: usize, transb_len: usize,
+            transa: *const c_char,
+            transb: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            b: *const f32,
+            ldb: *const i32,
+            beta: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            transa_len: usize,
+            transb_len: usize,
         );
         pub fn dgemm_(
-            transa: *const c_char, transb: *const c_char, m: *const i32, n: *const i32,
-            k: *const i32, alpha: *const f64, a: *const f64, lda: *const i32, b: *const f64,
-            ldb: *const i32, beta: *const f64, c: *mut f64, ldc: *const i32,
-            transa_len: usize, transb_len: usize,
+            transa: *const c_char,
+            transb: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *const f64,
+            ldb: *const i32,
+            beta: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            transa_len: usize,
+            transb_len: usize,
         );
         pub fn cgemm_(
-            transa: *const c_char, transb: *const c_char, m: *const i32, n: *const i32,
-            k: *const i32, alpha: *const Complex<f32>, a: *const Complex<f32>, lda: *const i32,
-            b: *const Complex<f32>, ldb: *const i32, beta: *const Complex<f32>,
-            c: *mut Complex<f32>, ldc: *const i32, transa_len: usize, transb_len: usize,
+            transa: *const c_char,
+            transb: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            beta: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            transa_len: usize,
+            transb_len: usize,
         );
         pub fn zgemm_(
-            transa: *const c_char, transb: *const c_char, m: *const i32, n: *const i32,
-            k: *const i32, alpha: *const Complex<f64>, a: *const Complex<f64>, lda: *const i32,
-            b: *const Complex<f64>, ldb: *const i32, beta: *const Complex<f64>,
-            c: *mut Complex<f64>, ldc: *const i32, transa_len: usize, transb_len: usize,
+            transa: *const c_char,
+            transb: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            beta: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            transa_len: usize,
+            transb_len: usize,
         );
 
         pub fn sger_(
-            m: *const i32, n: *const i32, alpha: *const f32, x: *const f32, incx: *const i32,
-            y: *const f32, incy: *const i32, a: *mut f32, lda: *const i32,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f32,
+            x: *const f32,
+            incx: *const i32,
+            y: *const f32,
+            incy: *const i32,
+            a: *mut f32,
+            lda: *const i32,
         );
         pub fn dger_(
-            m: *const i32, n: *const i32, alpha: *const f64, x: *const f64, incx: *const i32,
-            y: *const f64, incy: *const i32, a: *mut f64, lda: *const i32,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            y: *const f64,
+            incy: *const i32,
+            a: *mut f64,
+            lda: *const i32,
         );
         pub fn cgeru_(
-            m: *const i32, n: *const i32, alpha: *const Complex<f32>, x: *const Complex<f32>,
-            incx: *const i32, y: *const Complex<f32>, incy: *const i32, a: *mut Complex<f32>,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            y: *const Complex<f32>,
+            incy: *const i32,
+            a: *mut Complex<f32>,
             lda: *const i32,
         );
         pub fn zgeru_(
-            m: *const i32, n: *const i32, alpha: *const Complex<f64>, x: *const Complex<f64>,
-            incx: *const i32, y: *const Complex<f64>, incy: *const i32, a: *mut Complex<f64>,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            y: *const Complex<f64>,
+            incy: *const i32,
+            a: *mut Complex<f64>,
             lda: *const i32,
         );
         pub fn cgerc_(
-            m: *const i32, n: *const i32, alpha: *const Complex<f32>, x: *const Complex<f32>,
-            incx: *const i32, y: *const Complex<f32>, incy: *const i32, a: *mut Complex<f32>,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            y: *const Complex<f32>,
+            incy: *const i32,
+            a: *mut Complex<f32>,
             lda: *const i32,
         );
         pub fn zgerc_(
-            m: *const i32, n: *const i32, alpha: *const Complex<f64>, x: *const Complex<f64>,
-            incx: *const i32, y: *const Complex<f64>, incy: *const i32, a: *mut Complex<f64>,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            y: *const Complex<f64>,
+            incy: *const i32,
+            a: *mut Complex<f64>,
             lda: *const i32,
         );
 
         pub fn strmv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            a: *const f32, lda: *const i32, x: *mut f32, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            x: *mut f32,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn dtrmv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            a: *const f64, lda: *const i32, x: *mut f64, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            x: *mut f64,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn ctrmv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            a: *const Complex<f32>, lda: *const i32, x: *mut Complex<f32>, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *mut Complex<f32>,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn ztrmv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            a: *const Complex<f64>, lda: *const i32, x: *mut Complex<f64>, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
 
         pub fn strmm_(
-            side: *const c_char, uplo: *const c_char, transa: *const c_char, diag: *const c_char,
-            m: *const i32, n: *const i32, alpha: *const f32, a: *const f32, lda: *const i32,
-            b: *mut f32, ldb: *const i32,
-            side_len: usize, uplo_len: usize, transa_len: usize, diag_len: usize,
+            side: *const c_char,
+            uplo: *const c_char,
+            transa: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            b: *mut f32,
+            ldb: *const i32,
+            side_len: usize,
+            uplo_len: usize,
+            transa_len: usize,
+            diag_len: usize,
         );
         pub fn dtrmm_(
-            side: *const c_char, uplo: *const c_char, transa: *const c_char, diag: *const c_char,
-            m: *const i32, n: *const i32, alpha: *const f64, a: *const f64, lda: *const i32,
-            b: *mut f64, ldb: *const i32,
-            side_len: usize, uplo_len: usize, transa_len: usize, diag_len: usize,
+            side: *const c_char,
+            uplo: *const c_char,
+            transa: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *mut f64,
+            ldb: *const i32,
+            side_len: usize,
+            uplo_len: usize,
+            transa_len: usize,
+            diag_len: usize,
         );
         pub fn ctrmm_(
-            side: *const c_char, uplo: *const c_char, transa: *const c_char, diag: *const c_char,
-            m: *const i32, n: *const i32, alpha: *const Complex<f32>, a: *const Complex<f32>,
-            lda: *const i32, b: *mut Complex<f32>, ldb: *const i32,
-            side_len: usize, uplo_len: usize, transa_len: usize, diag_len: usize,
+            side: *const c_char,
+            uplo: *const c_char,
+            transa: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            side_len: usize,
+            uplo_len: usize,
+            transa_len: usize,
+            diag_len: usize,
         );
         pub fn ztrmm_(
-            side: *const c_char, uplo: *const c_char, transa: *const c_char, diag: *const c_char,
-            m: *const i32, n: *const i32, alpha: *const Complex<f64>, a: *const Complex<f64>,
-            lda: *const i32, b: *mut Complex<f64>, ldb: *const i32,
-            side_len: usize, uplo_len: usize, transa_len: usize, diag_len: usize,
+            side: *const c_char,
+            uplo: *const c_char,
+            transa: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            side_len: usize,
+            uplo_len: usize,
+            transa_len: usize,
+            diag_len: usize,
         );
 
         pub fn strsm_(
-            side: *const c_char, uplo: *const c_char, transa: *const c_char, diag: *const c_char,
-            m: *const i32, n: *const i32, alpha: *const f32, a: *const f32, lda: *const i32,
-            b: *mut f32, ldb: *const i32,
-            side_len: usize, uplo_len: usize, transa_len: usize, diag_len: usize,
+            side: *const c_char,
+            uplo: *const c_char,
+            transa: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            b: *mut f32,
+            ldb: *const i32,
+            side_len: usize,
+            uplo_len: usize,
+            transa_len: usize,
+            diag_len: usize,
         );
         pub fn dtrsm_(
-            side: *const c_char, uplo: *const c_char, transa: *const c_char, diag: *const c_char,
-            m: *const i32, n: *const i32, alpha: *const f64, a: *const f64, lda: *const i32,
-            b: *mut f64, ldb: *const i32,
-            side_len: usize, uplo_len: usize, transa_len: usize, diag_len: usize,
+            side: *const c_char,
+            uplo: *const c_char,
+            transa: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *mut f64,
+            ldb: *const i32,
+            side_len: usize,
+            uplo_len: usize,
+            transa_len: usize,
+            diag_len: usize,
         );
         pub fn ctrsm_(
-            side: *const c_char, uplo: *const c_char, transa: *const c_char, diag: *const c_char,
-            m: *const i32, n: *const i32, alpha: *const Complex<f32>, a: *const Complex<f32>,
-            lda: *const i32, b: *mut Complex<f32>, ldb: *const i32,
-            side_len: usize, uplo_len: usize, transa_len: usize, diag_len: usize,
+            side: *const c_char,
+            uplo: *const c_char,
+            transa: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            side_len: usize,
+            uplo_len: usize,
+            transa_len: usize,
+            diag_len: usize,
         );
         pub fn ztrsm_(
-            side: *const c_char, uplo: *const c_char, transa: *const c_char, diag: *const c_char,
-            m: *const i32, n: *const i32, alpha: *const Complex<f64>, a: *const Complex<f64>,
-            lda: *const i32, b: *mut Complex<f64>, ldb: *const i32,
-            side_len: usize, uplo_len: usize, transa_len: usize, diag_len: usize,
+            side: *const c_char,
+            uplo: *const c_char,
+            transa: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            side_len: usize,
+            uplo_len: usize,
+            transa_len: usize,
+            diag_len: usize,
         );
 
         pub fn strsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            a: *const f32, lda: *const i32, x: *mut f32, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            x: *mut f32,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn dtrsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            a: *const f64, lda: *const i32, x: *mut f64, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            x: *mut f64,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn ctrsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            a: *const Complex<f32>, lda: *const i32, x: *mut Complex<f32>, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *mut Complex<f32>,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn ztrsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            a: *const Complex<f64>, lda: *const i32, x: *mut Complex<f64>, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
 
         pub fn stbsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            k: *const i32, a: *const f32, lda: *const i32, x: *mut f32, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            x: *mut f32,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn dtbsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            k: *const i32, a: *const f64, lda: *const i32, x: *mut f64, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            x: *mut f64,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn ctbsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            k: *const i32, a: *const Complex<f32>, lda: *const i32, x: *mut Complex<f32>, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *mut Complex<f32>,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn ztbsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            k: *const i32, a: *const Complex<f64>, lda: *const i32, x: *mut Complex<f64>, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
 
         pub fn stpsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            ap: *const f32, x: *mut f32, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *const f32,
+            x: *mut f32,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn dtpsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            ap: *const f64, x: *mut f64, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *const f64,
+            x: *mut f64,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn ctpsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            ap: *const Complex<f32>, x: *mut Complex<f32>, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f32>,
+            x: *mut Complex<f32>,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
         pub fn ztpsv_(
-            uplo: *const c_char, trans: *const c_char, diag: *const c_char, n: *const i32,
-            ap: *const Complex<f64>, x: *mut Complex<f64>, incx: *const i32,
-            uplo_len: usize, trans_len: usize, diag_len: usize,
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f64>,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+            uplo_len: usize,
+            trans_len: usize,
+            diag_len: usize,
         );
 
         // symv / hemv: (uplo, n, alpha, a, lda, x, incx, beta, y, incy)
-        pub fn ssymv_(uplo: *const c_char, n: *const i32, alpha: *const f32, a: *const f32, lda: *const i32, x: *const f32, incx: *const i32, beta: *const f32, y: *mut f32, incy: *const i32, uplo_len: usize);
-        pub fn dsymv_(uplo: *const c_char, n: *const i32, alpha: *const f64, a: *const f64, lda: *const i32, x: *const f64, incx: *const i32, beta: *const f64, y: *mut f64, incy: *const i32, uplo_len: usize);
-        pub fn csymv_(uplo: *const c_char, n: *const i32, alpha: *const Complex<f32>, a: *const Complex<f32>, lda: *const i32, x: *const Complex<f32>, incx: *const i32, beta: *const Complex<f32>, y: *mut Complex<f32>, incy: *const i32, uplo_len: usize);
-        pub fn zsymv_(uplo: *const c_char, n: *const i32, alpha: *const Complex<f64>, a: *const Complex<f64>, lda: *const i32, x: *const Complex<f64>, incx: *const i32, beta: *const Complex<f64>, y: *mut Complex<f64>, incy: *const i32, uplo_len: usize);
-        pub fn chemv_(uplo: *const c_char, n: *const i32, alpha: *const Complex<f32>, a: *const Complex<f32>, lda: *const i32, x: *const Complex<f32>, incx: *const i32, beta: *const Complex<f32>, y: *mut Complex<f32>, incy: *const i32, uplo_len: usize);
-        pub fn zhemv_(uplo: *const c_char, n: *const i32, alpha: *const Complex<f64>, a: *const Complex<f64>, lda: *const i32, x: *const Complex<f64>, incx: *const i32, beta: *const Complex<f64>, y: *mut Complex<f64>, incy: *const i32, uplo_len: usize);
+        pub fn ssymv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            x: *const f32,
+            incx: *const i32,
+            beta: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            uplo_len: usize,
+        );
+        pub fn dsymv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            beta: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            uplo_len: usize,
+        );
+        pub fn csymv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            beta: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            uplo_len: usize,
+        );
+        pub fn zsymv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            beta: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            uplo_len: usize,
+        );
+        pub fn chemv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            beta: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            uplo_len: usize,
+        );
+        pub fn zhemv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            beta: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            uplo_len: usize,
+        );
 
         // syr: (uplo, n, alpha, x, incx, a, lda); her: alpha is real
-        pub fn ssyr_(uplo: *const c_char, n: *const i32, alpha: *const f32, x: *const f32, incx: *const i32, a: *mut f32, lda: *const i32, uplo_len: usize);
-        pub fn dsyr_(uplo: *const c_char, n: *const i32, alpha: *const f64, x: *const f64, incx: *const i32, a: *mut f64, lda: *const i32, uplo_len: usize);
-        pub fn csyr_(uplo: *const c_char, n: *const i32, alpha: *const Complex<f32>, x: *const Complex<f32>, incx: *const i32, a: *mut Complex<f32>, lda: *const i32, uplo_len: usize);
-        pub fn zsyr_(uplo: *const c_char, n: *const i32, alpha: *const Complex<f64>, x: *const Complex<f64>, incx: *const i32, a: *mut Complex<f64>, lda: *const i32, uplo_len: usize);
-        pub fn cher_(uplo: *const c_char, n: *const i32, alpha: *const f32, x: *const Complex<f32>, incx: *const i32, a: *mut Complex<f32>, lda: *const i32, uplo_len: usize);
-        pub fn zher_(uplo: *const c_char, n: *const i32, alpha: *const f64, x: *const Complex<f64>, incx: *const i32, a: *mut Complex<f64>, lda: *const i32, uplo_len: usize);
+        pub fn ssyr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f32,
+            x: *const f32,
+            incx: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            uplo_len: usize,
+        );
+        pub fn dsyr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            uplo_len: usize,
+        );
+        pub fn csyr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            uplo_len: usize,
+        );
+        pub fn zsyr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            uplo_len: usize,
+        );
+        pub fn cher_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            uplo_len: usize,
+        );
+        pub fn zher_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            uplo_len: usize,
+        );
 
         // syrk: (uplo, trans, n, k, alpha, a, lda, beta, c, ldc); herk: alpha/beta real
-        pub fn ssyrk_(uplo: *const c_char, trans: *const c_char, n: *const i32, k: *const i32, alpha: *const f32, a: *const f32, lda: *const i32, beta: *const f32, c: *mut f32, ldc: *const i32, ul: usize, tl: usize);
-        pub fn dsyrk_(uplo: *const c_char, trans: *const c_char, n: *const i32, k: *const i32, alpha: *const f64, a: *const f64, lda: *const i32, beta: *const f64, c: *mut f64, ldc: *const i32, ul: usize, tl: usize);
-        pub fn csyrk_(uplo: *const c_char, trans: *const c_char, n: *const i32, k: *const i32, alpha: *const Complex<f32>, a: *const Complex<f32>, lda: *const i32, beta: *const Complex<f32>, c: *mut Complex<f32>, ldc: *const i32, ul: usize, tl: usize);
-        pub fn zsyrk_(uplo: *const c_char, trans: *const c_char, n: *const i32, k: *const i32, alpha: *const Complex<f64>, a: *const Complex<f64>, lda: *const i32, beta: *const Complex<f64>, c: *mut Complex<f64>, ldc: *const i32, ul: usize, tl: usize);
-        pub fn cherk_(uplo: *const c_char, trans: *const c_char, n: *const i32, k: *const i32, alpha: *const f32, a: *const Complex<f32>, lda: *const i32, beta: *const f32, c: *mut Complex<f32>, ldc: *const i32, ul: usize, tl: usize);
-        pub fn zherk_(uplo: *const c_char, trans: *const c_char, n: *const i32, k: *const i32, alpha: *const f64, a: *const Complex<f64>, lda: *const i32, beta: *const f64, c: *mut Complex<f64>, ldc: *const i32, ul: usize, tl: usize);
+        pub fn ssyrk_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            beta: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
+        pub fn dsyrk_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            beta: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
+        pub fn csyrk_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            beta: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
+        pub fn zsyrk_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            beta: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
+        pub fn cherk_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            beta: *const f32,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
+        pub fn zherk_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            beta: *const f64,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
 
         // symm / hemm: (side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
-        pub fn ssymm_(side: *const c_char, uplo: *const c_char, m: *const i32, n: *const i32, alpha: *const f32, a: *const f32, lda: *const i32, b: *const f32, ldb: *const i32, beta: *const f32, c: *mut f32, ldc: *const i32, sl: usize, ul: usize);
-        pub fn dsymm_(side: *const c_char, uplo: *const c_char, m: *const i32, n: *const i32, alpha: *const f64, a: *const f64, lda: *const i32, b: *const f64, ldb: *const i32, beta: *const f64, c: *mut f64, ldc: *const i32, sl: usize, ul: usize);
-        pub fn csymm_(side: *const c_char, uplo: *const c_char, m: *const i32, n: *const i32, alpha: *const Complex<f32>, a: *const Complex<f32>, lda: *const i32, b: *const Complex<f32>, ldb: *const i32, beta: *const Complex<f32>, c: *mut Complex<f32>, ldc: *const i32, sl: usize, ul: usize);
-        pub fn zsymm_(side: *const c_char, uplo: *const c_char, m: *const i32, n: *const i32, alpha: *const Complex<f64>, a: *const Complex<f64>, lda: *const i32, b: *const Complex<f64>, ldb: *const i32, beta: *const Complex<f64>, c: *mut Complex<f64>, ldc: *const i32, sl: usize, ul: usize);
-        pub fn chemm_(side: *const c_char, uplo: *const c_char, m: *const i32, n: *const i32, alpha: *const Complex<f32>, a: *const Complex<f32>, lda: *const i32, b: *const Complex<f32>, ldb: *const i32, beta: *const Complex<f32>, c: *mut Complex<f32>, ldc: *const i32, sl: usize, ul: usize);
-        pub fn zhemm_(side: *const c_char, uplo: *const c_char, m: *const i32, n: *const i32, alpha: *const Complex<f64>, a: *const Complex<f64>, lda: *const i32, b: *const Complex<f64>, ldb: *const i32, beta: *const Complex<f64>, c: *mut Complex<f64>, ldc: *const i32, sl: usize, ul: usize);
+        pub fn ssymm_(
+            side: *const c_char,
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            b: *const f32,
+            ldb: *const i32,
+            beta: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            sl: usize,
+            ul: usize,
+        );
+        pub fn dsymm_(
+            side: *const c_char,
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *const f64,
+            ldb: *const i32,
+            beta: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            sl: usize,
+            ul: usize,
+        );
+        pub fn csymm_(
+            side: *const c_char,
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            beta: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            sl: usize,
+            ul: usize,
+        );
+        pub fn zsymm_(
+            side: *const c_char,
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            beta: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            sl: usize,
+            ul: usize,
+        );
+        pub fn chemm_(
+            side: *const c_char,
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            beta: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            sl: usize,
+            ul: usize,
+        );
+        pub fn zhemm_(
+            side: *const c_char,
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            beta: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            sl: usize,
+            ul: usize,
+        );
+
+        // tpmv: (uplo, trans, diag, n, ap, x, incx)
+        pub fn stpmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *const f32,
+            x: *mut f32,
+            incx: *const i32,
+            ul: usize,
+            tl: usize,
+            dl: usize,
+        );
+        pub fn dtpmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *const f64,
+            x: *mut f64,
+            incx: *const i32,
+            ul: usize,
+            tl: usize,
+            dl: usize,
+        );
+        pub fn ctpmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f32>,
+            x: *mut Complex<f32>,
+            incx: *const i32,
+            ul: usize,
+            tl: usize,
+            dl: usize,
+        );
+        pub fn ztpmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f64>,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+            ul: usize,
+            tl: usize,
+            dl: usize,
+        );
+
+        // gbmv: (trans, m, n, kl, ku, alpha, a, lda, x, incx, beta, y, incy)
+        pub fn sgbmv_(
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            x: *const f32,
+            incx: *const i32,
+            beta: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            tl: usize,
+        );
+        pub fn dgbmv_(
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            beta: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            tl: usize,
+        );
+        pub fn cgbmv_(
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            beta: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            tl: usize,
+        );
+        pub fn zgbmv_(
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            beta: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            tl: usize,
+        );
+
+        // spmv / hpmv: (uplo, n, alpha, ap, x, incx, beta, y, incy)
+        pub fn sspmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f32,
+            ap: *const f32,
+            x: *const f32,
+            incx: *const i32,
+            beta: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            ul: usize,
+        );
+        pub fn dspmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            ap: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            beta: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            ul: usize,
+        );
+        pub fn cspmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            ap: *const Complex<f32>,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            beta: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            ul: usize,
+        );
+        pub fn zspmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            ap: *const Complex<f64>,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            beta: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            ul: usize,
+        );
+        pub fn chpmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            ap: *const Complex<f32>,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            beta: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            ul: usize,
+        );
+        pub fn zhpmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            ap: *const Complex<f64>,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            beta: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            ul: usize,
+        );
+
+        // sbmv / hbmv: (uplo, n, k, alpha, a, lda, x, incx, beta, y, incy)
+        pub fn ssbmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            x: *const f32,
+            incx: *const i32,
+            beta: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            ul: usize,
+        );
+        pub fn dsbmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            beta: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            ul: usize,
+        );
+        pub fn chbmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            beta: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            ul: usize,
+        );
+        pub fn zhbmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            beta: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            ul: usize,
+        );
+
+        // syr2 / her2: (uplo, n, alpha, x, incx, y, incy, a, lda)
+        pub fn ssyr2_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f32,
+            x: *const f32,
+            incx: *const i32,
+            y: *const f32,
+            incy: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ul: usize,
+        );
+        pub fn dsyr2_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            y: *const f64,
+            incy: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ul: usize,
+        );
+        pub fn cher2_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            y: *const Complex<f32>,
+            incy: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ul: usize,
+        );
+        pub fn zher2_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            y: *const Complex<f64>,
+            incy: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ul: usize,
+        );
+
+        // spr / hpr: (uplo, n, alpha, x, incx, ap); hpr alpha real
+        pub fn sspr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f32,
+            x: *const f32,
+            incx: *const i32,
+            ap: *mut f32,
+            ul: usize,
+        );
+        pub fn dspr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            ap: *mut f64,
+            ul: usize,
+        );
+        pub fn cspr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            ap: *mut Complex<f32>,
+            ul: usize,
+        );
+        pub fn zspr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            ap: *mut Complex<f64>,
+            ul: usize,
+        );
+        pub fn chpr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            ap: *mut Complex<f32>,
+            ul: usize,
+        );
+        pub fn zhpr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            ap: *mut Complex<f64>,
+            ul: usize,
+        );
+
+        // spr2 / hpr2: (uplo, n, alpha, x, incx, y, incy, ap)
+        pub fn sspr2_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f32,
+            x: *const f32,
+            incx: *const i32,
+            y: *const f32,
+            incy: *const i32,
+            ap: *mut f32,
+            ul: usize,
+        );
+        pub fn dspr2_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            y: *const f64,
+            incy: *const i32,
+            ap: *mut f64,
+            ul: usize,
+        );
+        pub fn chpr2_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            y: *const Complex<f32>,
+            incy: *const i32,
+            ap: *mut Complex<f32>,
+            ul: usize,
+        );
+        pub fn zhpr2_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            y: *const Complex<f64>,
+            incy: *const i32,
+            ap: *mut Complex<f64>,
+            ul: usize,
+        );
+
+        // syr2k / her2k: (uplo, trans, n, k, alpha, a, lda, b, ldb, beta, c, ldc); her2k beta real
+        pub fn ssyr2k_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            b: *const f32,
+            ldb: *const i32,
+            beta: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
+        pub fn dsyr2k_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *const f64,
+            ldb: *const i32,
+            beta: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
+        pub fn csyr2k_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            beta: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
+        pub fn zsyr2k_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            beta: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
+        pub fn cher2k_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            beta: *const f32,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
+        pub fn zher2k_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            beta: *const f64,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            ul: usize,
+            tl: usize,
+        );
     }
 }
 
@@ -692,8 +1951,14 @@ fn check_larscl2<T: Elem, R: Elem>(
     seed: u64,
 ) {
     // (m, n, ldx) shapes, including ldx > m and the empty cases.
-    let cases: &[(i32, i32, i32)] =
-        &[(2, 3, 2), (3, 4, 3), (2, 3, 5), (1, 1, 1), (4, 1, 6), (0, 0, 1)];
+    let cases: &[(i32, i32, i32)] = &[
+        (2, 3, 2),
+        (3, 4, 3),
+        (2, 3, 5),
+        (1, 1, 1),
+        (4, 1, 6),
+        (0, 0, 1),
+    ];
     for &(m, n, ldx) in cases {
         let mut rng = Rng::new(seed);
         let d: Vec<R> = (0..m.max(1)).map(|_| R::gen_nonzero(&mut rng)).collect();
@@ -702,8 +1967,14 @@ fn check_larscl2<T: Elem, R: Elem>(
         let case = format!("m={m} n={n} ldx={ldx}");
 
         let mut x_rust = FortranArray::new(&x, &[ldx as usize, n as usize]);
-        rust(m, n, &FortranArray::new(&d, &[m.max(1) as usize]), &mut x_rust, ldx)
-            .unwrap_or_else(|e| panic!("larscl2 rejected valid args for {case}: {e}"));
+        rust(
+            m,
+            n,
+            &FortranArray::new(&d, &[m.max(1) as usize]),
+            &mut x_rust,
+            ldx,
+        )
+        .unwrap_or_else(|e| panic!("larscl2 rejected valid args for {case}: {e}"));
 
         let mut x_fortran = x.clone();
         fortran(m, n, &d, &mut x_fortran, ldx);
@@ -844,7 +2115,9 @@ fn check_lapmr<T: Elem>(rust: RustLapmr<T>, fortran: FortranLapmr<T>, seed: u64)
             for &ldx in &[m, m + 2] {
                 for &n in &[3, 1] {
                     let mut rng = Rng::new(seed);
-                    let x: Vec<T> = (0..(ldx * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                    let x: Vec<T> = (0..(ldx * n) as usize)
+                        .map(|_| T::sample(&mut rng))
+                        .collect();
 
                     let case = format!("m={m} n={n} ldx={ldx} forwrd={forwrd} k={k:?}");
 
@@ -871,16 +2144,52 @@ const fn logical(v: bool) -> i32 {
 }
 
 fn f_slapmr(forwrd: bool, m: i32, n: i32, x: &mut [f32], ldx: i32, k: &mut [i32]) {
-    unsafe { ffi::slapmr_(&logical(forwrd), &m, &n, x.as_mut_ptr(), &ldx, k.as_mut_ptr()) }
+    unsafe {
+        ffi::slapmr_(
+            &logical(forwrd),
+            &m,
+            &n,
+            x.as_mut_ptr(),
+            &ldx,
+            k.as_mut_ptr(),
+        )
+    }
 }
 fn f_dlapmr(forwrd: bool, m: i32, n: i32, x: &mut [f64], ldx: i32, k: &mut [i32]) {
-    unsafe { ffi::dlapmr_(&logical(forwrd), &m, &n, x.as_mut_ptr(), &ldx, k.as_mut_ptr()) }
+    unsafe {
+        ffi::dlapmr_(
+            &logical(forwrd),
+            &m,
+            &n,
+            x.as_mut_ptr(),
+            &ldx,
+            k.as_mut_ptr(),
+        )
+    }
 }
 fn f_clapmr(forwrd: bool, m: i32, n: i32, x: &mut [Complex<f32>], ldx: i32, k: &mut [i32]) {
-    unsafe { ffi::clapmr_(&logical(forwrd), &m, &n, x.as_mut_ptr(), &ldx, k.as_mut_ptr()) }
+    unsafe {
+        ffi::clapmr_(
+            &logical(forwrd),
+            &m,
+            &n,
+            x.as_mut_ptr(),
+            &ldx,
+            k.as_mut_ptr(),
+        )
+    }
 }
 fn f_zlapmr(forwrd: bool, m: i32, n: i32, x: &mut [Complex<f64>], ldx: i32, k: &mut [i32]) {
-    unsafe { ffi::zlapmr_(&logical(forwrd), &m, &n, x.as_mut_ptr(), &ldx, k.as_mut_ptr()) }
+    unsafe {
+        ffi::zlapmr_(
+            &logical(forwrd),
+            &m,
+            &n,
+            x.as_mut_ptr(),
+            &ldx,
+            k.as_mut_ptr(),
+        )
+    }
 }
 
 #[test]
@@ -926,7 +2235,11 @@ fn check_laesy<T: Elem>(rust: RustLaesy<T>, fortran: FortranLaesy<T>, seed: u64)
 
     // Plus a pseudo-random sweep over general complex matrices.
     for _ in 0..64 {
-        cases.push((T::sample(&mut rng), T::sample(&mut rng), T::sample(&mut rng)));
+        cases.push((
+            T::sample(&mut rng),
+            T::sample(&mut rng),
+            T::sample(&mut rng),
+        ));
     }
 
     for (a, b, c) in cases {
@@ -1029,12 +2342,18 @@ type FortranTbmv<T> = fn(char, char, char, i32, i32, &[T], i32, &mut [T], i32);
 fn check_tbmv<T: Elem>(rust: RustTbmv<T>, fortran: FortranTbmv<T>, seed: u64) {
     use lapack_rs::options::{Diag, Trans, Uplo};
     for &uplo in &[Uplo::Upper, Uplo::Lower] {
-        for &trans in &[Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+        for &trans in &[
+            Trans::NoTranspose,
+            Trans::Transpose,
+            Trans::ConjugateTranspose,
+        ] {
             for &diag in &[Diag::NonUnit, Diag::Unit] {
                 for &(n, k, lda) in &[(5, 2, 3), (6, 0, 1), (4, 3, 4), (1, 0, 1), (7, 2, 5)] {
                     for &incx in &[1_i32, -1, 2, -3] {
                         let mut rng = Rng::new(seed);
-                        let a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let a: Vec<T> = (0..(lda * n) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
                         let lenx = (1 + (n - 1) * incx.abs()) as usize;
                         let mut x: Vec<T> = (0..lenx).map(|_| T::sample(&mut rng)).collect();
                         // Force zeros into x: the reference has no early-out on
@@ -1048,10 +2367,8 @@ fn check_tbmv<T: Elem>(rust: RustTbmv<T>, fortran: FortranTbmv<T>, seed: u64) {
 
                         // The Fortran side still takes characters; the enums
                         // convert back so both sides get the same option.
-                        let (cu, ct, cd) =
-                            (uplo.to_char(), trans.to_char(), diag.to_char());
-                        let case =
-                            format!("{cu}{ct}{cd} n={n} k={k} lda={lda} incx={incx}");
+                        let (cu, ct, cd) = (uplo.to_char(), trans.to_char(), diag.to_char());
+                        let case = format!("{cu}{ct}{cd} n={n} k={k} lda={lda} incx={incx}");
 
                         let mut x_rust = FortranArray::new(&x, &[lenx]);
                         rust(
@@ -1155,9 +2472,20 @@ type FortranGemv<T> = fn(char, i32, i32, T, &[T], i32, &[T], i32, T, &mut [T], i
 
 fn check_gemv<T: Elem>(rust: RustGemv<T>, fortran: FortranGemv<T>, seed: u64) {
     use lapack_rs::options::Trans;
-    for &trans in &[Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+    for &trans in &[
+        Trans::NoTranspose,
+        Trans::Transpose,
+        Trans::ConjugateTranspose,
+    ] {
         // (m, n, lda) with lda == m and lda > m, plus empty and 1x1 cases.
-        for &(m, n, lda) in &[(4, 3, 4), (3, 5, 6), (1, 1, 1), (5, 2, 5), (0, 3, 1), (2, 0, 2)] {
+        for &(m, n, lda) in &[
+            (4, 3, 4),
+            (3, 5, 6),
+            (1, 1, 1),
+            (5, 2, 5),
+            (0, 3, 1),
+            (2, 0, 2),
+        ] {
             for &incx in &[1_i32, 2, -1, -2] {
                 for &incy in &[1_i32, 2, -1, -3] {
                     // alpha/beta sweep includes the reference's special values:
@@ -1172,8 +2500,9 @@ fn check_gemv<T: Elem>(rust: RustGemv<T>, fortran: FortranGemv<T>, seed: u64) {
                             } else {
                                 (m, n)
                             };
-                            let a: Vec<T> =
-                                (0..(lda * n).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                            let a: Vec<T> = (0..(lda * n).max(1) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
                             let lx = vec_len(lenx, incx);
                             let ly = vec_len(leny, incy);
                             let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
@@ -1202,7 +2531,19 @@ fn check_gemv<T: Elem>(rust: RustGemv<T>, fortran: FortranGemv<T>, seed: u64) {
                             .unwrap_or_else(|e| panic!("gemv rejected valid args for {case}: {e}"));
 
                             let mut y_fortran = y.clone();
-                            fortran(ct, m, n, alpha, &a, lda, &x, incx, beta, &mut y_fortran, incy);
+                            fortran(
+                                ct,
+                                m,
+                                n,
+                                alpha,
+                                &a,
+                                lda,
+                                &x,
+                                incx,
+                                beta,
+                                &mut y_fortran,
+                                incy,
+                            );
 
                             assert_bit_exact(y_rust.get_data(), &y_fortran, "gemv y", &case);
                         }
@@ -1231,8 +2572,18 @@ macro_rules! fortran_gemv {
             let t = trans as i8;
             unsafe {
                 ffi::$sym(
-                    &t, &m, &n, &alpha, a.as_ptr(), &lda, x.as_ptr(), &incx, &beta,
-                    y.as_mut_ptr(), &incy, 1,
+                    &t,
+                    &m,
+                    &n,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    x.as_ptr(),
+                    &incx,
+                    &beta,
+                    y.as_mut_ptr(),
+                    &incy,
+                    1,
                 );
             }
         }
@@ -1280,16 +2631,27 @@ type RustGemm<T> = fn(
     &mut FortranArray<T>,
     i32,
 ) -> lapack_rs::error::Result<()>;
-type FortranGemm<T> =
-    fn(char, char, i32, i32, i32, T, &[T], i32, &[T], i32, T, &mut [T], i32);
+type FortranGemm<T> = fn(char, char, i32, i32, i32, T, &[T], i32, &[T], i32, T, &mut [T], i32);
 
 fn check_gemm<T: Elem>(rust: RustGemm<T>, fortran: FortranGemm<T>, seed: u64) {
     use lapack_rs::options::Trans;
-    let transes = [Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose];
+    let transes = [
+        Trans::NoTranspose,
+        Trans::Transpose,
+        Trans::ConjugateTranspose,
+    ];
     for &transa in &transes {
         for &transb in &transes {
             // (m, n, k) shapes, including empty dimensions and 1x1x1.
-            for &(m, n, k) in &[(3, 4, 2), (2, 2, 3), (1, 1, 1), (4, 1, 5), (0, 3, 2), (3, 0, 2), (3, 4, 0)] {
+            for &(m, n, k) in &[
+                (3, 4, 2),
+                (2, 2, 3),
+                (1, 1, 1),
+                (4, 1, 5),
+                (0, 3, 2),
+                (3, 0, 2),
+                (3, 4, 0),
+            ] {
                 // A is nrowa by (k or m); B is nrowb by (n or k). Leading
                 // dimensions are padded past the row count to exercise ldx > n.
                 let nota = transa == Trans::NoTranspose;
@@ -1303,12 +2665,15 @@ fn check_gemm<T: Elem>(rust: RustGemm<T>, fortran: FortranGemm<T>, seed: u64) {
                 for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.5)] {
                     for &beta in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(0.75)] {
                         let mut rng = Rng::new(seed);
-                        let a: Vec<T> =
-                            (0..(lda * ncola).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
-                        let b: Vec<T> =
-                            (0..(ldb * ncolb).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
-                        let c: Vec<T> =
-                            (0..(ldc * n).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let a: Vec<T> = (0..(lda * ncola).max(1) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let b: Vec<T> = (0..(ldb * ncolb).max(1) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let c: Vec<T> = (0..(ldc * n).max(1) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
 
                         let (cta, ctb) = (transa.to_char(), transb.to_char());
                         let case = format!(
@@ -1335,7 +2700,21 @@ fn check_gemm<T: Elem>(rust: RustGemm<T>, fortran: FortranGemm<T>, seed: u64) {
                         .unwrap_or_else(|e| panic!("gemm rejected valid args for {case}: {e}"));
 
                         let mut c_fortran = c.clone();
-                        fortran(cta, ctb, m, n, k, alpha, &a, lda, &b, ldb, beta, &mut c_fortran, ldc);
+                        fortran(
+                            cta,
+                            ctb,
+                            m,
+                            n,
+                            k,
+                            alpha,
+                            &a,
+                            lda,
+                            &b,
+                            ldb,
+                            beta,
+                            &mut c_fortran,
+                            ldc,
+                        );
 
                         assert_bit_exact(c_rust.get_data(), &c_fortran, "gemm c", &case);
                     }
@@ -1365,8 +2744,21 @@ macro_rules! fortran_gemm {
             let (ta, tb) = (transa as i8, transb as i8);
             unsafe {
                 ffi::$sym(
-                    &ta, &tb, &m, &n, &k, &alpha, a.as_ptr(), &lda, b.as_ptr(), &ldb, &beta,
-                    c.as_mut_ptr(), &ldc, 1, 1,
+                    &ta,
+                    &tb,
+                    &m,
+                    &n,
+                    &k,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    b.as_ptr(),
+                    &ldb,
+                    &beta,
+                    c.as_mut_ptr(),
+                    &ldc,
+                    1,
+                    1,
                 );
             }
         }
@@ -1414,13 +2806,21 @@ type FortranGer<T> = fn(i32, i32, T, &[T], i32, &[T], i32, &mut [T], i32);
 
 fn check_ger<T: Elem>(rust: RustGer<T>, fortran: FortranGer<T>, seed: u64) {
     // (m, n, lda) with lda == m and lda > m, plus empty and 1x1 cases.
-    for &(m, n, lda) in &[(4, 3, 4), (3, 5, 6), (1, 1, 1), (5, 2, 5), (0, 3, 1), (2, 0, 2)] {
+    for &(m, n, lda) in &[
+        (4, 3, 4),
+        (3, 5, 6),
+        (1, 1, 1),
+        (5, 2, 5),
+        (0, 3, 1),
+        (2, 0, 2),
+    ] {
         for &incx in &[1_i32, 2, -1, -2] {
             for &incy in &[1_i32, 2, -1, -3] {
                 for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.75)] {
                     let mut rng = Rng::new(seed);
-                    let a: Vec<T> =
-                        (0..(lda * n).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                    let a: Vec<T> = (0..(lda * n).max(1) as usize)
+                        .map(|_| T::sample(&mut rng))
+                        .collect();
                     let lx = vec_len(m, incx);
                     let ly = vec_len(n, incy);
                     let mut x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
@@ -1436,7 +2836,8 @@ fn check_ger<T: Elem>(rust: RustGer<T>, fortran: FortranGer<T>, seed: u64) {
                         y[ly / 2] = T::zero();
                     }
 
-                    let case = format!("m={m} n={n} lda={lda} incx={incx} incy={incy} alpha={alpha:?}");
+                    let case =
+                        format!("m={m} n={n} lda={lda} incx={incx} incy={incy} alpha={alpha:?}");
 
                     let mut a_rust = FortranArray::new(&a, &[lda as usize, n.max(1) as usize]);
                     rust(
@@ -1464,9 +2865,29 @@ fn check_ger<T: Elem>(rust: RustGer<T>, fortran: FortranGer<T>, seed: u64) {
 
 macro_rules! fortran_ger {
     ($name:ident, $sym:ident, $t:ty) => {
-        fn $name(m: i32, n: i32, alpha: $t, x: &[$t], incx: i32, y: &[$t], incy: i32, a: &mut [$t], lda: i32) {
+        fn $name(
+            m: i32,
+            n: i32,
+            alpha: $t,
+            x: &[$t],
+            incx: i32,
+            y: &[$t],
+            incy: i32,
+            a: &mut [$t],
+            lda: i32,
+        ) {
             unsafe {
-                ffi::$sym(&m, &n, &alpha, x.as_ptr(), &incx, y.as_ptr(), &incy, a.as_mut_ptr(), &lda);
+                ffi::$sym(
+                    &m,
+                    &n,
+                    &alpha,
+                    x.as_ptr(),
+                    &incx,
+                    y.as_ptr(),
+                    &incy,
+                    a.as_mut_ptr(),
+                    &lda,
+                );
             }
         }
     };
@@ -1523,13 +2944,18 @@ type FortranTrmv<T> = fn(char, char, char, i32, &[T], i32, &mut [T], i32);
 fn check_trmv<T: Elem>(rust: RustTrmv<T>, fortran: FortranTrmv<T>, seed: u64) {
     use lapack_rs::options::{Diag, Trans, Uplo};
     for &uplo in &[Uplo::Upper, Uplo::Lower] {
-        for &trans in &[Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+        for &trans in &[
+            Trans::NoTranspose,
+            Trans::Transpose,
+            Trans::ConjugateTranspose,
+        ] {
             for &diag in &[Diag::NonUnit, Diag::Unit] {
                 for &(n, lda) in &[(5, 5), (6, 8), (4, 4), (1, 1), (7, 9)] {
                     for &incx in &[1_i32, -1, 2, -3] {
                         let mut rng = Rng::new(seed);
-                        let a: Vec<T> =
-                            (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let a: Vec<T> = (0..(lda * n) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
                         let lenx = (1 + (n - 1) * incx.abs()) as usize;
                         let mut x: Vec<T> = (0..lenx).map(|_| T::sample(&mut rng)).collect();
                         // Force zeros into x: the reference has no early-out on
@@ -1569,10 +2995,31 @@ fn check_trmv<T: Elem>(rust: RustTrmv<T>, fortran: FortranTrmv<T>, seed: u64) {
 
 macro_rules! fortran_trmv {
     ($name:ident, $sym:ident, $t:ty) => {
-        fn $name(uplo: char, trans: char, diag: char, n: i32, a: &[$t], lda: i32, x: &mut [$t], incx: i32) {
+        fn $name(
+            uplo: char,
+            trans: char,
+            diag: char,
+            n: i32,
+            a: &[$t],
+            lda: i32,
+            x: &mut [$t],
+            incx: i32,
+        ) {
             let (u, t, d) = (uplo as i8, trans as i8, diag as i8);
             unsafe {
-                ffi::$sym(&u, &t, &d, &n, a.as_ptr(), &lda, x.as_mut_ptr(), &incx, 1, 1, 1);
+                ffi::$sym(
+                    &u,
+                    &t,
+                    &d,
+                    &n,
+                    a.as_ptr(),
+                    &lda,
+                    x.as_mut_ptr(),
+                    &incx,
+                    1,
+                    1,
+                    1,
+                );
             }
         }
     };
@@ -1623,7 +3070,11 @@ fn check_trmm<T: Elem>(rust: RustTrmm<T>, fortran: FortranTrmm<T>, seed: u64) {
     use lapack_rs::options::{Diag, Side, Trans, Uplo};
     for &side in &[Side::Left, Side::Right] {
         for &uplo in &[Uplo::Upper, Uplo::Lower] {
-            for &transa in &[Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+            for &transa in &[
+                Trans::NoTranspose,
+                Trans::Transpose,
+                Trans::ConjugateTranspose,
+            ] {
                 for &diag in &[Diag::NonUnit, Diag::Unit] {
                     for &(m, n) in &[(3, 4), (2, 2), (1, 1), (4, 1), (1, 5)] {
                         // A is nrowa x nrowa, where nrowa is m (left) or n (right).
@@ -1632,13 +3083,19 @@ fn check_trmm<T: Elem>(rust: RustTrmm<T>, fortran: FortranTrmm<T>, seed: u64) {
                         let ldb = m + 2;
                         for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.75)] {
                             let mut rng = Rng::new(seed);
-                            let a: Vec<T> =
-                                (0..(lda * nrowa).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
-                            let b: Vec<T> =
-                                (0..(ldb * n).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                            let a: Vec<T> = (0..(lda * nrowa).max(1) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
+                            let b: Vec<T> = (0..(ldb * n).max(1) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
 
-                            let (cs, cu, ct, cd) =
-                                (side.to_char(), uplo.to_char(), transa.to_char(), diag.to_char());
+                            let (cs, cu, ct, cd) = (
+                                side.to_char(),
+                                uplo.to_char(),
+                                transa.to_char(),
+                                diag.to_char(),
+                            );
                             let case = format!(
                                 "{cs}{cu}{ct}{cd} m={m} n={n} lda={lda} ldb={ldb} alpha={alpha:?}"
                             );
@@ -1674,12 +3131,37 @@ fn check_trmm<T: Elem>(rust: RustTrmm<T>, fortran: FortranTrmm<T>, seed: u64) {
 macro_rules! fortran_trmm {
     ($name:ident, $sym:ident, $t:ty) => {
         fn $name(
-            side: char, uplo: char, transa: char, diag: char, m: i32, n: i32, alpha: $t,
-            a: &[$t], lda: i32, b: &mut [$t], ldb: i32,
+            side: char,
+            uplo: char,
+            transa: char,
+            diag: char,
+            m: i32,
+            n: i32,
+            alpha: $t,
+            a: &[$t],
+            lda: i32,
+            b: &mut [$t],
+            ldb: i32,
         ) {
             let (s, u, t, d) = (side as i8, uplo as i8, transa as i8, diag as i8);
             unsafe {
-                ffi::$sym(&s, &u, &t, &d, &m, &n, &alpha, a.as_ptr(), &lda, b.as_mut_ptr(), &ldb, 1, 1, 1, 1);
+                ffi::$sym(
+                    &s,
+                    &u,
+                    &t,
+                    &d,
+                    &m,
+                    &n,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    b.as_mut_ptr(),
+                    &ldb,
+                    1,
+                    1,
+                    1,
+                    1,
+                );
             }
         }
     };
@@ -1718,7 +3200,11 @@ fn check_trsm<T: Elem>(rust: RustTrsm<T>, fortran: FortranTrsm<T>, seed: u64) {
     use lapack_rs::options::{Diag, Side, Trans, Uplo};
     for &side in &[Side::Left, Side::Right] {
         for &uplo in &[Uplo::Upper, Uplo::Lower] {
-            for &transa in &[Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+            for &transa in &[
+                Trans::NoTranspose,
+                Trans::Transpose,
+                Trans::ConjugateTranspose,
+            ] {
                 for &diag in &[Diag::NonUnit, Diag::Unit] {
                     for &(m, n) in &[(3, 4), (2, 2), (1, 1), (4, 1), (1, 5)] {
                         let nrowa = if side == Side::Left { m } else { n };
@@ -1730,17 +3216,23 @@ fn check_trsm<T: Elem>(rust: RustTrsm<T>, fortran: FortranTrsm<T>, seed: u64) {
                             // kept well away from zero so the NonUnit solve does
                             // not blow up to Inf/NaN (which would still compare
                             // equal, but makes a failure impossible to read).
-                            let mut a: Vec<T> =
-                                (0..(lda * nrowa).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                            let mut a: Vec<T> = (0..(lda * nrowa).max(1) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
                             for i in 1..=nrowa {
                                 let idx = ((i - 1) * lda + (i - 1)) as usize;
                                 a[idx] = T::gen_nonzero(&mut rng);
                             }
-                            let b: Vec<T> =
-                                (0..(ldb * n).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                            let b: Vec<T> = (0..(ldb * n).max(1) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
 
-                            let (cs, cu, ct, cd) =
-                                (side.to_char(), uplo.to_char(), transa.to_char(), diag.to_char());
+                            let (cs, cu, ct, cd) = (
+                                side.to_char(),
+                                uplo.to_char(),
+                                transa.to_char(),
+                                diag.to_char(),
+                            );
                             let case = format!(
                                 "{cs}{cu}{ct}{cd} m={m} n={n} lda={lda} ldb={ldb} alpha={alpha:?}"
                             );
@@ -1776,12 +3268,37 @@ fn check_trsm<T: Elem>(rust: RustTrsm<T>, fortran: FortranTrsm<T>, seed: u64) {
 macro_rules! fortran_trsm {
     ($name:ident, $sym:ident, $t:ty) => {
         fn $name(
-            side: char, uplo: char, transa: char, diag: char, m: i32, n: i32, alpha: $t,
-            a: &[$t], lda: i32, b: &mut [$t], ldb: i32,
+            side: char,
+            uplo: char,
+            transa: char,
+            diag: char,
+            m: i32,
+            n: i32,
+            alpha: $t,
+            a: &[$t],
+            lda: i32,
+            b: &mut [$t],
+            ldb: i32,
         ) {
             let (s, u, t, d) = (side as i8, uplo as i8, transa as i8, diag as i8);
             unsafe {
-                ffi::$sym(&s, &u, &t, &d, &m, &n, &alpha, a.as_ptr(), &lda, b.as_mut_ptr(), &ldb, 1, 1, 1, 1);
+                ffi::$sym(
+                    &s,
+                    &u,
+                    &t,
+                    &d,
+                    &m,
+                    &n,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    b.as_mut_ptr(),
+                    &ldb,
+                    1,
+                    1,
+                    1,
+                    1,
+                );
             }
         }
     };
@@ -1816,7 +3333,11 @@ fn parity_ztrsm() {
 fn check_trsv<T: Elem>(rust: RustTrmv<T>, fortran: FortranTrmv<T>, seed: u64) {
     use lapack_rs::options::{Diag, Trans, Uplo};
     for &uplo in &[Uplo::Upper, Uplo::Lower] {
-        for &trans in &[Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+        for &trans in &[
+            Trans::NoTranspose,
+            Trans::Transpose,
+            Trans::ConjugateTranspose,
+        ] {
             for &diag in &[Diag::NonUnit, Diag::Unit] {
                 for &(n, lda) in &[(5, 5), (6, 8), (4, 4), (1, 1), (7, 9)] {
                     for &incx in &[1_i32, -1, 2, -3] {
@@ -1824,8 +3345,9 @@ fn check_trsv<T: Elem>(rust: RustTrmv<T>, fortran: FortranTrmv<T>, seed: u64) {
                         // Every entry kept away from zero so the NonUnit divide
                         // stays finite; the solve is still exact arithmetic on
                         // both sides.
-                        let a: Vec<T> =
-                            (0..(lda * n) as usize).map(|_| T::gen_nonzero(&mut rng)).collect();
+                        let a: Vec<T> = (0..(lda * n) as usize)
+                            .map(|_| T::gen_nonzero(&mut rng))
+                            .collect();
                         let lenx = (1 + (n - 1) * incx.abs()) as usize;
                         let x: Vec<T> = (0..lenx).map(|_| T::sample(&mut rng)).collect();
 
@@ -1833,8 +3355,17 @@ fn check_trsv<T: Elem>(rust: RustTrmv<T>, fortran: FortranTrmv<T>, seed: u64) {
                         let case = format!("{cu}{ct}{cd} n={n} lda={lda} incx={incx}");
 
                         let mut x_rust = FortranArray::new(&x, &[lenx]);
-                        rust(uplo, trans, diag, n, &FortranArray::new(&a, &[lda as usize, n as usize]), lda, &mut x_rust, incx)
-                            .unwrap_or_else(|e| panic!("trsv rejected valid args for {case}: {e}"));
+                        rust(
+                            uplo,
+                            trans,
+                            diag,
+                            n,
+                            &FortranArray::new(&a, &[lda as usize, n as usize]),
+                            lda,
+                            &mut x_rust,
+                            incx,
+                        )
+                        .unwrap_or_else(|e| panic!("trsv rejected valid args for {case}: {e}"));
 
                         let mut x_fortran = x.clone();
                         fortran(cu, ct, cd, n, &a, lda, &mut x_fortran, incx);
@@ -1876,13 +3407,18 @@ fn parity_ztrsv() {
 fn check_tbsv<T: Elem>(rust: RustTbmv<T>, fortran: FortranTbmv<T>, seed: u64) {
     use lapack_rs::options::{Diag, Trans, Uplo};
     for &uplo in &[Uplo::Upper, Uplo::Lower] {
-        for &trans in &[Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+        for &trans in &[
+            Trans::NoTranspose,
+            Trans::Transpose,
+            Trans::ConjugateTranspose,
+        ] {
             for &diag in &[Diag::NonUnit, Diag::Unit] {
                 for &(n, k, lda) in &[(5, 2, 3), (6, 0, 1), (4, 3, 4), (1, 0, 1), (7, 2, 5)] {
                     for &incx in &[1_i32, -1, 2, -3] {
                         let mut rng = Rng::new(seed);
-                        let a: Vec<T> =
-                            (0..(lda * n) as usize).map(|_| T::gen_nonzero(&mut rng)).collect();
+                        let a: Vec<T> = (0..(lda * n) as usize)
+                            .map(|_| T::gen_nonzero(&mut rng))
+                            .collect();
                         let lenx = (1 + (n - 1) * incx.abs()) as usize;
                         let x: Vec<T> = (0..lenx).map(|_| T::sample(&mut rng)).collect();
 
@@ -1890,8 +3426,18 @@ fn check_tbsv<T: Elem>(rust: RustTbmv<T>, fortran: FortranTbmv<T>, seed: u64) {
                         let case = format!("{cu}{ct}{cd} n={n} k={k} lda={lda} incx={incx}");
 
                         let mut x_rust = FortranArray::new(&x, &[lenx]);
-                        rust(uplo, trans, diag, n, k, &FortranArray::new(&a, &[lda as usize, n as usize]), lda, &mut x_rust, incx)
-                            .unwrap_or_else(|e| panic!("tbsv rejected valid args for {case}: {e}"));
+                        rust(
+                            uplo,
+                            trans,
+                            diag,
+                            n,
+                            k,
+                            &FortranArray::new(&a, &[lda as usize, n as usize]),
+                            lda,
+                            &mut x_rust,
+                            incx,
+                        )
+                        .unwrap_or_else(|e| panic!("tbsv rejected valid args for {case}: {e}"));
 
                         let mut x_fortran = x.clone();
                         fortran(cu, ct, cd, n, k, &a, lda, &mut x_fortran, incx);
@@ -1944,13 +3490,18 @@ type FortranTpsv<T> = fn(char, char, char, i32, &[T], &mut [T], i32);
 fn check_tpsv<T: Elem>(rust: RustTpsv<T>, fortran: FortranTpsv<T>, seed: u64) {
     use lapack_rs::options::{Diag, Trans, Uplo};
     for &uplo in &[Uplo::Upper, Uplo::Lower] {
-        for &trans in &[Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+        for &trans in &[
+            Trans::NoTranspose,
+            Trans::Transpose,
+            Trans::ConjugateTranspose,
+        ] {
             for &diag in &[Diag::NonUnit, Diag::Unit] {
                 for &n in &[5, 6, 4, 1, 7] {
                     for &incx in &[1_i32, -1, 2, -3] {
                         let mut rng = Rng::new(seed);
-                        let ap: Vec<T> =
-                            (0..(n * (n + 1) / 2) as usize).map(|_| T::gen_nonzero(&mut rng)).collect();
+                        let ap: Vec<T> = (0..(n * (n + 1) / 2) as usize)
+                            .map(|_| T::gen_nonzero(&mut rng))
+                            .collect();
                         let lenx = (1 + (n - 1) * incx.abs()) as usize;
                         let x: Vec<T> = (0..lenx).map(|_| T::sample(&mut rng)).collect();
 
@@ -1958,8 +3509,16 @@ fn check_tpsv<T: Elem>(rust: RustTpsv<T>, fortran: FortranTpsv<T>, seed: u64) {
                         let case = format!("{cu}{ct}{cd} n={n} incx={incx}");
 
                         let mut x_rust = FortranArray::new(&x, &[lenx]);
-                        rust(uplo, trans, diag, n, &FortranArray::new(&ap, &[ap.len()]), &mut x_rust, incx)
-                            .unwrap_or_else(|e| panic!("tpsv rejected valid args for {case}: {e}"));
+                        rust(
+                            uplo,
+                            trans,
+                            diag,
+                            n,
+                            &FortranArray::new(&ap, &[ap.len()]),
+                            &mut x_rust,
+                            incx,
+                        )
+                        .unwrap_or_else(|e| panic!("tpsv rejected valid args for {case}: {e}"));
 
                         let mut x_fortran = x.clone();
                         fortran(cu, ct, cd, n, &ap, &mut x_fortran, incx);
@@ -2009,7 +3568,18 @@ fn parity_ztpsv() {
 // symv / hemv
 // ---------------------------------------------------------------------------
 
-type RustSymv<T> = fn(lapack_rs::options::Uplo, i32, T, &FortranArray<T>, i32, &FortranArray<T>, i32, T, &mut FortranArray<T>, i32) -> lapack_rs::error::Result<()>;
+type RustSymv<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
 type FortranSymv<T> = fn(char, i32, T, &[T], i32, &[T], i32, T, &mut [T], i32);
 
 fn check_symv<T: Elem>(rust: RustSymv<T>, fortran: FortranSymv<T>, seed: u64) {
@@ -2021,17 +3591,44 @@ fn check_symv<T: Elem>(rust: RustSymv<T>, fortran: FortranSymv<T>, seed: u64) {
                     for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.75)] {
                         for &beta in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(0.5)] {
                             let mut rng = Rng::new(seed);
-                            let a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                            let a: Vec<T> = (0..(lda * n) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
                             let lx = vec_len(n, incx);
                             let ly = vec_len(n, incy);
                             let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
                             let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
-                            let case = format!("{} n={n} lda={lda} incx={incx} incy={incy} alpha={alpha:?} beta={beta:?}", uplo.to_char());
+                            let case = format!(
+                                "{} n={n} lda={lda} incx={incx} incy={incy} alpha={alpha:?} beta={beta:?}",
+                                uplo.to_char()
+                            );
                             let mut y_rust = FortranArray::new(&y, &[ly]);
-                            rust(uplo, n, alpha, &FortranArray::new(&a, &[lda as usize, n as usize]), lda, &FortranArray::new(&x, &[lx]), incx, beta, &mut y_rust, incy)
-                                .unwrap_or_else(|e| panic!("symv rejected valid args for {case}: {e}"));
+                            rust(
+                                uplo,
+                                n,
+                                alpha,
+                                &FortranArray::new(&a, &[lda as usize, n as usize]),
+                                lda,
+                                &FortranArray::new(&x, &[lx]),
+                                incx,
+                                beta,
+                                &mut y_rust,
+                                incy,
+                            )
+                            .unwrap_or_else(|e| panic!("symv rejected valid args for {case}: {e}"));
                             let mut y_fortran = y.clone();
-                            fortran(uplo.to_char(), n, alpha, &a, lda, &x, incx, beta, &mut y_fortran, incy);
+                            fortran(
+                                uplo.to_char(),
+                                n,
+                                alpha,
+                                &a,
+                                lda,
+                                &x,
+                                incx,
+                                beta,
+                                &mut y_fortran,
+                                incy,
+                            );
                             assert_bit_exact(y_rust.get_data(), &y_fortran, "symv y", &case);
                         }
                     }
@@ -2043,9 +3640,34 @@ fn check_symv<T: Elem>(rust: RustSymv<T>, fortran: FortranSymv<T>, seed: u64) {
 
 macro_rules! fortran_symv {
     ($name:ident, $sym:ident, $t:ty) => {
-        fn $name(uplo: char, n: i32, alpha: $t, a: &[$t], lda: i32, x: &[$t], incx: i32, beta: $t, y: &mut [$t], incy: i32) {
+        fn $name(
+            uplo: char,
+            n: i32,
+            alpha: $t,
+            a: &[$t],
+            lda: i32,
+            x: &[$t],
+            incx: i32,
+            beta: $t,
+            y: &mut [$t],
+            incy: i32,
+        ) {
             let u = uplo as i8;
-            unsafe { ffi::$sym(&u, &n, &alpha, a.as_ptr(), &lda, x.as_ptr(), &incx, &beta, y.as_mut_ptr(), &incy, 1); }
+            unsafe {
+                ffi::$sym(
+                    &u,
+                    &n,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    x.as_ptr(),
+                    &incx,
+                    &beta,
+                    y.as_mut_ptr(),
+                    &incy,
+                    1,
+                );
+            }
         }
     };
 }
@@ -2056,18 +3678,44 @@ fortran_symv!(f_zsymv, zsymv_, Complex<f64>);
 fortran_symv!(f_chemv, chemv_, Complex<f32>);
 fortran_symv!(f_zhemv, zhemv_, Complex<f64>);
 
-#[test] fn parity_ssymv() { check_symv(lapack_rs::blas::symv::ssymv, f_ssymv, 1101); }
-#[test] fn parity_dsymv() { check_symv(lapack_rs::blas::symv::dsymv, f_dsymv, 1102); }
-#[test] fn parity_csymv() { check_symv(lapack_rs::blas::symv::csymv, f_csymv, 1103); }
-#[test] fn parity_zsymv() { check_symv(lapack_rs::blas::symv::zsymv, f_zsymv, 1104); }
-#[test] fn parity_chemv() { check_symv(lapack_rs::blas::symv::chemv, f_chemv, 1105); }
-#[test] fn parity_zhemv() { check_symv(lapack_rs::blas::symv::zhemv, f_zhemv, 1106); }
+#[test]
+fn parity_ssymv() {
+    check_symv(lapack_rs::blas::symv::ssymv, f_ssymv, 1101);
+}
+#[test]
+fn parity_dsymv() {
+    check_symv(lapack_rs::blas::symv::dsymv, f_dsymv, 1102);
+}
+#[test]
+fn parity_csymv() {
+    check_symv(lapack_rs::blas::symv::csymv, f_csymv, 1103);
+}
+#[test]
+fn parity_zsymv() {
+    check_symv(lapack_rs::blas::symv::zsymv, f_zsymv, 1104);
+}
+#[test]
+fn parity_chemv() {
+    check_symv(lapack_rs::blas::symv::chemv, f_chemv, 1105);
+}
+#[test]
+fn parity_zhemv() {
+    check_symv(lapack_rs::blas::symv::zhemv, f_zhemv, 1106);
+}
 
 // ---------------------------------------------------------------------------
 // syr / her (rank-1)
 // ---------------------------------------------------------------------------
 
-type RustSyr<T, A> = fn(lapack_rs::options::Uplo, i32, A, &FortranArray<T>, i32, &mut FortranArray<T>, i32) -> lapack_rs::error::Result<()>;
+type RustSyr<T, A> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    A,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
 type FortranSyr<T, A> = fn(char, i32, A, &[T], i32, &mut [T], i32);
 
 fn check_syr<T: Elem, A: Elem>(rust: RustSyr<T, A>, fortran: FortranSyr<T, A>, seed: u64) {
@@ -2077,14 +3725,29 @@ fn check_syr<T: Elem, A: Elem>(rust: RustSyr<T, A>, fortran: FortranSyr<T, A>, s
             for &incx in &[1_i32, -1, 2] {
                 for &alpha in &[A::from_f64(0.0), A::from_f64(1.0), A::from_f64(-0.75)] {
                     let mut rng = Rng::new(seed);
-                    let a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                    let a: Vec<T> = (0..(lda * n) as usize)
+                        .map(|_| T::sample(&mut rng))
+                        .collect();
                     let lx = vec_len(n, incx);
                     let mut x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
-                    if lx > 1 { x[lx / 2] = T::zero(); }
-                    let case = format!("{} n={n} lda={lda} incx={incx} alpha={alpha:?}", uplo.to_char());
+                    if lx > 1 {
+                        x[lx / 2] = T::zero();
+                    }
+                    let case = format!(
+                        "{} n={n} lda={lda} incx={incx} alpha={alpha:?}",
+                        uplo.to_char()
+                    );
                     let mut a_rust = FortranArray::new(&a, &[lda as usize, n as usize]);
-                    rust(uplo, n, alpha, &FortranArray::new(&x, &[lx]), incx, &mut a_rust, lda)
-                        .unwrap_or_else(|e| panic!("syr rejected valid args for {case}: {e}"));
+                    rust(
+                        uplo,
+                        n,
+                        alpha,
+                        &FortranArray::new(&x, &[lx]),
+                        incx,
+                        &mut a_rust,
+                        lda,
+                    )
+                    .unwrap_or_else(|e| panic!("syr rejected valid args for {case}: {e}"));
                     let mut a_fortran = a.clone();
                     fortran(uplo.to_char(), n, alpha, &x, incx, &mut a_fortran, lda);
                     assert_bit_exact(a_rust.get_data(), &a_fortran, "syr a", &case);
@@ -2098,7 +3761,9 @@ macro_rules! fortran_syr {
     ($name:ident, $sym:ident, $t:ty, $a:ty) => {
         fn $name(uplo: char, n: i32, alpha: $a, x: &[$t], incx: i32, a: &mut [$t], lda: i32) {
             let u = uplo as i8;
-            unsafe { ffi::$sym(&u, &n, &alpha, x.as_ptr(), &incx, a.as_mut_ptr(), &lda, 1); }
+            unsafe {
+                ffi::$sym(&u, &n, &alpha, x.as_ptr(), &incx, a.as_mut_ptr(), &lda, 1);
+            }
         }
     };
 }
@@ -2109,21 +3774,55 @@ fortran_syr!(f_zsyr, zsyr_, Complex<f64>, Complex<f64>);
 fortran_syr!(f_cher, cher_, Complex<f32>, f32);
 fortran_syr!(f_zher, zher_, Complex<f64>, f64);
 
-#[test] fn parity_ssyr() { check_syr(lapack_rs::blas::syr::ssyr, f_ssyr, 1111); }
-#[test] fn parity_dsyr() { check_syr(lapack_rs::blas::syr::dsyr, f_dsyr, 1112); }
-#[test] fn parity_csyr() { check_syr(lapack_rs::blas::syr::csyr, f_csyr, 1113); }
-#[test] fn parity_zsyr() { check_syr(lapack_rs::blas::syr::zsyr, f_zsyr, 1114); }
-#[test] fn parity_cher() { check_syr(lapack_rs::blas::syr::cher, f_cher, 1115); }
-#[test] fn parity_zher() { check_syr(lapack_rs::blas::syr::zher, f_zher, 1116); }
+#[test]
+fn parity_ssyr() {
+    check_syr(lapack_rs::blas::syr::ssyr, f_ssyr, 1111);
+}
+#[test]
+fn parity_dsyr() {
+    check_syr(lapack_rs::blas::syr::dsyr, f_dsyr, 1112);
+}
+#[test]
+fn parity_csyr() {
+    check_syr(lapack_rs::blas::syr::csyr, f_csyr, 1113);
+}
+#[test]
+fn parity_zsyr() {
+    check_syr(lapack_rs::blas::syr::zsyr, f_zsyr, 1114);
+}
+#[test]
+fn parity_cher() {
+    check_syr(lapack_rs::blas::syr::cher, f_cher, 1115);
+}
+#[test]
+fn parity_zher() {
+    check_syr(lapack_rs::blas::syr::zher, f_zher, 1116);
+}
 
 // ---------------------------------------------------------------------------
 // syrk / herk (rank-k)
 // ---------------------------------------------------------------------------
 
-type RustSyrk<T, A> = fn(lapack_rs::options::Uplo, lapack_rs::options::Trans, i32, i32, A, &FortranArray<T>, i32, A, &mut FortranArray<T>, i32) -> lapack_rs::error::Result<()>;
+type RustSyrk<T, A> = fn(
+    lapack_rs::options::Uplo,
+    lapack_rs::options::Trans,
+    i32,
+    i32,
+    A,
+    &FortranArray<T>,
+    i32,
+    A,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
 type FortranSyrk<T, A> = fn(char, char, i32, i32, A, &[T], i32, A, &mut [T], i32);
 
-fn check_syrk<T: Elem, A: Elem>(rust: RustSyrk<T, A>, fortran: FortranSyrk<T, A>, transes: &[lapack_rs::options::Trans], seed: u64) {
+fn check_syrk<T: Elem, A: Elem>(
+    rust: RustSyrk<T, A>,
+    fortran: FortranSyrk<T, A>,
+    transes: &[lapack_rs::options::Trans],
+    seed: u64,
+) {
     use lapack_rs::options::{Trans, Uplo};
     for &uplo in &[Uplo::Upper, Uplo::Lower] {
         for &trans in transes {
@@ -2135,14 +3834,47 @@ fn check_syrk<T: Elem, A: Elem>(rust: RustSyrk<T, A>, fortran: FortranSyrk<T, A>
                 for &alpha in &[A::from_f64(0.0), A::from_f64(1.0), A::from_f64(-0.5)] {
                     for &beta in &[A::from_f64(0.0), A::from_f64(1.0), A::from_f64(0.75)] {
                         let mut rng = Rng::new(seed);
-                        let a: Vec<T> = (0..(lda * if nota { k } else { n }).max(1) as usize).map(|_| T::sample(&mut rng)).collect();
-                        let c: Vec<T> = (0..(ldc * n) as usize).map(|_| T::sample(&mut rng)).collect();
-                        let case = format!("{}{} n={n} k={k} lda={lda} ldc={ldc} alpha={alpha:?} beta={beta:?}", uplo.to_char(), trans.to_char());
+                        let a: Vec<T> = (0..(lda * if nota { k } else { n }).max(1) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let c: Vec<T> = (0..(ldc * n) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let case = format!(
+                            "{}{} n={n} k={k} lda={lda} ldc={ldc} alpha={alpha:?} beta={beta:?}",
+                            uplo.to_char(),
+                            trans.to_char()
+                        );
                         let mut c_rust = FortranArray::new(&c, &[ldc as usize, n as usize]);
-                        rust(uplo, trans, n, k, alpha, &FortranArray::new(&a, &[lda as usize, if nota { k.max(1) } else { n } as usize]), lda, beta, &mut c_rust, ldc)
-                            .unwrap_or_else(|e| panic!("syrk rejected valid args for {case}: {e}"));
+                        rust(
+                            uplo,
+                            trans,
+                            n,
+                            k,
+                            alpha,
+                            &FortranArray::new(
+                                &a,
+                                &[lda as usize, if nota { k.max(1) } else { n } as usize],
+                            ),
+                            lda,
+                            beta,
+                            &mut c_rust,
+                            ldc,
+                        )
+                        .unwrap_or_else(|e| panic!("syrk rejected valid args for {case}: {e}"));
                         let mut c_fortran = c.clone();
-                        fortran(uplo.to_char(), trans.to_char(), n, k, alpha, &a, lda, beta, &mut c_fortran, ldc);
+                        fortran(
+                            uplo.to_char(),
+                            trans.to_char(),
+                            n,
+                            k,
+                            alpha,
+                            &a,
+                            lda,
+                            beta,
+                            &mut c_fortran,
+                            ldc,
+                        );
                         assert_bit_exact(c_rust.get_data(), &c_fortran, "syrk c", &case);
                     }
                 }
@@ -2153,9 +3885,35 @@ fn check_syrk<T: Elem, A: Elem>(rust: RustSyrk<T, A>, fortran: FortranSyrk<T, A>
 
 macro_rules! fortran_syrk {
     ($name:ident, $sym:ident, $t:ty, $a:ty) => {
-        fn $name(uplo: char, trans: char, n: i32, k: i32, alpha: $a, a: &[$t], lda: i32, beta: $a, c: &mut [$t], ldc: i32) {
+        fn $name(
+            uplo: char,
+            trans: char,
+            n: i32,
+            k: i32,
+            alpha: $a,
+            a: &[$t],
+            lda: i32,
+            beta: $a,
+            c: &mut [$t],
+            ldc: i32,
+        ) {
             let (u, tr) = (uplo as i8, trans as i8);
-            unsafe { ffi::$sym(&u, &tr, &n, &k, &alpha, a.as_ptr(), &lda, &beta, c.as_mut_ptr(), &ldc, 1, 1); }
+            unsafe {
+                ffi::$sym(
+                    &u,
+                    &tr,
+                    &n,
+                    &k,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    &beta,
+                    c.as_mut_ptr(),
+                    &ldc,
+                    1,
+                    1,
+                );
+            }
         }
     };
 }
@@ -2170,18 +3928,49 @@ use lapack_rs::options::Trans as Tr;
 const SYRK_TRANS: &[Tr] = &[Tr::NoTranspose, Tr::Transpose];
 const HERK_TRANS: &[Tr] = &[Tr::NoTranspose, Tr::ConjugateTranspose];
 
-#[test] fn parity_ssyrk() { check_syrk(lapack_rs::blas::syrk::ssyrk, f_ssyrk, SYRK_TRANS, 1121); }
-#[test] fn parity_dsyrk() { check_syrk(lapack_rs::blas::syrk::dsyrk, f_dsyrk, SYRK_TRANS, 1122); }
-#[test] fn parity_csyrk() { check_syrk(lapack_rs::blas::syrk::csyrk, f_csyrk, SYRK_TRANS, 1123); }
-#[test] fn parity_zsyrk() { check_syrk(lapack_rs::blas::syrk::zsyrk, f_zsyrk, SYRK_TRANS, 1124); }
-#[test] fn parity_cherk() { check_syrk(lapack_rs::blas::herk::cherk, f_cherk, HERK_TRANS, 1125); }
-#[test] fn parity_zherk() { check_syrk(lapack_rs::blas::herk::zherk, f_zherk, HERK_TRANS, 1126); }
+#[test]
+fn parity_ssyrk() {
+    check_syrk(lapack_rs::blas::syrk::ssyrk, f_ssyrk, SYRK_TRANS, 1121);
+}
+#[test]
+fn parity_dsyrk() {
+    check_syrk(lapack_rs::blas::syrk::dsyrk, f_dsyrk, SYRK_TRANS, 1122);
+}
+#[test]
+fn parity_csyrk() {
+    check_syrk(lapack_rs::blas::syrk::csyrk, f_csyrk, SYRK_TRANS, 1123);
+}
+#[test]
+fn parity_zsyrk() {
+    check_syrk(lapack_rs::blas::syrk::zsyrk, f_zsyrk, SYRK_TRANS, 1124);
+}
+#[test]
+fn parity_cherk() {
+    check_syrk(lapack_rs::blas::herk::cherk, f_cherk, HERK_TRANS, 1125);
+}
+#[test]
+fn parity_zherk() {
+    check_syrk(lapack_rs::blas::herk::zherk, f_zherk, HERK_TRANS, 1126);
+}
 
 // ---------------------------------------------------------------------------
 // symm / hemm
 // ---------------------------------------------------------------------------
 
-type RustSymm<T> = fn(lapack_rs::options::Side, lapack_rs::options::Uplo, i32, i32, T, &FortranArray<T>, i32, &FortranArray<T>, i32, T, &mut FortranArray<T>, i32) -> lapack_rs::error::Result<()>;
+type RustSymm<T> = fn(
+    lapack_rs::options::Side,
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
 type FortranSymm<T> = fn(char, char, i32, i32, T, &[T], i32, &[T], i32, T, &mut [T], i32);
 
 fn check_symm<T: Elem>(rust: RustSymm<T>, fortran: FortranSymm<T>, seed: u64) {
@@ -2196,15 +3985,51 @@ fn check_symm<T: Elem>(rust: RustSymm<T>, fortran: FortranSymm<T>, seed: u64) {
                 for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.5)] {
                     for &beta in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(0.75)] {
                         let mut rng = Rng::new(seed);
-                        let a: Vec<T> = (0..(lda * nrowa) as usize).map(|_| T::sample(&mut rng)).collect();
-                        let b: Vec<T> = (0..(ldb * n) as usize).map(|_| T::sample(&mut rng)).collect();
-                        let c: Vec<T> = (0..(ldc * n) as usize).map(|_| T::sample(&mut rng)).collect();
-                        let case = format!("{}{} m={m} n={n} lda={lda} ldb={ldb} ldc={ldc} alpha={alpha:?} beta={beta:?}", side.to_char(), uplo.to_char());
+                        let a: Vec<T> = (0..(lda * nrowa) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let b: Vec<T> = (0..(ldb * n) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let c: Vec<T> = (0..(ldc * n) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let case = format!(
+                            "{}{} m={m} n={n} lda={lda} ldb={ldb} ldc={ldc} alpha={alpha:?} beta={beta:?}",
+                            side.to_char(),
+                            uplo.to_char()
+                        );
                         let mut c_rust = FortranArray::new(&c, &[ldc as usize, n as usize]);
-                        rust(side, uplo, m, n, alpha, &FortranArray::new(&a, &[lda as usize, nrowa as usize]), lda, &FortranArray::new(&b, &[ldb as usize, n as usize]), ldb, beta, &mut c_rust, ldc)
-                            .unwrap_or_else(|e| panic!("symm rejected valid args for {case}: {e}"));
+                        rust(
+                            side,
+                            uplo,
+                            m,
+                            n,
+                            alpha,
+                            &FortranArray::new(&a, &[lda as usize, nrowa as usize]),
+                            lda,
+                            &FortranArray::new(&b, &[ldb as usize, n as usize]),
+                            ldb,
+                            beta,
+                            &mut c_rust,
+                            ldc,
+                        )
+                        .unwrap_or_else(|e| panic!("symm rejected valid args for {case}: {e}"));
                         let mut c_fortran = c.clone();
-                        fortran(side.to_char(), uplo.to_char(), m, n, alpha, &a, lda, &b, ldb, beta, &mut c_fortran, ldc);
+                        fortran(
+                            side.to_char(),
+                            uplo.to_char(),
+                            m,
+                            n,
+                            alpha,
+                            &a,
+                            lda,
+                            &b,
+                            ldb,
+                            beta,
+                            &mut c_fortran,
+                            ldc,
+                        );
                         assert_bit_exact(c_rust.get_data(), &c_fortran, "symm c", &case);
                     }
                 }
@@ -2215,9 +4040,39 @@ fn check_symm<T: Elem>(rust: RustSymm<T>, fortran: FortranSymm<T>, seed: u64) {
 
 macro_rules! fortran_symm {
     ($name:ident, $sym:ident, $t:ty) => {
-        fn $name(side: char, uplo: char, m: i32, n: i32, alpha: $t, a: &[$t], lda: i32, b: &[$t], ldb: i32, beta: $t, c: &mut [$t], ldc: i32) {
+        fn $name(
+            side: char,
+            uplo: char,
+            m: i32,
+            n: i32,
+            alpha: $t,
+            a: &[$t],
+            lda: i32,
+            b: &[$t],
+            ldb: i32,
+            beta: $t,
+            c: &mut [$t],
+            ldc: i32,
+        ) {
             let (s, u) = (side as i8, uplo as i8);
-            unsafe { ffi::$sym(&s, &u, &m, &n, &alpha, a.as_ptr(), &lda, b.as_ptr(), &ldb, &beta, c.as_mut_ptr(), &ldc, 1, 1); }
+            unsafe {
+                ffi::$sym(
+                    &s,
+                    &u,
+                    &m,
+                    &n,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    b.as_ptr(),
+                    &ldb,
+                    &beta,
+                    c.as_mut_ptr(),
+                    &ldc,
+                    1,
+                    1,
+                );
+            }
         }
     };
 }
@@ -2228,12 +4083,1015 @@ fortran_symm!(f_zsymm, zsymm_, Complex<f64>);
 fortran_symm!(f_chemm, chemm_, Complex<f32>);
 fortran_symm!(f_zhemm, zhemm_, Complex<f64>);
 
-#[test] fn parity_ssymm() { check_symm(lapack_rs::blas::symm::ssymm, f_ssymm, 1131); }
-#[test] fn parity_dsymm() { check_symm(lapack_rs::blas::symm::dsymm, f_dsymm, 1132); }
-#[test] fn parity_csymm() { check_symm(lapack_rs::blas::symm::csymm, f_csymm, 1133); }
-#[test] fn parity_zsymm() { check_symm(lapack_rs::blas::symm::zsymm, f_zsymm, 1134); }
-#[test] fn parity_chemm() { check_symm(lapack_rs::blas::symm::chemm, f_chemm, 1135); }
-#[test] fn parity_zhemm() { check_symm(lapack_rs::blas::symm::zhemm, f_zhemm, 1136); }
+// ---------------------------------------------------------------------------
+// tpmv (triangular packed matvec) -- reuses the tpsv signature types
+// ---------------------------------------------------------------------------
+
+fn check_tpmv<T: Elem>(rust: RustTpsv<T>, fortran: FortranTpsv<T>, seed: u64) {
+    use lapack_rs::options::{Diag, Trans, Uplo};
+    for &uplo in &[Uplo::Upper, Uplo::Lower] {
+        for &trans in &[
+            Trans::NoTranspose,
+            Trans::Transpose,
+            Trans::ConjugateTranspose,
+        ] {
+            for &diag in &[Diag::NonUnit, Diag::Unit] {
+                for &n in &[5, 6, 4, 1, 7] {
+                    for &incx in &[1_i32, -1, 2, -3] {
+                        let mut rng = Rng::new(seed);
+                        let ap: Vec<T> = (0..(n * (n + 1) / 2) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let lenx = (1 + (n - 1) * incx.abs()) as usize;
+                        let mut x: Vec<T> = (0..lenx).map(|_| T::sample(&mut rng)).collect();
+                        for (i, v) in x.iter_mut().enumerate() {
+                            if i % 3 == 1 {
+                                *v = T::zero();
+                            }
+                        }
+                        let (cu, ct, cd) = (uplo.to_char(), trans.to_char(), diag.to_char());
+                        let case = format!("{cu}{ct}{cd} n={n} incx={incx}");
+                        let mut x_rust = FortranArray::new(&x, &[lenx]);
+                        rust(
+                            uplo,
+                            trans,
+                            diag,
+                            n,
+                            &FortranArray::new(&ap, &[ap.len()]),
+                            &mut x_rust,
+                            incx,
+                        )
+                        .unwrap_or_else(|e| panic!("tpmv rejected valid args for {case}: {e}"));
+                        let mut x_fortran = x.clone();
+                        fortran(cu, ct, cd, n, &ap, &mut x_fortran, incx);
+                        assert_bit_exact(x_rust.get_data(), &x_fortran, "tpmv x", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+fortran_tpsv!(f_stpmv, stpmv_, f32);
+fortran_tpsv!(f_dtpmv, dtpmv_, f64);
+fortran_tpsv!(f_ctpmv, ctpmv_, Complex<f32>);
+fortran_tpsv!(f_ztpmv, ztpmv_, Complex<f64>);
+#[test]
+fn parity_stpmv() {
+    check_tpmv(lapack_rs::blas::tpmv::stpmv, f_stpmv, 1201);
+}
+#[test]
+fn parity_dtpmv() {
+    check_tpmv(lapack_rs::blas::tpmv::dtpmv, f_dtpmv, 1202);
+}
+#[test]
+fn parity_ctpmv() {
+    check_tpmv(lapack_rs::blas::tpmv::ctpmv, f_ctpmv, 1203);
+}
+#[test]
+fn parity_ztpmv() {
+    check_tpmv(lapack_rs::blas::tpmv::ztpmv, f_ztpmv, 1204);
+}
+
+// ---------------------------------------------------------------------------
+// gbmv (general band matvec)
+// ---------------------------------------------------------------------------
+
+type RustGbmv<T> = fn(
+    lapack_rs::options::Trans,
+    i32,
+    i32,
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+type FortranGbmv<T> = fn(char, i32, i32, i32, i32, T, &[T], i32, &[T], i32, T, &mut [T], i32);
+
+fn check_gbmv<T: Elem>(rust: RustGbmv<T>, fortran: FortranGbmv<T>, seed: u64) {
+    use lapack_rs::options::Trans;
+    for &trans in &[
+        Trans::NoTranspose,
+        Trans::Transpose,
+        Trans::ConjugateTranspose,
+    ] {
+        for &(m, n, kl, ku) in &[
+            (4, 3, 1, 2),
+            (3, 5, 2, 1),
+            (1, 1, 0, 0),
+            (5, 5, 2, 2),
+            (2, 4, 0, 3),
+        ] {
+            let lda = kl + ku + 1;
+            for &incx in &[1_i32, -1, 2] {
+                for &incy in &[1_i32, -1, 2] {
+                    for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.75)] {
+                        for &beta in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(0.5)] {
+                            let (lenx, leny) = if trans == Trans::NoTranspose {
+                                (n, m)
+                            } else {
+                                (m, n)
+                            };
+                            let mut rng = Rng::new(seed);
+                            let a: Vec<T> = (0..(lda * n) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
+                            let lx = vec_len(lenx, incx);
+                            let ly = vec_len(leny, incy);
+                            let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+                            let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+                            let case = format!(
+                                "{} m={m} n={n} kl={kl} ku={ku} incx={incx} incy={incy} alpha={alpha:?} beta={beta:?}",
+                                trans.to_char()
+                            );
+                            let mut y_rust = FortranArray::new(&y, &[ly]);
+                            rust(
+                                trans,
+                                m,
+                                n,
+                                kl,
+                                ku,
+                                alpha,
+                                &FortranArray::new(&a, &[lda as usize, n as usize]),
+                                lda,
+                                &FortranArray::new(&x, &[lx]),
+                                incx,
+                                beta,
+                                &mut y_rust,
+                                incy,
+                            )
+                            .unwrap_or_else(|e| panic!("gbmv rejected valid args for {case}: {e}"));
+                            let mut y_fortran = y.clone();
+                            fortran(
+                                trans.to_char(),
+                                m,
+                                n,
+                                kl,
+                                ku,
+                                alpha,
+                                &a,
+                                lda,
+                                &x,
+                                incx,
+                                beta,
+                                &mut y_fortran,
+                                incy,
+                            );
+                            assert_bit_exact(y_rust.get_data(), &y_fortran, "gbmv y", &case);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+macro_rules! fortran_gbmv {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(
+            trans: char,
+            m: i32,
+            n: i32,
+            kl: i32,
+            ku: i32,
+            alpha: $t,
+            a: &[$t],
+            lda: i32,
+            x: &[$t],
+            incx: i32,
+            beta: $t,
+            y: &mut [$t],
+            incy: i32,
+        ) {
+            let t = trans as i8;
+            unsafe {
+                ffi::$sym(
+                    &t,
+                    &m,
+                    &n,
+                    &kl,
+                    &ku,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    x.as_ptr(),
+                    &incx,
+                    &beta,
+                    y.as_mut_ptr(),
+                    &incy,
+                    1,
+                );
+            }
+        }
+    };
+}
+fortran_gbmv!(f_sgbmv, sgbmv_, f32);
+fortran_gbmv!(f_dgbmv, dgbmv_, f64);
+fortran_gbmv!(f_cgbmv, cgbmv_, Complex<f32>);
+fortran_gbmv!(f_zgbmv, zgbmv_, Complex<f64>);
+#[test]
+fn parity_sgbmv() {
+    check_gbmv(lapack_rs::blas::gbmv::sgbmv, f_sgbmv, 1211);
+}
+#[test]
+fn parity_dgbmv() {
+    check_gbmv(lapack_rs::blas::gbmv::dgbmv, f_dgbmv, 1212);
+}
+#[test]
+fn parity_cgbmv() {
+    check_gbmv(lapack_rs::blas::gbmv::cgbmv, f_cgbmv, 1213);
+}
+#[test]
+fn parity_zgbmv() {
+    check_gbmv(lapack_rs::blas::gbmv::zgbmv, f_zgbmv, 1214);
+}
+
+// ---------------------------------------------------------------------------
+// spmv / hpmv (packed sym/herm matvec)
+// ---------------------------------------------------------------------------
+
+fn check_spmv<T: Elem>(
+    rust: fn(
+        lapack_rs::options::Uplo,
+        i32,
+        T,
+        &FortranArray<T>,
+        &FortranArray<T>,
+        i32,
+        T,
+        &mut FortranArray<T>,
+        i32,
+    ) -> lapack_rs::error::Result<()>,
+    fortran: fn(char, i32, T, &[T], &[T], i32, T, &mut [T], i32),
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    for &uplo in &[Uplo::Upper, Uplo::Lower] {
+        for &n in &[5, 6, 4, 1] {
+            for &incx in &[1_i32, -1, 2] {
+                for &incy in &[1_i32, -1, 2] {
+                    for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.75)] {
+                        for &beta in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(0.5)] {
+                            let mut rng = Rng::new(seed);
+                            let ap: Vec<T> = (0..(n * (n + 1) / 2) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
+                            let lx = vec_len(n, incx);
+                            let ly = vec_len(n, incy);
+                            let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+                            let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+                            let case = format!(
+                                "{} n={n} incx={incx} incy={incy} alpha={alpha:?} beta={beta:?}",
+                                uplo.to_char()
+                            );
+                            let mut y_rust = FortranArray::new(&y, &[ly]);
+                            rust(
+                                uplo,
+                                n,
+                                alpha,
+                                &FortranArray::new(&ap, &[ap.len()]),
+                                &FortranArray::new(&x, &[lx]),
+                                incx,
+                                beta,
+                                &mut y_rust,
+                                incy,
+                            )
+                            .unwrap_or_else(|e| panic!("spmv rejected valid args for {case}: {e}"));
+                            let mut y_fortran = y.clone();
+                            fortran(
+                                uplo.to_char(),
+                                n,
+                                alpha,
+                                &ap,
+                                &x,
+                                incx,
+                                beta,
+                                &mut y_fortran,
+                                incy,
+                            );
+                            assert_bit_exact(y_rust.get_data(), &y_fortran, "spmv y", &case);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+macro_rules! fortran_spmv {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(
+            uplo: char,
+            n: i32,
+            alpha: $t,
+            ap: &[$t],
+            x: &[$t],
+            incx: i32,
+            beta: $t,
+            y: &mut [$t],
+            incy: i32,
+        ) {
+            let u = uplo as i8;
+            unsafe {
+                ffi::$sym(
+                    &u,
+                    &n,
+                    &alpha,
+                    ap.as_ptr(),
+                    x.as_ptr(),
+                    &incx,
+                    &beta,
+                    y.as_mut_ptr(),
+                    &incy,
+                    1,
+                );
+            }
+        }
+    };
+}
+fortran_spmv!(f_sspmv, sspmv_, f32);
+fortran_spmv!(f_dspmv, dspmv_, f64);
+fortran_spmv!(f_cspmv, cspmv_, Complex<f32>);
+fortran_spmv!(f_zspmv, zspmv_, Complex<f64>);
+fortran_spmv!(f_chpmv, chpmv_, Complex<f32>);
+fortran_spmv!(f_zhpmv, zhpmv_, Complex<f64>);
+#[test]
+fn parity_sspmv() {
+    check_spmv(lapack_rs::blas::spmv::sspmv, f_sspmv, 1221);
+}
+#[test]
+fn parity_dspmv() {
+    check_spmv(lapack_rs::blas::spmv::dspmv, f_dspmv, 1222);
+}
+#[test]
+fn parity_cspmv() {
+    check_spmv(lapack_rs::blas::spmv::cspmv, f_cspmv, 1223);
+}
+#[test]
+fn parity_zspmv() {
+    check_spmv(lapack_rs::blas::spmv::zspmv, f_zspmv, 1224);
+}
+#[test]
+fn parity_chpmv() {
+    check_spmv(lapack_rs::blas::spmv::chpmv, f_chpmv, 1225);
+}
+#[test]
+fn parity_zhpmv() {
+    check_spmv(lapack_rs::blas::spmv::zhpmv, f_zhpmv, 1226);
+}
+
+// ---------------------------------------------------------------------------
+// sbmv / hbmv (band sym/herm matvec)
+// ---------------------------------------------------------------------------
+
+fn check_sbmv<T: Elem>(
+    rust: fn(
+        lapack_rs::options::Uplo,
+        i32,
+        i32,
+        T,
+        &FortranArray<T>,
+        i32,
+        &FortranArray<T>,
+        i32,
+        T,
+        &mut FortranArray<T>,
+        i32,
+    ) -> lapack_rs::error::Result<()>,
+    fortran: fn(char, i32, i32, T, &[T], i32, &[T], i32, T, &mut [T], i32),
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    for &uplo in &[Uplo::Upper, Uplo::Lower] {
+        for &(n, k) in &[(5, 2), (6, 0), (4, 3), (1, 0), (7, 2)] {
+            let lda = k + 1;
+            for &incx in &[1_i32, -1, 2] {
+                for &incy in &[1_i32, -1, 2] {
+                    for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.75)] {
+                        for &beta in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(0.5)] {
+                            let mut rng = Rng::new(seed);
+                            let a: Vec<T> = (0..(lda * n) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
+                            let lx = vec_len(n, incx);
+                            let ly = vec_len(n, incy);
+                            let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+                            let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+                            let case = format!(
+                                "{} n={n} k={k} incx={incx} incy={incy} alpha={alpha:?} beta={beta:?}",
+                                uplo.to_char()
+                            );
+                            let mut y_rust = FortranArray::new(&y, &[ly]);
+                            rust(
+                                uplo,
+                                n,
+                                k,
+                                alpha,
+                                &FortranArray::new(&a, &[lda as usize, n as usize]),
+                                lda,
+                                &FortranArray::new(&x, &[lx]),
+                                incx,
+                                beta,
+                                &mut y_rust,
+                                incy,
+                            )
+                            .unwrap_or_else(|e| panic!("sbmv rejected valid args for {case}: {e}"));
+                            let mut y_fortran = y.clone();
+                            fortran(
+                                uplo.to_char(),
+                                n,
+                                k,
+                                alpha,
+                                &a,
+                                lda,
+                                &x,
+                                incx,
+                                beta,
+                                &mut y_fortran,
+                                incy,
+                            );
+                            assert_bit_exact(y_rust.get_data(), &y_fortran, "sbmv y", &case);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+macro_rules! fortran_sbmv {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(
+            uplo: char,
+            n: i32,
+            k: i32,
+            alpha: $t,
+            a: &[$t],
+            lda: i32,
+            x: &[$t],
+            incx: i32,
+            beta: $t,
+            y: &mut [$t],
+            incy: i32,
+        ) {
+            let u = uplo as i8;
+            unsafe {
+                ffi::$sym(
+                    &u,
+                    &n,
+                    &k,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    x.as_ptr(),
+                    &incx,
+                    &beta,
+                    y.as_mut_ptr(),
+                    &incy,
+                    1,
+                );
+            }
+        }
+    };
+}
+fortran_sbmv!(f_ssbmv, ssbmv_, f32);
+fortran_sbmv!(f_dsbmv, dsbmv_, f64);
+fortran_sbmv!(f_chbmv, chbmv_, Complex<f32>);
+fortran_sbmv!(f_zhbmv, zhbmv_, Complex<f64>);
+#[test]
+fn parity_ssbmv() {
+    check_sbmv(lapack_rs::blas::sbmv::ssbmv, f_ssbmv, 1231);
+}
+#[test]
+fn parity_dsbmv() {
+    check_sbmv(lapack_rs::blas::sbmv::dsbmv, f_dsbmv, 1232);
+}
+#[test]
+fn parity_chbmv() {
+    check_sbmv(lapack_rs::blas::sbmv::chbmv, f_chbmv, 1233);
+}
+#[test]
+fn parity_zhbmv() {
+    check_sbmv(lapack_rs::blas::sbmv::zhbmv, f_zhbmv, 1234);
+}
+
+// ---------------------------------------------------------------------------
+// syr2 / her2 (rank-2)
+// ---------------------------------------------------------------------------
+
+type RustSyr2<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+type FortranSyr2<T> = fn(char, i32, T, &[T], i32, &[T], i32, &mut [T], i32);
+
+fn check_syr2<T: Elem>(rust: RustSyr2<T>, fortran: FortranSyr2<T>, seed: u64) {
+    use lapack_rs::options::Uplo;
+    for &uplo in &[Uplo::Upper, Uplo::Lower] {
+        for &(n, lda) in &[(5, 5), (6, 8), (4, 4), (1, 1)] {
+            for &incx in &[1_i32, -1, 2] {
+                for &incy in &[1_i32, -1, 2] {
+                    for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.75)] {
+                        let mut rng = Rng::new(seed);
+                        let a: Vec<T> = (0..(lda * n) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let (lx, ly) = (vec_len(n, incx), vec_len(n, incy));
+                        let mut x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+                        let mut y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+                        if lx > 1 {
+                            x[lx / 2] = T::zero();
+                        }
+                        if ly > 1 {
+                            y[ly / 3] = T::zero();
+                        }
+                        let case = format!(
+                            "{} n={n} lda={lda} incx={incx} incy={incy} alpha={alpha:?}",
+                            uplo.to_char()
+                        );
+                        let mut a_rust = FortranArray::new(&a, &[lda as usize, n as usize]);
+                        rust(
+                            uplo,
+                            n,
+                            alpha,
+                            &FortranArray::new(&x, &[lx]),
+                            incx,
+                            &FortranArray::new(&y, &[ly]),
+                            incy,
+                            &mut a_rust,
+                            lda,
+                        )
+                        .unwrap_or_else(|e| panic!("syr2 rejected valid args for {case}: {e}"));
+                        let mut a_fortran = a.clone();
+                        fortran(
+                            uplo.to_char(),
+                            n,
+                            alpha,
+                            &x,
+                            incx,
+                            &y,
+                            incy,
+                            &mut a_fortran,
+                            lda,
+                        );
+                        assert_bit_exact(a_rust.get_data(), &a_fortran, "syr2 a", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+macro_rules! fortran_syr2 {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(
+            uplo: char,
+            n: i32,
+            alpha: $t,
+            x: &[$t],
+            incx: i32,
+            y: &[$t],
+            incy: i32,
+            a: &mut [$t],
+            lda: i32,
+        ) {
+            let u = uplo as i8;
+            unsafe {
+                ffi::$sym(
+                    &u,
+                    &n,
+                    &alpha,
+                    x.as_ptr(),
+                    &incx,
+                    y.as_ptr(),
+                    &incy,
+                    a.as_mut_ptr(),
+                    &lda,
+                    1,
+                );
+            }
+        }
+    };
+}
+fortran_syr2!(f_ssyr2, ssyr2_, f32);
+fortran_syr2!(f_dsyr2, dsyr2_, f64);
+fortran_syr2!(f_cher2, cher2_, Complex<f32>);
+fortran_syr2!(f_zher2, zher2_, Complex<f64>);
+#[test]
+fn parity_ssyr2() {
+    check_syr2(lapack_rs::blas::syr2::ssyr2, f_ssyr2, 1301);
+}
+#[test]
+fn parity_dsyr2() {
+    check_syr2(lapack_rs::blas::syr2::dsyr2, f_dsyr2, 1302);
+}
+#[test]
+fn parity_cher2() {
+    check_syr2(lapack_rs::blas::syr2::cher2, f_cher2, 1303);
+}
+#[test]
+fn parity_zher2() {
+    check_syr2(lapack_rs::blas::syr2::zher2, f_zher2, 1304);
+}
+
+// ---------------------------------------------------------------------------
+// spr / hpr (packed rank-1)
+// ---------------------------------------------------------------------------
+
+fn check_spr<T: Elem, A: Elem>(
+    rust: fn(
+        lapack_rs::options::Uplo,
+        i32,
+        A,
+        &FortranArray<T>,
+        i32,
+        &mut FortranArray<T>,
+    ) -> lapack_rs::error::Result<()>,
+    fortran: fn(char, i32, A, &[T], i32, &mut [T]),
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    for &uplo in &[Uplo::Upper, Uplo::Lower] {
+        for &n in &[5, 6, 4, 1] {
+            for &incx in &[1_i32, -1, 2] {
+                for &alpha in &[A::from_f64(0.0), A::from_f64(1.0), A::from_f64(-0.75)] {
+                    let mut rng = Rng::new(seed);
+                    let ap: Vec<T> = (0..(n * (n + 1) / 2) as usize)
+                        .map(|_| T::sample(&mut rng))
+                        .collect();
+                    let lx = vec_len(n, incx);
+                    let mut x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+                    if lx > 1 {
+                        x[lx / 2] = T::zero();
+                    }
+                    let case = format!("{} n={n} incx={incx} alpha={alpha:?}", uplo.to_char());
+                    let mut ap_rust = FortranArray::new(&ap, &[ap.len()]);
+                    rust(
+                        uplo,
+                        n,
+                        alpha,
+                        &FortranArray::new(&x, &[lx]),
+                        incx,
+                        &mut ap_rust,
+                    )
+                    .unwrap_or_else(|e| panic!("spr rejected valid args for {case}: {e}"));
+                    let mut ap_fortran = ap.clone();
+                    fortran(uplo.to_char(), n, alpha, &x, incx, &mut ap_fortran);
+                    assert_bit_exact(ap_rust.get_data(), &ap_fortran, "spr ap", &case);
+                }
+            }
+        }
+    }
+}
+macro_rules! fortran_spr {
+    ($name:ident, $sym:ident, $t:ty, $a:ty) => {
+        fn $name(uplo: char, n: i32, alpha: $a, x: &[$t], incx: i32, ap: &mut [$t]) {
+            let u = uplo as i8;
+            unsafe {
+                ffi::$sym(&u, &n, &alpha, x.as_ptr(), &incx, ap.as_mut_ptr(), 1);
+            }
+        }
+    };
+}
+fortran_spr!(f_sspr, sspr_, f32, f32);
+fortran_spr!(f_dspr, dspr_, f64, f64);
+fortran_spr!(f_cspr, cspr_, Complex<f32>, Complex<f32>);
+fortran_spr!(f_zspr, zspr_, Complex<f64>, Complex<f64>);
+fortran_spr!(f_chpr, chpr_, Complex<f32>, f32);
+fortran_spr!(f_zhpr, zhpr_, Complex<f64>, f64);
+#[test]
+fn parity_sspr() {
+    check_spr(lapack_rs::blas::spr::sspr, f_sspr, 1311);
+}
+#[test]
+fn parity_dspr() {
+    check_spr(lapack_rs::blas::spr::dspr, f_dspr, 1312);
+}
+#[test]
+fn parity_cspr() {
+    check_spr(lapack_rs::blas::spr::cspr, f_cspr, 1313);
+}
+#[test]
+fn parity_zspr() {
+    check_spr(lapack_rs::blas::spr::zspr, f_zspr, 1314);
+}
+#[test]
+fn parity_chpr() {
+    check_spr(lapack_rs::blas::spr::chpr, f_chpr, 1315);
+}
+#[test]
+fn parity_zhpr() {
+    check_spr(lapack_rs::blas::spr::zhpr, f_zhpr, 1316);
+}
+
+// ---------------------------------------------------------------------------
+// spr2 / hpr2 (packed rank-2)
+// ---------------------------------------------------------------------------
+
+fn check_spr2<T: Elem>(
+    rust: fn(
+        lapack_rs::options::Uplo,
+        i32,
+        T,
+        &FortranArray<T>,
+        i32,
+        &FortranArray<T>,
+        i32,
+        &mut FortranArray<T>,
+    ) -> lapack_rs::error::Result<()>,
+    fortran: fn(char, i32, T, &[T], i32, &[T], i32, &mut [T]),
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    for &uplo in &[Uplo::Upper, Uplo::Lower] {
+        for &n in &[5, 6, 4, 1] {
+            for &incx in &[1_i32, -1, 2] {
+                for &incy in &[1_i32, -1, 2] {
+                    for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.75)] {
+                        let mut rng = Rng::new(seed);
+                        let ap: Vec<T> = (0..(n * (n + 1) / 2) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let (lx, ly) = (vec_len(n, incx), vec_len(n, incy));
+                        let mut x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+                        let mut y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+                        if lx > 1 {
+                            x[lx / 2] = T::zero();
+                        }
+                        if ly > 1 {
+                            y[ly / 3] = T::zero();
+                        }
+                        let case = format!(
+                            "{} n={n} incx={incx} incy={incy} alpha={alpha:?}",
+                            uplo.to_char()
+                        );
+                        let mut ap_rust = FortranArray::new(&ap, &[ap.len()]);
+                        rust(
+                            uplo,
+                            n,
+                            alpha,
+                            &FortranArray::new(&x, &[lx]),
+                            incx,
+                            &FortranArray::new(&y, &[ly]),
+                            incy,
+                            &mut ap_rust,
+                        )
+                        .unwrap_or_else(|e| panic!("spr2 rejected valid args for {case}: {e}"));
+                        let mut ap_fortran = ap.clone();
+                        fortran(
+                            uplo.to_char(),
+                            n,
+                            alpha,
+                            &x,
+                            incx,
+                            &y,
+                            incy,
+                            &mut ap_fortran,
+                        );
+                        assert_bit_exact(ap_rust.get_data(), &ap_fortran, "spr2 ap", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+macro_rules! fortran_spr2 {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(
+            uplo: char,
+            n: i32,
+            alpha: $t,
+            x: &[$t],
+            incx: i32,
+            y: &[$t],
+            incy: i32,
+            ap: &mut [$t],
+        ) {
+            let u = uplo as i8;
+            unsafe {
+                ffi::$sym(
+                    &u,
+                    &n,
+                    &alpha,
+                    x.as_ptr(),
+                    &incx,
+                    y.as_ptr(),
+                    &incy,
+                    ap.as_mut_ptr(),
+                    1,
+                );
+            }
+        }
+    };
+}
+fortran_spr2!(f_sspr2, sspr2_, f32);
+fortran_spr2!(f_dspr2, dspr2_, f64);
+fortran_spr2!(f_chpr2, chpr2_, Complex<f32>);
+fortran_spr2!(f_zhpr2, zhpr2_, Complex<f64>);
+#[test]
+fn parity_sspr2() {
+    check_spr2(lapack_rs::blas::spr2::sspr2, f_sspr2, 1321);
+}
+#[test]
+fn parity_dspr2() {
+    check_spr2(lapack_rs::blas::spr2::dspr2, f_dspr2, 1322);
+}
+#[test]
+fn parity_chpr2() {
+    check_spr2(lapack_rs::blas::spr2::chpr2, f_chpr2, 1323);
+}
+#[test]
+fn parity_zhpr2() {
+    check_spr2(lapack_rs::blas::spr2::zhpr2, f_zhpr2, 1324);
+}
+
+// ---------------------------------------------------------------------------
+// syr2k / her2k (rank-2k)
+// ---------------------------------------------------------------------------
+
+fn check_syr2k<T: Elem, B: Elem>(
+    rust: fn(
+        lapack_rs::options::Uplo,
+        lapack_rs::options::Trans,
+        i32,
+        i32,
+        T,
+        &FortranArray<T>,
+        i32,
+        &FortranArray<T>,
+        i32,
+        B,
+        &mut FortranArray<T>,
+        i32,
+    ) -> lapack_rs::error::Result<()>,
+    fortran: fn(char, char, i32, i32, T, &[T], i32, &[T], i32, B, &mut [T], i32),
+    transes: &[lapack_rs::options::Trans],
+    seed: u64,
+) {
+    use lapack_rs::options::{Trans, Uplo};
+    for &uplo in &[Uplo::Upper, Uplo::Lower] {
+        for &trans in transes {
+            for &(n, k) in &[(3, 4), (2, 2), (1, 1), (4, 0), (5, 2)] {
+                let nota = trans == Trans::NoTranspose;
+                let nrowa = if nota { n } else { k };
+                let (lda, ldb, ldc) = (nrowa + 1, nrowa + 1, n + 2);
+                let ncols = if nota { k } else { n };
+                for &alpha in &[T::from_f64(0.0), T::from_f64(1.0), T::from_f64(-0.5)] {
+                    for &beta in &[B::from_f64(0.0), B::from_f64(1.0), B::from_f64(0.75)] {
+                        let mut rng = Rng::new(seed);
+                        let a: Vec<T> = (0..(lda * ncols).max(1) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let bmat: Vec<T> = (0..(ldb * ncols).max(1) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let c: Vec<T> = (0..(ldc * n) as usize)
+                            .map(|_| T::sample(&mut rng))
+                            .collect();
+                        let case = format!(
+                            "{}{} n={n} k={k} alpha={alpha:?} beta={beta:?}",
+                            uplo.to_char(),
+                            trans.to_char()
+                        );
+                        let mut c_rust = FortranArray::new(&c, &[ldc as usize, n as usize]);
+                        rust(
+                            uplo,
+                            trans,
+                            n,
+                            k,
+                            alpha,
+                            &FortranArray::new(&a, &[lda as usize, ncols.max(1) as usize]),
+                            lda,
+                            &FortranArray::new(&bmat, &[ldb as usize, ncols.max(1) as usize]),
+                            ldb,
+                            beta,
+                            &mut c_rust,
+                            ldc,
+                        )
+                        .unwrap_or_else(|e| panic!("syr2k rejected valid args for {case}: {e}"));
+                        let mut c_fortran = c.clone();
+                        fortran(
+                            uplo.to_char(),
+                            trans.to_char(),
+                            n,
+                            k,
+                            alpha,
+                            &a,
+                            lda,
+                            &bmat,
+                            ldb,
+                            beta,
+                            &mut c_fortran,
+                            ldc,
+                        );
+                        assert_bit_exact(c_rust.get_data(), &c_fortran, "syr2k c", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+macro_rules! fortran_syr2k {
+    ($name:ident, $sym:ident, $t:ty, $b:ty) => {
+        fn $name(
+            uplo: char,
+            trans: char,
+            n: i32,
+            k: i32,
+            alpha: $t,
+            a: &[$t],
+            lda: i32,
+            b: &[$t],
+            ldb: i32,
+            beta: $b,
+            c: &mut [$t],
+            ldc: i32,
+        ) {
+            let (u, tr) = (uplo as i8, trans as i8);
+            unsafe {
+                ffi::$sym(
+                    &u,
+                    &tr,
+                    &n,
+                    &k,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    b.as_ptr(),
+                    &ldb,
+                    &beta,
+                    c.as_mut_ptr(),
+                    &ldc,
+                    1,
+                    1,
+                );
+            }
+        }
+    };
+}
+fortran_syr2k!(f_ssyr2k, ssyr2k_, f32, f32);
+fortran_syr2k!(f_dsyr2k, dsyr2k_, f64, f64);
+fortran_syr2k!(f_csyr2k, csyr2k_, Complex<f32>, Complex<f32>);
+fortran_syr2k!(f_zsyr2k, zsyr2k_, Complex<f64>, Complex<f64>);
+fortran_syr2k!(f_cher2k, cher2k_, Complex<f32>, f32);
+fortran_syr2k!(f_zher2k, zher2k_, Complex<f64>, f64);
+#[test]
+fn parity_ssyr2k() {
+    check_syr2k(lapack_rs::blas::syr2k::ssyr2k, f_ssyr2k, SYRK_TRANS, 1331);
+}
+#[test]
+fn parity_dsyr2k() {
+    check_syr2k(lapack_rs::blas::syr2k::dsyr2k, f_dsyr2k, SYRK_TRANS, 1332);
+}
+#[test]
+fn parity_csyr2k() {
+    check_syr2k(lapack_rs::blas::syr2k::csyr2k, f_csyr2k, SYRK_TRANS, 1333);
+}
+#[test]
+fn parity_zsyr2k() {
+    check_syr2k(lapack_rs::blas::syr2k::zsyr2k, f_zsyr2k, SYRK_TRANS, 1334);
+}
+#[test]
+fn parity_cher2k() {
+    check_syr2k(lapack_rs::blas::syr2k::cher2k, f_cher2k, HERK_TRANS, 1335);
+}
+#[test]
+fn parity_zher2k() {
+    check_syr2k(lapack_rs::blas::syr2k::zher2k, f_zher2k, HERK_TRANS, 1336);
+}
+
+#[test]
+fn parity_ssymm() {
+    check_symm(lapack_rs::blas::symm::ssymm, f_ssymm, 1131);
+}
+#[test]
+fn parity_dsymm() {
+    check_symm(lapack_rs::blas::symm::dsymm, f_dsymm, 1132);
+}
+#[test]
+fn parity_csymm() {
+    check_symm(lapack_rs::blas::symm::csymm, f_csymm, 1133);
+}
+#[test]
+fn parity_zsymm() {
+    check_symm(lapack_rs::blas::symm::zsymm, f_zsymm, 1134);
+}
+#[test]
+fn parity_chemm() {
+    check_symm(lapack_rs::blas::symm::chemm, f_chemm, 1135);
+}
+#[test]
+fn parity_zhemm() {
+    check_symm(lapack_rs::blas::symm::zhemm, f_zhemm, 1136);
+}
 
 // ---------------------------------------------------------------------------
 // Level-1 BLAS: scal, copy, axpy, swap
@@ -2253,8 +5111,17 @@ fn check_scal<T: Elem, S: Elem>(rust: RustScal<T, S>, fortran: FortranScal<T, S>
     // circuits on a scalar of exactly one, and zero is the other edge.
     // incx = 0 and incx < 0 are included because scal treats them as a quick
     // return rather than as a traversal direction -- unlike copy/axpy/swap.
-    let cases: &[(i32, i32)] = &[(6, 1), (6, 2), (5, 3), (1, 1), (0, 1), (4, 1),
-                                 (5, 0), (5, -1), (5, -2)];
+    let cases: &[(i32, i32)] = &[
+        (6, 1),
+        (6, 2),
+        (5, 3),
+        (1, 1),
+        (0, 1),
+        (4, 1),
+        (5, 0),
+        (5, -1),
+        (5, -2),
+    ];
     for &(n, incx) in cases {
         for special in [None, Some(S::one()), Some(S::zero())] {
             let mut rng = Rng::new(seed);
@@ -2290,24 +5157,43 @@ f_scal!(f_csscal, csscal_, Complex<f32>, f32);
 f_scal!(f_zdscal, zdscal_, Complex<f64>, f64);
 
 #[test]
-fn parity_sscal() { check_scal(lapack_rs::blas::scal::sscal, f_sscal, 2001); }
+fn parity_sscal() {
+    check_scal(lapack_rs::blas::scal::sscal, f_sscal, 2001);
+}
 #[test]
-fn parity_dscal() { check_scal(lapack_rs::blas::scal::dscal, f_dscal, 2002); }
+fn parity_dscal() {
+    check_scal(lapack_rs::blas::scal::dscal, f_dscal, 2002);
+}
 #[test]
-fn parity_cscal() { check_scal(lapack_rs::blas::scal::cscal, f_cscal, 2003); }
+fn parity_cscal() {
+    check_scal(lapack_rs::blas::scal::cscal, f_cscal, 2003);
+}
 #[test]
-fn parity_zscal() { check_scal(lapack_rs::blas::scal::zscal, f_zscal, 2004); }
+fn parity_zscal() {
+    check_scal(lapack_rs::blas::scal::zscal, f_zscal, 2004);
+}
 #[test]
-fn parity_csscal() { check_scal(lapack_rs::blas::scal::csscal, f_csscal, 2005); }
+fn parity_csscal() {
+    check_scal(lapack_rs::blas::scal::csscal, f_csscal, 2005);
+}
 #[test]
-fn parity_zdscal() { check_scal(lapack_rs::blas::scal::zdscal, f_zdscal, 2006); }
+fn parity_zdscal() {
+    check_scal(lapack_rs::blas::scal::zdscal, f_zdscal, 2006);
+}
 
 /// Stride combinations shared by copy, axpy and swap: unit, non-unit,
 /// negative, and mixed signs -- the negative cases are what exercise the
 /// backwards-traversal start index.
 const XY_CASES: &[(i32, i32, i32)] = &[
-    (5, 1, 1), (5, 2, 1), (5, 1, 3), (4, -1, -1),
-    (4, -2, 3), (3, 2, -2), (1, 1, 1), (0, 1, 1), (6, -1, 2),
+    (5, 1, 1),
+    (5, 2, 1),
+    (5, 1, 3),
+    (4, -1, -1),
+    (4, -2, 3),
+    (3, 2, -2),
+    (1, 1, 1),
+    (0, 1, 1),
+    (6, -1, 2),
 ];
 
 type RustCopy<T> = fn(i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32);
@@ -2344,13 +5230,21 @@ f_copy!(f_ccopy, ccopy_, Complex<f32>);
 f_copy!(f_zcopy, zcopy_, Complex<f64>);
 
 #[test]
-fn parity_scopy() { check_copy(lapack_rs::blas::copy::scopy, f_scopy, 2101); }
+fn parity_scopy() {
+    check_copy(lapack_rs::blas::copy::scopy, f_scopy, 2101);
+}
 #[test]
-fn parity_dcopy() { check_copy(lapack_rs::blas::copy::dcopy, f_dcopy, 2102); }
+fn parity_dcopy() {
+    check_copy(lapack_rs::blas::copy::dcopy, f_dcopy, 2102);
+}
 #[test]
-fn parity_ccopy() { check_copy(lapack_rs::blas::copy::ccopy, f_ccopy, 2103); }
+fn parity_ccopy() {
+    check_copy(lapack_rs::blas::copy::ccopy, f_ccopy, 2103);
+}
 #[test]
-fn parity_zcopy() { check_copy(lapack_rs::blas::copy::zcopy, f_zcopy, 2104); }
+fn parity_zcopy() {
+    check_copy(lapack_rs::blas::copy::zcopy, f_zcopy, 2104);
+}
 
 type RustAxpy<T> = fn(i32, T, &FortranArray<T>, i32, &mut FortranArray<T>, i32);
 type FortranAxpy<T> = fn(i32, T, &[T], i32, &mut [T], i32);
@@ -2368,7 +5262,14 @@ fn check_axpy<T: Elem>(rust: RustAxpy<T>, fortran: FortranAxpy<T>, seed: u64) {
             let case = format!("n={n} incx={incx} incy={incy} sa={sa:?}");
 
             let mut y_rust = FortranArray::new(&y, &[ly]);
-            rust(n, sa, &FortranArray::new(&x, &[lx]), incx, &mut y_rust, incy);
+            rust(
+                n,
+                sa,
+                &FortranArray::new(&x, &[lx]),
+                incx,
+                &mut y_rust,
+                incy,
+            );
 
             let mut y_fortran = y.clone();
             fortran(n, sa, &x, incx, &mut y_fortran, incy);
@@ -2391,13 +5292,21 @@ f_axpy!(f_caxpy, caxpy_, Complex<f32>);
 f_axpy!(f_zaxpy, zaxpy_, Complex<f64>);
 
 #[test]
-fn parity_saxpy() { check_axpy(lapack_rs::blas::axpy::saxpy, f_saxpy, 2201); }
+fn parity_saxpy() {
+    check_axpy(lapack_rs::blas::axpy::saxpy, f_saxpy, 2201);
+}
 #[test]
-fn parity_daxpy() { check_axpy(lapack_rs::blas::axpy::daxpy, f_daxpy, 2202); }
+fn parity_daxpy() {
+    check_axpy(lapack_rs::blas::axpy::daxpy, f_daxpy, 2202);
+}
 #[test]
-fn parity_caxpy() { check_axpy(lapack_rs::blas::axpy::caxpy, f_caxpy, 2203); }
+fn parity_caxpy() {
+    check_axpy(lapack_rs::blas::axpy::caxpy, f_caxpy, 2203);
+}
 #[test]
-fn parity_zaxpy() { check_axpy(lapack_rs::blas::axpy::zaxpy, f_zaxpy, 2204); }
+fn parity_zaxpy() {
+    check_axpy(lapack_rs::blas::axpy::zaxpy, f_zaxpy, 2204);
+}
 
 type RustSwap<T> = fn(i32, &mut FortranArray<T>, i32, &mut FortranArray<T>, i32);
 type FortranSwap<T> = fn(i32, &mut [T], i32, &mut [T], i32);
@@ -2436,13 +5345,21 @@ f_swap!(f_cswap, cswap_, Complex<f32>);
 f_swap!(f_zswap, zswap_, Complex<f64>);
 
 #[test]
-fn parity_sswap() { check_swap(lapack_rs::blas::swap::sswap, f_sswap, 2301); }
+fn parity_sswap() {
+    check_swap(lapack_rs::blas::swap::sswap, f_sswap, 2301);
+}
 #[test]
-fn parity_dswap() { check_swap(lapack_rs::blas::swap::dswap, f_dswap, 2302); }
+fn parity_dswap() {
+    check_swap(lapack_rs::blas::swap::dswap, f_dswap, 2302);
+}
 #[test]
-fn parity_cswap() { check_swap(lapack_rs::blas::swap::cswap, f_cswap, 2303); }
+fn parity_cswap() {
+    check_swap(lapack_rs::blas::swap::cswap, f_cswap, 2303);
+}
 #[test]
-fn parity_zswap() { check_swap(lapack_rs::blas::swap::zswap, f_zswap, 2304); }
+fn parity_zswap() {
+    check_swap(lapack_rs::blas::swap::zswap, f_zswap, 2304);
+}
 
 // ---------------------------------------------------------------------------
 // Level-1 BLAS reductions: asum, dot, iamax
@@ -2450,7 +5367,14 @@ fn parity_zswap() { check_swap(lapack_rs::blas::swap::zswap, f_zswap, 2304); }
 
 /// Strides for the reductions that reject a non-positive increment.
 const POS_STRIDE_CASES: &[(i32, i32)] = &[
-    (6, 1), (6, 2), (5, 3), (1, 1), (0, 1), (4, 1), (5, 0), (5, -1),
+    (6, 1),
+    (6, 2),
+    (5, 3),
+    (1, 1),
+    (0, 1),
+    (4, 1),
+    (5, 0),
+    (5, -1),
 ];
 
 type RustAsum<T, R> = fn(i32, &FortranArray<T>, i32) -> R;
@@ -2482,13 +5406,21 @@ f_asum!(f_scasum, scasum_, Complex<f32>, f32);
 f_asum!(f_dzasum, dzasum_, Complex<f64>, f64);
 
 #[test]
-fn parity_sasum() { check_asum(lapack_rs::blas::asum::sasum, f_sasum, 3001); }
+fn parity_sasum() {
+    check_asum(lapack_rs::blas::asum::sasum, f_sasum, 3001);
+}
 #[test]
-fn parity_dasum() { check_asum(lapack_rs::blas::asum::dasum, f_dasum, 3002); }
+fn parity_dasum() {
+    check_asum(lapack_rs::blas::asum::dasum, f_dasum, 3002);
+}
 #[test]
-fn parity_scasum() { check_asum(lapack_rs::blas::asum::scasum, f_scasum, 3003); }
+fn parity_scasum() {
+    check_asum(lapack_rs::blas::asum::scasum, f_scasum, 3003);
+}
 #[test]
-fn parity_dzasum() { check_asum(lapack_rs::blas::asum::dzasum, f_dzasum, 3004); }
+fn parity_dzasum() {
+    check_asum(lapack_rs::blas::asum::dzasum, f_dzasum, 3004);
+}
 
 type RustDot<T, R> = fn(i32, &FortranArray<T>, i32, &FortranArray<T>, i32) -> R;
 type FortranDot<T, R> = fn(i32, &[T], i32, &[T], i32) -> R;
@@ -2501,8 +5433,13 @@ fn check_dot<T: Elem, R: BitExact>(rust: RustDot<T, R>, fortran: FortranDot<T, R
         let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
         let case = format!("n={n} incx={incx} incy={incy}");
 
-        let got = rust(n, &FortranArray::new(&x, &[lx]), incx,
-                       &FortranArray::new(&y, &[ly]), incy);
+        let got = rust(
+            n,
+            &FortranArray::new(&x, &[lx]),
+            incx,
+            &FortranArray::new(&y, &[ly]),
+            incy,
+        );
         let want = fortran(n, &x, incx, &y, incy);
         assert_bit_exact(&[got], &[want], "dot", &case);
     }
@@ -2524,19 +5461,33 @@ f_dot!(f_zdotc, zdotc_, Complex<f64>, Complex<f64>);
 f_dot!(f_zdotu, zdotu_, Complex<f64>, Complex<f64>);
 
 #[test]
-fn parity_sdot() { check_dot(lapack_rs::blas::dot::sdot, f_sdot, 3101); }
+fn parity_sdot() {
+    check_dot(lapack_rs::blas::dot::sdot, f_sdot, 3101);
+}
 #[test]
-fn parity_ddot() { check_dot(lapack_rs::blas::dot::ddot, f_ddot, 3102); }
+fn parity_ddot() {
+    check_dot(lapack_rs::blas::dot::ddot, f_ddot, 3102);
+}
 #[test]
-fn parity_dsdot() { check_dot(lapack_rs::blas::dot::dsdot, f_dsdot, 3103); }
+fn parity_dsdot() {
+    check_dot(lapack_rs::blas::dot::dsdot, f_dsdot, 3103);
+}
 #[test]
-fn parity_cdotc() { check_dot(lapack_rs::blas::dot::cdotc, f_cdotc, 3104); }
+fn parity_cdotc() {
+    check_dot(lapack_rs::blas::dot::cdotc, f_cdotc, 3104);
+}
 #[test]
-fn parity_cdotu() { check_dot(lapack_rs::blas::dot::cdotu, f_cdotu, 3105); }
+fn parity_cdotu() {
+    check_dot(lapack_rs::blas::dot::cdotu, f_cdotu, 3105);
+}
 #[test]
-fn parity_zdotc() { check_dot(lapack_rs::blas::dot::zdotc, f_zdotc, 3106); }
+fn parity_zdotc() {
+    check_dot(lapack_rs::blas::dot::zdotc, f_zdotc, 3106);
+}
 #[test]
-fn parity_zdotu() { check_dot(lapack_rs::blas::dot::zdotu, f_zdotu, 3107); }
+fn parity_zdotu() {
+    check_dot(lapack_rs::blas::dot::zdotu, f_zdotu, 3107);
+}
 
 /// `sdsdot` carries an extra initial value, so it needs its own driver.
 #[test]
@@ -2550,11 +5501,14 @@ fn parity_sdsdot() {
             let case = format!("n={n} incx={incx} incy={incy} sb={sb}");
 
             let got = lapack_rs::blas::dot::sdsdot(
-                n, sb, &FortranArray::new(&x, &[lx]), incx,
-                &FortranArray::new(&y, &[ly]), incy);
-            let want = unsafe {
-                ffi::sdsdot_(&n, &sb, x.as_ptr(), &incx, y.as_ptr(), &incy)
-            };
+                n,
+                sb,
+                &FortranArray::new(&x, &[lx]),
+                incx,
+                &FortranArray::new(&y, &[ly]),
+                incy,
+            );
+            let want = unsafe { ffi::sdsdot_(&n, &sb, x.as_ptr(), &incx, y.as_ptr(), &incy) };
             assert_bit_exact(&[got], &[want], "sdsdot", &case);
         }
     }
@@ -2563,8 +5517,7 @@ fn parity_sdsdot() {
 type RustIamax<T> = fn(i32, &FortranArray<T>, i32) -> i32;
 type FortranIamax<T> = fn(i32, &[T], i32) -> i32;
 
-fn check_iamax<T: Elem>(rust: RustIamax<T>, fortran: FortranIamax<T>, seed: u64,
-                        specials: &[T]) {
+fn check_iamax<T: Elem>(rust: RustIamax<T>, fortran: FortranIamax<T>, seed: u64, specials: &[T]) {
     for &(n, incx) in POS_STRIDE_CASES {
         // Plain data, then data seeded with the awkward values: the complex
         // variants treat NaN and infinity specially, and ties must resolve to
@@ -2601,39 +5554,57 @@ f_iamax!(f_izamax, izamax_, Complex<f64>);
 
 #[test]
 fn parity_isamax() {
-    check_iamax(lapack_rs::blas::iamax::isamax, f_isamax, 3201,
-                &[0.0, 1.0, -1.0, f32::INFINITY, f32::NAN, f32::MAX]);
+    check_iamax(
+        lapack_rs::blas::iamax::isamax,
+        f_isamax,
+        3201,
+        &[0.0, 1.0, -1.0, f32::INFINITY, f32::NAN, f32::MAX],
+    );
 }
 #[test]
 fn parity_idamax() {
-    check_iamax(lapack_rs::blas::iamax::idamax, f_idamax, 3202,
-                &[0.0, 1.0, -1.0, f64::INFINITY, f64::NAN, f64::MAX]);
+    check_iamax(
+        lapack_rs::blas::iamax::idamax,
+        f_idamax,
+        3202,
+        &[0.0, 1.0, -1.0, f64::INFINITY, f64::NAN, f64::MAX],
+    );
 }
 #[test]
 fn parity_icamax() {
-    check_iamax(lapack_rs::blas::iamax::icamax, f_icamax, 3203, &[
-        Complex::new(0.0, 0.0),
-        Complex::new(1.0, 1.0),
-        Complex::new(f32::INFINITY, 0.0),
-        Complex::new(0.0, f32::NAN),
-        Complex::new(f32::NAN, f32::NAN),
-        // Both components near the top of the range: their sum overflows,
-        // which is what drives the reference into its quarter-scale path.
-        Complex::new(f32::MAX, f32::MAX),
-        Complex::new(f32::MAX, 0.0),
-    ]);
+    check_iamax(
+        lapack_rs::blas::iamax::icamax,
+        f_icamax,
+        3203,
+        &[
+            Complex::new(0.0, 0.0),
+            Complex::new(1.0, 1.0),
+            Complex::new(f32::INFINITY, 0.0),
+            Complex::new(0.0, f32::NAN),
+            Complex::new(f32::NAN, f32::NAN),
+            // Both components near the top of the range: their sum overflows,
+            // which is what drives the reference into its quarter-scale path.
+            Complex::new(f32::MAX, f32::MAX),
+            Complex::new(f32::MAX, 0.0),
+        ],
+    );
 }
 #[test]
 fn parity_izamax() {
-    check_iamax(lapack_rs::blas::iamax::izamax, f_izamax, 3204, &[
-        Complex::new(0.0, 0.0),
-        Complex::new(1.0, 1.0),
-        Complex::new(f64::INFINITY, 0.0),
-        Complex::new(0.0, f64::NAN),
-        Complex::new(f64::NAN, f64::NAN),
-        Complex::new(f64::MAX, f64::MAX),
-        Complex::new(f64::MAX, 0.0),
-    ]);
+    check_iamax(
+        lapack_rs::blas::iamax::izamax,
+        f_izamax,
+        3204,
+        &[
+            Complex::new(0.0, 0.0),
+            Complex::new(1.0, 1.0),
+            Complex::new(f64::INFINITY, 0.0),
+            Complex::new(0.0, f64::NAN),
+            Complex::new(f64::NAN, f64::NAN),
+            Complex::new(f64::MAX, f64::MAX),
+            Complex::new(f64::MAX, 0.0),
+        ],
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -2643,8 +5614,12 @@ fn parity_izamax() {
 type RustNrm2<T, R> = fn(i32, &FortranArray<T>, i32) -> R;
 type FortranNrm2<T, R> = fn(i32, &[T], i32) -> R;
 
-fn check_nrm2<T: Elem, R: BitExact>(rust: RustNrm2<T, R>, fortran: FortranNrm2<T, R>,
-                                    seed: u64, extremes: &[T]) {
+fn check_nrm2<T: Elem, R: BitExact>(
+    rust: RustNrm2<T, R>,
+    fortran: FortranNrm2<T, R>,
+    seed: u64,
+    extremes: &[T],
+) {
     // nrm2 accepts negative strides, unlike asum.
     for &(n, incx, _) in XY_CASES {
         // The whole point of the algorithm is the magnitude binning, so the
@@ -2692,58 +5667,106 @@ const F64_TBIG: f64 = 1.9958403095347198e146; // 2^486
 
 #[test]
 fn parity_snrm2() {
-    check_nrm2(lapack_rs::blas::nrm2::snrm2, f_snrm2, 4001, &[
-        0.0, 1.0, f32::MIN_POSITIVE, 1e-30, 1e30, f32::MAX, -1e30,
-        // Straddle tsml and tbig from both sides, and sit exactly on them.
-        F32_TSML, F32_TSML * 0.5, F32_TSML * 2.0,
-        F32_TBIG, F32_TBIG * 0.5, F32_TBIG * 2.0,
-    ]);
+    check_nrm2(
+        lapack_rs::blas::nrm2::snrm2,
+        f_snrm2,
+        4001,
+        &[
+            0.0,
+            1.0,
+            f32::MIN_POSITIVE,
+            1e-30,
+            1e30,
+            f32::MAX,
+            -1e30,
+            // Straddle tsml and tbig from both sides, and sit exactly on them.
+            F32_TSML,
+            F32_TSML * 0.5,
+            F32_TSML * 2.0,
+            F32_TBIG,
+            F32_TBIG * 0.5,
+            F32_TBIG * 2.0,
+        ],
+    );
 }
 #[test]
 fn parity_dnrm2() {
-    check_nrm2(lapack_rs::blas::nrm2::dnrm2, f_dnrm2, 4002, &[
-        0.0, 1.0, f64::MIN_POSITIVE, 1e-300, 1e300, f64::MAX, -1e300,
-        F64_TSML, F64_TSML * 0.5, F64_TSML * 2.0,
-        F64_TBIG, F64_TBIG * 0.5, F64_TBIG * 2.0,
-    ]);
+    check_nrm2(
+        lapack_rs::blas::nrm2::dnrm2,
+        f_dnrm2,
+        4002,
+        &[
+            0.0,
+            1.0,
+            f64::MIN_POSITIVE,
+            1e-300,
+            1e300,
+            f64::MAX,
+            -1e300,
+            F64_TSML,
+            F64_TSML * 0.5,
+            F64_TSML * 2.0,
+            F64_TBIG,
+            F64_TBIG * 0.5,
+            F64_TBIG * 2.0,
+        ],
+    );
 }
 #[test]
 fn parity_scnrm2() {
-    check_nrm2(lapack_rs::blas::nrm2::scnrm2, f_scnrm2, 4003, &[
-        Complex::new(0.0, 0.0),
-        Complex::new(1.0, 1.0),
-        Complex::new(1e30, 1e-30),
-        Complex::new(f32::MAX, 0.0),
-        Complex::new(1e-30, 1e-30),
-        Complex::new(F32_TSML, F32_TSML * 0.5),
-        Complex::new(F32_TBIG, F32_TBIG * 2.0),
-        Complex::new(F32_TSML * 2.0, F32_TBIG * 0.5),
-    ]);
+    check_nrm2(
+        lapack_rs::blas::nrm2::scnrm2,
+        f_scnrm2,
+        4003,
+        &[
+            Complex::new(0.0, 0.0),
+            Complex::new(1.0, 1.0),
+            Complex::new(1e30, 1e-30),
+            Complex::new(f32::MAX, 0.0),
+            Complex::new(1e-30, 1e-30),
+            Complex::new(F32_TSML, F32_TSML * 0.5),
+            Complex::new(F32_TBIG, F32_TBIG * 2.0),
+            Complex::new(F32_TSML * 2.0, F32_TBIG * 0.5),
+        ],
+    );
 }
 #[test]
 fn parity_dznrm2() {
-    check_nrm2(lapack_rs::blas::nrm2::dznrm2, f_dznrm2, 4004, &[
-        Complex::new(0.0, 0.0),
-        Complex::new(1.0, 1.0),
-        Complex::new(1e300, 1e-300),
-        Complex::new(f64::MAX, 0.0),
-        Complex::new(1e-300, 1e-300),
-        Complex::new(F64_TSML, F64_TSML * 0.5),
-        Complex::new(F64_TBIG, F64_TBIG * 2.0),
-        Complex::new(F64_TSML * 2.0, F64_TBIG * 0.5),
-    ]);
+    check_nrm2(
+        lapack_rs::blas::nrm2::dznrm2,
+        f_dznrm2,
+        4004,
+        &[
+            Complex::new(0.0, 0.0),
+            Complex::new(1.0, 1.0),
+            Complex::new(1e300, 1e-300),
+            Complex::new(f64::MAX, 0.0),
+            Complex::new(1e-300, 1e-300),
+            Complex::new(F64_TSML, F64_TSML * 0.5),
+            Complex::new(F64_TBIG, F64_TBIG * 2.0),
+            Complex::new(F64_TSML * 2.0, F64_TBIG * 0.5),
+        ],
+    );
 }
 
 /// The scaled bins only engage for extreme magnitudes, so this drives whole
 /// vectors of them rather than a single injected element.
 #[test]
 fn parity_dnrm2_uniformly_extreme_vectors() {
-    for fill in [1e300_f64, 1e-300, f64::MIN_POSITIVE, f64::MAX, 0.0,
-                 F64_TSML, F64_TSML * 0.5, F64_TBIG, F64_TBIG * 2.0] {
+    for fill in [
+        1e300_f64,
+        1e-300,
+        f64::MIN_POSITIVE,
+        f64::MAX,
+        0.0,
+        F64_TSML,
+        F64_TSML * 0.5,
+        F64_TBIG,
+        F64_TBIG * 2.0,
+    ] {
         for n in [1_i32, 2, 5, 9] {
             let x = vec![fill; n as usize];
-            let got = lapack_rs::blas::nrm2::dnrm2(
-                n, &FortranArray::new(&x, &[n as usize]), 1);
+            let got = lapack_rs::blas::nrm2::dnrm2(n, &FortranArray::new(&x, &[n as usize]), 1);
             let want = f_dnrm2(n, &x, 1);
             assert_bit_exact(&[got], &[want], "dnrm2", &format!("n={n} fill={fill:e}"));
         }
@@ -2752,7 +5775,15 @@ fn parity_dnrm2_uniformly_extreme_vectors() {
 
 #[test]
 fn parity_isnan_family() {
-    let vals_s = [0.0_f32, 1.0, -1.5, f32::NAN, f32::INFINITY, f32::NEG_INFINITY, f32::MAX];
+    let vals_s = [
+        0.0_f32,
+        1.0,
+        -1.5,
+        f32::NAN,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::MAX,
+    ];
     for &v in &vals_s {
         let got = lapack_rs::isnan::sisnan(v);
         let want = unsafe { ffi::sisnan_(&v) } != 0;
@@ -2764,7 +5795,15 @@ fn parity_isnan_family() {
         }
     }
 
-    let vals_d = [0.0_f64, 1.0, -1.5, f64::NAN, f64::INFINITY, f64::NEG_INFINITY, f64::MAX];
+    let vals_d = [
+        0.0_f64,
+        1.0,
+        -1.5,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::MAX,
+    ];
     for &v in &vals_d {
         let got = lapack_rs::isnan::disnan(v);
         let want = unsafe { ffi::disnan_(&v) } != 0;
@@ -2790,8 +5829,11 @@ fn parity_ieeeck() {
 #[test]
 fn parity_lsame() {
     // Every ASCII letter in both cases, plus digits and punctuation.
-    let chars: Vec<char> = ('A'..='Z').chain('a'..='z').chain('0'..='9')
-        .chain(['*', ' ', '-']).collect();
+    let chars: Vec<char> = ('A'..='Z')
+        .chain('a'..='z')
+        .chain('0'..='9')
+        .chain(['*', ' ', '-'])
+        .collect();
     for &a in &chars {
         for &b in &chars {
             let got = lapack_rs::blas::lsame::lsame(a, b);
@@ -2808,8 +5850,20 @@ fn parity_roundup_lwork() {
     // relies on an INT() overflow that Fortran leaves undefined. See the
     // divergence note on sroundup_lwork, and the unit test that pins our
     // behaviour at those inputs.
-    for lwork in [0_i32, 1, 2, 1023, 1024, 16_777_216, 16_777_217, 16_777_219,
-                  33_554_433, 1_000_000_007, 2_000_000_000, 2_147_483_000] {
+    for lwork in [
+        0_i32,
+        1,
+        2,
+        1023,
+        1024,
+        16_777_216,
+        16_777_217,
+        16_777_219,
+        33_554_433,
+        1_000_000_007,
+        2_000_000_000,
+        2_147_483_000,
+    ] {
         let got = lapack_rs::roundup_lwork::sroundup_lwork(lwork);
         let want = unsafe { ffi::sroundup_lwork_(&lwork) };
         assert_bit_exact(&[got], &[want], "sroundup_lwork", &format!("lwork={lwork}"));
@@ -2827,8 +5881,13 @@ fn parity_roundup_lwork() {
 type RustLassq<T, R> = fn(i32, &FortranArray<T>, i32, &mut R, &mut R);
 type FortranLassq<T, R> = fn(i32, &[T], i32, &mut R, &mut R);
 
-fn check_lassq<T: Elem, R: Elem>(rust: RustLassq<T, R>, fortran: FortranLassq<T, R>,
-                                 seed: u64, extremes: &[T], seeds: &[(R, R)]) {
+fn check_lassq<T: Elem, R: Elem>(
+    rust: RustLassq<T, R>,
+    fortran: FortranLassq<T, R>,
+    seed: u64,
+    extremes: &[T],
+    seeds: &[(R, R)],
+) {
     for &(n, incx, _) in XY_CASES {
         for inject in [None, Some(0_usize), Some(2)] {
             for ex in extremes {
@@ -2843,7 +5902,8 @@ fn check_lassq<T: Elem, R: Elem>(rust: RustLassq<T, R>, fortran: FortranLassq<T,
                         x[pos] = *ex;
                     }
                     let case = format!(
-                        "n={n} incx={incx} inject={inject:?} val={ex:?} scale={s0:?} sumsq={q0:?}");
+                        "n={n} incx={incx} inject={inject:?} val={ex:?} scale={s0:?} sumsq={q0:?}"
+                    );
 
                     let (mut sr, mut qr) = (s0, q0);
                     rust(n, &FortranArray::new(&x, &[len]), incx, &mut sr, &mut qr);
@@ -2874,39 +5934,83 @@ f_lassq!(f_zlassq, zlassq_, Complex<f64>, f64);
 // branches on `scale > 1` and `scale < 1`, so a scale of exactly one is the
 // boundary. Without them a `>` / `>=` mix-up goes unnoticed.
 const F32_SEEDS: &[(f32, f32)] = &[
-    (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (0.0, 1.0),
-    (1e20, 4.0), (1e-20, 4.0), (2.0, 1e30), (2.0, 1e-30),
-    (1.0, 1e30), (1.0, 1e-30), (0.5, 1e30), (0.5, 1e-30),
+    (1.0, 0.0),
+    (1.0, 1.0),
+    (0.0, 0.0),
+    (0.0, 1.0),
+    (1e20, 4.0),
+    (1e-20, 4.0),
+    (2.0, 1e30),
+    (2.0, 1e-30),
+    (1.0, 1e30),
+    (1.0, 1e-30),
+    (0.5, 1e30),
+    (0.5, 1e-30),
 ];
 const F64_SEEDS: &[(f64, f64)] = &[
-    (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (0.0, 1.0),
-    (1e200, 4.0), (1e-200, 4.0), (2.0, 1e300), (2.0, 1e-300),
-    (1.0, 1e300), (1.0, 1e-300), (0.5, 1e300), (0.5, 1e-300),
+    (1.0, 0.0),
+    (1.0, 1.0),
+    (0.0, 0.0),
+    (0.0, 1.0),
+    (1e200, 4.0),
+    (1e-200, 4.0),
+    (2.0, 1e300),
+    (2.0, 1e-300),
+    (1.0, 1e300),
+    (1.0, 1e-300),
+    (0.5, 1e300),
+    (0.5, 1e-300),
 ];
 
 #[test]
 fn parity_slassq() {
-    check_lassq(lapack_rs::lassq::slassq, f_slassq, 5001,
-                &[0.0, 1.0, 1e30, 1e-30, f32::MAX, F32_TSML, F32_TBIG], F32_SEEDS);
+    check_lassq(
+        lapack_rs::lassq::slassq,
+        f_slassq,
+        5001,
+        &[0.0, 1.0, 1e30, 1e-30, f32::MAX, F32_TSML, F32_TBIG],
+        F32_SEEDS,
+    );
 }
 #[test]
 fn parity_dlassq() {
-    check_lassq(lapack_rs::lassq::dlassq, f_dlassq, 5002,
-                &[0.0, 1.0, 1e300, 1e-300, f64::MAX, F64_TSML, F64_TBIG], F64_SEEDS);
+    check_lassq(
+        lapack_rs::lassq::dlassq,
+        f_dlassq,
+        5002,
+        &[0.0, 1.0, 1e300, 1e-300, f64::MAX, F64_TSML, F64_TBIG],
+        F64_SEEDS,
+    );
 }
 #[test]
 fn parity_classq() {
-    check_lassq(lapack_rs::lassq::classq, f_classq, 5003, &[
-        Complex::new(0.0, 0.0), Complex::new(1.0, 1.0),
-        Complex::new(1e30, 1e-30), Complex::new(F32_TBIG, F32_TSML),
-    ], F32_SEEDS);
+    check_lassq(
+        lapack_rs::lassq::classq,
+        f_classq,
+        5003,
+        &[
+            Complex::new(0.0, 0.0),
+            Complex::new(1.0, 1.0),
+            Complex::new(1e30, 1e-30),
+            Complex::new(F32_TBIG, F32_TSML),
+        ],
+        F32_SEEDS,
+    );
 }
 #[test]
 fn parity_zlassq() {
-    check_lassq(lapack_rs::lassq::zlassq, f_zlassq, 5004, &[
-        Complex::new(0.0, 0.0), Complex::new(1.0, 1.0),
-        Complex::new(1e300, 1e-300), Complex::new(F64_TBIG, F64_TSML),
-    ], F64_SEEDS);
+    check_lassq(
+        lapack_rs::lassq::zlassq,
+        f_zlassq,
+        5004,
+        &[
+            Complex::new(0.0, 0.0),
+            Complex::new(1.0, 1.0),
+            Complex::new(1e300, 1e-300),
+            Complex::new(F64_TBIG, F64_TSML),
+        ],
+        F64_SEEDS,
+    );
 }
 
 /// A NaN in either accumulator makes the reference return without touching
@@ -2920,8 +6024,12 @@ fn parity_lassq_leaves_a_nan_accumulator_alone() {
         lapack_rs::lassq::dlassq(3, &FortranArray::new(&x, &[3]), 1, &mut sr, &mut qr);
         let (mut sf, mut qf) = (s0, q0);
         f_dlassq(3, &x, 1, &mut sf, &mut qf);
-        assert_bit_exact(&[sr, qr], &[sf, qf], "dlassq NaN passthrough",
-                         &format!("scale={s0} sumsq={q0}"));
+        assert_bit_exact(
+            &[sr, qr],
+            &[sf, qf],
+            "dlassq NaN passthrough",
+            &format!("scale={s0} sumsq={q0}"),
+        );
     }
 }
 
@@ -2956,25 +6064,43 @@ f_lacgv!(f_clacgv, clacgv_, Complex<f32>);
 f_lacgv!(f_zlacgv, zlacgv_, Complex<f64>);
 
 #[test]
-fn parity_clacgv() { check_lacgv(lapack_rs::lacgv::clacgv, f_clacgv, 5101); }
+fn parity_clacgv() {
+    check_lacgv(lapack_rs::lacgv::clacgv, f_clacgv, 5101);
+}
 #[test]
-fn parity_zlacgv() { check_lacgv(lapack_rs::lacgv::zlacgv, f_zlacgv, 5102); }
+fn parity_zlacgv() {
+    check_lacgv(lapack_rs::lacgv::zlacgv, f_zlacgv, 5102);
+}
 
 #[test]
 fn parity_lamch() {
     use lapack_rs::lamch::MachineParam;
     for p in [
-        MachineParam::Eps, MachineParam::SafeMin, MachineParam::Base,
-        MachineParam::Precision, MachineParam::Digits, MachineParam::Rounding,
-        MachineParam::MinExp, MachineParam::UnderflowThreshold,
-        MachineParam::MaxExp, MachineParam::OverflowThreshold,
+        MachineParam::Eps,
+        MachineParam::SafeMin,
+        MachineParam::Base,
+        MachineParam::Precision,
+        MachineParam::Digits,
+        MachineParam::Rounding,
+        MachineParam::MinExp,
+        MachineParam::UnderflowThreshold,
+        MachineParam::MaxExp,
+        MachineParam::OverflowThreshold,
     ] {
         let c = p.to_char() as i8;
         let want_s = unsafe { ffi::slamch_(&c, 1) };
         let want_d = unsafe { ffi::dlamch_(&c, 1) };
-        assert_bit_exact(&[lapack_rs::lamch::slamch(p)], &[want_s],
-                         "slamch", &format!("{p:?}"));
-        assert_bit_exact(&[lapack_rs::lamch::dlamch(p)], &[want_d],
-                         "dlamch", &format!("{p:?}"));
+        assert_bit_exact(
+            &[lapack_rs::lamch::slamch(p)],
+            &[want_s],
+            "slamch",
+            &format!("{p:?}"),
+        );
+        assert_bit_exact(
+            &[lapack_rs::lamch::dlamch(p)],
+            &[want_d],
+            "dlamch",
+            &format!("{p:?}"),
+        );
     }
 }

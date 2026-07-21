@@ -44,7 +44,10 @@ mod tests {
         zlacgv(2, &mut cx, 2);
 
         assert_eq!(cx[1_i32], num::complex::Complex::new(1.0, -1.0));
-        assert_eq!(cx[2_i32], untouched, "the skipped element must be unchanged");
+        assert_eq!(
+            cx[2_i32], untouched,
+            "the skipped element must be unchanged"
+        );
         assert_eq!(cx[3_i32], num::complex::Complex::new(2.0, -2.0));
     }
 

@@ -155,16 +155,18 @@ fn tbmv<N: Number + Scalar>(
 
     // Quick return if possible.
     if n == 0 {
-        return Ok(())
+        return Ok(());
     }
 
     let nounit = diag == Diag::NonUnit;
     // Set up the start point in X if the increment is not unity. This
     // will be  ( N - 1 )*INCX   too small for descending loops.
-    let mut kx =
-        if incx <= 0 { 1 - (n - 1) * incx }
-        else { i32::from(incx != 1) };
-    
+    let mut kx = if incx <= 0 {
+        1 - (n - 1) * incx
+    } else {
+        i32::from(incx != 1)
+    };
+
     if trans == Trans::NoTranspose {
         if uplo == Uplo::Upper {
             let k_plus_1 = k + 1;

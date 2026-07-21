@@ -2,9 +2,9 @@
 mod tests {
     use rstest::rstest;
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::axpy::*;
-    use crate::shared::convert::convert;
 
     type AxpyFn<N> = fn(i32, N, &FortranArray<N>, i32, &mut FortranArray<N>, i32);
 
@@ -62,7 +62,9 @@ mod tests {
         let x = FortranArray::new(&[num::complex::Complex::new(1.0_f32, 2.0)], &[1]);
         let mut y = FortranArray::new(&[num::complex::Complex::new(0.0_f32, 0.0)], &[1]);
         caxpy(1, num::complex::Complex::new(0.0, 1.0), &x, 1, &mut y, 1);
-        assert_eq!(y, FortranArray::new(
-            &[num::complex::Complex::new(-2.0_f32, 1.0)], &[1]));
+        assert_eq!(
+            y,
+            FortranArray::new(&[num::complex::Complex::new(-2.0_f32, 1.0)], &[1])
+        );
     }
 }

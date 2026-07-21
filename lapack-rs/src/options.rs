@@ -104,7 +104,11 @@ mod tests {
         for v in [Uplo::Upper, Uplo::Lower] {
             assert_eq!(Uplo::from_char(v.to_char()), Some(v));
         }
-        for v in [Trans::NoTranspose, Trans::Transpose, Trans::ConjugateTranspose] {
+        for v in [
+            Trans::NoTranspose,
+            Trans::Transpose,
+            Trans::ConjugateTranspose,
+        ] {
             assert_eq!(Trans::from_char(v.to_char()), Some(v));
         }
         for v in [Diag::NonUnit, Diag::Unit] {

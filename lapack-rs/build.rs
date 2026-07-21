@@ -164,6 +164,44 @@ const SOURCES: &[&str] = &[
     "BLAS/SRC/zsymm.f",
     "BLAS/SRC/chemm.f",
     "BLAS/SRC/zhemm.f",
+    "BLAS/SRC/stpmv.f",
+    "BLAS/SRC/dtpmv.f",
+    "BLAS/SRC/ctpmv.f",
+    "BLAS/SRC/ztpmv.f",
+    "BLAS/SRC/sgbmv.f",
+    "BLAS/SRC/dgbmv.f",
+    "BLAS/SRC/cgbmv.f",
+    "BLAS/SRC/zgbmv.f",
+    "BLAS/SRC/sspmv.f",
+    "BLAS/SRC/dspmv.f",
+    "SRC/cspmv.f",
+    "SRC/zspmv.f",
+    "BLAS/SRC/chpmv.f",
+    "BLAS/SRC/zhpmv.f",
+    "BLAS/SRC/ssbmv.f",
+    "BLAS/SRC/dsbmv.f",
+    "BLAS/SRC/chbmv.f",
+    "BLAS/SRC/zhbmv.f",
+    "BLAS/SRC/ssyr2.f",
+    "BLAS/SRC/dsyr2.f",
+    "BLAS/SRC/cher2.f",
+    "BLAS/SRC/zher2.f",
+    "BLAS/SRC/sspr.f",
+    "BLAS/SRC/dspr.f",
+    "SRC/cspr.f",
+    "SRC/zspr.f",
+    "BLAS/SRC/chpr.f",
+    "BLAS/SRC/zhpr.f",
+    "BLAS/SRC/sspr2.f",
+    "BLAS/SRC/dspr2.f",
+    "BLAS/SRC/chpr2.f",
+    "BLAS/SRC/zhpr2.f",
+    "BLAS/SRC/ssyr2k.f",
+    "BLAS/SRC/dsyr2k.f",
+    "BLAS/SRC/csyr2k.f",
+    "BLAS/SRC/zsyr2k.f",
+    "BLAS/SRC/cher2k.f",
+    "BLAS/SRC/zher2k.f",
     "BLAS/SRC/lsame.f",
     "BLAS/SRC/xerbla.f",
 ];
@@ -183,9 +221,7 @@ fn main() {
     };
 
     if !have_gfortran() {
-        println!(
-            "cargo::warning=gfortran not found on PATH; skipping Fortran parity tests"
-        );
+        println!("cargo::warning=gfortran not found on PATH; skipping Fortran parity tests");
         return;
     }
 
@@ -223,7 +259,11 @@ fn main() {
             .arg(&path)
             .status()
             .expect("failed to invoke gfortran");
-        assert!(status.success(), "gfortran failed to compile {}", path.display());
+        assert!(
+            status.success(),
+            "gfortran failed to compile {}",
+            path.display()
+        );
 
         objects.push(object);
     }

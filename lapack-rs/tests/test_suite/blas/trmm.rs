@@ -2,11 +2,11 @@
 mod tests {
     use rstest::rstest;
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::trmm::*;
     use lapack_rs::options::{Diag, Side, Trans, Uplo};
     use num::complex::Complex;
-    use crate::shared::convert::convert;
 
     type TrmmFn<N> = fn(
         Side,
@@ -24,7 +24,10 @@ mod tests {
 
     /// Upper triangular `[[1,2,3],[0,4,5],[0,0,6]]`, column-major.
     fn upper_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
-        convert(&FortranArray::new(&[1., 0., 0., 2., 4., 0., 3., 5., 6.], &[3, 3]))
+        convert(&FortranArray::new(
+            &[1., 0., 0., 2., 4., 0., 3., 5., 6.],
+            &[3, 3],
+        ))
     }
 
     /// `B := A*B` (left, no transpose) with a single column `B = [1,2,3]ᵀ`.
@@ -37,8 +40,20 @@ mod tests {
         let a = upper_3x3::<N>();
         let mut b = convert(&FortranArray::new(&[1., 2., 3.], &[3, 1]));
 
-        trmm_fn(Side::Left, Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, 3, 1, scalar(1.0), &a, 3, &mut b, 3)
-            .unwrap();
+        trmm_fn(
+            Side::Left,
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            3,
+            1,
+            scalar(1.0),
+            &a,
+            3,
+            &mut b,
+            3,
+        )
+        .unwrap();
 
         assert_eq!(b, convert(&FortranArray::new(&[14., 23., 18.], &[3, 1])));
     }
@@ -53,8 +68,20 @@ mod tests {
         let a = upper_3x3::<N>();
         let mut b = convert(&FortranArray::new(&[1., 2., 3.], &[1, 3]));
 
-        trmm_fn(Side::Right, Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, 1, 3, scalar(1.0), &a, 3, &mut b, 1)
-            .unwrap();
+        trmm_fn(
+            Side::Right,
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            1,
+            3,
+            scalar(1.0),
+            &a,
+            3,
+            &mut b,
+            1,
+        )
+        .unwrap();
 
         assert_eq!(b, convert(&FortranArray::new(&[1., 10., 31.], &[1, 3])));
     }
@@ -69,8 +96,20 @@ mod tests {
         let a = upper_3x3::<N>();
         let mut b = convert(&FortranArray::new(&[1., 2., 3.], &[3, 1]));
 
-        trmm_fn(Side::Left, Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, 3, 1, scalar(2.0), &a, 3, &mut b, 3)
-            .unwrap();
+        trmm_fn(
+            Side::Left,
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            3,
+            1,
+            scalar(2.0),
+            &a,
+            3,
+            &mut b,
+            3,
+        )
+        .unwrap();
 
         // 2 * [14, 23, 18]
         assert_eq!(b, convert(&FortranArray::new(&[28., 46., 36.], &[3, 1])));
@@ -84,7 +123,12 @@ mod tests {
     /// `[[1+i, 2-i],[0, 3+2i]]`, column-major; `B = [1, i]ᵀ`.
     fn complex_upper_2x2() -> FortranArray<Complex<f32>> {
         FortranArray::new(
-            &[Complex::new(1., 1.), Complex::new(0., 0.), Complex::new(2., -1.), Complex::new(3., 2.)],
+            &[
+                Complex::new(1., 1.),
+                Complex::new(0., 0.),
+                Complex::new(2., -1.),
+                Complex::new(3., 2.),
+            ],
             &[2, 2],
         )
     }
@@ -95,7 +139,20 @@ mod tests {
         let one = Complex::new(1.0_f32, 0.);
 
         let mut b_t = FortranArray::new(&[Complex::new(1., 0.), Complex::new(0., 1.)], &[2, 1]);
-        ctrmm(Side::Left, Uplo::Upper, Trans::Transpose, Diag::NonUnit, 2, 1, one, &a, 2, &mut b_t, 2).unwrap();
+        ctrmm(
+            Side::Left,
+            Uplo::Upper,
+            Trans::Transpose,
+            Diag::NonUnit,
+            2,
+            1,
+            one,
+            &a,
+            2,
+            &mut b_t,
+            2,
+        )
+        .unwrap();
         assert_eq!(
             b_t,
             FortranArray::new(&[Complex::new(1., 1.), Complex::new(0., 2.)], &[2, 1]),
@@ -103,8 +160,20 @@ mod tests {
         );
 
         let mut b_c = FortranArray::new(&[Complex::new(1., 0.), Complex::new(0., 1.)], &[2, 1]);
-        ctrmm(Side::Left, Uplo::Upper, Trans::ConjugateTranspose, Diag::NonUnit, 2, 1, one, &a, 2, &mut b_c, 2)
-            .unwrap();
+        ctrmm(
+            Side::Left,
+            Uplo::Upper,
+            Trans::ConjugateTranspose,
+            Diag::NonUnit,
+            2,
+            1,
+            one,
+            &a,
+            2,
+            &mut b_c,
+            2,
+        )
+        .unwrap();
         assert_eq!(
             b_c,
             FortranArray::new(&[Complex::new(1., -1.), Complex::new(4., 4.)], &[2, 1]),
@@ -120,7 +189,20 @@ mod tests {
         let a = upper_3x3::<f64>();
         let mut b = FortranArray::new(&[7., 8., 9.], &[3, 1]);
 
-        dtrmm(Side::Left, Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, 3, 1, 0.0, &a, 3, &mut b, 3).unwrap();
+        dtrmm(
+            Side::Left,
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            3,
+            1,
+            0.0,
+            &a,
+            3,
+            &mut b,
+            3,
+        )
+        .unwrap();
 
         assert_eq!(b, FortranArray::new(&[0., 0., 0.], &[3, 1]));
     }
@@ -130,7 +212,19 @@ mod tests {
     fn valid_call(side: Side, m: i32, n: i32, lda: i32, ldb: i32) -> lapack_rs::error::Result<()> {
         let a = FortranArray::new(&[0.0_f32; 64], &[8, 8]);
         let mut b = FortranArray::new(&[0.0_f32; 64], &[8, 8]);
-        strmm(side, Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, m, n, 1.0, &a, lda, &mut b, ldb)
+        strmm(
+            side,
+            Uplo::Upper,
+            Trans::NoTranspose,
+            Diag::NonUnit,
+            m,
+            n,
+            1.0,
+            &a,
+            lda,
+            &mut b,
+            ldb,
+        )
     }
 
     #[test]

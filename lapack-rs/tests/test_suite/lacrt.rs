@@ -1,20 +1,12 @@
 #[cfg(test)]
 mod tests {
-    use rstest::{rstest, fixture};
+    use rstest::{fixture, rstest};
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::lacrt::*;
-    use crate::shared::convert::convert;
 
-    type LacrtFn<N> = fn(
-        i32,
-        &mut FortranArray<N>,
-        i32,
-        &mut FortranArray<N>,
-        i32,
-        N,
-        N,
-    );
+    type LacrtFn<N> = fn(i32, &mut FortranArray<N>, i32, &mut FortranArray<N>, i32, N, N);
 
     // ========== Test: Unit Increments (Fast Path) ==========
 
@@ -195,9 +187,7 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_zero_n<N: Number + num::NumCast>(
-        #[case] lacrt_fn: LacrtFn<N>,
-    ) {
+    fn test_zero_n<N: Number + num::NumCast>(#[case] lacrt_fn: LacrtFn<N>) {
         let empty = FortranArray::<f32>::empty();
         let mut cx = convert::<f32, N>(&empty);
         let mut cy = convert::<f32, N>(&empty);

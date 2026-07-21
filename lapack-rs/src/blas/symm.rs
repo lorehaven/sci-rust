@@ -44,7 +44,20 @@ use crate::options::{Side, Uplo};
 ///
 /// This function validates its arguments.
 #[allow(clippy::too_many_arguments)]
-pub fn ssymm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: f32, a: &FortranArray<f32>, lda: i32, b: &FortranArray<f32>, ldb: i32, beta: f32, c: &mut FortranArray<f32>, ldc: i32) -> Result<()> {
+pub fn ssymm(
+    side: Side,
+    uplo: Uplo,
+    m: i32,
+    n: i32,
+    alpha: f32,
+    a: &FortranArray<f32>,
+    lda: i32,
+    b: &FortranArray<f32>,
+    ldb: i32,
+    beta: f32,
+    c: &mut FortranArray<f32>,
+    ldc: i32,
+) -> Result<()> {
     symm(false, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
 }
 
@@ -54,7 +67,20 @@ pub fn ssymm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: f32, a: &FortranArra
 ///
 /// This function validates its arguments.
 #[allow(clippy::too_many_arguments)]
-pub fn dsymm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: f64, a: &FortranArray<f64>, lda: i32, b: &FortranArray<f64>, ldb: i32, beta: f64, c: &mut FortranArray<f64>, ldc: i32) -> Result<()> {
+pub fn dsymm(
+    side: Side,
+    uplo: Uplo,
+    m: i32,
+    n: i32,
+    alpha: f64,
+    a: &FortranArray<f64>,
+    lda: i32,
+    b: &FortranArray<f64>,
+    ldb: i32,
+    beta: f64,
+    c: &mut FortranArray<f64>,
+    ldc: i32,
+) -> Result<()> {
     symm(false, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
 }
 
@@ -64,7 +90,20 @@ pub fn dsymm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: f64, a: &FortranArra
 ///
 /// This function validates its arguments.
 #[allow(clippy::too_many_arguments)]
-pub fn csymm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: num::complex::Complex<f32>, a: &FortranArray<num::complex::Complex<f32>>, lda: i32, b: &FortranArray<num::complex::Complex<f32>>, ldb: i32, beta: num::complex::Complex<f32>, c: &mut FortranArray<num::complex::Complex<f32>>, ldc: i32) -> Result<()> {
+pub fn csymm(
+    side: Side,
+    uplo: Uplo,
+    m: i32,
+    n: i32,
+    alpha: num::complex::Complex<f32>,
+    a: &FortranArray<num::complex::Complex<f32>>,
+    lda: i32,
+    b: &FortranArray<num::complex::Complex<f32>>,
+    ldb: i32,
+    beta: num::complex::Complex<f32>,
+    c: &mut FortranArray<num::complex::Complex<f32>>,
+    ldc: i32,
+) -> Result<()> {
     symm(false, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
 }
 
@@ -74,7 +113,20 @@ pub fn csymm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: num::complex::Comple
 ///
 /// This function validates its arguments.
 #[allow(clippy::too_many_arguments)]
-pub fn zsymm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: num::complex::Complex<f64>, a: &FortranArray<num::complex::Complex<f64>>, lda: i32, b: &FortranArray<num::complex::Complex<f64>>, ldb: i32, beta: num::complex::Complex<f64>, c: &mut FortranArray<num::complex::Complex<f64>>, ldc: i32) -> Result<()> {
+pub fn zsymm(
+    side: Side,
+    uplo: Uplo,
+    m: i32,
+    n: i32,
+    alpha: num::complex::Complex<f64>,
+    a: &FortranArray<num::complex::Complex<f64>>,
+    lda: i32,
+    b: &FortranArray<num::complex::Complex<f64>>,
+    ldb: i32,
+    beta: num::complex::Complex<f64>,
+    c: &mut FortranArray<num::complex::Complex<f64>>,
+    ldc: i32,
+) -> Result<()> {
     symm(false, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
 }
 
@@ -84,7 +136,20 @@ pub fn zsymm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: num::complex::Comple
 ///
 /// This function validates its arguments.
 #[allow(clippy::too_many_arguments)]
-pub fn chemm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: num::complex::Complex<f32>, a: &FortranArray<num::complex::Complex<f32>>, lda: i32, b: &FortranArray<num::complex::Complex<f32>>, ldb: i32, beta: num::complex::Complex<f32>, c: &mut FortranArray<num::complex::Complex<f32>>, ldc: i32) -> Result<()> {
+pub fn chemm(
+    side: Side,
+    uplo: Uplo,
+    m: i32,
+    n: i32,
+    alpha: num::complex::Complex<f32>,
+    a: &FortranArray<num::complex::Complex<f32>>,
+    lda: i32,
+    b: &FortranArray<num::complex::Complex<f32>>,
+    ldb: i32,
+    beta: num::complex::Complex<f32>,
+    c: &mut FortranArray<num::complex::Complex<f32>>,
+    ldc: i32,
+) -> Result<()> {
     symm(true, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
 }
 
@@ -94,7 +159,20 @@ pub fn chemm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: num::complex::Comple
 ///
 /// This function validates its arguments.
 #[allow(clippy::too_many_arguments)]
-pub fn zhemm(side: Side, uplo: Uplo, m: i32, n: i32, alpha: num::complex::Complex<f64>, a: &FortranArray<num::complex::Complex<f64>>, lda: i32, b: &FortranArray<num::complex::Complex<f64>>, ldb: i32, beta: num::complex::Complex<f64>, c: &mut FortranArray<num::complex::Complex<f64>>, ldc: i32) -> Result<()> {
+pub fn zhemm(
+    side: Side,
+    uplo: Uplo,
+    m: i32,
+    n: i32,
+    alpha: num::complex::Complex<f64>,
+    a: &FortranArray<num::complex::Complex<f64>>,
+    lda: i32,
+    b: &FortranArray<num::complex::Complex<f64>>,
+    ldb: i32,
+    beta: num::complex::Complex<f64>,
+    c: &mut FortranArray<num::complex::Complex<f64>>,
+    ldc: i32,
+) -> Result<()> {
     symm(true, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
 }
 
@@ -114,7 +192,13 @@ fn left_element<N: Number + Scalar>(
     c: &mut FortranArray<N>,
 ) {
     let off = |v: N| if hermitian { v.conjugate() } else { v };
-    let diag = |v: N| if hermitian { N::from_real(v.real_part()) } else { v };
+    let diag = |v: N| {
+        if hermitian {
+            N::from_real(v.real_part())
+        } else {
+            v
+        }
+    };
     let temp1 = alpha * b[(i, j)];
     let mut temp2 = N::zero();
     let (lo, hi) = if upper { (1, i - 1) } else { (i + 1, m) };
@@ -161,10 +245,16 @@ fn symm<N: Number + Scalar>(
         return Err(LapackError::invalid_argument(7, "LDA is too small for A"));
     }
     if ldb < 1.max(m) {
-        return Err(LapackError::invalid_argument(9, "LDB must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            9,
+            "LDB must be at least max(1, M)",
+        ));
     }
     if ldc < 1.max(m) {
-        return Err(LapackError::invalid_argument(12, "LDC must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            12,
+            "LDC must be at least max(1, M)",
+        ));
     }
 
     // Quick return if possible.
@@ -175,7 +265,11 @@ fn symm<N: Number + Scalar>(
     if alpha == N::zero() {
         for j in 1..=n {
             for i in 1..=m {
-                c[(i, j)] = if beta == N::zero() { N::zero() } else { beta * c[(i, j)] };
+                c[(i, j)] = if beta == N::zero() {
+                    N::zero()
+                } else {
+                    beta * c[(i, j)]
+                };
             }
         }
         return Ok(());
@@ -184,7 +278,13 @@ fn symm<N: Number + Scalar>(
     // The reflected off-diagonal entry (conjugated for Hermitian) and the
     // diagonal (real part only for Hermitian).
     let off = |v: N| if hermitian { v.conjugate() } else { v };
-    let diag = |v: N| if hermitian { N::from_real(v.real_part()) } else { v };
+    let diag = |v: N| {
+        if hermitian {
+            N::from_real(v.real_part())
+        } else {
+            v
+        }
+    };
 
     if lside {
         // Form C := alpha*A*B + beta*C. Upper walks rows ascending and
@@ -207,16 +307,28 @@ fn symm<N: Number + Scalar>(
         for j in 1..=n {
             let temp1 = alpha * diag(a[(j, j)]);
             for i in 1..=m {
-                c[(i, j)] = if beta == N::zero() { temp1 * b[(i, j)] } else { beta * c[(i, j)] + temp1 * b[(i, j)] };
+                c[(i, j)] = if beta == N::zero() {
+                    temp1 * b[(i, j)]
+                } else {
+                    beta * c[(i, j)] + temp1 * b[(i, j)]
+                };
             }
             for kk in 1..j {
-                let t = if upper { alpha * a[(kk, j)] } else { alpha * off(a[(j, kk)]) };
+                let t = if upper {
+                    alpha * a[(kk, j)]
+                } else {
+                    alpha * off(a[(j, kk)])
+                };
                 for i in 1..=m {
                     c[(i, j)] += t * b[(i, kk)];
                 }
             }
             for kk in j + 1..=n {
-                let t = if upper { alpha * off(a[(j, kk)]) } else { alpha * a[(kk, j)] };
+                let t = if upper {
+                    alpha * off(a[(j, kk)])
+                } else {
+                    alpha * a[(kk, j)]
+                };
                 for i in 1..=m {
                     c[(i, j)] += t * b[(i, kk)];
                 }

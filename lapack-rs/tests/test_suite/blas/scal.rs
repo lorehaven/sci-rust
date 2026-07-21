@@ -2,9 +2,9 @@
 mod tests {
     use rstest::rstest;
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::scal::*;
-    use crate::shared::convert::convert;
 
     type ScalFn<N, S> = fn(i32, S, &mut FortranArray<N>, i32);
 
@@ -16,10 +16,11 @@ mod tests {
     fn test_strided_scaling_touches_every_other_element<N: Number + num::NumCast>(
         #[case] scal_fn: ScalFn<N, N>,
     ) {
-        let mut x = convert::<f32, N>(&FortranArray::new(
-            &[1., 2., 3., 4., 5., 6., 7., 8.], &[8]));
+        let mut x = convert::<f32, N>(&FortranArray::new(&[1., 2., 3., 4., 5., 6., 7., 8.], &[8]));
         let expected = convert::<f32, N>(&FortranArray::new(
-            &[2., 2., 6., 4., 10., 6., 14., 8.], &[8]));
+            &[2., 2., 6., 4., 10., 6., 14., 8.],
+            &[8],
+        ));
 
         scal_fn(4, num::cast(2.0).unwrap(), &mut x, 2);
         assert_eq!(x, expected);
@@ -110,11 +111,12 @@ mod tests {
 
     #[test]
     fn test_double_precision_real_scalar_scales_a_complex_vector() {
-        let mut cx = FortranArray::new(
-            &[num::complex::Complex::new(1.0_f64, 2.0)], &[1]);
+        let mut cx = FortranArray::new(&[num::complex::Complex::new(1.0_f64, 2.0)], &[1]);
         zdscal(1, 2.0_f64, &mut cx, 1);
-        assert_eq!(cx, FortranArray::new(
-            &[num::complex::Complex::new(2.0_f64, 4.0)], &[1]));
+        assert_eq!(
+            cx,
+            FortranArray::new(&[num::complex::Complex::new(2.0_f64, 4.0)], &[1])
+        );
     }
 
     #[rstest]

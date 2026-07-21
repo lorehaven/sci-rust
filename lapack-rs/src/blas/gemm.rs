@@ -174,13 +174,22 @@ fn gemm<N: Number + Scalar>(
         return Err(LapackError::invalid_argument(5, "K must be non-negative"));
     }
     if lda < 1.max(nrowa) {
-        return Err(LapackError::invalid_argument(8, "LDA is too small for op(A)"));
+        return Err(LapackError::invalid_argument(
+            8,
+            "LDA is too small for op(A)",
+        ));
     }
     if ldb < 1.max(nrowb) {
-        return Err(LapackError::invalid_argument(10, "LDB is too small for op(B)"));
+        return Err(LapackError::invalid_argument(
+            10,
+            "LDB is too small for op(B)",
+        ));
     }
     if ldc < 1.max(m) {
-        return Err(LapackError::invalid_argument(13, "LDC must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            13,
+            "LDC must be at least max(1, M)",
+        ));
     }
 
     // Quick return if possible.
@@ -193,7 +202,11 @@ fn gemm<N: Number + Scalar>(
     if alpha == N::zero() {
         for j in 1..=n {
             for i in 1..=m {
-                c[(i, j)] = if beta == N::zero() { N::zero() } else { beta * c[(i, j)] };
+                c[(i, j)] = if beta == N::zero() {
+                    N::zero()
+                } else {
+                    beta * c[(i, j)]
+                };
             }
         }
         return Ok(());

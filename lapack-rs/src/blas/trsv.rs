@@ -125,7 +125,10 @@ fn trsv<N: Number + Scalar>(
         return Err(LapackError::invalid_argument(4, "N must be non-negative"));
     }
     if lda < 1.max(n) {
-        return Err(LapackError::invalid_argument(6, "LDA must be at least max(1, N)"));
+        return Err(LapackError::invalid_argument(
+            6,
+            "LDA must be at least max(1, N)",
+        ));
     }
     if incx == 0 {
         return Err(LapackError::invalid_argument(8, "INCX must not be zero"));

@@ -42,11 +42,36 @@ use crate::options::{Trans, Uplo};
 /// # Errors
 ///
 /// This function validates its arguments. `trans = Transpose` is rejected.
-pub fn cherk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: f32, a: &FortranArray<num::complex::Complex<f32>>, lda: i32, beta: f32, c: &mut FortranArray<num::complex::Complex<f32>>, ldc: i32) -> Result<()> {
+pub fn cherk(
+    uplo: Uplo,
+    trans: Trans,
+    n: i32,
+    k: i32,
+    alpha: f32,
+    a: &FortranArray<num::complex::Complex<f32>>,
+    lda: i32,
+    beta: f32,
+    c: &mut FortranArray<num::complex::Complex<f32>>,
+    ldc: i32,
+) -> Result<()> {
     if trans == Trans::Transpose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for HERK"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or C for HERK",
+        ));
     }
-    herk(trans == Trans::NoTranspose, uplo == Uplo::Upper, n, k, alpha, a, lda, beta, c, ldc)
+    herk(
+        trans == Trans::NoTranspose,
+        uplo == Uplo::Upper,
+        n,
+        k,
+        alpha,
+        a,
+        lda,
+        beta,
+        c,
+        ldc,
+    )
 }
 
 /// Complex Double Precision Hermitian rank-k update (real `alpha`/`beta`).
@@ -54,11 +79,36 @@ pub fn cherk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: f32, a: &FortranAr
 /// # Errors
 ///
 /// This function validates its arguments. `trans = Transpose` is rejected.
-pub fn zherk(uplo: Uplo, trans: Trans, n: i32, k: i32, alpha: f64, a: &FortranArray<num::complex::Complex<f64>>, lda: i32, beta: f64, c: &mut FortranArray<num::complex::Complex<f64>>, ldc: i32) -> Result<()> {
+pub fn zherk(
+    uplo: Uplo,
+    trans: Trans,
+    n: i32,
+    k: i32,
+    alpha: f64,
+    a: &FortranArray<num::complex::Complex<f64>>,
+    lda: i32,
+    beta: f64,
+    c: &mut FortranArray<num::complex::Complex<f64>>,
+    ldc: i32,
+) -> Result<()> {
     if trans == Trans::Transpose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for HERK"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or C for HERK",
+        ));
     }
-    herk(trans == Trans::NoTranspose, uplo == Uplo::Upper, n, k, alpha, a, lda, beta, c, ldc)
+    herk(
+        trans == Trans::NoTranspose,
+        uplo == Uplo::Upper,
+        n,
+        k,
+        alpha,
+        a,
+        lda,
+        beta,
+        c,
+        ldc,
+    )
 }
 
 /// Forces the imaginary part of a diagonal entry to zero.
@@ -93,7 +143,10 @@ fn herk<N: Number + Scalar>(
         return Err(LapackError::invalid_argument(7, "LDA is too small for A"));
     }
     if ldc < 1.max(n) {
-        return Err(LapackError::invalid_argument(10, "LDC must be at least max(1, N)"));
+        return Err(LapackError::invalid_argument(
+            10,
+            "LDC must be at least max(1, N)",
+        ));
     }
 
     // Quick return if possible.
@@ -168,9 +221,11 @@ fn herk<N: Number + Scalar>(
                         for i in 1..j {
                             c[(i, j)] += temp * a[(i, l)];
                         }
-                        c[(j, j)] = N::from_real(c[(j, j)].real_part() + (temp * a[(j, l)]).real_part());
+                        c[(j, j)] =
+                            N::from_real(c[(j, j)].real_part() + (temp * a[(j, l)]).real_part());
                     } else {
-                        c[(j, j)] = N::from_real(c[(j, j)].real_part() + (temp * a[(j, l)]).real_part());
+                        c[(j, j)] =
+                            N::from_real(c[(j, j)].real_part() + (temp * a[(j, l)]).real_part());
                         for i in j + 1..=n {
                             c[(i, j)] += temp * a[(i, l)];
                         }
@@ -186,7 +241,11 @@ fn herk<N: Number + Scalar>(
                 for l in 1..=k {
                     temp += a[(l, i)].conjugate() * a[(l, j)];
                 }
-                c[(i, j)] = if beta == zero_r { alpha_c * temp } else { alpha_c * temp + beta_c * c[(i, j)] };
+                c[(i, j)] = if beta == zero_r {
+                    alpha_c * temp
+                } else {
+                    alpha_c * temp + beta_c * c[(i, j)]
+                };
             };
             let diag = |c: &mut FortranArray<N>| {
                 let mut rtemp = zero_r;

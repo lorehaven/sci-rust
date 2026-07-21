@@ -19,6 +19,9 @@ pub mod gemm;
 /// gemv implementation
 pub mod gemv;
 
+/// gbmv implementation
+pub mod gbmv;
+
 /// herk implementation
 pub mod herk;
 
@@ -40,6 +43,18 @@ pub mod scal;
 /// swap implementation
 pub mod swap;
 
+/// sbmv and hbmv implementation
+pub mod sbmv;
+
+/// spmv and hpmv implementation
+pub mod spmv;
+
+/// spr and hpr implementation
+pub mod spr;
+
+/// spr2 and hpr2 implementation
+pub mod spr2;
+
 /// symm and hemm implementation
 pub mod symm;
 
@@ -49,6 +64,12 @@ pub mod symv;
 /// syr and her implementation
 pub mod syr;
 
+/// syr2 and her2 implementation
+pub mod syr2;
+
+/// syr2k and her2k implementation
+pub mod syr2k;
+
 /// syrk implementation
 pub mod syrk;
 
@@ -57,6 +78,9 @@ pub mod tbmv;
 
 /// tbsv implementation
 pub mod tbsv;
+
+/// tpmv implementation
+pub mod tpmv;
 
 /// tpsv implementation
 pub mod tpsv;
@@ -80,9 +104,5 @@ pub mod trsv;
 /// `IF (INCX.LT.0) IX = (-N+1)*INCX + 1` in every Level-1 routine that accepts
 /// a negative stride; it is factored out here so the expression exists once.
 pub(crate) const fn start_index(n: i32, inc: i32) -> i32 {
-    if inc < 0 {
-        (-n + 1) * inc + 1
-    } else {
-        1
-    }
+    if inc < 0 { (-n + 1) * inc + 1 } else { 1 }
 }

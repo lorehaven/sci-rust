@@ -48,7 +48,18 @@ use crate::options::Uplo;
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn ssymv(uplo: Uplo, n: i32, alpha: f32, a: &FortranArray<f32>, lda: i32, x: &FortranArray<f32>, incx: i32, beta: f32, y: &mut FortranArray<f32>, incy: i32) -> Result<()> {
+pub fn ssymv(
+    uplo: Uplo,
+    n: i32,
+    alpha: f32,
+    a: &FortranArray<f32>,
+    lda: i32,
+    x: &FortranArray<f32>,
+    incx: i32,
+    beta: f32,
+    y: &mut FortranArray<f32>,
+    incy: i32,
+) -> Result<()> {
     symv(false, uplo, n, alpha, a, lda, x, incx, beta, y, incy)
 }
 
@@ -57,7 +68,18 @@ pub fn ssymv(uplo: Uplo, n: i32, alpha: f32, a: &FortranArray<f32>, lda: i32, x:
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn dsymv(uplo: Uplo, n: i32, alpha: f64, a: &FortranArray<f64>, lda: i32, x: &FortranArray<f64>, incx: i32, beta: f64, y: &mut FortranArray<f64>, incy: i32) -> Result<()> {
+pub fn dsymv(
+    uplo: Uplo,
+    n: i32,
+    alpha: f64,
+    a: &FortranArray<f64>,
+    lda: i32,
+    x: &FortranArray<f64>,
+    incx: i32,
+    beta: f64,
+    y: &mut FortranArray<f64>,
+    incy: i32,
+) -> Result<()> {
     symv(false, uplo, n, alpha, a, lda, x, incx, beta, y, incy)
 }
 
@@ -66,7 +88,18 @@ pub fn dsymv(uplo: Uplo, n: i32, alpha: f64, a: &FortranArray<f64>, lda: i32, x:
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn csymv(uplo: Uplo, n: i32, alpha: num::complex::Complex<f32>, a: &FortranArray<num::complex::Complex<f32>>, lda: i32, x: &FortranArray<num::complex::Complex<f32>>, incx: i32, beta: num::complex::Complex<f32>, y: &mut FortranArray<num::complex::Complex<f32>>, incy: i32) -> Result<()> {
+pub fn csymv(
+    uplo: Uplo,
+    n: i32,
+    alpha: num::complex::Complex<f32>,
+    a: &FortranArray<num::complex::Complex<f32>>,
+    lda: i32,
+    x: &FortranArray<num::complex::Complex<f32>>,
+    incx: i32,
+    beta: num::complex::Complex<f32>,
+    y: &mut FortranArray<num::complex::Complex<f32>>,
+    incy: i32,
+) -> Result<()> {
     symv(false, uplo, n, alpha, a, lda, x, incx, beta, y, incy)
 }
 
@@ -75,7 +108,18 @@ pub fn csymv(uplo: Uplo, n: i32, alpha: num::complex::Complex<f32>, a: &FortranA
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn zsymv(uplo: Uplo, n: i32, alpha: num::complex::Complex<f64>, a: &FortranArray<num::complex::Complex<f64>>, lda: i32, x: &FortranArray<num::complex::Complex<f64>>, incx: i32, beta: num::complex::Complex<f64>, y: &mut FortranArray<num::complex::Complex<f64>>, incy: i32) -> Result<()> {
+pub fn zsymv(
+    uplo: Uplo,
+    n: i32,
+    alpha: num::complex::Complex<f64>,
+    a: &FortranArray<num::complex::Complex<f64>>,
+    lda: i32,
+    x: &FortranArray<num::complex::Complex<f64>>,
+    incx: i32,
+    beta: num::complex::Complex<f64>,
+    y: &mut FortranArray<num::complex::Complex<f64>>,
+    incy: i32,
+) -> Result<()> {
     symv(false, uplo, n, alpha, a, lda, x, incx, beta, y, incy)
 }
 
@@ -84,7 +128,18 @@ pub fn zsymv(uplo: Uplo, n: i32, alpha: num::complex::Complex<f64>, a: &FortranA
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn chemv(uplo: Uplo, n: i32, alpha: num::complex::Complex<f32>, a: &FortranArray<num::complex::Complex<f32>>, lda: i32, x: &FortranArray<num::complex::Complex<f32>>, incx: i32, beta: num::complex::Complex<f32>, y: &mut FortranArray<num::complex::Complex<f32>>, incy: i32) -> Result<()> {
+pub fn chemv(
+    uplo: Uplo,
+    n: i32,
+    alpha: num::complex::Complex<f32>,
+    a: &FortranArray<num::complex::Complex<f32>>,
+    lda: i32,
+    x: &FortranArray<num::complex::Complex<f32>>,
+    incx: i32,
+    beta: num::complex::Complex<f32>,
+    y: &mut FortranArray<num::complex::Complex<f32>>,
+    incy: i32,
+) -> Result<()> {
     symv(true, uplo, n, alpha, a, lda, x, incx, beta, y, incy)
 }
 
@@ -93,7 +148,18 @@ pub fn chemv(uplo: Uplo, n: i32, alpha: num::complex::Complex<f32>, a: &FortranA
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn zhemv(uplo: Uplo, n: i32, alpha: num::complex::Complex<f64>, a: &FortranArray<num::complex::Complex<f64>>, lda: i32, x: &FortranArray<num::complex::Complex<f64>>, incx: i32, beta: num::complex::Complex<f64>, y: &mut FortranArray<num::complex::Complex<f64>>, incy: i32) -> Result<()> {
+pub fn zhemv(
+    uplo: Uplo,
+    n: i32,
+    alpha: num::complex::Complex<f64>,
+    a: &FortranArray<num::complex::Complex<f64>>,
+    lda: i32,
+    x: &FortranArray<num::complex::Complex<f64>>,
+    incx: i32,
+    beta: num::complex::Complex<f64>,
+    y: &mut FortranArray<num::complex::Complex<f64>>,
+    incy: i32,
+) -> Result<()> {
     symv(true, uplo, n, alpha, a, lda, x, incx, beta, y, incy)
 }
 
@@ -117,7 +183,10 @@ fn symv<N: Number + Scalar>(
         return Err(LapackError::invalid_argument(2, "N must be non-negative"));
     }
     if lda < 1.max(n) {
-        return Err(LapackError::invalid_argument(5, "LDA must be at least max(1, N)"));
+        return Err(LapackError::invalid_argument(
+            5,
+            "LDA must be at least max(1, N)",
+        ));
     }
     if incx == 0 {
         return Err(LapackError::invalid_argument(7, "INCX must not be zero"));
@@ -139,7 +208,11 @@ fn symv<N: Number + Scalar>(
     if beta != N::one() {
         let mut iy = ky;
         for _ in 1..=n {
-            y[iy] = if beta == N::zero() { N::zero() } else { beta * y[iy] };
+            y[iy] = if beta == N::zero() {
+                N::zero()
+            } else {
+                beta * y[iy]
+            };
             iy += incy;
         }
     }
@@ -150,7 +223,13 @@ fn symv<N: Number + Scalar>(
     // The reflected off-diagonal entry: conjugated for Hermitian, plain for
     // symmetric. The diagonal: real part only for Hermitian.
     let off = |v: N| if hermitian { v.conjugate() } else { v };
-    let diag = |v: N| if hermitian { N::from_real(v.real_part()) } else { v };
+    let diag = |v: N| {
+        if hermitian {
+            N::from_real(v.real_part())
+        } else {
+            v
+        }
+    };
 
     let mut jx = kx;
     let mut jy = ky;

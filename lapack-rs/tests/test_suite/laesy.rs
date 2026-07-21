@@ -1,20 +1,11 @@
 #[cfg(test)]
 mod tests {
-    use std::fmt::Debug;
     use rstest::rstest;
+    use std::fmt::Debug;
 
     use lapack_rs::laesy::*;
 
-    type LaesyFn<N> = fn(
-        N,
-        N,
-        N,
-        &mut N,
-        &mut N,
-        &mut N,
-        &mut N,
-        &mut N,
-    );
+    type LaesyFn<N> = fn(N, N, N, &mut N, &mut N, &mut N, &mut N, &mut N);
 
     // Helper function to check if eigenvalues/eigenvectors are correct
     fn verify_eigendecomposition<T>(
@@ -61,7 +52,6 @@ mod tests {
             );
         }
     }
-
 
     // ========== Test: Diagonal Matrix (b = 0) ==========
 
@@ -276,11 +266,26 @@ mod tests {
             )
         };
 
-        assert!((rt1 - expect(1.014_417_41, 1.845_025_54)).norm() < tolerance, "rt1 = {rt1:?}");
-        assert!((rt2 - expect(-1.014_417_41, 1.154_974_46)).norm() < tolerance, "rt2 = {rt2:?}");
-        assert!((evscal - expect(1.009_030_34, 0.034_999_97)).norm() < tolerance, "evscal = {evscal:?}");
-        assert!((cs1 - expect(1.009_030_34, 0.034_999_97)).norm() < tolerance, "cs1 = {cs1:?}");
-        assert!((sn1 - expect(0.166_901_92, -0.211_597_49)).norm() < tolerance, "sn1 = {sn1:?}");
+        assert!(
+            (rt1 - expect(1.014_417_41, 1.845_025_54)).norm() < tolerance,
+            "rt1 = {rt1:?}"
+        );
+        assert!(
+            (rt2 - expect(-1.014_417_41, 1.154_974_46)).norm() < tolerance,
+            "rt2 = {rt2:?}"
+        );
+        assert!(
+            (evscal - expect(1.009_030_34, 0.034_999_97)).norm() < tolerance,
+            "evscal = {evscal:?}"
+        );
+        assert!(
+            (cs1 - expect(1.009_030_34, 0.034_999_97)).norm() < tolerance,
+            "cs1 = {cs1:?}"
+        );
+        assert!(
+            (sn1 - expect(0.166_901_92, -0.211_597_49)).norm() < tolerance,
+            "sn1 = {sn1:?}"
+        );
 
         verify_eigendecomposition(a, b, c, rt1, rt2, evscal, cs1, sn1, tolerance);
     }

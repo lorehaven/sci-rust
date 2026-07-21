@@ -182,7 +182,10 @@ fn ger<N: Number + Scalar>(
         return Err(LapackError::invalid_argument(7, "INCY must not be zero"));
     }
     if lda < 1.max(m) {
-        return Err(LapackError::invalid_argument(9, "LDA must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            9,
+            "LDA must be at least max(1, M)",
+        ));
     }
 
     // Quick return if possible.
@@ -198,7 +201,11 @@ fn ger<N: Number + Scalar>(
         // `x*0` to a stored `-0.0` would flip it to `+0.0`, whereas skipping
         // leaves A(i,j) exactly as it was.
         if y[jy] != N::zero() {
-            let temp = if conj_y { alpha * y[jy].conjugate() } else { alpha * y[jy] };
+            let temp = if conj_y {
+                alpha * y[jy].conjugate()
+            } else {
+                alpha * y[jy]
+            };
             let mut ix = kx;
             for i in 1..=m {
                 a[(i, j)] += x[ix] * temp;

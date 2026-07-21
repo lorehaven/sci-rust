@@ -2,9 +2,9 @@
 mod tests {
     use rstest::rstest;
 
+    use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::swap::*;
-    use crate::shared::convert::convert;
 
     type SwapFn<N> = fn(i32, &mut FortranArray<N>, i32, &mut FortranArray<N>, i32);
 
@@ -40,8 +40,14 @@ mod tests {
 
         swap_fn(3, &mut x, 1, &mut y, -1);
 
-        assert_eq!(x, convert::<f32, N>(&FortranArray::new(&[9., 8., 7.], &[3])));
-        assert_eq!(y, convert::<f32, N>(&FortranArray::new(&[3., 2., 1.], &[3])));
+        assert_eq!(
+            x,
+            convert::<f32, N>(&FortranArray::new(&[9., 8., 7.], &[3]))
+        );
+        assert_eq!(
+            y,
+            convert::<f32, N>(&FortranArray::new(&[3., 2., 1.], &[3]))
+        );
     }
 
     #[rstest]

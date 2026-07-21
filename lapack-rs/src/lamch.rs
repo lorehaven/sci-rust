@@ -173,7 +173,7 @@ pub fn dlamch(cmach: MachineParam) -> f64 {
 mod tests {
     #![allow(clippy::float_cmp)]
 
-    use super::{dlamch, slamch, MachineParam};
+    use super::{MachineParam, dlamch, slamch};
 
     #[test]
     fn characters_round_trip() {

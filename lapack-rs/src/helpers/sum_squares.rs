@@ -152,7 +152,11 @@ impl<T: SumSqScale> SumSquares<T> {
                 // the ratio stays representable.
                 amed = amed.sqrt();
                 asml = asml.sqrt() / T::ssml();
-                let (ymin, ymax) = if asml > amed { (amed, asml) } else { (asml, amed) };
+                let (ymin, ymax) = if asml > amed {
+                    (amed, asml)
+                } else {
+                    (asml, amed)
+                };
                 let r = ymin / ymax;
                 (one, ymax * ymax * (one + r * r))
             } else {

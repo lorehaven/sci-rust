@@ -78,6 +78,94 @@ mod ffi {
         pub fn disnan_(x: *const f64) -> i32;
         pub fn ieeeck_(ispec: *const i32, zero: *const f32, one: *const f32) -> i32;
         pub fn lsame_(a: *const c_char, b: *const c_char, la: usize, lb: usize) -> i32;
+
+        pub fn slapy2_(x: *const f32, y: *const f32) -> f32;
+        pub fn dlapy2_(x: *const f64, y: *const f64) -> f64;
+        pub fn slapy3_(x: *const f32, y: *const f32, z: *const f32) -> f32;
+        pub fn dlapy3_(x: *const f64, y: *const f64, z: *const f64) -> f64;
+
+        pub fn slaset_(
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f32,
+            beta: *const f32,
+            a: *mut f32,
+            lda: *const i32,
+            luplo: usize,
+        );
+        pub fn dlaset_(
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            beta: *const f64,
+            a: *mut f64,
+            lda: *const i32,
+            luplo: usize,
+        );
+        pub fn claset_(
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f32>,
+            beta: *const Complex<f32>,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            luplo: usize,
+        );
+        pub fn zlaset_(
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const Complex<f64>,
+            beta: *const Complex<f64>,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            luplo: usize,
+        );
+
+        pub fn slacpy_(
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            b: *mut f32,
+            ldb: *const i32,
+            luplo: usize,
+        );
+        pub fn dlacpy_(
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            b: *mut f64,
+            ldb: *const i32,
+            luplo: usize,
+        );
+        pub fn clacpy_(
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            luplo: usize,
+        );
+        pub fn zlacpy_(
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            luplo: usize,
+        );
+
         pub fn sroundup_lwork_(lwork: *const i32) -> f32;
         pub fn droundup_lwork_(lwork: *const i32) -> f64;
 
@@ -6103,4 +6191,284 @@ fn parity_lamch() {
             &format!("{p:?}"),
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// lapy2 / lapy3
+// ---------------------------------------------------------------------------
+
+/// The `lapy2` sweep includes NaN and both infinities: the routine special-
+/// cases NaN (returning it directly) and treats an infinite `max` as the
+/// answer, so both must be exercised. Signed zero and the tiny/huge boundaries
+/// probe the `z == 0` and overflow branches.
+#[test]
+fn parity_slapy2() {
+    let vals: &[f32] = &[
+        0.0,
+        -0.0,
+        1.0,
+        -1.0,
+        3.0,
+        -4.0,
+        1e-20,
+        1e20,
+        F32_TSML,
+        F32_TBIG,
+        f32::MIN_POSITIVE,
+        f32::MAX,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::NAN,
+    ];
+    for &x in vals {
+        for &y in vals {
+            let r = lapack_rs::lapy2::slapy2(x, y);
+            let f = unsafe { ffi::slapy2_(&x, &y) };
+            assert_bit_exact(&[r], &[f], "slapy2", &format!("x={x:?} y={y:?}"));
+        }
+    }
+}
+
+#[test]
+fn parity_dlapy2() {
+    let vals: &[f64] = &[
+        0.0,
+        -0.0,
+        1.0,
+        -1.0,
+        3.0,
+        -4.0,
+        1e-200,
+        1e200,
+        F64_TSML,
+        F64_TBIG,
+        f64::MIN_POSITIVE,
+        f64::MAX,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+    ];
+    for &x in vals {
+        for &y in vals {
+            let r = lapack_rs::lapy2::dlapy2(x, y);
+            let f = unsafe { ffi::dlapy2_(&x, &y) };
+            assert_bit_exact(&[r], &[f], "dlapy2", &format!("x={x:?} y={y:?}"));
+        }
+    }
+}
+
+/// `lapy3` performs no NaN handling in the reference, so the sweep stays with
+/// finite values and the infinities, which route through the `|x|+|y|+|z|`
+/// branch exactly as the square-root branch would overflow.
+#[test]
+fn parity_slapy3() {
+    let vals: &[f32] = &[
+        0.0,
+        -0.0,
+        1.0,
+        -1.0,
+        2.0,
+        -5.0,
+        1e-20,
+        1e20,
+        F32_TSML,
+        F32_TBIG,
+        f32::MIN_POSITIVE,
+        f32::MAX,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+    ];
+    for &x in vals {
+        for &y in vals {
+            for &z in vals {
+                let r = lapack_rs::lapy3::slapy3(x, y, z);
+                let f = unsafe { ffi::slapy3_(&x, &y, &z) };
+                assert_bit_exact(&[r], &[f], "slapy3", &format!("x={x:?} y={y:?} z={z:?}"));
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_dlapy3() {
+    let vals: &[f64] = &[
+        0.0,
+        -0.0,
+        1.0,
+        -1.0,
+        2.0,
+        -5.0,
+        1e-200,
+        1e200,
+        F64_TSML,
+        F64_TBIG,
+        f64::MIN_POSITIVE,
+        f64::MAX,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    ];
+    for &x in vals {
+        for &y in vals {
+            for &z in vals {
+                let r = lapack_rs::lapy3::dlapy3(x, y, z);
+                let f = unsafe { ffi::dlapy3_(&x, &y, &z) };
+                assert_bit_exact(&[r], &[f], "dlapy3", &format!("x={x:?} y={y:?} z={z:?}"));
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// laset
+// ---------------------------------------------------------------------------
+
+type RustLaset<T> = fn(Option<lapack_rs::options::Uplo>, i32, i32, T, T, &mut FortranArray<T>, i32);
+type FortranLaset<T> = fn(char, i32, i32, T, T, &mut [T], i32);
+
+/// `'A'` stands in for the reference's "otherwise" case (anything not `'U'` or
+/// `'L'`), which fills the whole matrix; on the Rust side `Uplo::from_char('A')`
+/// is `None`, meaning exactly that.
+fn check_laset<T: Elem>(rust: RustLaset<T>, fortran: FortranLaset<T>, seed: u64) {
+    use lapack_rs::options::Uplo;
+    // (m, n, lda) with lda == m and lda > m, plus empty, 1x1 and square cases.
+    for &(m, n, lda) in &[
+        (4, 3, 4),
+        (3, 5, 6),
+        (1, 1, 1),
+        (5, 2, 5),
+        (0, 3, 1),
+        (2, 0, 2),
+        (4, 4, 4),
+    ] {
+        for &uc in &['U', 'L', 'A'] {
+            for &(alpha, beta) in &[
+                (T::from_f64(0.0), T::from_f64(1.0)),
+                (T::from_f64(-0.5), T::from_f64(2.0)),
+                (T::from_f64(7.0), T::from_f64(-3.0)),
+            ] {
+                let mut rng = Rng::new(seed);
+                let a: Vec<T> = (0..(lda * n).max(1) as usize)
+                    .map(|_| T::sample(&mut rng))
+                    .collect();
+                let case = format!("m={m} n={n} lda={lda} uplo={uc} alpha={alpha:?} beta={beta:?}");
+
+                let mut a_rust = FortranArray::new(&a, &[lda as usize, n.max(1) as usize]);
+                rust(Uplo::from_char(uc), m, n, alpha, beta, &mut a_rust, lda);
+
+                let mut a_fortran = a.clone();
+                fortran(uc, m, n, alpha, beta, &mut a_fortran, lda);
+
+                assert_bit_exact(a_rust.get_data(), &a_fortran, "laset a", &case);
+            }
+        }
+    }
+}
+
+macro_rules! f_laset {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(uplo: char, m: i32, n: i32, alpha: $t, beta: $t, a: &mut [$t], lda: i32) {
+            let u = uplo as i8;
+            unsafe {
+                ffi::$sym(&u, &m, &n, &alpha, &beta, a.as_mut_ptr(), &lda, 1);
+            }
+        }
+    };
+}
+f_laset!(f_slaset, slaset_, f32);
+f_laset!(f_dlaset, dlaset_, f64);
+f_laset!(f_claset, claset_, Complex<f32>);
+f_laset!(f_zlaset, zlaset_, Complex<f64>);
+
+#[test]
+fn parity_slaset() {
+    check_laset(lapack_rs::laset::slaset, f_slaset, 1301);
+}
+#[test]
+fn parity_dlaset() {
+    check_laset(lapack_rs::laset::dlaset, f_dlaset, 1302);
+}
+#[test]
+fn parity_claset() {
+    check_laset(lapack_rs::laset::claset, f_claset, 1303);
+}
+#[test]
+fn parity_zlaset() {
+    check_laset(lapack_rs::laset::zlaset, f_zlaset, 1304);
+}
+
+// ---------------------------------------------------------------------------
+// lacpy
+// ---------------------------------------------------------------------------
+
+type RustLacpy<T> =
+    fn(Option<lapack_rs::options::Uplo>, i32, i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32);
+type FortranLacpy<T> = fn(char, i32, i32, &[T], i32, &mut [T], i32);
+
+/// The destination `B` is pre-filled with random values so the test also
+/// confirms that entries outside the copied region are left untouched -- both
+/// implementations must preserve them identically.
+fn check_lacpy<T: Elem>(rust: RustLacpy<T>, fortran: FortranLacpy<T>, seed: u64) {
+    use lapack_rs::options::Uplo;
+    // (m, n, lda, ldb) covering ldb == lda, ldb > lda, empty, 1x1 and square.
+    for &(m, n, lda, ldb) in &[
+        (4, 3, 4, 5),
+        (3, 5, 6, 3),
+        (1, 1, 1, 1),
+        (5, 2, 5, 7),
+        (0, 3, 1, 1),
+        (2, 0, 2, 2),
+        (4, 4, 4, 4),
+    ] {
+        for &uc in &['U', 'L', 'A'] {
+            let mut rng = Rng::new(seed);
+            let a: Vec<T> = (0..(lda * n).max(1) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
+            let b0: Vec<T> = (0..(ldb * n).max(1) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
+            let case = format!("m={m} n={n} lda={lda} ldb={ldb} uplo={uc}");
+
+            let a_rust = FortranArray::new(&a, &[lda as usize, n.max(1) as usize]);
+            let mut b_rust = FortranArray::new(&b0, &[ldb as usize, n.max(1) as usize]);
+            rust(Uplo::from_char(uc), m, n, &a_rust, lda, &mut b_rust, ldb);
+
+            let mut b_fortran = b0.clone();
+            fortran(uc, m, n, &a, lda, &mut b_fortran, ldb);
+
+            assert_bit_exact(b_rust.get_data(), &b_fortran, "lacpy b", &case);
+        }
+    }
+}
+
+macro_rules! f_lacpy {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(uplo: char, m: i32, n: i32, a: &[$t], lda: i32, b: &mut [$t], ldb: i32) {
+            let u = uplo as i8;
+            unsafe {
+                ffi::$sym(&u, &m, &n, a.as_ptr(), &lda, b.as_mut_ptr(), &ldb, 1);
+            }
+        }
+    };
+}
+f_lacpy!(f_slacpy, slacpy_, f32);
+f_lacpy!(f_dlacpy, dlacpy_, f64);
+f_lacpy!(f_clacpy, clacpy_, Complex<f32>);
+f_lacpy!(f_zlacpy, zlacpy_, Complex<f64>);
+
+#[test]
+fn parity_slacpy() {
+    check_lacpy(lapack_rs::lacpy::slacpy, f_slacpy, 1401);
+}
+#[test]
+fn parity_dlacpy() {
+    check_lacpy(lapack_rs::lacpy::dlacpy, f_dlacpy, 1402);
+}
+#[test]
+fn parity_clacpy() {
+    check_lacpy(lapack_rs::lacpy::clacpy, f_clacpy, 1403);
+}
+#[test]
+fn parity_zlacpy() {
+    check_lacpy(lapack_rs::lacpy::zlacpy, f_zlacpy, 1404);
 }

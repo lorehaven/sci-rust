@@ -1,0 +1,123 @@
+//! Copies all or part of one matrix into another.
+//!
+//! # [Original] Online Documentation
+//! - [LAPACK Documentation](http://www.netlib.org/lapack/explore-html/)
+//!
+//! # Purpose
+//! `lacpy` copies the `m` by `n` matrix `A` into `B`. Which entries are copied
+//! depends on `uplo`:
+//! - `Some(Uplo::Upper)` — the upper triangle and the diagonal.
+//! - `Some(Uplo::Lower)` — the lower triangle and the diagonal.
+//! - `None` — the whole matrix (the reference's "otherwise" case).
+//!
+//! Entries of `B` outside the copied region are left untouched.
+//!
+//! # Arguments
+//! - `uplo`: The part of `A` to copy. `None` means the full matrix, matching
+//!   what [`Uplo::from_char`](crate::options::Uplo::from_char) returns for any
+//!   character other than `'U'` or `'L'`.
+//! - `m`: The number of rows. Must be `>= 0`.
+//! - `n`: The number of columns. Must be `>= 0`.
+//! - `a`: The source `m` by `n` matrix `A`.
+//! - `lda`: Leading dimension of `A`; carried by the array's shape and kept in
+//!   the signature to mirror the reference. The reference does not validate it.
+//! - `b`: The destination `m` by `n` matrix `B` (mutable). On exit its copied
+//!   region equals `A`; the rest is unchanged.
+//! - `ldb`: Leading dimension of `B`, as for `lda`.
+//!
+//! # Note
+//! This function is part of the LAPACK library.
+
+use fortran_array::prelude::*;
+
+use crate::options::Uplo;
+
+/// Real Single Precision implementation of lacpy
+pub fn slacpy(
+    uplo: Option<Uplo>,
+    m: i32,
+    n: i32,
+    a: &FortranArray<f32>,
+    lda: i32,
+    b: &mut FortranArray<f32>,
+    ldb: i32,
+) {
+    lacpy(uplo, m, n, a, lda, b, ldb);
+}
+
+/// Real Double Precision implementation of lacpy
+pub fn dlacpy(
+    uplo: Option<Uplo>,
+    m: i32,
+    n: i32,
+    a: &FortranArray<f64>,
+    lda: i32,
+    b: &mut FortranArray<f64>,
+    ldb: i32,
+) {
+    lacpy(uplo, m, n, a, lda, b, ldb);
+}
+
+/// Complex Single Precision implementation of lacpy
+pub fn clacpy(
+    uplo: Option<Uplo>,
+    m: i32,
+    n: i32,
+    a: &FortranArray<num::complex::Complex<f32>>,
+    lda: i32,
+    b: &mut FortranArray<num::complex::Complex<f32>>,
+    ldb: i32,
+) {
+    lacpy(uplo, m, n, a, lda, b, ldb);
+}
+
+/// Complex Double Precision implementation of lacpy
+pub fn zlacpy(
+    uplo: Option<Uplo>,
+    m: i32,
+    n: i32,
+    a: &FortranArray<num::complex::Complex<f64>>,
+    lda: i32,
+    b: &mut FortranArray<num::complex::Complex<f64>>,
+    ldb: i32,
+) {
+    lacpy(uplo, m, n, a, lda, b, ldb);
+}
+
+fn lacpy<N: Number>(
+    uplo: Option<Uplo>,
+    m: i32,
+    n: i32,
+    a: &FortranArray<N>,
+    _lda: i32,
+    b: &mut FortranArray<N>,
+    _ldb: i32,
+) {
+    match uplo {
+        // Upper triangle including the diagonal: column j contributes rows
+        // 1..min(j, m).
+        Some(Uplo::Upper) => {
+            for j in 1..=n {
+                for i in 1..=j.min(m) {
+                    b[(i, j)] = a[(i, j)];
+                }
+            }
+        }
+        // Lower triangle including the diagonal: column j contributes rows j..m.
+        Some(Uplo::Lower) => {
+            for j in 1..=m.min(n) {
+                for i in j..=m {
+                    b[(i, j)] = a[(i, j)];
+                }
+            }
+        }
+        // The full matrix.
+        None => {
+            for j in 1..=n {
+                for i in 1..=m {
+                    b[(i, j)] = a[(i, j)];
+                }
+            }
+        }
+    }
+}

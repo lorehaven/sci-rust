@@ -59,10 +59,14 @@ mod test_suite {
     }
     mod labad;
     mod lacgv;
+    mod lacpy;
     mod lacrt;
     mod laesy;
     mod lapmr;
+    mod lapy2;
+    mod lapy3;
     mod larscl2;
+    mod laset;
     mod lassq;
 }
 pub mod shared {

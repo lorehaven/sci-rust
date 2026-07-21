@@ -92,8 +92,20 @@ pub mod laisnan;
 /// laesy implementation
 pub mod laesy;
 
+/// lacpy implementation
+pub mod lacpy;
+
 /// lampr implementation
 pub mod lapmr;
+
+/// laset implementation
+pub mod laset;
+
+/// lapy2 implementation
+pub mod lapy2;
+
+/// lapy3 implementation
+pub mod lapy3;
 
 /// larscl2 implementation
 pub mod larscl2;

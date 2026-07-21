@@ -19,7 +19,14 @@ mod tests {
     #[allow(clippy::float_cmp)]
     fn hermitian_diagonal_is_real() {
         let x = FortranArray::new(&[Complex::new(1., 1.), Complex::new(2., -1.)], &[2]);
-        let mut ap: FortranArray<Complex<f32>> = FortranArray::new(&[Complex::new(5., 8.), Complex::new(1., 1.), Complex::new(3., 4.)], &[3]);
+        let mut ap: FortranArray<Complex<f32>> = FortranArray::new(
+            &[
+                Complex::new(5., 8.),
+                Complex::new(1., 1.),
+                Complex::new(3., 4.),
+            ],
+            &[3],
+        );
         chpr(Uplo::Upper, 2, 2.0, &x, 1, &mut ap).unwrap();
         assert_eq!(ap[1_i32].im, 0.0);
         assert_eq!(ap[3_i32].im, 0.0);
@@ -30,6 +37,12 @@ mod tests {
         let mut ap = FortranArray::new(&[0.0_f32; 64], &[64]);
         sspr(Uplo::Upper, n, 1.0, &x, incx, &mut ap)
     }
-    #[test] fn negative_n_rejected() { assert_eq!(valid_call(-1, 1).unwrap_err().info(), -2); }
-    #[test] fn zero_incx_rejected() { assert_eq!(valid_call(4, 0).unwrap_err().info(), -5); }
+    #[test]
+    fn negative_n_rejected() {
+        assert_eq!(valid_call(-1, 1).unwrap_err().info(), -2);
+    }
+    #[test]
+    fn zero_incx_rejected() {
+        assert_eq!(valid_call(4, 0).unwrap_err().info(), -5);
+    }
 }

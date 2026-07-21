@@ -92,6 +92,12 @@ pub mod laisnan;
 /// laesy implementation
 pub mod laesy;
 
+/// ilalc implementation
+pub mod ilalc;
+
+/// ilalr implementation
+pub mod ilalr;
+
 /// lacpy implementation
 pub mod lacpy;
 

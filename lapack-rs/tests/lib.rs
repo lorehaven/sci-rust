@@ -36,6 +36,7 @@ mod test_suite {
         mod gemv;
         mod ger;
         mod iamax;
+        mod rot;
         mod sbmv;
         mod scal;
         mod spmv;
@@ -57,6 +58,8 @@ mod test_suite {
         mod trsm;
         mod trsv;
     }
+    mod ilalc;
+    mod ilalr;
     mod labad;
     mod lacgv;
     mod lacpy;

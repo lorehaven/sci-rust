@@ -15,7 +15,11 @@
 //! deviation and is covered by `tests/test_suite/blas/tbmv.rs`.
 
 #![cfg(fortran_parity)]
-#![allow(clippy::many_single_char_names, clippy::too_many_arguments, clippy::type_complexity)]
+#![allow(
+    clippy::many_single_char_names,
+    clippy::too_many_arguments,
+    clippy::type_complexity
+)]
 
 use fortran_array::prelude::*;
 use num::complex::Complex;
@@ -165,6 +169,72 @@ mod ffi {
             ldb: *const i32,
             luplo: usize,
         );
+
+        pub fn srot_(
+            n: *const i32,
+            x: *mut f32,
+            incx: *const i32,
+            y: *mut f32,
+            incy: *const i32,
+            c: *const f32,
+            s: *const f32,
+        );
+        pub fn drot_(
+            n: *const i32,
+            x: *mut f64,
+            incx: *const i32,
+            y: *mut f64,
+            incy: *const i32,
+            c: *const f64,
+            s: *const f64,
+        );
+        pub fn crot_(
+            n: *const i32,
+            x: *mut Complex<f32>,
+            incx: *const i32,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            c: *const f32,
+            s: *const Complex<f32>,
+        );
+        pub fn zrot_(
+            n: *const i32,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            c: *const f64,
+            s: *const Complex<f64>,
+        );
+
+        pub fn ilaslc_(m: *const i32, n: *const i32, a: *const f32, lda: *const i32) -> i32;
+        pub fn iladlc_(m: *const i32, n: *const i32, a: *const f64, lda: *const i32) -> i32;
+        pub fn ilaclc_(
+            m: *const i32,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+        ) -> i32;
+        pub fn ilazlc_(
+            m: *const i32,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+        ) -> i32;
+        pub fn ilaslr_(m: *const i32, n: *const i32, a: *const f32, lda: *const i32) -> i32;
+        pub fn iladlr_(m: *const i32, n: *const i32, a: *const f64, lda: *const i32) -> i32;
+        pub fn ilaclr_(
+            m: *const i32,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+        ) -> i32;
+        pub fn ilazlr_(
+            m: *const i32,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+        ) -> i32;
 
         pub fn sroundup_lwork_(lwork: *const i32) -> f32;
         pub fn droundup_lwork_(lwork: *const i32) -> f64;
@@ -6400,8 +6470,15 @@ fn parity_zlaset() {
 // lacpy
 // ---------------------------------------------------------------------------
 
-type RustLacpy<T> =
-    fn(Option<lapack_rs::options::Uplo>, i32, i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32);
+type RustLacpy<T> = fn(
+    Option<lapack_rs::options::Uplo>,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+);
 type FortranLacpy<T> = fn(char, i32, i32, &[T], i32, &mut [T], i32);
 
 /// The destination `B` is pre-filled with random values so the test also
@@ -6471,4 +6548,211 @@ fn parity_clacpy() {
 #[test]
 fn parity_zlacpy() {
     check_lacpy(lapack_rs::lacpy::zlacpy, f_zlacpy, 1404);
+}
+
+// ---------------------------------------------------------------------------
+// rot (apply a plane rotation)
+// ---------------------------------------------------------------------------
+
+/// `R` is the real cosine type; for the complex routines it differs from the
+/// element type `T`, so both must be threaded through separately.
+type RustRot<T, R> = fn(i32, &mut FortranArray<T>, i32, &mut FortranArray<T>, i32, R, T);
+type FortranRot<T, R> = fn(i32, &mut [T], i32, &mut [T], i32, R, T);
+
+fn check_rot<T: Elem, R: Elem>(rust: RustRot<T, R>, fortran: FortranRot<T, R>, seed: u64) {
+    for &(n, incx, incy) in XY_CASES {
+        // Sweep the boundary values of both scalars: a zero/one cosine and a
+        // zero/one sine each hit a distinct term of the update.
+        for c_special in [None, Some(R::zero()), Some(R::one())] {
+            for s_special in [None, Some(T::zero()), Some(T::one())] {
+                let mut rng = Rng::new(seed);
+                let (lx, ly) = (vec_len(n, incx), vec_len(n, incy));
+                let x: Vec<T> = (0..lx).map(|_| T::sample(&mut rng)).collect();
+                let y: Vec<T> = (0..ly).map(|_| T::sample(&mut rng)).collect();
+                let c = c_special.unwrap_or_else(|| R::sample(&mut rng));
+                let s = s_special.unwrap_or_else(|| T::sample(&mut rng));
+                let case = format!("n={n} incx={incx} incy={incy} c={c:?} s={s:?}");
+
+                let mut x_rust = FortranArray::new(&x, &[lx]);
+                let mut y_rust = FortranArray::new(&y, &[ly]);
+                rust(n, &mut x_rust, incx, &mut y_rust, incy, c, s);
+
+                let mut x_fortran = x.clone();
+                let mut y_fortran = y.clone();
+                fortran(n, &mut x_fortran, incx, &mut y_fortran, incy, c, s);
+
+                assert_bit_exact(x_rust.get_data(), &x_fortran, "rot x", &case);
+                assert_bit_exact(y_rust.get_data(), &y_fortran, "rot y", &case);
+            }
+        }
+    }
+}
+
+macro_rules! f_rot {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(n: i32, x: &mut [$t], incx: i32, y: &mut [$t], incy: i32, c: $r, s: $t) {
+            unsafe { ffi::$sym(&n, x.as_mut_ptr(), &incx, y.as_mut_ptr(), &incy, &c, &s) }
+        }
+    };
+}
+f_rot!(f_srot, srot_, f32, f32);
+f_rot!(f_drot, drot_, f64, f64);
+f_rot!(f_crot, crot_, Complex<f32>, f32);
+f_rot!(f_zrot, zrot_, Complex<f64>, f64);
+
+#[test]
+fn parity_srot() {
+    check_rot(lapack_rs::blas::rot::srot, f_srot, 1501);
+}
+#[test]
+fn parity_drot() {
+    check_rot(lapack_rs::blas::rot::drot, f_drot, 1502);
+}
+#[test]
+fn parity_crot() {
+    check_rot(lapack_rs::blas::rot::crot, f_crot, 1503);
+}
+#[test]
+fn parity_zrot() {
+    check_rot(lapack_rs::blas::rot::zrot, f_zrot, 1504);
+}
+
+// ---------------------------------------------------------------------------
+// ilalc / ilalr (index of last non-zero column / row)
+// ---------------------------------------------------------------------------
+
+/// Builds a spread of test matrices for a given shape: a dense one, an all-zero
+/// one, and a batch with each logical entry independently zeroed at random.
+/// The random batch naturally produces trailing-zero columns and rows -- the
+/// exact structure these scanners exist to find. Padding rows below `m` are
+/// filled but never read by either implementation.
+fn ila_matrices<T: Elem>(m: i32, n: i32, lda: i32, seed: u64) -> Vec<Vec<T>> {
+    let cap = (lda * n).max(1) as usize;
+    let mut out = Vec::new();
+
+    let mut dense_rng = Rng::new(seed ^ 0x0f0f);
+    out.push((0..cap).map(|_| T::sample(&mut dense_rng)).collect());
+    out.push(vec![T::zero(); cap]);
+
+    let mut rng = Rng::new(seed);
+    for _ in 0..24 {
+        let mut a: Vec<T> = (0..cap).map(|_| T::sample(&mut rng)).collect();
+        if m >= 1 && n >= 1 {
+            for j in 1..=n {
+                for i in 1..=m {
+                    if rng.next_u64() & 1 == 0 {
+                        a[((i - 1) + (j - 1) * lda) as usize] = T::zero();
+                    }
+                }
+            }
+        }
+        out.push(a);
+    }
+    out
+}
+
+type RustIla<T> = fn(i32, i32, &FortranArray<T>, i32) -> i32;
+type FortranIla<T> = fn(i32, i32, &[T], i32) -> i32;
+
+fn check_ilalc<T: Elem>(rust: RustIla<T>, fortran: FortranIla<T>, seed: u64) {
+    // The fast path reads A(1,N) and A(M,N), so shapes keep m >= 1; the empty
+    // case is n == 0, which returns before any access.
+    for &(m, n, lda) in &[
+        (4, 3, 4),
+        (3, 5, 6),
+        (1, 1, 1),
+        (5, 2, 5),
+        (4, 4, 4),
+        (6, 4, 6),
+        (2, 0, 2),
+        (3, 0, 5),
+    ] {
+        for a in ila_matrices::<T>(m, n, lda, seed) {
+            let case = format!("m={m} n={n} lda={lda}");
+            let r = rust(
+                m,
+                n,
+                &FortranArray::new(&a, &[lda.max(1) as usize, n.max(1) as usize]),
+                lda,
+            );
+            let f = fortran(m, n, &a, lda);
+            assert_eq!(r, f, "ilalc index mismatch for {case}");
+        }
+    }
+}
+
+fn check_ilalr<T: Elem>(rust: RustIla<T>, fortran: FortranIla<T>, seed: u64) {
+    // The fast path reads A(M,1) and A(M,N), so shapes keep n >= 1; the empty
+    // case is m == 0, which returns before any access.
+    for &(m, n, lda) in &[
+        (4, 3, 4),
+        (3, 5, 6),
+        (1, 1, 1),
+        (5, 2, 5),
+        (4, 4, 4),
+        (6, 4, 6),
+        (0, 3, 1),
+        (0, 2, 4),
+    ] {
+        for a in ila_matrices::<T>(m, n, lda, seed) {
+            let case = format!("m={m} n={n} lda={lda}");
+            let r = rust(
+                m,
+                n,
+                &FortranArray::new(&a, &[lda.max(1) as usize, n.max(1) as usize]),
+                lda,
+            );
+            let f = fortran(m, n, &a, lda);
+            assert_eq!(r, f, "ilalr index mismatch for {case}");
+        }
+    }
+}
+
+macro_rules! f_ila {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(m: i32, n: i32, a: &[$t], lda: i32) -> i32 {
+            unsafe { ffi::$sym(&m, &n, a.as_ptr(), &lda) }
+        }
+    };
+}
+f_ila!(f_ilaslc, ilaslc_, f32);
+f_ila!(f_iladlc, iladlc_, f64);
+f_ila!(f_ilaclc, ilaclc_, Complex<f32>);
+f_ila!(f_ilazlc, ilazlc_, Complex<f64>);
+f_ila!(f_ilaslr, ilaslr_, f32);
+f_ila!(f_iladlr, iladlr_, f64);
+f_ila!(f_ilaclr, ilaclr_, Complex<f32>);
+f_ila!(f_ilazlr, ilazlr_, Complex<f64>);
+
+#[test]
+fn parity_ilaslc() {
+    check_ilalc(lapack_rs::ilalc::ilaslc, f_ilaslc, 1601);
+}
+#[test]
+fn parity_iladlc() {
+    check_ilalc(lapack_rs::ilalc::iladlc, f_iladlc, 1602);
+}
+#[test]
+fn parity_ilaclc() {
+    check_ilalc(lapack_rs::ilalc::ilaclc, f_ilaclc, 1603);
+}
+#[test]
+fn parity_ilazlc() {
+    check_ilalc(lapack_rs::ilalc::ilazlc, f_ilazlc, 1604);
+}
+#[test]
+fn parity_ilaslr() {
+    check_ilalr(lapack_rs::ilalr::ilaslr, f_ilaslr, 1701);
+}
+#[test]
+fn parity_iladlr() {
+    check_ilalr(lapack_rs::ilalr::iladlr, f_iladlr, 1702);
+}
+#[test]
+fn parity_ilaclr() {
+    check_ilalr(lapack_rs::ilalr::ilaclr, f_ilaclr, 1703);
+}
+#[test]
+fn parity_ilazlr() {
+    check_ilalr(lapack_rs::ilalr::ilazlr, f_ilazlr, 1704);
 }

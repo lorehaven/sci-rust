@@ -37,6 +37,9 @@ pub mod lsame;
 /// nrm2 implementation
 pub mod nrm2;
 
+/// rot implementation
+pub mod rot;
+
 /// scal implementation
 pub mod scal;
 

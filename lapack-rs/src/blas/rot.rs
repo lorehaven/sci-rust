@@ -1,0 +1,131 @@
+//! Applies a plane rotation to two vectors.
+//!
+//! # [Original] Online Documentation
+//! - [LAPACK Documentation](http://www.netlib.org/lapack/explore-html/)
+//!
+//! # Purpose
+//! `rot` applies a Givens plane rotation, defined by a cosine `c` and a sine
+//! `s`, to the pair of n-element vectors `x` and `y`, element by element:
+//!
+//! ```text
+//! [ x_i ]   [  c        s ] [ x_i ]
+//! [ y_i ] = [ -conj(s)  c ] [ y_i ]
+//! ```
+//!
+//! For the real routines [`srot`]/[`drot`], `c` and `s` are both real and
+//! `conj(s) = s`, so this is the ordinary rotation
+//! `x_i, y_i := c*x_i + s*y_i, c*y_i - s*x_i`. For the complex routines
+//! [`crot`]/[`zrot`], `c` stays **real** while `s` is complex and the `(2, 1)`
+//! entry conjugates it — a genuine mixed real/complex signature, like
+//! [`crate::larscl2`].
+//!
+//! # Arguments
+//! - `n`: The number of elements in each vector.
+//! - `x`: The vector `x` (mutable), overwritten with the rotated values.
+//! - `incx`: The stride between successive elements of `x`. May be negative.
+//! - `y`: The vector `y` (mutable), overwritten with the rotated values.
+//! - `incy`: The stride between successive elements of `y`. May be negative.
+//! - `c`: The cosine of the rotation (always real).
+//! - `s`: The sine of the rotation (complex for [`crot`]/[`zrot`]).
+//!
+//! # Note
+//! This function is part of the BLAS/LAPACK library. The real forms are BLAS
+//! Level 1 (`SROT`/`DROT`); the complex forms are LAPACK auxiliaries
+//! (`CROT`/`ZROT`).
+
+use fortran_array::prelude::*;
+
+use super::start_index;
+
+/// Real Single Precision implementation of rot
+pub fn srot(
+    n: i32,
+    x: &mut FortranArray<f32>,
+    incx: i32,
+    y: &mut FortranArray<f32>,
+    incy: i32,
+    c: f32,
+    s: f32,
+) {
+    rot(n, x, incx, y, incy, c, s);
+}
+
+/// Real Double Precision implementation of rot
+pub fn drot(
+    n: i32,
+    x: &mut FortranArray<f64>,
+    incx: i32,
+    y: &mut FortranArray<f64>,
+    incy: i32,
+    c: f64,
+    s: f64,
+) {
+    rot(n, x, incx, y, incy, c, s);
+}
+
+/// Complex Single Precision implementation of rot
+///
+/// `c` is real; `s` is complex and is conjugated in the `y` update.
+pub fn crot(
+    n: i32,
+    x: &mut FortranArray<num::complex::Complex<f32>>,
+    incx: i32,
+    y: &mut FortranArray<num::complex::Complex<f32>>,
+    incy: i32,
+    c: f32,
+    s: num::complex::Complex<f32>,
+) {
+    rot(n, x, incx, y, incy, c, s);
+}
+
+/// Complex Double Precision implementation of rot
+///
+/// See [`crot`].
+pub fn zrot(
+    n: i32,
+    x: &mut FortranArray<num::complex::Complex<f64>>,
+    incx: i32,
+    y: &mut FortranArray<num::complex::Complex<f64>>,
+    incy: i32,
+    c: f64,
+    s: num::complex::Complex<f64>,
+) {
+    rot(n, x, incx, y, incy, c, s);
+}
+
+fn rot<N: Number + Scalar>(
+    n: i32,
+    x: &mut FortranArray<N>,
+    incx: i32,
+    y: &mut FortranArray<N>,
+    incy: i32,
+    c: N::Real,
+    s: N,
+) {
+    if n <= 0 {
+        return;
+    }
+
+    // `c` enters the arithmetic as a complex scalar with zero imaginary part.
+    // Going through `from_real` reproduces gfortran's `REAL * COMPLEX`, which
+    // promotes the real operand and does a full complex multiply -- matching it
+    // to the last bit (including the `- 0*Im` term) rather than scaling the
+    // parts directly.
+    let cc = N::from_real(c);
+
+    // The unit-stride fast path in the reference is numerically identical to the
+    // general strided loop, so one loop serves both.
+    let mut ix = start_index(n, incx);
+    let mut iy = start_index(n, incy);
+    for _ in 1..=n {
+        // Read both originals first: the reference computes `stemp` and the new
+        // `y` from the entry values before `x` is overwritten.
+        let xi = x[ix];
+        let yi = y[iy];
+        let temp = cc * xi + s * yi;
+        y[iy] = cc * yi - s.conjugate() * xi;
+        x[ix] = temp;
+        ix += incx;
+        iy += incy;
+    }
+}

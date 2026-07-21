@@ -19,12 +19,23 @@ mod tests {
     /// Hermitian packed `[[3,2+i],[2-i,5]]` (ap=[3, 2+i, 5]) vs symmetric.
     #[test]
     fn hermitian_differs_from_symmetric() {
-        let ap = FortranArray::new(&[Complex::new(3., 0.), Complex::new(2., 1.), Complex::new(5., 0.)], &[3]);
+        let ap = FortranArray::new(
+            &[
+                Complex::new(3., 0.),
+                Complex::new(2., 1.),
+                Complex::new(5., 0.),
+            ],
+            &[3],
+        );
         let x = FortranArray::new(&[Complex::new(1., 0.), Complex::new(1., 0.)], &[2]);
         let (one, zero) = (Complex::new(1.0_f32, 0.), Complex::new(0.0_f32, 0.));
         let mut yh = FortranArray::new(&[zero; 2], &[2]);
         chpmv(Uplo::Upper, 2, one, &ap, &x, 1, zero, &mut yh, 1).unwrap();
-        assert_eq!(yh, FortranArray::new(&[Complex::new(5., 1.), Complex::new(7., -1.)], &[2]), "hpmv");
+        assert_eq!(
+            yh,
+            FortranArray::new(&[Complex::new(5., 1.), Complex::new(7., -1.)], &[2]),
+            "hpmv"
+        );
         let mut ys = FortranArray::new(&[zero; 2], &[2]);
         cspmv(Uplo::Upper, 2, one, &ap, &x, 1, zero, &mut ys, 1).unwrap();
         assert_ne!(yh, ys);
@@ -36,7 +47,16 @@ mod tests {
         let mut y = FortranArray::new(&[0.0_f32; 32], &[32]);
         sspmv(Uplo::Upper, n, 1.0, &ap, &x, incx, 1.0, &mut y, incy)
     }
-    #[test] fn negative_n_rejected() { assert_eq!(valid_call(-1, 1, 1).unwrap_err().info(), -2); }
-    #[test] fn zero_incx_rejected() { assert_eq!(valid_call(4, 0, 1).unwrap_err().info(), -6); }
-    #[test] fn zero_incy_rejected() { assert_eq!(valid_call(4, 1, 0).unwrap_err().info(), -9); }
+    #[test]
+    fn negative_n_rejected() {
+        assert_eq!(valid_call(-1, 1, 1).unwrap_err().info(), -2);
+    }
+    #[test]
+    fn zero_incx_rejected() {
+        assert_eq!(valid_call(4, 0, 1).unwrap_err().info(), -6);
+    }
+    #[test]
+    fn zero_incy_rejected() {
+        assert_eq!(valid_call(4, 1, 0).unwrap_err().info(), -9);
+    }
 }

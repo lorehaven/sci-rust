@@ -170,6 +170,43 @@ mod ffi {
             luplo: usize,
         );
 
+        pub fn slange_(
+            norm: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            work: *mut f32,
+            lnorm: usize,
+        ) -> f32;
+        pub fn dlange_(
+            norm: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            work: *mut f64,
+            lnorm: usize,
+        ) -> f64;
+        pub fn clange_(
+            norm: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            work: *mut f32,
+            lnorm: usize,
+        ) -> f32;
+        pub fn zlange_(
+            norm: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            work: *mut f64,
+            lnorm: usize,
+        ) -> f64;
+
         pub fn srot_(
             n: *const i32,
             x: *mut f32,
@@ -337,20 +374,8 @@ mod ffi {
             csl: *mut f64,
         );
 
-        pub fn slartgp_(
-            f: *const f32,
-            g: *const f32,
-            cs: *mut f32,
-            sn: *mut f32,
-            r: *mut f32,
-        );
-        pub fn dlartgp_(
-            f: *const f64,
-            g: *const f64,
-            cs: *mut f64,
-            sn: *mut f64,
-            r: *mut f64,
-        );
+        pub fn slartgp_(f: *const f32, g: *const f32, cs: *mut f32, sn: *mut f32, r: *mut f32);
+        pub fn dlartgp_(f: *const f64, g: *const f64, cs: *mut f64, sn: *mut f64, r: *mut f64);
         pub fn slartgs_(
             x: *const f32,
             y: *const f32,
@@ -6678,6 +6703,86 @@ fn parity_clacpy() {
 #[test]
 fn parity_zlacpy() {
     check_lacpy(lapack_rs::lacpy::zlacpy, f_zlacpy, 1404);
+}
+
+// ---------------------------------------------------------------------------
+// lange (general matrix norm)
+// ---------------------------------------------------------------------------
+
+type RustLange<T, R> =
+    fn(lapack_rs::options::Norm, i32, i32, &FortranArray<T>, i32, &mut FortranArray<R>) -> R;
+type FortranLange<T, R> = fn(char, i32, i32, &[T], i32, &mut [R]) -> R;
+
+fn check_lange<T: Elem, R: Elem>(rust: RustLange<T, R>, fortran: FortranLange<T, R>, seed: u64) {
+    use lapack_rs::options::Norm;
+    // (m, n, lda) covering lda == m, lda > m, empty rows/cols, 1x1, square.
+    for &(m, n, lda) in &[
+        (4, 3, 4),
+        (3, 5, 6),
+        (1, 1, 1),
+        (5, 2, 5),
+        (0, 3, 1),
+        (2, 0, 2),
+        (4, 4, 4),
+    ] {
+        // Every alias, so both the canonical form and the aliases are exercised.
+        for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
+            let mut rng = Rng::new(seed);
+            let a: Vec<T> = (0..(lda * n).max(1) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
+            let case = format!("m={m} n={n} lda={lda} norm={nc}");
+
+            let a_rust = FortranArray::new(&a, &[lda as usize, n.max(1) as usize]);
+            let mut work_rust = FortranArray::new(
+                &vec![R::from_f64(0.0); m.max(1) as usize],
+                &[m.max(1) as usize],
+            );
+            let vr = rust(
+                Norm::from_char(nc).unwrap(),
+                m,
+                n,
+                &a_rust,
+                lda,
+                &mut work_rust,
+            );
+
+            let mut work_f = vec![R::from_f64(0.0); m.max(1) as usize];
+            let vf = fortran(nc, m, n, &a, lda, &mut work_f);
+
+            assert_bit_exact(&[vr], &[vf], "lange", &case);
+        }
+    }
+}
+
+macro_rules! f_lange {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(norm: char, m: i32, n: i32, a: &[$t], lda: i32, work: &mut [$r]) -> $r {
+            let nc = norm as i8;
+            unsafe { ffi::$sym(&nc, &m, &n, a.as_ptr(), &lda, work.as_mut_ptr(), 1) }
+        }
+    };
+}
+f_lange!(f_slange, slange_, f32, f32);
+f_lange!(f_dlange, dlange_, f64, f64);
+f_lange!(f_clange, clange_, Complex<f32>, f32);
+f_lange!(f_zlange, zlange_, Complex<f64>, f64);
+
+#[test]
+fn parity_slange() {
+    check_lange(lapack_rs::lange::slange, f_slange, 1501);
+}
+#[test]
+fn parity_dlange() {
+    check_lange(lapack_rs::lange::dlange, f_dlange, 1502);
+}
+#[test]
+fn parity_clange() {
+    check_lange(lapack_rs::lange::clange, f_clange, 1503);
+}
+#[test]
+fn parity_zlange() {
+    check_lange(lapack_rs::lange::zlange, f_zlange, 1504);
 }
 
 // ---------------------------------------------------------------------------

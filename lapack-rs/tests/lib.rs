@@ -68,6 +68,7 @@ mod test_suite {
     mod lae2;
     mod laesy;
     mod laev2;
+    mod lange;
     mod lapmr;
     mod lapy2;
     mod lapy3;
@@ -76,9 +77,9 @@ mod test_suite {
     mod lartgp;
     mod lartgs;
     mod las2;
-    mod lasv2;
     mod laset;
     mod lassq;
+    mod lasv2;
     mod sum1;
 }
 pub mod shared {

@@ -60,6 +60,58 @@ pub enum Side {
     Right,
 }
 
+/// Which matrix (or vector) norm a `lan*` routine should compute.
+///
+/// Unlike the other option enums, several variants accept more than one
+/// reference character — `'1'` and `'O'` both select the one-norm, `'F'` and
+/// `'E'` the Frobenius norm — so this type spells out `from_char`/`to_char` by
+/// hand rather than through [`option_enum`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Norm {
+    /// `'M'` — `max|a_ij|`, the largest absolute entry. Not a true matrix norm
+    /// (it is not submultiplicative), but useful and cheap.
+    Max,
+    /// `'1'` or `'O'` — the one-norm: the largest absolute column sum.
+    One,
+    /// `'I'` — the infinity-norm: the largest absolute row sum.
+    Inf,
+    /// `'F'` or `'E'` — the Frobenius norm: `sqrt(sum |a_ij|^2)`.
+    Frobenius,
+}
+
+impl Norm {
+    /// Parses the reference LAPACK character for a norm, case-insensitively.
+    ///
+    /// Accepts every alias the reference does: `'M'`; `'1'`/`'O'`; `'I'`;
+    /// `'F'`/`'E'`. Returns `None` for anything else.
+    #[must_use]
+    pub const fn from_char(c: char) -> Option<Self> {
+        if lsame(c, 'M') {
+            Some(Self::Max)
+        } else if lsame(c, 'O') || c == '1' {
+            Some(Self::One)
+        } else if lsame(c, 'I') {
+            Some(Self::Inf)
+        } else if lsame(c, 'F') || lsame(c, 'E') {
+            Some(Self::Frobenius)
+        } else {
+            None
+        }
+    }
+
+    /// The canonical reference LAPACK character for this norm (`'M'`, `'O'`,
+    /// `'I'`, `'F'`).
+    #[must_use]
+    pub const fn to_char(self) -> char {
+        match self {
+            Self::Max => 'M',
+            Self::One => 'O',
+            Self::Inf => 'I',
+            Self::Frobenius => 'F',
+        }
+    }
+}
+
 macro_rules! option_enum {
     ($t:ty, $doc:literal, $($variant:path => $ch:literal),+ $(,)?) => {
         impl $t {
@@ -97,7 +149,20 @@ option_enum!(Side, "side", Self::Left => 'L', Self::Right => 'R');
 
 #[cfg(test)]
 mod tests {
-    use super::{Diag, Side, Trans, Uplo};
+    use super::{Diag, Norm, Side, Trans, Uplo};
+
+    #[test]
+    fn norm_characters_round_trip_and_alias() {
+        for v in [Norm::Max, Norm::One, Norm::Inf, Norm::Frobenius] {
+            assert_eq!(Norm::from_char(v.to_char()), Some(v));
+        }
+        // Aliases and case-insensitivity.
+        assert_eq!(Norm::from_char('1'), Some(Norm::One));
+        assert_eq!(Norm::from_char('o'), Some(Norm::One));
+        assert_eq!(Norm::from_char('e'), Some(Norm::Frobenius));
+        assert_eq!(Norm::from_char('m'), Some(Norm::Max));
+        assert_eq!(Norm::from_char('X'), None);
+    }
 
     #[test]
     fn characters_round_trip() {

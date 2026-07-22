@@ -61,11 +61,7 @@ fn lartgs<T: num::traits::Float>(x: T, y: T, sigma: T) -> (T, T) {
     let (z, w) = if (sigma == zero && x.abs() < thresh) || (x.abs() == sigma && y == zero) {
         (zero, zero)
     } else if sigma == zero {
-        if x >= zero {
-            (x, y)
-        } else {
-            (-x, -y)
-        }
+        if x >= zero { (x, y) } else { (-x, -y) }
     } else if x.abs() < thresh {
         (-sigma * sigma, zero)
     } else {

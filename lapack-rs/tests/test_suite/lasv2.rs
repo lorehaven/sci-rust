@@ -13,7 +13,9 @@ mod tests {
     /// `(ssmin, ssmax, snr, csr, snl, csl)`.
     fn run(f: f64, g: f64, h: f64) -> (f64, f64, f64, f64, f64, f64) {
         let (mut mn, mut mx, mut sr, mut cr, mut sl, mut cl) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-        dlasv2(f, g, h, &mut mn, &mut mx, &mut sr, &mut cr, &mut sl, &mut cl);
+        dlasv2(
+            f, g, h, &mut mn, &mut mx, &mut sr, &mut cr, &mut sl, &mut cl,
+        );
         (mn, mx, sr, cr, sl, cl)
     }
 

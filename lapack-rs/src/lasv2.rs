@@ -166,7 +166,11 @@ fn lasv2<T: num::traits::Float>(f: T, g: T, h: T) -> (T, T, T, T, T, T) {
             let tt = t * t;
             let s = (tt + mm).sqrt();
             // Note 1 <= S <= 1 + 1/macheps.
-            let r = if l == zero { m.abs() } else { (l * l + mm).sqrt() };
+            let r = if l == zero {
+                m.abs()
+            } else {
+                (l * l + mm).sqrt()
+            };
             // Note 0 <= R <= 1 + 1/macheps.
             let a = half * (s + r);
             // Note 1 <= A <= 1 + abs(M).

@@ -17,7 +17,10 @@ mod tests {
         let a = x * x - sigma * sigma;
         let b = x * y;
         // [-sn cs] . [a; b] = 0.
-        assert!((-sn * a + cs * b).abs() < 1e-10, "second component not zeroed");
+        assert!(
+            (-sn * a + cs * b).abs() < 1e-10,
+            "second component not zeroed"
+        );
         // Unit rotation.
         assert!((cs * cs + sn * sn - 1.0).abs() < 1e-12);
     }

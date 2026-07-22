@@ -314,6 +314,58 @@ mod ffi {
             ssmax: *mut f64,
         );
 
+        pub fn slasv2_(
+            f: *const f32,
+            g: *const f32,
+            h: *const f32,
+            ssmin: *mut f32,
+            ssmax: *mut f32,
+            snr: *mut f32,
+            csr: *mut f32,
+            snl: *mut f32,
+            csl: *mut f32,
+        );
+        pub fn dlasv2_(
+            f: *const f64,
+            g: *const f64,
+            h: *const f64,
+            ssmin: *mut f64,
+            ssmax: *mut f64,
+            snr: *mut f64,
+            csr: *mut f64,
+            snl: *mut f64,
+            csl: *mut f64,
+        );
+
+        pub fn slartgp_(
+            f: *const f32,
+            g: *const f32,
+            cs: *mut f32,
+            sn: *mut f32,
+            r: *mut f32,
+        );
+        pub fn dlartgp_(
+            f: *const f64,
+            g: *const f64,
+            cs: *mut f64,
+            sn: *mut f64,
+            r: *mut f64,
+        );
+        pub fn slartgs_(
+            x: *const f32,
+            y: *const f32,
+            sigma: *const f32,
+            cs: *mut f32,
+            sn: *mut f32,
+        );
+        pub fn dlartgs_(
+            x: *const f64,
+            y: *const f64,
+            sigma: *const f64,
+            cs: *mut f64,
+            sn: *mut f64,
+        );
+
         pub fn sroundup_lwork_(lwork: *const i32) -> f32;
         pub fn droundup_lwork_(lwork: *const i32) -> f64;
 
@@ -7145,6 +7197,162 @@ fn parity_dlas2() {
         ffi::dlas2_,
         F64_2X2_VALS,
         "dlas2 (ssmin, ssmax)",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// lasv2 (full 2x2 SVD with left/right rotations): 3 inputs, 6 outputs
+// ---------------------------------------------------------------------------
+
+#[allow(clippy::type_complexity)]
+fn check_lasv2<T: Elem + num::traits::Float>(
+    rust: fn(T, T, T, &mut T, &mut T, &mut T, &mut T, &mut T, &mut T),
+    fortran: unsafe extern "C" fn(
+        *const T,
+        *const T,
+        *const T,
+        *mut T,
+        *mut T,
+        *mut T,
+        *mut T,
+        *mut T,
+        *mut T,
+    ),
+    vals: &[T],
+    what: &str,
+) {
+    let z = T::zero();
+    for &f in vals {
+        for &g in vals {
+            for &h in vals {
+                let (mut mn, mut mx, mut sr, mut cr, mut sl, mut cl) = (z, z, z, z, z, z);
+                rust(
+                    f, g, h, &mut mn, &mut mx, &mut sr, &mut cr, &mut sl, &mut cl,
+                );
+                let (mut fmn, mut fmx, mut fsr, mut fcr, mut fsl, mut fcl) = (z, z, z, z, z, z);
+                unsafe {
+                    fortran(
+                        &f, &g, &h, &mut fmn, &mut fmx, &mut fsr, &mut fcr, &mut fsl, &mut fcl,
+                    );
+                }
+                let case = format!("f={f:?} g={g:?} h={h:?}");
+                assert_bit_exact(
+                    &[mn, mx, sr, cr, sl, cl],
+                    &[fmn, fmx, fsr, fcr, fsl, fcl],
+                    what,
+                    &case,
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slasv2() {
+    check_lasv2(
+        lapack_rs::lasv2::slasv2,
+        ffi::slasv2_,
+        F32_2X2_VALS,
+        "slasv2 (ssmin,ssmax,snr,csr,snl,csl)",
+    );
+}
+#[test]
+fn parity_dlasv2() {
+    check_lasv2(
+        lapack_rs::lasv2::dlasv2,
+        ffi::dlasv2_,
+        F64_2X2_VALS,
+        "dlasv2 (ssmin,ssmax,snr,csr,snl,csl)",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// lartgp (sign-controlled Givens generator): 2 inputs, 3 outputs
+// ---------------------------------------------------------------------------
+
+fn check_lartgp<T: Elem + num::traits::Float>(
+    rust: fn(T, T, &mut T, &mut T, &mut T),
+    fortran: unsafe extern "C" fn(*const T, *const T, *mut T, *mut T, *mut T),
+    vals: &[T],
+    what: &str,
+) {
+    let z = T::zero();
+    for &f in vals {
+        for &g in vals {
+            let (mut cs, mut sn, mut r) = (z, z, z);
+            rust(f, g, &mut cs, &mut sn, &mut r);
+            let (mut fcs, mut fsn, mut fr) = (z, z, z);
+            unsafe { fortran(&f, &g, &mut fcs, &mut fsn, &mut fr) };
+            let case = format!("f={f:?} g={g:?}");
+            assert_bit_exact(&[cs, sn, r], &[fcs, fsn, fr], what, &case);
+        }
+    }
+}
+
+#[test]
+fn parity_slartgp() {
+    check_lartgp(
+        lapack_rs::lartgp::slartgp,
+        ffi::slartgp_,
+        F32_2X2_VALS,
+        "slartgp (cs, sn, r)",
+    );
+}
+#[test]
+fn parity_dlartgp() {
+    check_lartgp(
+        lapack_rs::lartgp::dlartgp,
+        ffi::dlartgp_,
+        F64_2X2_VALS,
+        "dlartgp (cs, sn, r)",
+    );
+}
+
+// ---------------------------------------------------------------------------
+// lartgs (bidiagonal-SVD bulge rotation): 3 inputs, 2 outputs
+// ---------------------------------------------------------------------------
+
+fn check_lartgs<T: Elem + num::traits::Float>(
+    rust: fn(T, T, T, &mut T, &mut T),
+    fortran: unsafe extern "C" fn(*const T, *const T, *const T, *mut T, *mut T),
+    vals: &[T],
+    what: &str,
+) {
+    let z = T::zero();
+    for &x in vals {
+        for &y in vals {
+            for &sigma in vals {
+                // SIGMA is a shift, conventionally non-negative.
+                if sigma < z {
+                    continue;
+                }
+                let (mut cs, mut sn) = (z, z);
+                rust(x, y, sigma, &mut cs, &mut sn);
+                let (mut fcs, mut fsn) = (z, z);
+                unsafe { fortran(&x, &y, &sigma, &mut fcs, &mut fsn) };
+                let case = format!("x={x:?} y={y:?} sigma={sigma:?}");
+                assert_bit_exact(&[cs, sn], &[fcs, fsn], what, &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slartgs() {
+    check_lartgs(
+        lapack_rs::lartgs::slartgs,
+        ffi::slartgs_,
+        F32_2X2_VALS,
+        "slartgs (cs, sn)",
+    );
+}
+#[test]
+fn parity_dlartgs() {
+    check_lartgs(
+        lapack_rs::lartgs::dlartgs,
+        ffi::dlartgs_,
+        F64_2X2_VALS,
+        "dlartgs (cs, sn)",
     );
 }
 

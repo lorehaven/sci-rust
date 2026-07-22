@@ -113,6 +113,9 @@ pub mod laev2;
 /// las2 implementation
 pub mod las2;
 
+/// lasv2 implementation
+pub mod lasv2;
+
 /// lampr implementation
 pub mod lapmr;
 
@@ -130,6 +133,12 @@ pub mod larscl2;
 
 /// lartg implementation
 pub mod lartg;
+
+/// lartgp implementation
+pub mod lartgp;
+
+/// lartgs implementation
+pub mod lartgs;
 
 /// sum1 implementation
 pub mod sum1;

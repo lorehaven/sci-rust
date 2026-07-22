@@ -73,7 +73,10 @@ mod test_suite {
     mod lapy3;
     mod larscl2;
     mod lartg;
+    mod lartgp;
+    mod lartgs;
     mod las2;
+    mod lasv2;
     mod laset;
     mod lassq;
     mod sum1;

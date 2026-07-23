@@ -248,7 +248,17 @@ fn gemm<N: Number + Scalar>(
                     let temp = alpha * b[(l, j)];
                     let lu = (l - 1).unsigned_abs() as usize;
                     let a_col = &a_data[lu * ldau..][..mu];
-                    for (ci, &ail) in c_col.iter_mut().zip(a_col) {
+                    // Manual 8-wide unroll of the AXPY. Each c[i] is independent,
+                    // so this is bit-identical to the element loop; the explicit
+                    // width helps the vectoriser schedule the store/load stream.
+                    let mut cc = c_col.chunks_exact_mut(8);
+                    let mut aa = a_col.chunks_exact(8);
+                    for (c8, a8) in (&mut cc).zip(&mut aa) {
+                        for lane in 0..8 {
+                            c8[lane] += temp * a8[lane];
+                        }
+                    }
+                    for (ci, &ail) in cc.into_remainder().iter_mut().zip(aa.remainder()) {
                         *ci += temp * ail;
                     }
                 }

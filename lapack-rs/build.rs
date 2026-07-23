@@ -291,6 +291,9 @@ fn main() {
     let fortran_flags: &[&str] = if bench {
         // No -march=native: Rust's default release build targets a generic CPU,
         // so keeping the reference generic too is the honest apples-to-apples.
+        // (An experiment adding -ffp-contract=off, to test whether the residual
+        // gemm/gemv gap was FMA, moved nothing: the gap is loop codegen, not
+        // fused multiply-add, so the reference keeps its production -O3 defaults.)
         &["-c", "-O3", "-funroll-loops", "-fPIC"]
     } else {
         &["-c", "-O0", "-ffp-contract=off", "-fPIC"]

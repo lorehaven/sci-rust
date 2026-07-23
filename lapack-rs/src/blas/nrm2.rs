@@ -69,10 +69,16 @@ where
         return T::zero();
     }
     let mut bins = SumSquares::new();
-    let mut ix = start_index(n, incx);
-    for _ in 1..=n {
-        bins.push(x[ix].abs());
-        ix += incx;
+    if incx == 1 {
+        for &v in &x.get_data()[..n.unsigned_abs() as usize] {
+            bins.push(v.abs());
+        }
+    } else {
+        let mut ix = start_index(n, incx);
+        for _ in 1..=n {
+            bins.push(x[ix].abs());
+            ix += incx;
+        }
     }
     let (scale, sumsq) = bins.finish();
     scale * sumsq.sqrt()
@@ -87,14 +93,22 @@ where
         return T::zero();
     }
     let mut bins = SumSquares::new();
-    let mut ix = start_index(n, incx);
-    for _ in 1..=n {
-        let z = x[ix];
-        // Real part first, then imaginary: the bins are order-sensitive
-        // because floating point addition is not associative.
-        bins.push(z.re.abs());
-        bins.push(z.im.abs());
-        ix += incx;
+    if incx == 1 {
+        for &z in &x.get_data()[..n.unsigned_abs() as usize] {
+            // Real part first, then imaginary: the bins are order-sensitive.
+            bins.push(z.re.abs());
+            bins.push(z.im.abs());
+        }
+    } else {
+        let mut ix = start_index(n, incx);
+        for _ in 1..=n {
+            let z = x[ix];
+            // Real part first, then imaginary: the bins are order-sensitive
+            // because floating point addition is not associative.
+            bins.push(z.re.abs());
+            bins.push(z.im.abs());
+            ix += incx;
+        }
     }
     let (scale, sumsq) = bins.finish();
     scale * sumsq.sqrt()

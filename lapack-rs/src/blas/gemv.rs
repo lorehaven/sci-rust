@@ -217,7 +217,15 @@ fn gemv<N: Number + Scalar>(
             for j in 0..n.unsigned_abs() as usize {
                 let temp = alpha * x[jx];
                 let a_col = &a_data[j * ldau..][..mu];
-                for (yi, &aij) in y_slice.iter_mut().zip(a_col) {
+                // Manual 8-wide unroll (each y[i] independent -> bit-exact).
+                let mut yc = y_slice.chunks_exact_mut(8);
+                let mut ac = a_col.chunks_exact(8);
+                for (y8, a8) in (&mut yc).zip(&mut ac) {
+                    for lane in 0..8 {
+                        y8[lane] += temp * a8[lane];
+                    }
+                }
+                for (yi, &aij) in yc.into_remainder().iter_mut().zip(ac.remainder()) {
                     *yi += temp * aij;
                 }
                 jx += incx;

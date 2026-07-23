@@ -104,13 +104,24 @@ fn lassq<N, T, F>(
     }
 
     let mut bins = SumSquares::new();
-    let mut ix = start_index(n, incx);
-    for _ in 1..=n {
-        let components = parts(x[ix]);
-        for c in components.iter().take(used) {
-            bins.push(*c);
+    if incx == 1 {
+        // Slice iteration keeps the reference's push order (the bins are
+        // order-sensitive) while shedding the per-element indexing.
+        for &v in &x.get_data()[..n.unsigned_abs() as usize] {
+            let components = parts(v);
+            for c in components.iter().take(used) {
+                bins.push(*c);
+            }
         }
-        ix += incx;
+    } else {
+        let mut ix = start_index(n, incx);
+        for _ in 1..=n {
+            let components = parts(x[ix]);
+            for c in components.iter().take(used) {
+                bins.push(*c);
+            }
+            ix += incx;
+        }
     }
 
     // Fold the incoming total in, at whichever scale keeps it representable.

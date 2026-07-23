@@ -134,6 +134,76 @@ fn spr2<N: Number + Scalar>(
         return Ok(());
     }
 
+    if incx == 1 && incy == 1 {
+        // Unit-stride fast path: packed column j is contiguous. Two separate
+        // AXPY accumulations (matching FP association); guard + Hermitian kept.
+        let nu = n.unsigned_abs() as usize;
+        let x_data = x.get_data();
+        let y_data = y.get_data();
+        let ap_data = ap.get_data_mut();
+        let two_temps = |jj: usize| -> (N, N) {
+            if hermitian {
+                (
+                    alpha * y_data[jj].conjugate(),
+                    (alpha * x_data[jj]).conjugate(),
+                )
+            } else {
+                (alpha * y_data[jj], alpha * x_data[jj])
+            }
+        };
+        let mut kku = 1usize;
+        if uplo == Uplo::Upper {
+            for jj in 0..nu {
+                let d_idx = kku - 1 + jj;
+                if x_data[jj] != N::zero() || y_data[jj] != N::zero() {
+                    let (temp1, temp2) = two_temps(jj);
+                    let iend = if hermitian { jj } else { jj + 1 };
+                    for ((ai, &xi), &yi) in ap_data[kku - 1..kku - 1 + iend]
+                        .iter_mut()
+                        .zip(&x_data[..iend])
+                        .zip(&y_data[..iend])
+                    {
+                        *ai += xi * temp1;
+                        *ai += yi * temp2;
+                    }
+                    if hermitian {
+                        let d = real_diagonal(ap_data[d_idx]);
+                        ap_data[d_idx] = d + real_diagonal(x_data[jj] * temp1 + y_data[jj] * temp2);
+                    }
+                } else if hermitian {
+                    ap_data[d_idx] = real_diagonal(ap_data[d_idx]);
+                }
+                kku += jj + 1;
+            }
+        } else {
+            for jj in 0..nu {
+                if x_data[jj] != N::zero() || y_data[jj] != N::zero() {
+                    let (temp1, temp2) = two_temps(jj);
+                    let (start, cnt, xoff) = if hermitian {
+                        let d = real_diagonal(ap_data[kku - 1]);
+                        ap_data[kku - 1] =
+                            d + real_diagonal(x_data[jj] * temp1 + y_data[jj] * temp2);
+                        (kku, nu - jj - 1, jj + 1)
+                    } else {
+                        (kku - 1, nu - jj, jj)
+                    };
+                    for ((ai, &xi), &yi) in ap_data[start..start + cnt]
+                        .iter_mut()
+                        .zip(&x_data[xoff..nu])
+                        .zip(&y_data[xoff..nu])
+                    {
+                        *ai += xi * temp1;
+                        *ai += yi * temp2;
+                    }
+                } else if hermitian {
+                    ap_data[kku - 1] = real_diagonal(ap_data[kku - 1]);
+                }
+                kku += nu - jj;
+            }
+        }
+        return Ok(());
+    }
+
     let kx = start_index(n, incx);
     let ky = start_index(n, incy);
 

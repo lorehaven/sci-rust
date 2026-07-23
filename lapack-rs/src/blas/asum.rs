@@ -120,8 +120,11 @@ where
     // point addition is not associative and a different grouping would give a
     // different answer.
     if incx == 1 {
-        for i in 1..=n {
-            stemp = sx[i].accumulate(stemp);
+        // Slice iteration keeps the reference's left-to-right accumulation order
+        // (so the sum is bit-identical) while shedding the per-element indexing.
+        let nu = n.unsigned_abs() as usize;
+        for &v in &sx.get_data()[..nu] {
+            stemp = v.accumulate(stemp);
         }
     } else {
         let mut i = 1;

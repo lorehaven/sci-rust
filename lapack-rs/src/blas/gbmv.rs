@@ -208,6 +208,35 @@ fn gbmv<N: Number + Scalar>(
     let kup1 = ku + 1;
     if trans == Trans::NoTranspose {
         // Form y := alpha*A*x + y.
+        if incx == 1 && incy == 1 {
+            // Unit-stride fast path: the referenced band of column j occupies
+            // contiguous rows k+istart ..= k+iend of A and rows istart..=iend of
+            // y, so the inner update is an element-wise AXPY (bit-exact).
+            let ldau = lda.unsigned_abs() as usize;
+            let a_data = a.get_data();
+            let x_data = x.get_data();
+            let y_data = y.get_data_mut();
+            for j in 1..=n {
+                let jj = (j - 1).unsigned_abs() as usize;
+                let temp = alpha * x_data[jj];
+                let k = kup1 - j;
+                let istart = 1.max(j - ku);
+                let iend = m.min(j + kl);
+                if istart > iend {
+                    continue;
+                }
+                let cnt = (iend - istart + 1).unsigned_abs() as usize;
+                let a_off = jj * ldau + (k + istart - 1).unsigned_abs() as usize;
+                let y_off = (istart - 1).unsigned_abs() as usize;
+                for (yi, &ai) in y_data[y_off..y_off + cnt]
+                    .iter_mut()
+                    .zip(&a_data[a_off..a_off + cnt])
+                {
+                    *yi += temp * ai;
+                }
+            }
+            return Ok(());
+        }
         let mut jx = kx;
         let mut ky_col = ky;
         for j in 1..=n {

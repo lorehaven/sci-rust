@@ -97,37 +97,43 @@ fn laset<N: Number>(
     alpha: N,
     beta: N,
     a: &mut FortranArray<N>,
-    _lda: i32,
+    lda: i32,
 ) {
+    // Each column's referenced entries are contiguous, so `fill` (a vectorised
+    // store) replaces the per-element indexing; the values written are unchanged.
+    let mu = m.unsigned_abs() as usize;
+    let ldu = lda.unsigned_abs() as usize;
+    let data = a.get_data_mut();
     match uplo {
         // Strictly upper triangle: column j contributes rows 1..min(j-1, m).
         Some(Uplo::Upper) => {
             for j in 2..=n {
-                for i in 1..=(j - 1).min(m) {
-                    a[(i, j)] = alpha;
-                }
+                let rows = (j - 1).min(m).unsigned_abs() as usize;
+                let off = (j - 1).unsigned_abs() as usize * ldu;
+                data[off..off + rows].fill(alpha);
             }
         }
         // Strictly lower triangle: column j contributes rows j+1..m.
         Some(Uplo::Lower) => {
             for j in 1..=m.min(n) {
-                for i in (j + 1)..=m {
-                    a[(i, j)] = alpha;
+                if m > j {
+                    let off = (j - 1).unsigned_abs() as usize * ldu + j.unsigned_abs() as usize;
+                    let len = (m - j).unsigned_abs() as usize;
+                    data[off..off + len].fill(alpha);
                 }
             }
         }
         // The full matrix.
         None => {
             for j in 1..=n {
-                for i in 1..=m {
-                    a[(i, j)] = alpha;
-                }
+                let off = (j - 1).unsigned_abs() as usize * ldu;
+                data[off..off + mu].fill(alpha);
             }
         }
     }
 
-    // The diagonal is set last in every case.
+    // The diagonal is set last in every case; entry (i,i) is at (i-1)*(lda+1).
     for i in 1..=m.min(n) {
-        a[(i, i)] = beta;
+        data[(i - 1).unsigned_abs() as usize * (ldu + 1)] = beta;
     }
 }

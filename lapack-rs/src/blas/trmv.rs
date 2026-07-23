@@ -151,13 +151,22 @@ fn trmv<N: Number + Scalar>(
         // Form x := A*x.
         if uplo == Uplo::Upper {
             if incx == 1 {
-                for j in 1..=n {
-                    let temp = x[j];
-                    for i in 1..j {
-                        x[i] += temp * a[(i, j)];
+                // Column j of A and the head of x are contiguous, so the inner
+                // update is an element-wise AXPY the optimiser vectorises; order
+                // matches the indexed form, keeping the result bit-for-bit equal.
+                let ldau = lda.unsigned_abs() as usize;
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
+                for jj in 0..n.unsigned_abs() as usize {
+                    let ja = jj * ldau;
+                    let temp = x_data[jj];
+                    let a_head = &a_data[ja..ja + jj];
+                    let (x_head, x_rest) = x_data.split_at_mut(jj);
+                    for (xi, &aij) in x_head.iter_mut().zip(a_head) {
+                        *xi += temp * aij;
                     }
                     if nounit {
-                        x[j] *= a[(j, j)];
+                        x_rest[0] *= a_data[ja + jj];
                     }
                 }
             } else {
@@ -177,13 +186,23 @@ fn trmv<N: Number + Scalar>(
             }
         } else {
             if incx == 1 {
-                for j in (1..=n).rev() {
-                    let temp = x[j];
-                    for i in (j + 1..=n).rev() {
-                        x[i] += temp * a[(i, j)];
-                    }
+                // Lower triangle: AXPY into the tail of x. The reference walks
+                // rows descending, but each x[i] is updated independently, so
+                // ascending slice iteration gives the identical values.
+                let ldau = lda.unsigned_abs() as usize;
+                let nu = n.unsigned_abs() as usize;
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
+                for jj in (0..nu).rev() {
+                    let ja = jj * ldau;
+                    let temp = x_data[jj];
                     if nounit {
-                        x[j] *= a[(j, j)];
+                        x_data[jj] *= a_data[ja + jj];
+                    }
+                    let a_tail = &a_data[ja + jj + 1..ja + nu];
+                    let (_, x_tail) = x_data.split_at_mut(jj + 1);
+                    for (xi, &aij) in x_tail.iter_mut().zip(a_tail) {
+                        *xi += temp * aij;
                     }
                 }
             } else {

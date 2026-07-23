@@ -147,6 +147,81 @@ fn syr2<N: Number + Scalar>(
         return Ok(());
     }
 
+    if incx == 1 && incy == 1 {
+        // Unit-stride fast path: column j of A, x and y are contiguous. The
+        // update is two element-wise AXPYs, kept as two separate accumulations
+        // (matching the reference's FP association); the `x,y != 0` guard and the
+        // Hermitian real-diagonal handling are preserved.
+        let ldau = lda.unsigned_abs() as usize;
+        let nu = n.unsigned_abs() as usize;
+        let x_data = x.get_data();
+        let y_data = y.get_data();
+        let a_data = a.get_data_mut();
+        let two_temps = |jj: usize| -> (N, N) {
+            if hermitian {
+                (
+                    alpha * y_data[jj].conjugate(),
+                    (alpha * x_data[jj]).conjugate(),
+                )
+            } else {
+                (alpha * y_data[jj], alpha * x_data[jj])
+            }
+        };
+        if uplo == Uplo::Upper {
+            for jj in 0..nu {
+                let ja = jj * ldau;
+                if x_data[jj] != N::zero() || y_data[jj] != N::zero() {
+                    let (temp1, temp2) = two_temps(jj);
+                    let iend = if hermitian { jj } else { jj + 1 };
+                    for ((ai, &xi), &yi) in a_data[ja..ja + iend]
+                        .iter_mut()
+                        .zip(&x_data[..iend])
+                        .zip(&y_data[..iend])
+                    {
+                        *ai += xi * temp1;
+                        *ai += yi * temp2;
+                    }
+                    if hermitian {
+                        let ajj = real_diagonal(a_data[ja + jj]);
+                        a_data[ja + jj] =
+                            ajj + real_diagonal(x_data[jj] * temp1 + y_data[jj] * temp2);
+                    }
+                } else if hermitian {
+                    a_data[ja + jj] = real_diagonal(a_data[ja + jj]);
+                }
+            }
+        } else {
+            for jj in 0..nu {
+                let ja = jj * ldau;
+                if x_data[jj] != N::zero() || y_data[jj] != N::zero() {
+                    let (temp1, temp2) = two_temps(jj);
+                    let (start, diag_first) = if hermitian {
+                        (ja + jj + 1, true)
+                    } else {
+                        (ja + jj, false)
+                    };
+                    if diag_first {
+                        let ajj = real_diagonal(a_data[ja + jj]);
+                        a_data[ja + jj] =
+                            ajj + real_diagonal(x_data[jj] * temp1 + y_data[jj] * temp2);
+                    }
+                    let xoff = start - ja;
+                    for ((ai, &xi), &yi) in a_data[start..ja + nu]
+                        .iter_mut()
+                        .zip(&x_data[xoff..nu])
+                        .zip(&y_data[xoff..nu])
+                    {
+                        *ai += xi * temp1;
+                        *ai += yi * temp2;
+                    }
+                } else if hermitian {
+                    a_data[ja + jj] = real_diagonal(a_data[ja + jj]);
+                }
+            }
+        }
+        return Ok(());
+    }
+
     let kx = start_index(n, incx);
     let ky = start_index(n, incy);
 

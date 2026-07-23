@@ -193,6 +193,32 @@ fn ger<N: Number + Scalar>(
         return Ok(());
     }
 
+    if incx == 1 {
+        // Unit-stride fast path: column j of A and x are contiguous, so the
+        // rank-1 update is an element-wise AXPY the optimiser vectorises. The
+        // `y[jy] != 0` guard (which preserves a stored `-0.0`) is kept.
+        let mu = m.unsigned_abs() as usize;
+        let ldau = lda.unsigned_abs() as usize;
+        let x_data = x.get_data();
+        let a_data = a.get_data_mut();
+        let mut jy = start_index(n, incy);
+        for j in 1..=n {
+            if y[jy] != N::zero() {
+                let temp = if conj_y {
+                    alpha * y[jy].conjugate()
+                } else {
+                    alpha * y[jy]
+                };
+                let ja = (j - 1).unsigned_abs() as usize * ldau;
+                for (ai, &xi) in a_data[ja..ja + mu].iter_mut().zip(&x_data[..mu]) {
+                    *ai += xi * temp;
+                }
+            }
+            jy += incy;
+        }
+        return Ok(());
+    }
+
     let mut jy = start_index(n, incy);
     let kx = start_index(m, incx);
     for j in 1..=n {

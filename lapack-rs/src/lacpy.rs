@@ -89,34 +89,46 @@ fn lacpy<N: Number>(
     m: i32,
     n: i32,
     a: &FortranArray<N>,
-    _lda: i32,
+    lda: i32,
     b: &mut FortranArray<N>,
-    _ldb: i32,
+    ldb: i32,
 ) {
+    // Each column's referenced entries are contiguous in both matrices, so the
+    // per-element indexing is replaced by `copy_from_slice` (a `memcpy`).
+    // Distinct leading dimensions are handled by separate column offsets, so
+    // padding rows outside the copied region stay untouched, as before.
+    let mu = m.unsigned_abs() as usize;
+    let ldau = lda.unsigned_abs() as usize;
+    let ldbu = ldb.unsigned_abs() as usize;
+    let a_data = a.get_data();
+    let b_data = b.get_data_mut();
     match uplo {
         // Upper triangle including the diagonal: column j contributes rows
         // 1..min(j, m).
         Some(Uplo::Upper) => {
             for j in 1..=n {
-                for i in 1..=j.min(m) {
-                    b[(i, j)] = a[(i, j)];
-                }
+                let rows = j.min(m).unsigned_abs() as usize;
+                let ao = (j - 1).unsigned_abs() as usize * ldau;
+                let bo = (j - 1).unsigned_abs() as usize * ldbu;
+                b_data[bo..bo + rows].copy_from_slice(&a_data[ao..ao + rows]);
             }
         }
         // Lower triangle including the diagonal: column j contributes rows j..m.
         Some(Uplo::Lower) => {
             for j in 1..=m.min(n) {
-                for i in j..=m {
-                    b[(i, j)] = a[(i, j)];
-                }
+                let start = (j - 1).unsigned_abs() as usize;
+                let len = (m - j + 1).unsigned_abs() as usize;
+                let ao = start * ldau + start;
+                let bo = start * ldbu + start;
+                b_data[bo..bo + len].copy_from_slice(&a_data[ao..ao + len]);
             }
         }
         // The full matrix.
         None => {
             for j in 1..=n {
-                for i in 1..=m {
-                    b[(i, j)] = a[(i, j)];
-                }
+                let ao = (j - 1).unsigned_abs() as usize * ldau;
+                let bo = (j - 1).unsigned_abs() as usize * ldbu;
+                b_data[bo..bo + mu].copy_from_slice(&a_data[ao..ao + mu]);
             }
         }
     }

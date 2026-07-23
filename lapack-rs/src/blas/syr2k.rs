@@ -330,25 +330,48 @@ fn syr2k<N: Number + Scalar>(
     }
 
     if nota {
-        // C := alpha*A*Bᵀ + alpha*B*Aᵀ + beta*C.
+        // C := alpha*A*Bᵀ + alpha*B*Aᵀ + beta*C. The referenced part of column j
+        // of C and the corresponding rows of columns l of A/B are contiguous, so
+        // the inner update is two element-wise AXPYs the optimiser vectorises.
+        // They are kept as two separate accumulations, matching the reference's
+        // floating-point association, so the result stays bit-for-bit identical.
+        let (ldau, ldbu, ldcu) = (
+            lda.unsigned_abs() as usize,
+            ldb.unsigned_abs() as usize,
+            ldc.unsigned_abs() as usize,
+        );
+        let a_data = a.get_data();
+        let b_data = b.get_data();
+        let c_data = c.get_data_mut();
         for j in 1..=n {
             let (lo, hi) = rng(j);
+            let j0 = (j - 1).unsigned_abs() as usize;
+            let lo0 = (lo - 1).unsigned_abs() as usize;
+            let hi0 = hi.unsigned_abs() as usize;
+            let jc = j0 * ldcu;
+            let c_col = &mut c_data[jc + lo0..jc + hi0];
             if beta == N::zero() {
-                for i in lo..=hi {
-                    c[(i, j)] = N::zero();
+                for ci in c_col.iter_mut() {
+                    *ci = N::zero();
                 }
             } else if beta != N::one() {
-                for i in lo..=hi {
-                    c[(i, j)] = beta * c[(i, j)];
+                for ci in c_col.iter_mut() {
+                    *ci = beta * *ci;
                 }
             }
             for l in 1..=k {
-                if a[(j, l)] != N::zero() || b[(j, l)] != N::zero() {
-                    let temp1 = alpha * b[(j, l)];
-                    let temp2 = alpha * a[(j, l)];
-                    for i in lo..=hi {
-                        c[(i, j)] += a[(i, l)] * temp1;
-                        c[(i, j)] += b[(i, l)] * temp2;
+                let la = (l - 1).unsigned_abs() as usize * ldau;
+                let lb = (l - 1).unsigned_abs() as usize * ldbu;
+                let ajl = a_data[la + j0];
+                let bjl = b_data[lb + j0];
+                if ajl != N::zero() || bjl != N::zero() {
+                    let temp1 = alpha * bjl;
+                    let temp2 = alpha * ajl;
+                    let a_col = &a_data[la + lo0..la + hi0];
+                    let b_col = &b_data[lb + lo0..lb + hi0];
+                    for ((ci, &ai), &bi) in c_col.iter_mut().zip(a_col).zip(b_col) {
+                        *ci += ai * temp1;
+                        *ci += bi * temp2;
                     }
                 }
             }

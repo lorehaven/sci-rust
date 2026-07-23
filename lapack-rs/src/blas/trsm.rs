@@ -186,34 +186,56 @@ fn trsm<N: Number + Scalar>(
 
     if lside {
         if transa == Trans::NoTranspose {
-            // Form B := alpha*inv(A)*B.
+            // Form B := alpha*inv(A)*B. Column j of B and column k of A are
+            // contiguous, so the back/forward-substitution update is an
+            // element-wise AXPY the optimiser vectorises. The pivot element
+            // `b[k,j]` is read out before the tail is written (split borrow), and
+            // every operation keeps the reference's order, so the result is
+            // bit-for-bit identical.
+            let (mu, ldau, ldbu) = (
+                m.unsigned_abs() as usize,
+                lda.unsigned_abs() as usize,
+                ldb.unsigned_abs() as usize,
+            );
+            let a_data = a.get_data();
+            let b_data = b.get_data_mut();
             if upper {
                 for j in 1..=n {
-                    for i in 1..=m {
-                        b[(i, j)] = alpha * b[(i, j)];
+                    let jb = (j - 1).unsigned_abs() as usize * ldbu;
+                    let b_col = &mut b_data[jb..jb + mu];
+                    for bi in b_col.iter_mut() {
+                        *bi = alpha * *bi;
                     }
-                    for k in (1..=m).rev() {
+                    for kk in (0..mu).rev() {
+                        let ka = kk * ldau;
                         if nounit {
-                            b[(k, j)] = b[(k, j)].fortran_div(a[(k, k)]);
+                            b_col[kk] = b_col[kk].fortran_div(a_data[ka + kk]);
                         }
-                        let bkj = b[(k, j)];
-                        for i in 1..k {
-                            b[(i, j)] -= bkj * a[(i, k)];
+                        let bkj = b_col[kk];
+                        let b_head = &mut b_col[..kk];
+                        let a_head = &a_data[ka..ka + kk];
+                        for (bi, &aik) in b_head.iter_mut().zip(a_head) {
+                            *bi -= bkj * aik;
                         }
                     }
                 }
             } else {
                 for j in 1..=n {
-                    for i in 1..=m {
-                        b[(i, j)] = alpha * b[(i, j)];
+                    let jb = (j - 1).unsigned_abs() as usize * ldbu;
+                    let b_col = &mut b_data[jb..jb + mu];
+                    for bi in b_col.iter_mut() {
+                        *bi = alpha * *bi;
                     }
-                    for k in 1..=m {
+                    for kk in 0..mu {
+                        let ka = kk * ldau;
                         if nounit {
-                            b[(k, j)] = b[(k, j)].fortran_div(a[(k, k)]);
+                            b_col[kk] = b_col[kk].fortran_div(a_data[ka + kk]);
                         }
-                        let bkj = b[(k, j)];
-                        for i in k + 1..=m {
-                            b[(i, j)] -= bkj * a[(i, k)];
+                        let bkj = b_col[kk];
+                        let b_tail = &mut b_col[kk + 1..];
+                        let a_tail = &a_data[ka + kk + 1..ka + mu];
+                        for (bi, &aik) in b_tail.iter_mut().zip(a_tail) {
+                            *bi -= bkj * aik;
                         }
                     }
                 }

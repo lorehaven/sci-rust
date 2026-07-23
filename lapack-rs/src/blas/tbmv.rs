@@ -177,14 +177,30 @@ fn tbmv<N: Number + Scalar>(
             // negative multiplier where the guarded version would leave
             // +0.0 in place.
             if incx == 1 {
+                // Unit-stride fast path: the referenced band of column j is
+                // contiguous, so the inner update is an element-wise AXPY into
+                // the head of x (bit-exact).
+                let ldau = lda.unsigned_abs() as usize;
+                let ku = k.unsigned_abs() as usize;
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
                 for j in 1..=n {
-                    let temp = x[j];
+                    let jj = (j - 1).unsigned_abs() as usize;
+                    let temp = x_data[jj];
                     let l = k_plus_1 - j;
-                    for i in 1.max(j - k)..j {
-                        x[i] += temp * a[(l + i, j)];
+                    let istart = 1.max(j - k);
+                    let cnt = (j - istart).unsigned_abs() as usize;
+                    let off_idx = (istart - 1).unsigned_abs() as usize;
+                    let a_off = jj * ldau + (l + istart - 1).unsigned_abs() as usize;
+                    let (x_head, x_rest) = x_data.split_at_mut(jj);
+                    for (xi, &ai) in x_head[off_idx..off_idx + cnt]
+                        .iter_mut()
+                        .zip(&a_data[a_off..a_off + cnt])
+                    {
+                        *xi += temp * ai;
                     }
                     if nounit {
-                        x[j] *= a[(k_plus_1, j)];
+                        x_rest[0] *= a_data[jj * ldau + ku];
                     }
                 }
             } else {
@@ -208,14 +224,23 @@ fn tbmv<N: Number + Scalar>(
             }
         } else {
             if incx == 1 {
+                // Lower band: AXPY into the tail of x. Diagonal hoisted before
+                // the split (uses the pre-read `temp`, does not touch the tail).
+                let ldau = lda.unsigned_abs() as usize;
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
                 for j in (1..=n).rev() {
-                    let temp = x[j];
-                    let l = 1 - j;
-                    for i in (j + 1..=n.min(j + k)).rev() {
-                        x[i] += temp * a[(l + i, j)];
-                    }
+                    let jj = (j - 1).unsigned_abs() as usize;
+                    let temp = x_data[jj];
                     if nounit {
-                        x[j] *= a[(1, j)];
+                        x_data[jj] *= a_data[jj * ldau];
+                    }
+                    let iend = n.min(j + k);
+                    let cnt = (iend - j).unsigned_abs() as usize;
+                    let a_off = jj * ldau + 1;
+                    let (_, x_tail) = x_data.split_at_mut(jj + 1);
+                    for (xi, &ai) in x_tail[..cnt].iter_mut().zip(&a_data[a_off..a_off + cnt]) {
+                        *xi += temp * ai;
                     }
                 }
             } else {

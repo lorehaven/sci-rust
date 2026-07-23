@@ -260,6 +260,7 @@ fn main() {
     // Custom cfg, so declare it to keep `unexpected_cfgs` quiet.
     println!("cargo::rustc-check-cfg=cfg(fortran_parity)");
     println!("cargo::rerun-if-env-changed=LAPACK_REFERENCE_DIR");
+    println!("cargo::rerun-if-env-changed=LAPACK_BENCH");
     println!("cargo::rerun-if-changed=build.rs");
 
     let Some(reference) = find_reference_tree() else {
@@ -277,6 +278,24 @@ fn main() {
 
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR is always set by cargo"));
 
+    // The parity tests demand bit-exact Fortran, so they compile the reference
+    // at -O0 with contraction disabled -- any FMA or reassociation would round
+    // differently from the Rust side and defeat the comparison. Benchmarks want
+    // a fair fight against how LAPACK actually ships, so setting `LAPACK_BENCH`
+    // rebuilds the reference optimised instead. The two builds never coexist in
+    // one archive; flipping the variable triggers a recompile via the
+    // `rerun-if-env-changed` above. Under an optimised build the bit-exact
+    // parity assertions may no longer hold, which is why bench and parity are
+    // run as separate cargo invocations.
+    let bench = std::env::var_os("LAPACK_BENCH").is_some();
+    let fortran_flags: &[&str] = if bench {
+        // No -march=native: Rust's default release build targets a generic CPU,
+        // so keeping the reference generic too is the honest apples-to-apples.
+        &["-c", "-O3", "-funroll-loops", "-fPIC"]
+    } else {
+        &["-c", "-O0", "-ffp-contract=off", "-fPIC"]
+    };
+
     let mut objects = Vec::new();
     for source in SOURCES {
         let path = reference.join(source);
@@ -290,10 +309,8 @@ fn main() {
                 .to_string_lossy()
         ));
 
-        // -O0 and -ffp-contract=off keep the Fortran arithmetic to plain,
-        // unfused IEEE operations. Without this, gfortran may contract a
-        // multiply-add into an FMA and produce a differently-rounded result
-        // than the Rust side, which would defeat bit-exact comparison.
+        // `fortran_flags` (chosen above) keep the arithmetic bit-exact for
+        // parity or fast for benchmarks. In either case:
         // -J puts generated .mod files in OUT_DIR and -I looks for them
         // there. Without -J, gfortran writes them into the build script's
         // working directory -- the package root -- leaving stray binary
@@ -301,7 +318,7 @@ fn main() {
         // place, a compile could instead pick up a stale .mod from the
         // reference tree.
         let status = Command::new("gfortran")
-            .args(["-c", "-O0", "-ffp-contract=off", "-fPIC"])
+            .args(fortran_flags)
             .arg(format!("-J{}", out_dir.display()))
             .arg(format!("-I{}", out_dir.display()))
             .arg("-o")

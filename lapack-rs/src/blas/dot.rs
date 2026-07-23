@@ -112,8 +112,11 @@ fn dot<N: Number + Scalar>(
     let term = |v: N| if conj { v.conjugate() } else { v };
 
     if incx == 1 && incy == 1 {
-        for i in 1..=n {
-            temp += term(sx[i]) * sy[i];
+        // Slice iteration keeps the reference's left-to-right accumulation order
+        // (so the dot product is bit-identical) while shedding the indexing.
+        let nu = n.unsigned_abs() as usize;
+        for (&xi, &yi) in sx.get_data()[..nu].iter().zip(&sy.get_data()[..nu]) {
+            temp += term(xi) * yi;
         }
     } else {
         let mut ix = start_index(n, incx);

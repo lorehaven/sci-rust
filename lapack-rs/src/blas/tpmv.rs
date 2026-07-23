@@ -130,15 +130,23 @@ fn tpmv<N: Number + Scalar>(
         if uplo == Uplo::Upper {
             let mut kk = 1;
             if incx == 1 {
+                // Packed column j occupies ap[kk ..= kk+j-1] contiguously; the
+                // inner AXPY into the head of x is a slice zip (bit-exact).
+                let ap_data = ap.get_data();
+                let x_data = x.get_data_mut();
+                let mut kku = 1usize;
                 for j in 1..=n {
-                    let temp = x[j];
-                    for i in 1..j {
-                        x[i] += temp * ap[kk + i - 1];
+                    let jj = (j - 1).unsigned_abs() as usize;
+                    let temp = x_data[jj];
+                    let ap_head = &ap_data[kku - 1..kku - 1 + jj];
+                    let (x_head, x_rest) = x_data.split_at_mut(jj);
+                    for (xi, &aik) in x_head.iter_mut().zip(ap_head) {
+                        *xi += temp * aik;
                     }
                     if nounit {
-                        x[j] *= ap[kk + j - 1];
+                        x_rest[0] *= ap_data[kku - 1 + jj];
                     }
-                    kk += j;
+                    kku += j.unsigned_abs() as usize;
                 }
             } else {
                 let mut jx = kx;
@@ -159,15 +167,27 @@ fn tpmv<N: Number + Scalar>(
         } else {
             let mut kk = n * (n + 1) / 2;
             if incx == 1 {
+                // Packed column j occupies ap[kk-n+j ..= kk] contiguously; the
+                // inner AXPY into the tail of x is a slice zip. The diagonal
+                // scaling is hoisted before the split (it does not touch the
+                // tail and uses the pre-read `temp`), so the result is unchanged.
+                let ap_data = ap.get_data();
+                let x_data = x.get_data_mut();
+                let nu = n.unsigned_abs() as usize;
+                let mut kku = (n * (n + 1) / 2).unsigned_abs() as usize;
                 for j in (1..=n).rev() {
-                    let temp = x[j];
-                    for i in (j + 1..=n).rev() {
-                        x[i] += temp * ap[kk - n + i];
-                    }
+                    let jj = (j - 1).unsigned_abs() as usize;
+                    let ju = j.unsigned_abs() as usize;
+                    let temp = x_data[jj];
                     if nounit {
-                        x[j] *= ap[kk - n + j];
+                        x_data[jj] *= ap_data[kku - nu + ju - 1];
                     }
-                    kk -= n - j + 1;
+                    let ap_tail = &ap_data[kku - nu + ju..kku];
+                    let (_, x_tail) = x_data.split_at_mut(jj + 1);
+                    for (xi, &aik) in x_tail.iter_mut().zip(ap_tail) {
+                        *xi += temp * aik;
+                    }
+                    kku -= (n - j + 1).unsigned_abs() as usize;
                 }
             } else {
                 kx += (n - 1) * incx;

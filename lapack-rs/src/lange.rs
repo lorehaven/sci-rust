@@ -96,7 +96,7 @@ fn lange<T, R>(
     m: i32,
     n: i32,
     a: &FortranArray<T>,
-    _lda: i32,
+    lda: i32,
     work: &mut FortranArray<R>,
     lassq: fn(i32, &FortranArray<T>, i32, &mut R, &mut R),
 ) -> R
@@ -108,13 +108,21 @@ where
     if m.min(n) == 0 {
         return zero;
     }
+    // Column j (0-based) occupies `a_data[j*ldau ..][..mu]`: each column is
+    // contiguous, so the per-element `a[(i,j)]` indexing (asserts, shape read,
+    // bounds check, index multiply) is replaced by slice iteration. The order
+    // of operations is unchanged, so every norm stays bit-for-bit identical.
+    let mu = m.unsigned_abs() as usize;
+    let ldau = lda.unsigned_abs() as usize;
+    let ncols = n.unsigned_abs() as usize;
+    let a_data = a.get_data();
     match norm {
         // max(abs(A(i,j))).
         Norm::Max => {
             let mut value = zero;
-            for j in 1..=n {
-                for i in 1..=m {
-                    let temp = a[(i, j)].modulus();
+            for j in 0..ncols {
+                for &v in &a_data[j * ldau..][..mu] {
+                    let temp = v.modulus();
                     if value < temp || temp.is_nan() {
                         value = temp;
                     }
@@ -125,10 +133,10 @@ where
         // Largest absolute column sum.
         Norm::One => {
             let mut value = zero;
-            for j in 1..=n {
+            for j in 0..ncols {
                 let mut sum = zero;
-                for i in 1..=m {
-                    sum += a[(i, j)].modulus();
+                for &v in &a_data[j * ldau..][..mu] {
+                    sum += v.modulus();
                 }
                 if value < sum || sum.is_nan() {
                     value = sum;
@@ -138,17 +146,18 @@ where
         }
         // Largest absolute row sum, accumulated in `work`.
         Norm::Inf => {
-            for i in 1..=m {
-                work[i] = zero;
+            let work_slice = &mut work.get_data_mut()[..mu];
+            for wi in work_slice.iter_mut() {
+                *wi = zero;
             }
-            for j in 1..=n {
-                for i in 1..=m {
-                    work[i] += a[(i, j)].modulus();
+            for j in 0..ncols {
+                let col = &a_data[j * ldau..][..mu];
+                for (wi, &v) in work_slice.iter_mut().zip(col) {
+                    *wi += v.modulus();
                 }
             }
             let mut value = zero;
-            for i in 1..=m {
-                let temp = work[i];
+            for &temp in work_slice.iter() {
                 if value < temp || temp.is_nan() {
                     value = temp;
                 }
@@ -159,10 +168,9 @@ where
         Norm::Frobenius => {
             let mut scale = zero;
             let mut sum = R::one();
-            for j in 1..=n {
+            for j in 0..ncols {
                 // Column j as a contiguous length-m vector for lassq.
-                let col: Vec<T> = (1..=m).map(|i| a[(i, j)]).collect();
-                let col = FortranArray::new(&col, &[m.unsigned_abs() as usize]);
+                let col = FortranArray::new(&a_data[j * ldau..][..mu], &[mu]);
                 lassq(m, &col, 1, &mut scale, &mut sum);
             }
             scale * sum.sqrt()

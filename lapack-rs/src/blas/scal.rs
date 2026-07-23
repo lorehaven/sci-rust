@@ -90,8 +90,11 @@ where
     // scheduling detail with no effect on the values -- each element is scaled
     // independently -- so a plain loop is bit-for-bit identical.
     if incx == 1 {
-        for i in 1..=n {
-            sx[i] *= sa;
+        // Unit-stride fast path: each element is scaled independently, so slice
+        // iteration (which the optimiser vectorises) is bit-for-bit identical.
+        let nu = n.unsigned_abs() as usize;
+        for v in &mut sx.get_data_mut()[..nu] {
+            *v *= sa;
         }
     } else {
         let mut i = 1;

@@ -103,8 +103,12 @@ fn axpy<N: Number>(
     // of y is updated from one element of x and nothing accumulates across
     // iterations, so the unrolling does not change any result.
     if incx == 1 && incy == 1 {
-        for i in 1..=n {
-            sy[i] += sa * sx[i];
+        // Unit-stride fast path: each y[i] is updated independently, so slice
+        // iteration (which the optimiser vectorises) is bit-for-bit identical.
+        let nu = n.unsigned_abs() as usize;
+        let xs = &sx.get_data()[..nu];
+        for (yi, &xi) in sy.get_data_mut()[..nu].iter_mut().zip(xs) {
+            *yi += sa * xi;
         }
     } else {
         let mut ix = start_index(n, incx);

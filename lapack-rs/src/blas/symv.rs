@@ -231,6 +231,50 @@ fn symv<N: Number + Scalar>(
         }
     };
 
+    if incx == 1 && incy == 1 {
+        // Unit-stride fast path: column j of A, x and y are contiguous. The
+        // per-row work is an element-wise AXPY into y plus a sequential
+        // reduction into `temp2`; the AXPY vectorises and the reduction keeps
+        // its order, so the result is bit-for-bit identical to the strided loop.
+        let ldau = lda.unsigned_abs() as usize;
+        let nu = n.unsigned_abs() as usize;
+        let a_data = a.get_data();
+        let x_data = x.get_data();
+        let y_data = y.get_data_mut();
+        if uplo == Uplo::Upper {
+            for jj in 0..nu {
+                let ja = jj * ldau;
+                let temp1 = alpha * x_data[jj];
+                let mut temp2 = N::zero();
+                let a_head = &a_data[ja..ja + jj];
+                let x_head = &x_data[..jj];
+                let (y_head, y_rest) = y_data.split_at_mut(jj);
+                for ((yi, &aij), &xi) in y_head.iter_mut().zip(a_head).zip(x_head) {
+                    *yi += temp1 * aij;
+                    temp2 += off(aij) * xi;
+                }
+                y_rest[0] += temp1 * diag(a_data[ja + jj]);
+                y_rest[0] += alpha * temp2;
+            }
+        } else {
+            for jj in 0..nu {
+                let ja = jj * ldau;
+                let temp1 = alpha * x_data[jj];
+                let mut temp2 = N::zero();
+                let (y_lo, y_hi) = y_data.split_at_mut(jj + 1);
+                y_lo[jj] += temp1 * diag(a_data[ja + jj]);
+                let a_tail = &a_data[ja + jj + 1..ja + nu];
+                let x_tail = &x_data[jj + 1..nu];
+                for ((yi, &aij), &xi) in y_hi.iter_mut().zip(a_tail).zip(x_tail) {
+                    *yi += temp1 * aij;
+                    temp2 += off(aij) * xi;
+                }
+                y_lo[jj] += alpha * temp2;
+            }
+        }
+        return Ok(());
+    }
+
     let mut jx = kx;
     let mut jy = ky;
     if uplo == Uplo::Upper {

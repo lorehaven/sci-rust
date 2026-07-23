@@ -184,30 +184,51 @@ fn trmm<N: Number + Scalar>(
 
     if lside {
         if transa == Trans::NoTranspose {
-            // Form B := alpha*A*B.
+            // Form B := alpha*A*B. Column j of B and column k of A are
+            // contiguous, so the inner update is an element-wise AXPY the
+            // optimiser vectorises; the pivot `b[k,j]` is split off from the
+            // range being written, and every operation keeps the reference's
+            // order, so the result is bit-for-bit identical.
+            let (mu, ldau, ldbu) = (
+                m.unsigned_abs() as usize,
+                lda.unsigned_abs() as usize,
+                ldb.unsigned_abs() as usize,
+            );
+            let a_data = a.get_data();
+            let b_data = b.get_data_mut();
             if upper {
                 for j in 1..=n {
-                    for k in 1..=m {
-                        let mut temp = alpha * b[(k, j)];
-                        for i in 1..k {
-                            b[(i, j)] += temp * a[(i, k)];
+                    let jb = (j - 1).unsigned_abs() as usize * ldbu;
+                    let b_col = &mut b_data[jb..jb + mu];
+                    for kk in 0..mu {
+                        let ka = kk * ldau;
+                        let mut temp = alpha * b_col[kk];
+                        let a_head = &a_data[ka..ka + kk];
+                        let (b_head, b_rest) = b_col.split_at_mut(kk);
+                        for (bi, &aik) in b_head.iter_mut().zip(a_head) {
+                            *bi += temp * aik;
                         }
                         if nounit {
-                            temp *= a[(k, k)];
+                            temp *= a_data[ka + kk];
                         }
-                        b[(k, j)] = temp;
+                        b_rest[0] = temp;
                     }
                 }
             } else {
                 for j in 1..=n {
-                    for k in (1..=m).rev() {
-                        let temp = alpha * b[(k, j)];
-                        b[(k, j)] = temp;
+                    let jb = (j - 1).unsigned_abs() as usize * ldbu;
+                    let b_col = &mut b_data[jb..jb + mu];
+                    for kk in (0..mu).rev() {
+                        let ka = kk * ldau;
+                        let temp = alpha * b_col[kk];
+                        b_col[kk] = temp;
                         if nounit {
-                            b[(k, j)] *= a[(k, k)];
+                            b_col[kk] *= a_data[ka + kk];
                         }
-                        for i in k + 1..=m {
-                            b[(i, j)] += temp * a[(i, k)];
+                        let a_tail = &a_data[ka + kk + 1..ka + mu];
+                        let (_, b_tail) = b_col.split_at_mut(kk + 1);
+                        for (bi, &aik) in b_tail.iter_mut().zip(a_tail) {
+                            *bi += temp * aik;
                         }
                     }
                 }

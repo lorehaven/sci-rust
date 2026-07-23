@@ -203,15 +203,36 @@ fn gemv<N: Number + Scalar>(
 
     if trans == Trans::NoTranspose {
         // Form y := alpha*A*x + y.
-        let mut jx = kx;
-        for j in 1..=n {
-            let temp = alpha * x[jx];
-            let mut iy = ky;
-            for i in 1..=m {
-                y[iy] += temp * a[(i, j)];
-                iy += incy;
+        if incy == 1 {
+            // Unit-stride fast path. The inner update is an element-wise AXPY
+            // over a contiguous column of A (`y[i] += temp * A(i,j)`), with no
+            // cross-element accumulation, so the optimiser can vectorise it.
+            // Every operation happens in the same order as the strided path
+            // below, so the result is bit-for-bit identical -- the parity
+            // sweep exercises both paths.
+            let (mu, ldau) = (m.unsigned_abs() as usize, lda.unsigned_abs() as usize);
+            let a_data = a.get_data();
+            let y_slice = &mut y.get_data_mut()[..mu];
+            let mut jx = kx;
+            for j in 0..n.unsigned_abs() as usize {
+                let temp = alpha * x[jx];
+                let a_col = &a_data[j * ldau..][..mu];
+                for (yi, &aij) in y_slice.iter_mut().zip(a_col) {
+                    *yi += temp * aij;
+                }
+                jx += incx;
             }
-            jx += incx;
+        } else {
+            let mut jx = kx;
+            for j in 1..=n {
+                let temp = alpha * x[jx];
+                let mut iy = ky;
+                for i in 1..=m {
+                    y[iy] += temp * a[(i, j)];
+                    iy += incy;
+                }
+                jx += incx;
+            }
         }
     } else {
         // Form y := alpha*Aᵀ*x + y  or  y := alpha*Aᴴ*x + y.

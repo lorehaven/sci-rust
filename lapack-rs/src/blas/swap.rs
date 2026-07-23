@@ -70,9 +70,12 @@ fn swap<N: Number>(
     // The reference unrolls the unit-stride loop three at a time; the swaps
     // are independent, so the values are unaffected.
     if incx == 1 && incy == 1 {
-        for i in 1..=n {
-            core::mem::swap(&mut sx[i], &mut sy[i]);
-        }
+        // Unit-stride fast path: an elementwise slice swap the optimiser
+        // vectorises, identical in effect to the element loop.
+        let nu = n.unsigned_abs() as usize;
+        let xs = &mut sx.get_data_mut()[..nu];
+        let ys = &mut sy.get_data_mut()[..nu];
+        xs.swap_with_slice(ys);
     } else {
         let mut ix = start_index(n, incx);
         let mut iy = start_index(n, incy);

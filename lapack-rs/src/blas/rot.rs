@@ -113,8 +113,24 @@ fn rot<N: Number + Scalar>(
     // parts directly.
     let cc = N::from_real(c);
 
-    // The unit-stride fast path in the reference is numerically identical to the
-    // general strided loop, so one loop serves both.
+    let sconj = s.conjugate();
+    if incx == 1 && incy == 1 {
+        // Unit-stride fast path: each pair `(x[i], y[i])` is rotated using only
+        // its own entry values, so slice iteration (which the optimiser
+        // vectorises) applies the identical operations in the identical order.
+        let nu = n.unsigned_abs() as usize;
+        let xs = &mut x.get_data_mut()[..nu];
+        let ys = &mut y.get_data_mut()[..nu];
+        for (xi, yi) in xs.iter_mut().zip(ys.iter_mut()) {
+            let (x0, y0) = (*xi, *yi);
+            let temp = cc * x0 + s * y0;
+            *yi = cc * y0 - sconj * x0;
+            *xi = temp;
+        }
+        return;
+    }
+
+    // General strided loop.
     let mut ix = start_index(n, incx);
     let mut iy = start_index(n, incy);
     for _ in 1..=n {
@@ -123,7 +139,7 @@ fn rot<N: Number + Scalar>(
         let xi = x[ix];
         let yi = y[iy];
         let temp = cc * xi + s * yi;
-        y[iy] = cc * yi - s.conjugate() * xi;
+        y[iy] = cc * yi - sconj * xi;
         x[ix] = temp;
         ix += incx;
         iy += incy;

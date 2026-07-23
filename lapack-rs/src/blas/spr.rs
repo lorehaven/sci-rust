@@ -154,6 +154,74 @@ fn spr<N: Number + Scalar>(
         return Ok(());
     }
 
+    if incx == 1 {
+        // Unit-stride fast path: packed column j is contiguous, so the rank-1
+        // update is an element-wise AXPY. Guard and Hermitian diagonal kept.
+        let nu = n.unsigned_abs() as usize;
+        let x_data = x.get_data();
+        let ap_data = ap.get_data_mut();
+        let mut kku = 1usize;
+        if uplo == Uplo::Upper {
+            for jj in 0..nu {
+                let d_idx = kku - 1 + jj;
+                if x_data[jj] != N::zero() {
+                    let xj = x_data[jj];
+                    let temp = if hermitian {
+                        alpha * xj.conjugate()
+                    } else {
+                        alpha * xj
+                    };
+                    let iend = if hermitian { jj } else { jj + 1 };
+                    for (ai, &xi) in ap_data[kku - 1..kku - 1 + iend]
+                        .iter_mut()
+                        .zip(&x_data[..iend])
+                    {
+                        *ai += xi * temp;
+                    }
+                    if hermitian {
+                        let d = real_diagonal(ap_data[d_idx]);
+                        ap_data[d_idx] = d + real_diagonal(xj * temp);
+                    }
+                } else if hermitian {
+                    ap_data[d_idx] = real_diagonal(ap_data[d_idx]);
+                }
+                kku += jj + 1;
+            }
+        } else {
+            for jj in 0..nu {
+                if x_data[jj] != N::zero() {
+                    let xj = x_data[jj];
+                    let temp = if hermitian {
+                        alpha * xj.conjugate()
+                    } else {
+                        alpha * xj
+                    };
+                    if hermitian {
+                        let d = real_diagonal(ap_data[kku - 1]);
+                        ap_data[kku - 1] = d + real_diagonal(temp * xj);
+                        let cnt = nu - jj - 1;
+                        for (ai, &xi) in ap_data[kku..kku + cnt].iter_mut().zip(&x_data[jj + 1..nu])
+                        {
+                            *ai += xi * temp;
+                        }
+                    } else {
+                        let cnt = nu - jj;
+                        for (ai, &xi) in ap_data[kku - 1..kku - 1 + cnt]
+                            .iter_mut()
+                            .zip(&x_data[jj..nu])
+                        {
+                            *ai += xi * temp;
+                        }
+                    }
+                } else if hermitian {
+                    ap_data[kku - 1] = real_diagonal(ap_data[kku - 1]);
+                }
+                kku += nu - jj;
+            }
+        }
+        return Ok(());
+    }
+
     let kx = start_index(n, incx);
 
     let mut kk = 1;

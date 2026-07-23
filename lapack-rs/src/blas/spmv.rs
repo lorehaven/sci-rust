@@ -202,6 +202,51 @@ fn spmv<N: Number + Scalar>(
         }
     };
 
+    if incx == 1 && incy == 1 {
+        // Unit-stride fast path: packed column j is contiguous, so the per-row
+        // work is an element-wise AXPY into y plus a sequential reduction into
+        // `temp2`; both keep the reference's order, so the result is unchanged.
+        let ap_data = ap.get_data();
+        let x_data = x.get_data();
+        let y_data = y.get_data_mut();
+        let mut kku = 1usize;
+        if uplo == Uplo::Upper {
+            for j in 1..=n {
+                let jj = (j - 1).unsigned_abs() as usize;
+                let temp1 = alpha * x_data[jj];
+                let mut temp2 = N::zero();
+                let ap_head = &ap_data[kku - 1..kku - 1 + jj];
+                let x_head = &x_data[..jj];
+                let (y_head, y_rest) = y_data.split_at_mut(jj);
+                for ((yi, &api), &xi) in y_head.iter_mut().zip(ap_head).zip(x_head) {
+                    *yi += temp1 * api;
+                    temp2 += off(api) * xi;
+                }
+                y_rest[0] += temp1 * diag(ap_data[kku - 1 + jj]);
+                y_rest[0] += alpha * temp2;
+                kku += j.unsigned_abs() as usize;
+            }
+        } else {
+            for j in 1..=n {
+                let jj = (j - 1).unsigned_abs() as usize;
+                let temp1 = alpha * x_data[jj];
+                let mut temp2 = N::zero();
+                let cnt = (n - j).unsigned_abs() as usize;
+                let (y_lo, y_hi) = y_data.split_at_mut(jj + 1);
+                y_lo[jj] += temp1 * diag(ap_data[kku - 1]);
+                let ap_tail = &ap_data[kku..kku + cnt];
+                let x_tail = &x_data[jj + 1..jj + 1 + cnt];
+                for ((yi, &api), &xi) in y_hi.iter_mut().zip(ap_tail).zip(x_tail) {
+                    *yi += temp1 * api;
+                    temp2 += off(api) * xi;
+                }
+                y_lo[jj] += alpha * temp2;
+                kku += (n - j + 1).unsigned_abs() as usize;
+            }
+        }
+        return Ok(());
+    }
+
     let mut kk = 1;
     let mut jx = kx;
     let mut jy = ky;

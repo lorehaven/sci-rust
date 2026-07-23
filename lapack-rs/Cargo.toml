@@ -21,3 +21,8 @@ num.workspace = true
 
 [dev-dependencies]
 rstest.workspace = true
+criterion = "0.5"
+
+[[bench]]
+name = "fortran_vs_rust"
+harness = false

@@ -199,18 +199,42 @@ fn left_element<N: Number + Scalar>(
             v
         }
     };
-    let temp1 = alpha * b[(i, j)];
+    // Columns j of B/C and column i of A are contiguous over the referenced
+    // rows, so the inner update is an element-wise AXPY into C plus a sequential
+    // reduction into `temp2`; both keep the reference's order (bit-exact).
+    let lda = a.get_shape()[0];
+    let ldb = b.get_shape()[0];
+    let ldc = c.get_shape()[0];
+    let ii = (i - 1).unsigned_abs() as usize;
+    let jj = (j - 1).unsigned_abs() as usize;
+    let a_data = a.get_data();
+    let b_data = b.get_data();
+    let c_data = c.get_data_mut();
+
+    let temp1 = alpha * b_data[ii + jj * ldb];
     let mut temp2 = N::zero();
     let (lo, hi) = if upper { (1, i - 1) } else { (i + 1, m) };
-    for kk in lo..=hi {
-        c[(kk, j)] += temp1 * a[(kk, i)];
-        temp2 += b[(kk, j)] * off(a[(kk, i)]);
+    if hi >= lo {
+        let lo0 = (lo - 1).unsigned_abs() as usize;
+        let cnt = (hi - lo + 1).unsigned_abs() as usize;
+        let a_off = ii * lda + lo0;
+        let b_off = jj * ldb + lo0;
+        let c_off = jj * ldc + lo0;
+        for ((ci, &ak), &bk) in c_data[c_off..c_off + cnt]
+            .iter_mut()
+            .zip(&a_data[a_off..a_off + cnt])
+            .zip(&b_data[b_off..b_off + cnt])
+        {
+            *ci += temp1 * ak;
+            temp2 += bk * off(ak);
+        }
     }
-    let diag_term = temp1 * diag(a[(i, i)]);
-    c[(i, j)] = if beta == N::zero() {
+    let diag_term = temp1 * diag(a_data[ii + ii * lda]);
+    let cij = ii + jj * ldc;
+    c_data[cij] = if beta == N::zero() {
         diag_term + alpha * temp2
     } else {
-        beta * c[(i, j)] + diag_term + alpha * temp2
+        beta * c_data[cij] + diag_term + alpha * temp2
     };
 }
 

@@ -74,6 +74,24 @@ where
         return 1;
     }
 
+    if incx == 1 {
+        // Slice iteration keeps the reference's scan order (strictly-greater, so
+        // the first maximal element wins) while shedding the per-element index.
+        let data = &sx.get_data()[..n.unsigned_abs() as usize];
+        let mut index = 1_i32;
+        let mut smax = data[0].abs1();
+        let mut i = 1_i32;
+        for &v in &data[1..] {
+            i += 1;
+            let a = v.abs1();
+            if a > smax {
+                index = i;
+                smax = a;
+            }
+        }
+        return index;
+    }
+
     let mut index = 1;
     // The comparison is strictly greater, so the *first* maximal element wins.
     let mut smax = sx[1_i32].abs1();

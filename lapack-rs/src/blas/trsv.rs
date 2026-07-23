@@ -146,13 +146,23 @@ fn trsv<N: Number + Scalar>(
         // Form x := inv(A)*x.
         if uplo == Uplo::Upper {
             if incx == 1 {
-                for j in (1..=n).rev() {
+                // Column j of A and the head of x are contiguous; the inner
+                // update is an element-wise AXPY (order-independent across i),
+                // so slice iteration is bit-for-bit identical.
+                let ldau = lda.unsigned_abs() as usize;
+                let nu = n.unsigned_abs() as usize;
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
+                for jj in (0..nu).rev() {
+                    let ja = jj * ldau;
                     if nounit {
-                        x[j] = x[j].fortran_div(a[(j, j)]);
+                        x_data[jj] = x_data[jj].fortran_div(a_data[ja + jj]);
                     }
-                    let temp = x[j];
-                    for i in (1..j).rev() {
-                        x[i] -= temp * a[(i, j)];
+                    let temp = x_data[jj];
+                    let a_head = &a_data[ja..ja + jj];
+                    let (x_head, _) = x_data.split_at_mut(jj);
+                    for (xi, &aij) in x_head.iter_mut().zip(a_head) {
+                        *xi -= temp * aij;
                     }
                 }
             } else {
@@ -172,13 +182,21 @@ fn trsv<N: Number + Scalar>(
             }
         } else {
             if incx == 1 {
-                for j in 1..=n {
+                // Lower triangle: AXPY into the tail of x.
+                let ldau = lda.unsigned_abs() as usize;
+                let nu = n.unsigned_abs() as usize;
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
+                for jj in 0..nu {
+                    let ja = jj * ldau;
                     if nounit {
-                        x[j] = x[j].fortran_div(a[(j, j)]);
+                        x_data[jj] = x_data[jj].fortran_div(a_data[ja + jj]);
                     }
-                    let temp = x[j];
-                    for i in j + 1..=n {
-                        x[i] -= temp * a[(i, j)];
+                    let temp = x_data[jj];
+                    let a_tail = &a_data[ja + jj + 1..ja + nu];
+                    let (_, x_tail) = x_data.split_at_mut(jj + 1);
+                    for (xi, &aij) in x_tail.iter_mut().zip(a_tail) {
+                        *xi -= temp * aij;
                     }
                 }
             } else {

@@ -136,15 +136,24 @@ fn tpsv<N: Number + Scalar>(
         if uplo == Uplo::Upper {
             let mut kk = n * (n + 1) / 2;
             if incx == 1 {
+                // Packed column j occupies ap[kk-j+1 ..= kk] contiguously, so the
+                // inner AXPY into the head of x is a slice zip (bit-exact).
+                let ap_data = ap.get_data();
+                let x_data = x.get_data_mut();
+                let mut kku = kk.unsigned_abs() as usize;
                 for j in (1..=n).rev() {
+                    let jj = (j - 1).unsigned_abs() as usize;
+                    let ju = j.unsigned_abs() as usize;
                     if nounit {
-                        x[j] = x[j].fortran_div(ap[kk]);
+                        x_data[jj] = x_data[jj].fortran_div(ap_data[kku - 1]);
                     }
-                    let temp = x[j];
-                    for i in (1..j).rev() {
-                        x[i] -= temp * ap[kk - j + i];
+                    let temp = x_data[jj];
+                    let ap_head = &ap_data[kku - ju..kku - 1];
+                    let (x_head, _) = x_data.split_at_mut(jj);
+                    for (xi, &aik) in x_head.iter_mut().zip(ap_head) {
+                        *xi -= temp * aik;
                     }
-                    kk -= j;
+                    kku -= ju;
                 }
             } else {
                 let mut jx = kx + (n - 1) * incx;
@@ -165,15 +174,24 @@ fn tpsv<N: Number + Scalar>(
         } else {
             let mut kk = 1;
             if incx == 1 {
+                // Packed column j occupies ap[kk ..= kk+n-j] contiguously, so the
+                // inner AXPY into the tail of x is a slice zip (bit-exact).
+                let ap_data = ap.get_data();
+                let x_data = x.get_data_mut();
+                let mut kku = 1usize;
                 for j in 1..=n {
+                    let jj = (j - 1).unsigned_abs() as usize;
                     if nounit {
-                        x[j] = x[j].fortran_div(ap[kk]);
+                        x_data[jj] = x_data[jj].fortran_div(ap_data[kku - 1]);
                     }
-                    let temp = x[j];
-                    for i in j + 1..=n {
-                        x[i] -= temp * ap[kk + i - j];
+                    let temp = x_data[jj];
+                    let cnt = (n - j).unsigned_abs() as usize;
+                    let ap_tail = &ap_data[kku..kku + cnt];
+                    let (_, x_tail) = x_data.split_at_mut(jj + 1);
+                    for (xi, &aik) in x_tail.iter_mut().zip(ap_tail) {
+                        *xi -= temp * aik;
                     }
-                    kk += n - j + 1;
+                    kku += (n - j + 1).unsigned_abs() as usize;
                 }
             } else {
                 let mut jx = kx;

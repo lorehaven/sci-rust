@@ -214,20 +214,36 @@ fn herk<N: Number + Scalar>(
                 c[(j, j)] = real_diag(c[(j, j)]);
             }
 
+            // Column j of C and column l of A are contiguous over the
+            // referenced rows, so the inner update is an element-wise AXPY the
+            // optimiser vectorises; the real-diagonal update stays scalar. Order
+            // matches the reference, so the result is bit-for-bit identical.
+            let ldau = lda.unsigned_abs() as usize;
+            let ldcu = ldc.unsigned_abs() as usize;
+            let nu = n.unsigned_abs() as usize;
+            let jj = (j - 1).unsigned_abs() as usize;
+            let jc = jj * ldcu;
+            let a_data = a.get_data();
+            let c_data = c.get_data_mut();
             for l in 1..=k {
-                if a[(j, l)] != N::zero() {
-                    let temp = alpha_c * a[(j, l)].conjugate();
+                let la = (l - 1).unsigned_abs() as usize * ldau;
+                let ajl = a_data[la + jj];
+                if ajl != N::zero() {
+                    let temp = alpha_c * ajl.conjugate();
+                    let d = jc + jj;
                     if upper {
-                        for i in 1..j {
-                            c[(i, j)] += temp * a[(i, l)];
+                        for (ci, &ai) in c_data[jc..jc + jj].iter_mut().zip(&a_data[la..la + jj]) {
+                            *ci += temp * ai;
                         }
-                        c[(j, j)] =
-                            N::from_real(c[(j, j)].real_part() + (temp * a[(j, l)]).real_part());
+                        c_data[d] = N::from_real(c_data[d].real_part() + (temp * ajl).real_part());
                     } else {
-                        c[(j, j)] =
-                            N::from_real(c[(j, j)].real_part() + (temp * a[(j, l)]).real_part());
-                        for i in j + 1..=n {
-                            c[(i, j)] += temp * a[(i, l)];
+                        c_data[d] = N::from_real(c_data[d].real_part() + (temp * ajl).real_part());
+                        let cnt = nu - jj - 1;
+                        for (ci, &ai) in c_data[d + 1..d + 1 + cnt]
+                            .iter_mut()
+                            .zip(&a_data[la + jj + 1..la + nu])
+                        {
+                            *ci += temp * ai;
                         }
                     }
                 }

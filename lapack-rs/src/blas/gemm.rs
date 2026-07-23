@@ -220,13 +220,36 @@ fn gemm<N: Number + Scalar>(
 
     if notb {
         if nota {
-            // C := alpha*A*B + beta*C.
+            // C := alpha*A*B + beta*C. Columns of C and A are contiguous, so the
+            // inner update is an element-wise AXPY (`C(i,j) += temp * A(i,l)`)
+            // that the optimiser vectorises. Every operation happens in the same
+            // order as the indexed form, so the result is bit-for-bit identical;
+            // the beta scaling is inlined to keep a single mutable borrow of C.
+            let (mu, ldau, ldcu) = (
+                m.unsigned_abs() as usize,
+                lda.unsigned_abs() as usize,
+                ldc.unsigned_abs() as usize,
+            );
+            let a_data = a.get_data();
+            let c_data = c.get_data_mut();
             for j in 1..=n {
-                scale_column(c, m, j, beta);
+                let ju = (j - 1).unsigned_abs() as usize;
+                let c_col = &mut c_data[ju * ldcu..][..mu];
+                if beta == N::zero() {
+                    for ci in c_col.iter_mut() {
+                        *ci = N::zero();
+                    }
+                } else if beta != N::one() {
+                    for ci in c_col.iter_mut() {
+                        *ci = beta * *ci;
+                    }
+                }
                 for l in 1..=k {
                     let temp = alpha * b[(l, j)];
-                    for i in 1..=m {
-                        c[(i, j)] += temp * a[(i, l)];
+                    let lu = (l - 1).unsigned_abs() as usize;
+                    let a_col = &a_data[lu * ldau..][..mu];
+                    for (ci, &ail) in c_col.iter_mut().zip(a_col) {
+                        *ci += temp * ail;
                     }
                 }
             }

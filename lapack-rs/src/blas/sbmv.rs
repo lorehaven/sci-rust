@@ -182,6 +182,62 @@ fn sbmv<N: Number + Scalar>(
         }
     };
 
+    if incx == 1 && incy == 1 {
+        // Unit-stride fast path: the referenced band of column j is contiguous,
+        // so each row's work is an element-wise AXPY into y plus a sequential
+        // reduction into `temp2`; both keep the reference's order (bit-exact).
+        let ldau = lda.unsigned_abs() as usize;
+        let ku = k.unsigned_abs() as usize;
+        let a_data = a.get_data();
+        let x_data = x.get_data();
+        let y_data = y.get_data_mut();
+        if uplo == Uplo::Upper {
+            let kplus1 = k + 1;
+            for j in 1..=n {
+                let jj = (j - 1).unsigned_abs() as usize;
+                let temp1 = alpha * x_data[jj];
+                let mut temp2 = N::zero();
+                let l = kplus1 - j;
+                let istart = 1.max(j - k);
+                let cnt = (j - istart).unsigned_abs() as usize;
+                let off_idx = (istart - 1).unsigned_abs() as usize;
+                let a_off = jj * ldau + (l + istart - 1).unsigned_abs() as usize;
+                let (y_head, y_rest) = y_data.split_at_mut(jj);
+                for ((yi, &ai), &xi) in y_head[off_idx..off_idx + cnt]
+                    .iter_mut()
+                    .zip(&a_data[a_off..a_off + cnt])
+                    .zip(&x_data[off_idx..off_idx + cnt])
+                {
+                    *yi += temp1 * ai;
+                    temp2 += off(ai) * xi;
+                }
+                y_rest[0] += temp1 * diag(a_data[jj * ldau + ku]);
+                y_rest[0] += alpha * temp2;
+            }
+        } else {
+            for j in 1..=n {
+                let jj = (j - 1).unsigned_abs() as usize;
+                let temp1 = alpha * x_data[jj];
+                let mut temp2 = N::zero();
+                let iend = n.min(j + k);
+                let cnt = (iend - j).unsigned_abs() as usize;
+                let (y_lo, y_hi) = y_data.split_at_mut(jj + 1);
+                y_lo[jj] += temp1 * diag(a_data[jj * ldau]);
+                let a_off = jj * ldau + 1;
+                for ((yi, &ai), &xi) in y_hi[..cnt]
+                    .iter_mut()
+                    .zip(&a_data[a_off..a_off + cnt])
+                    .zip(&x_data[jj + 1..jj + 1 + cnt])
+                {
+                    *yi += temp1 * ai;
+                    temp2 += off(ai) * xi;
+                }
+                y_lo[jj] += alpha * temp2;
+            }
+        }
+        return Ok(());
+    }
+
     let mut jx = kx;
     let mut jy = ky;
     if uplo == Uplo::Upper {

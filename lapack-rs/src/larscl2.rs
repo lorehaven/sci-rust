@@ -128,9 +128,17 @@ where
         ));
     }
 
-    for j in 1..=n {
-        for i in 1..=m {
-            x[(i, j)] /= d[i];
+    // Column j of X is contiguous and every row is divided by the same D(i), so
+    // slice iteration (which the optimiser vectorises) replaces the per-element
+    // indexing without changing any division.
+    let mu = m.unsigned_abs() as usize;
+    let ldxu = ldx.unsigned_abs() as usize;
+    let d_data = &d.get_data()[..mu];
+    let x_data = x.get_data_mut();
+    for j in 0..n.unsigned_abs() as usize {
+        let off = j * ldxu;
+        for (xi, &di) in x_data[off..off + mu].iter_mut().zip(d_data) {
+            *xi /= di;
         }
     }
     Ok(())

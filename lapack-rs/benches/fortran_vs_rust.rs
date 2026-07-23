@@ -1,0 +1,2207 @@
+//! Performance comparison: pure-Rust lapack-rs versus the reference Fortran
+//! LAPACK/BLAS, on identical inputs.
+//!
+//! Each benchmark group pits the Rust implementation against the Fortran one
+//! (linked through the same FFI the parity tests use) at several sizes.
+//! criterion runs both under the same warmup/sampling regime, so the printed
+//! `rust/fortran` ratio is a fair read on how close the port is to the original.
+//!
+//! # Fairness
+//! The reference archive must be built optimised for this to mean anything.
+//! `build.rs` compiles the Fortran at `-O0` by default (for bit-exact parity);
+//! set `LAPACK_BENCH=1` to rebuild it at `-O3` first:
+//!
+//! ```sh
+//! LAPACK_BENCH=1 cargo bench -p lapack-rs
+//! ```
+//!
+//! Without gfortran / the reference tree the Fortran side is absent and only
+//! the Rust benchmarks run.
+
+#![allow(clippy::cast_possible_truncation)]
+#![allow(clippy::cast_sign_loss)]
+#![allow(clippy::cast_precision_loss)]
+
+use std::hint::black_box;
+use std::os::raw::c_char;
+
+use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use fortran_array::prelude::*;
+use lapack_rs::options::{Diag, Norm, Side, Trans, Uplo};
+use num::complex::Complex;
+
+// The reference BLAS/LAPACK symbols. Trailing `usize` arguments are gfortran's
+// hidden CHARACTER lengths, one per `CHARACTER*1` option.
+#[allow(dead_code)]
+mod ffi {
+    use super::{Complex, c_char};
+    unsafe extern "C" {
+        pub fn dgemm_(
+            transa: *const c_char,
+            transb: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *const f64,
+            ldb: *const i32,
+            beta: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            l_transa: usize,
+            l_transb: usize,
+        );
+        pub fn dgemv_(
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            beta: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            l_trans: usize,
+        );
+        pub fn dtrsm_(
+            side: *const c_char,
+            uplo: *const c_char,
+            transa: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *mut f64,
+            ldb: *const i32,
+            l_side: usize,
+            l_uplo: usize,
+            l_transa: usize,
+            l_diag: usize,
+        );
+        pub fn dsyrk_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            beta: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            l_uplo: usize,
+            l_trans: usize,
+        );
+        pub fn daxpy_(
+            n: *const i32,
+            da: *const f64,
+            dx: *const f64,
+            incx: *const i32,
+            dy: *mut f64,
+            incy: *const i32,
+        );
+        pub fn dlange_(
+            norm: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            work: *mut f64,
+            l_norm: usize,
+        ) -> f64;
+
+        // --- Level 1 -----------------------------------------------------
+        pub fn dasum_(n: *const i32, x: *const f64, incx: *const i32) -> f64;
+        pub fn dnrm2_(n: *const i32, x: *const f64, incx: *const i32) -> f64;
+        pub fn ddot_(
+            n: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            y: *const f64,
+            incy: *const i32,
+        ) -> f64;
+        pub fn idamax_(n: *const i32, x: *const f64, incx: *const i32) -> i32;
+        pub fn dscal_(n: *const i32, a: *const f64, x: *mut f64, incx: *const i32);
+        pub fn dcopy_(
+            n: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            y: *mut f64,
+            incy: *const i32,
+        );
+        pub fn dswap_(n: *const i32, x: *mut f64, incx: *const i32, y: *mut f64, incy: *const i32);
+        pub fn drot_(
+            n: *const i32,
+            x: *mut f64,
+            incx: *const i32,
+            y: *mut f64,
+            incy: *const i32,
+            c: *const f64,
+            s: *const f64,
+        );
+        pub fn dzsum1_(n: *const i32, cx: *const Complex<f64>, incx: *const i32) -> f64;
+        pub fn izmax1_(n: *const i32, cx: *const Complex<f64>, incx: *const i32) -> i32;
+
+        // --- Level 2 dense ----------------------------------------------
+        pub fn dsymv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            beta: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            l: usize,
+        );
+        pub fn dtrmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            x: *mut f64,
+            incx: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dtrsv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            x: *mut f64,
+            incx: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dger_(
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            y: *const f64,
+            incy: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+        );
+        pub fn dsyr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            l: usize,
+        );
+        pub fn dsyr2_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            y: *const f64,
+            incy: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            l: usize,
+        );
+
+        // --- Level 2 banded ---------------------------------------------
+        pub fn dgbmv_(
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            beta: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            l: usize,
+        );
+        pub fn dsbmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            beta: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            l: usize,
+        );
+        pub fn dtbmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            x: *mut f64,
+            incx: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dtbsv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            x: *mut f64,
+            incx: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+
+        // --- Level 2 packed ---------------------------------------------
+        pub fn dspmv_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            ap: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            beta: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            l: usize,
+        );
+        pub fn dtpmv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *const f64,
+            x: *mut f64,
+            incx: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dtpsv_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *const f64,
+            x: *mut f64,
+            incx: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dspr_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            ap: *mut f64,
+            l: usize,
+        );
+        pub fn dspr2_(
+            uplo: *const c_char,
+            n: *const i32,
+            alpha: *const f64,
+            x: *const f64,
+            incx: *const i32,
+            y: *const f64,
+            incy: *const i32,
+            ap: *mut f64,
+            l: usize,
+        );
+
+        // --- Level 3 -----------------------------------------------------
+        pub fn dsymm_(
+            side: *const c_char,
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *const f64,
+            ldb: *const i32,
+            beta: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dsyr2k_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *const f64,
+            ldb: *const i32,
+            beta: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dtrmm_(
+            side: *const c_char,
+            uplo: *const c_char,
+            transa: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *mut f64,
+            ldb: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+            l4: usize,
+        );
+        pub fn zherk_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            beta: *const f64,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            l1: usize,
+            l2: usize,
+        );
+
+        // --- LAPACK aux (array) -----------------------------------------
+        pub fn dlacpy_(
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            b: *mut f64,
+            ldb: *const i32,
+            l: usize,
+        );
+        pub fn dlaset_(
+            uplo: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            alpha: *const f64,
+            beta: *const f64,
+            a: *mut f64,
+            lda: *const i32,
+            l: usize,
+        );
+        pub fn dlassq_(
+            n: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            scale: *mut f64,
+            sumsq: *mut f64,
+        );
+        pub fn zlacgv_(n: *const i32, x: *mut Complex<f64>, incx: *const i32);
+        pub fn dlarscl2_(m: *const i32, n: *const i32, d: *const f64, x: *mut f64, ldx: *const i32);
+        pub fn iladlc_(m: *const i32, n: *const i32, a: *const f64, lda: *const i32) -> i32;
+        pub fn iladlr_(m: *const i32, n: *const i32, a: *const f64, lda: *const i32) -> i32;
+
+        // --- scalar kernels ---------------------------------------------
+        pub fn dlapy2_(x: *const f64, y: *const f64) -> f64;
+        pub fn dlapy3_(x: *const f64, y: *const f64, z: *const f64) -> f64;
+        pub fn dlartg_(f: *const f64, g: *const f64, c: *mut f64, s: *mut f64, r: *mut f64);
+        pub fn dlae2_(a: *const f64, b: *const f64, c: *const f64, rt1: *mut f64, rt2: *mut f64);
+        pub fn dlas2_(
+            f: *const f64,
+            g: *const f64,
+            h: *const f64,
+            ssmin: *mut f64,
+            ssmax: *mut f64,
+        );
+        pub fn dlaev2_(
+            a: *const f64,
+            b: *const f64,
+            c: *const f64,
+            rt1: *mut f64,
+            rt2: *mut f64,
+            cs1: *mut f64,
+            sn1: *mut f64,
+        );
+        pub fn dlasv2_(
+            f: *const f64,
+            g: *const f64,
+            h: *const f64,
+            ssmin: *mut f64,
+            ssmax: *mut f64,
+            snr: *mut f64,
+            csr: *mut f64,
+            snl: *mut f64,
+            csl: *mut f64,
+        );
+        pub fn dlartgp_(f: *const f64, g: *const f64, cs: *mut f64, sn: *mut f64, r: *mut f64);
+        pub fn dlartgs_(
+            x: *const f64,
+            y: *const f64,
+            sigma: *const f64,
+            cs: *mut f64,
+            sn: *mut f64,
+        );
+        pub fn zlaesy_(
+            a: *const Complex<f64>,
+            b: *const Complex<f64>,
+            c: *const Complex<f64>,
+            rt1: *mut Complex<f64>,
+            rt2: *mut Complex<f64>,
+            evscal: *mut Complex<f64>,
+            cs1: *mut Complex<f64>,
+            sn1: *mut Complex<f64>,
+        );
+        pub fn zlacrt_(
+            n: *const i32,
+            cx: *mut Complex<f64>,
+            incx: *const i32,
+            cy: *mut Complex<f64>,
+            incy: *const i32,
+            c: *const Complex<f64>,
+            s: *const Complex<f64>,
+        );
+        pub fn dlapmr_(
+            forwrd: *const i32,
+            m: *const i32,
+            n: *const i32,
+            x: *mut f64,
+            ldx: *const i32,
+            k: *mut i32,
+        );
+    }
+}
+
+/// Is the Fortran reference linked in this build? `build.rs` sets this cfg when
+/// it found gfortran and the reference tree.
+const HAVE_FORTRAN: bool = cfg!(fortran_parity);
+
+/// A small linear-congruential generator: deterministic, dependency-free, and
+/// good enough to fill benchmark matrices with non-degenerate values.
+struct Lcg(u64);
+impl Lcg {
+    const fn new(seed: u64) -> Self {
+        Self(seed ^ 0x9e37_79b9_7f4a_7c15)
+    }
+    fn next_f64(&mut self) -> f64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        // Top 53 bits to a float in [-0.5, 0.5).
+        ((self.0 >> 11) as f64) / (1u64 << 53) as f64 - 0.5
+    }
+}
+
+/// A `len`-element vector of pseudo-random values in `[-0.5, 0.5)`.
+fn filled(len: usize, seed: u64) -> Vec<f64> {
+    let mut rng = Lcg::new(seed);
+    (0..len).map(|_| rng.next_f64()).collect()
+}
+
+/// An `n`-by-`n` matrix that is safe to use as the coefficient of a triangular
+/// solve: random off-diagonal entries with a dominant diagonal so the solve
+/// stays well away from singularity (and from producing infinities that would
+/// skew the timing).
+fn diag_dominant(n: usize, seed: u64) -> Vec<f64> {
+    let mut a = filled(n * n, seed);
+    for i in 0..n {
+        a[i + i * n] += n as f64 + 1.0;
+    }
+    a
+}
+
+/// A `len`-element vector of pseudo-random complex values.
+fn filled_c(len: usize, seed: u64) -> Vec<num::complex::Complex<f64>> {
+    let mut rng = Lcg::new(seed);
+    (0..len)
+        .map(|_| num::complex::Complex::new(rng.next_f64(), rng.next_f64()))
+        .collect()
+}
+
+const N: char = 'N';
+
+fn char_ptr(c: char) -> c_char {
+    c as c_char
+}
+
+// ---------------------------------------------------------------------------
+// Level 3: gemm (general matrix multiply), O(n^3)
+// ---------------------------------------------------------------------------
+
+fn bench_gemm(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dgemm");
+    for &n in &[64usize, 128, 256] {
+        let ni = n as i32;
+        let a = filled(n * n, 1);
+        let b = filled(n * n, 2);
+        let a_arr = FortranArray::new(&a, &[n, n]);
+        let b_arr = FortranArray::new(&b, &[n, n]);
+
+        // 2 n^3 flops (one multiply and one add per inner-product step).
+        group.throughput(Throughput::Elements(2 * (n as u64).pow(3)));
+
+        let mut c_rust = FortranArray::new(&vec![0.0; n * n], &[n, n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                lapack_rs::blas::gemm::dgemm(
+                    Trans::NoTranspose,
+                    Trans::NoTranspose,
+                    ni,
+                    ni,
+                    ni,
+                    1.0,
+                    &a_arr,
+                    ni,
+                    &b_arr,
+                    ni,
+                    0.0,
+                    &mut c_rust,
+                    ni,
+                )
+                .unwrap();
+                black_box(&c_rust);
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let (ta, tb) = (char_ptr(N), char_ptr(N));
+            let mut c_f = vec![0.0f64; n * n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    unsafe {
+                        ffi::dgemm_(
+                            &ta,
+                            &tb,
+                            &ni,
+                            &ni,
+                            &ni,
+                            &1.0,
+                            a.as_ptr(),
+                            &ni,
+                            b.as_ptr(),
+                            &ni,
+                            &0.0,
+                            c_f.as_mut_ptr(),
+                            &ni,
+                            1,
+                            1,
+                        );
+                    }
+                    black_box(&c_f);
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// Level 3: trsm (triangular solve with multiple right-hand sides), O(n^3)
+// ---------------------------------------------------------------------------
+
+fn bench_trsm(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dtrsm");
+    for &n in &[64usize, 128, 256] {
+        let ni = n as i32;
+        let a = diag_dominant(n, 3);
+        let a_arr = FortranArray::new(&a, &[n, n]);
+        let b0 = filled(n * n, 4);
+        group.throughput(Throughput::Elements((n as u64).pow(3)));
+
+        let b_seed = FortranArray::new(&b0, &[n, n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || b_seed.clone(),
+                |mut b_arr| {
+                    lapack_rs::blas::trsm::dtrsm(
+                        Side::Left,
+                        Uplo::Lower,
+                        Trans::NoTranspose,
+                        Diag::NonUnit,
+                        ni,
+                        ni,
+                        1.0,
+                        &a_arr,
+                        ni,
+                        &mut b_arr,
+                        ni,
+                    )
+                    .unwrap();
+                    black_box(b_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let (sd, up, tr, dg) = (char_ptr('L'), char_ptr('L'), char_ptr(N), char_ptr(N));
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || b0.clone(),
+                    |mut b_f| {
+                        unsafe {
+                            ffi::dtrsm_(
+                                &sd,
+                                &up,
+                                &tr,
+                                &dg,
+                                &ni,
+                                &ni,
+                                &1.0,
+                                a.as_ptr(),
+                                &ni,
+                                b_f.as_mut_ptr(),
+                                &ni,
+                                1,
+                                1,
+                                1,
+                                1,
+                            );
+                        }
+                        black_box(b_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// Level 3: syrk (symmetric rank-k update), O(n^3)
+// ---------------------------------------------------------------------------
+
+fn bench_syrk(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dsyrk");
+    for &n in &[64usize, 128, 256] {
+        let ni = n as i32;
+        let a = filled(n * n, 5);
+        let a_arr = FortranArray::new(&a, &[n, n]);
+        group.throughput(Throughput::Elements((n as u64).pow(3)));
+
+        let mut c_rust = FortranArray::new(&vec![0.0; n * n], &[n, n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                lapack_rs::blas::syrk::dsyrk(
+                    Uplo::Upper,
+                    Trans::NoTranspose,
+                    ni,
+                    ni,
+                    1.0,
+                    &a_arr,
+                    ni,
+                    0.0,
+                    &mut c_rust,
+                    ni,
+                )
+                .unwrap();
+                black_box(&c_rust);
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let (up, tr) = (char_ptr('U'), char_ptr(N));
+            let mut c_f = vec![0.0f64; n * n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    unsafe {
+                        ffi::dsyrk_(
+                            &up,
+                            &tr,
+                            &ni,
+                            &ni,
+                            &1.0,
+                            a.as_ptr(),
+                            &ni,
+                            &0.0,
+                            c_f.as_mut_ptr(),
+                            &ni,
+                            1,
+                            1,
+                        );
+                    }
+                    black_box(&c_f);
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// Level 2: gemv (matrix-vector product), O(n^2)
+// ---------------------------------------------------------------------------
+
+fn bench_gemv(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dgemv");
+    for &n in &[128usize, 512, 1024] {
+        let ni = n as i32;
+        let a = filled(n * n, 6);
+        let x = filled(n, 7);
+        let a_arr = FortranArray::new(&a, &[n, n]);
+        let x_arr = FortranArray::new(&x, &[n]);
+        group.throughput(Throughput::Elements(2 * (n as u64).pow(2)));
+
+        let mut y_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                lapack_rs::blas::gemv::dgemv(
+                    Trans::NoTranspose,
+                    ni,
+                    ni,
+                    1.0,
+                    &a_arr,
+                    ni,
+                    &x_arr,
+                    1,
+                    0.0,
+                    &mut y_rust,
+                    1,
+                )
+                .unwrap();
+                black_box(&y_rust);
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let tr = char_ptr(N);
+            let mut y_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    unsafe {
+                        ffi::dgemv_(
+                            &tr,
+                            &ni,
+                            &ni,
+                            &1.0,
+                            a.as_ptr(),
+                            &ni,
+                            x.as_ptr(),
+                            &1,
+                            &0.0,
+                            y_f.as_mut_ptr(),
+                            &1,
+                            1,
+                        );
+                    }
+                    black_box(&y_f);
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lange (matrix norm), O(n^2). One-norm exercises column sums.
+// ---------------------------------------------------------------------------
+
+fn bench_lange(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlange_one");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a = filled(n * n, 8);
+        let a_arr = FortranArray::new(&a, &[n, n]);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        let mut work_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::lange::dlange(
+                    Norm::One,
+                    ni,
+                    ni,
+                    &a_arr,
+                    ni,
+                    &mut work_rust,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let nm = char_ptr('1');
+            let mut work_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::dlange_(&nm, &ni, &ni, a.as_ptr(), &ni, work_f.as_mut_ptr(), 1)
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// Level 1: axpy (y += a*x), O(n), memory-bound
+// ---------------------------------------------------------------------------
+
+fn bench_axpy(c: &mut Criterion) {
+    let mut group = c.benchmark_group("daxpy");
+    for &n in &[10_000usize, 1_000_000] {
+        let ni = n as i32;
+        let x = filled(n, 9);
+        let x_arr = FortranArray::new(&x, &[n]);
+        let y0 = filled(n, 10);
+        group.throughput(Throughput::Elements(n as u64));
+
+        let y_seed = FortranArray::new(&y0, &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || y_seed.clone(),
+                |mut y_arr| {
+                    lapack_rs::blas::axpy::daxpy(ni, 1.5, &x_arr, 1, &mut y_arr, 1);
+                    black_box(y_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || y0.clone(),
+                    |mut y_f| {
+                        unsafe {
+                            ffi::daxpy_(&ni, &1.5, x.as_ptr(), &1, y_f.as_mut_ptr(), &1);
+                        }
+                        black_box(y_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+/// Runs a Rust closure and (if the reference is linked) a Fortran closure under
+/// one group, labelling them `rust` / `fortran`. For read-only kernels and those
+/// that overwrite a reused output (e.g. `beta = 0`); accumulating kernels use
+/// `iter_batched` inline instead so their buffer is reset each iteration.
+fn pair<R1, R2>(
+    c: &mut Criterion,
+    name: &str,
+    elems: u64,
+    mut rust: impl FnMut() -> R1,
+    mut fortran: impl FnMut() -> R2,
+) {
+    let mut g = c.benchmark_group(name);
+    g.throughput(Throughput::Elements(elems));
+    g.bench_function("rust", |b| b.iter(|| black_box(rust())));
+    if HAVE_FORTRAN {
+        g.bench_function("fortran", |b| b.iter(|| black_box(fortran())));
+    }
+    g.finish();
+}
+
+// ---------------------------------------------------------------------------
+// Level 1 (vectors), O(n)
+// ---------------------------------------------------------------------------
+
+fn bench_l1(c: &mut Criterion) {
+    let n = 100_000usize;
+    let ni = n as i32;
+    let xd = filled(n, 20);
+    let yd = filled(n, 21);
+    let xc = filled_c(n, 22);
+    let xda = FortranArray::new(&xd, &[n]);
+    let yda = FortranArray::new(&yd, &[n]);
+    let xca = FortranArray::new(&xc, &[n]);
+    let e = n as u64;
+
+    pair(
+        c,
+        "dasum",
+        e,
+        || lapack_rs::blas::asum::dasum(ni, &xda, 1),
+        || unsafe { ffi::dasum_(&ni, xd.as_ptr(), &1) },
+    );
+    pair(
+        c,
+        "dnrm2",
+        e,
+        || lapack_rs::blas::nrm2::dnrm2(ni, &xda, 1),
+        || unsafe { ffi::dnrm2_(&ni, xd.as_ptr(), &1) },
+    );
+    pair(
+        c,
+        "ddot",
+        e,
+        || lapack_rs::blas::dot::ddot(ni, &xda, 1, &yda, 1),
+        || unsafe { ffi::ddot_(&ni, xd.as_ptr(), &1, yd.as_ptr(), &1) },
+    );
+    pair(
+        c,
+        "idamax",
+        e,
+        || lapack_rs::blas::iamax::idamax(ni, &xda, 1),
+        || unsafe { ffi::idamax_(&ni, xd.as_ptr(), &1) },
+    );
+    pair(
+        c,
+        "dzsum1",
+        e,
+        || lapack_rs::sum1::dzsum1(ni, &xca, 1),
+        || unsafe { ffi::dzsum1_(&ni, xc.as_ptr(), &1) },
+    );
+    pair(
+        c,
+        "izmax1",
+        e,
+        || lapack_rs::imax1::izmax1(ni, &xca, 1),
+        || unsafe { ffi::izmax1_(&ni, xc.as_ptr(), &1) },
+    );
+
+    // dscal: scales x in place -> reset each iteration.
+    batched_vec(
+        c,
+        "dscal",
+        e,
+        &xd,
+        &[n],
+        |a| {
+            lapack_rs::blas::scal::dscal(ni, 1.5, a, 1);
+        },
+        |v| unsafe { ffi::dscal_(&ni, &1.5, v.as_mut_ptr(), &1) },
+    );
+
+    // dcopy: fully overwrites y each iteration, so one array is built up front
+    // and reused (rebuilding it per iteration would time a spurious copy).
+    {
+        let mut ya = FortranArray::new(&yd, &[n]);
+        let mut yf = yd.clone();
+        pair(
+            c,
+            "dcopy",
+            e,
+            || {
+                lapack_rs::blas::copy::dcopy(ni, &xda, 1, &mut ya, 1);
+                ya.get_data()[0]
+            },
+            || unsafe {
+                ffi::dcopy_(&ni, xd.as_ptr(), &1, yf.as_mut_ptr(), &1);
+                yf[0]
+            },
+        );
+    }
+
+    // dswap / drot: norm-preserving, values stay bounded across iterations, so
+    // the arrays are built once and reused (no per-iteration allocation).
+    {
+        let mut xa = FortranArray::new(&xd, &[n]);
+        let mut ya = FortranArray::new(&yd, &[n]);
+        let mut xf = xd.clone();
+        let mut yf = yd.clone();
+        pair(
+            c,
+            "dswap",
+            e,
+            || {
+                lapack_rs::blas::swap::dswap(ni, &mut xa, 1, &mut ya, 1);
+                xa.get_data()[0]
+            },
+            || unsafe {
+                ffi::dswap_(&ni, xf.as_mut_ptr(), &1, yf.as_mut_ptr(), &1);
+                xf[0]
+            },
+        );
+    }
+    {
+        let (cs, sn) = (0.6f64, 0.8f64);
+        let mut xa = FortranArray::new(&xd, &[n]);
+        let mut ya = FortranArray::new(&yd, &[n]);
+        let mut xf = xd.clone();
+        let mut yf = yd.clone();
+        pair(
+            c,
+            "drot",
+            e,
+            || {
+                lapack_rs::blas::rot::drot(ni, &mut xa, 1, &mut ya, 1, cs, sn);
+                xa.get_data()[0]
+            },
+            || unsafe {
+                ffi::drot_(&ni, xf.as_mut_ptr(), &1, yf.as_mut_ptr(), &1, &cs, &sn);
+                xf[0]
+            },
+        );
+    }
+}
+
+/// For kernels that mutate their input: each iteration gets a fresh copy so the
+/// operation always starts from the same data. The reset copy is done in
+/// `iter_batched`'s *setup* (which criterion excludes from the timing) — the
+/// Rust side clones a prebuilt `FortranArray`, so no array construction happens
+/// on the measured path, making the comparison against the raw Fortran pointer
+/// fair for memory-bound kernels.
+fn batched_vec<T: Number>(
+    c: &mut Criterion,
+    name: &str,
+    elems: u64,
+    seed: &[T],
+    shape: &[usize],
+    mut rust: impl FnMut(&mut FortranArray<T>),
+    mut fortran: impl FnMut(&mut [T]),
+) {
+    let rseed = FortranArray::new(seed, shape);
+    let mut g = c.benchmark_group(name);
+    g.throughput(Throughput::Elements(elems));
+    g.bench_function("rust", |b| {
+        b.iter_batched(
+            || rseed.clone(),
+            |mut a| rust(&mut a),
+            BatchSize::SmallInput,
+        );
+    });
+    if HAVE_FORTRAN {
+        g.bench_function("fortran", |b| {
+            b.iter_batched(
+                || seed.to_vec(),
+                |mut v| fortran(&mut v),
+                BatchSize::SmallInput,
+            );
+        });
+    }
+    g.finish();
+}
+
+// ---------------------------------------------------------------------------
+// Level 2 dense, O(n^2)
+// ---------------------------------------------------------------------------
+
+fn bench_l2_dense(c: &mut Criterion) {
+    let n = 1024usize;
+    let ni = n as i32;
+    let a = filled(n * n, 30);
+    let x = filled(n, 31);
+    let y = filled(n, 32);
+    let aa = FortranArray::new(&a, &[n, n]);
+    let xa = FortranArray::new(&x, &[n]);
+    let e = (n * n) as u64;
+    let (up, tr, dg) = (char_ptr('U'), char_ptr(N), char_ptr('U'));
+
+    // dsymv: y := alpha*A*x + beta*y (beta=0 -> reuse y).
+    {
+        let mut yr = y.clone();
+        let mut yf = y.clone();
+        pair(
+            c,
+            "dsymv",
+            e,
+            || {
+                let mut ya = FortranArray::new(&yr, &[n]);
+                lapack_rs::blas::symv::dsymv(
+                    Uplo::Upper,
+                    ni,
+                    1.0,
+                    &aa,
+                    ni,
+                    &xa,
+                    1,
+                    0.0,
+                    &mut ya,
+                    1,
+                )
+                .unwrap();
+                yr = ya.get_data().to_vec();
+            },
+            || unsafe {
+                ffi::dsymv_(
+                    &up,
+                    &ni,
+                    &1.0,
+                    a.as_ptr(),
+                    &ni,
+                    x.as_ptr(),
+                    &1,
+                    &0.0,
+                    yf.as_mut_ptr(),
+                    &1,
+                    1,
+                );
+            },
+        );
+    }
+
+    // dtrmv / dtrsv: x := op(A)*x in place -> reset. Unit diagonal keeps the
+    // solve well conditioned.
+    batched_vec(
+        c,
+        "dtrmv",
+        e,
+        &x,
+        &[n],
+        |xv| {
+            lapack_rs::blas::trmv::dtrmv(
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                ni,
+                &aa,
+                ni,
+                xv,
+                1,
+            )
+            .unwrap();
+        },
+        |v| unsafe {
+            ffi::dtrmv_(
+                &up,
+                &tr,
+                &dg,
+                &ni,
+                a.as_ptr(),
+                &ni,
+                v.as_mut_ptr(),
+                &1,
+                1,
+                1,
+                1,
+            );
+        },
+    );
+    batched_vec(
+        c,
+        "dtrsv",
+        e,
+        &x,
+        &[n],
+        |xv| {
+            lapack_rs::blas::trsv::dtrsv(
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                ni,
+                &aa,
+                ni,
+                xv,
+                1,
+            )
+            .unwrap();
+        },
+        |v| unsafe {
+            ffi::dtrsv_(
+                &up,
+                &tr,
+                &dg,
+                &ni,
+                a.as_ptr(),
+                &ni,
+                v.as_mut_ptr(),
+                &1,
+                1,
+                1,
+                1,
+            );
+        },
+    );
+
+    // dger / dsyr / dsyr2: rank updates accumulate into A -> reset A.
+    batched_vec(
+        c,
+        "dger",
+        e,
+        &a,
+        &[n, n],
+        |av| {
+            lapack_rs::blas::ger::dger(
+                ni,
+                ni,
+                1.0,
+                &xa,
+                1,
+                &FortranArray::new(&y, &[n]),
+                1,
+                av,
+                ni,
+            )
+            .unwrap();
+        },
+        |v| unsafe {
+            ffi::dger_(
+                &ni,
+                &ni,
+                &1.0,
+                x.as_ptr(),
+                &1,
+                y.as_ptr(),
+                &1,
+                v.as_mut_ptr(),
+                &ni,
+            );
+        },
+    );
+    batched_vec(
+        c,
+        "dsyr",
+        e,
+        &a,
+        &[n, n],
+        |av| {
+            lapack_rs::blas::syr::dsyr(Uplo::Upper, ni, 1.0, &xa, 1, av, ni).unwrap();
+        },
+        |v| unsafe { ffi::dsyr_(&up, &ni, &1.0, x.as_ptr(), &1, v.as_mut_ptr(), &ni, 1) },
+    );
+    batched_vec(
+        c,
+        "dsyr2",
+        e,
+        &a,
+        &[n, n],
+        |av| {
+            lapack_rs::blas::syr2::dsyr2(
+                Uplo::Upper,
+                ni,
+                1.0,
+                &xa,
+                1,
+                &FortranArray::new(&y, &[n]),
+                1,
+                av,
+                ni,
+            )
+            .unwrap();
+        },
+        |v| unsafe {
+            ffi::dsyr2_(
+                &up,
+                &ni,
+                &1.0,
+                x.as_ptr(),
+                &1,
+                y.as_ptr(),
+                &1,
+                v.as_mut_ptr(),
+                &ni,
+                1,
+            );
+        },
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Level 2 banded / packed, O(n * band) and O(n^2)
+// ---------------------------------------------------------------------------
+
+fn bench_l2_banded(c: &mut Criterion) {
+    let n = 1024usize;
+    let ni = n as i32;
+    let k = 32i32;
+    let lda = (2 * k + 1) as usize; // enough rows for gbmv (kl+ku+1) and band mv (k+1)
+    let ab = filled(lda * n, 40);
+    let x = filled(n, 41);
+    let y = filled(n, 42);
+    let aba = FortranArray::new(&ab, &[lda, n]);
+    let xa = FortranArray::new(&x, &[n]);
+    let e = (n * lda) as u64;
+    let (up, tr, dg) = (char_ptr('U'), char_ptr(N), char_ptr('U'));
+    let ldai = lda as i32;
+
+    // dgbmv: general banded matvec.
+    {
+        let mut yr = y.clone();
+        let mut yf = y.clone();
+        pair(
+            c,
+            "dgbmv",
+            e,
+            || {
+                let mut ya = FortranArray::new(&yr, &[n]);
+                lapack_rs::blas::gbmv::dgbmv(
+                    Trans::NoTranspose,
+                    ni,
+                    ni,
+                    k,
+                    k,
+                    1.0,
+                    &aba,
+                    ldai,
+                    &xa,
+                    1,
+                    0.0,
+                    &mut ya,
+                    1,
+                )
+                .unwrap();
+                yr = ya.get_data().to_vec();
+            },
+            || unsafe {
+                ffi::dgbmv_(
+                    &tr,
+                    &ni,
+                    &ni,
+                    &k,
+                    &k,
+                    &1.0,
+                    ab.as_ptr(),
+                    &ldai,
+                    x.as_ptr(),
+                    &1,
+                    &0.0,
+                    yf.as_mut_ptr(),
+                    &1,
+                    1,
+                );
+            },
+        );
+    }
+
+    // dsbmv: symmetric banded matvec (band A stored in k+1 rows; lda>=k+1 ok).
+    {
+        let mut yr = y.clone();
+        let mut yf = y.clone();
+        pair(
+            c,
+            "dsbmv",
+            e,
+            || {
+                let mut ya = FortranArray::new(&yr, &[n]);
+                lapack_rs::blas::sbmv::dsbmv(
+                    Uplo::Upper,
+                    ni,
+                    k,
+                    1.0,
+                    &aba,
+                    ldai,
+                    &xa,
+                    1,
+                    0.0,
+                    &mut ya,
+                    1,
+                )
+                .unwrap();
+                yr = ya.get_data().to_vec();
+            },
+            || unsafe {
+                ffi::dsbmv_(
+                    &up,
+                    &ni,
+                    &k,
+                    &1.0,
+                    ab.as_ptr(),
+                    &ldai,
+                    x.as_ptr(),
+                    &1,
+                    &0.0,
+                    yf.as_mut_ptr(),
+                    &1,
+                    1,
+                );
+            },
+        );
+    }
+
+    // dtbmv / dtbsv: triangular banded, x in place -> reset. Unit diagonal.
+    batched_vec(
+        c,
+        "dtbmv",
+        e,
+        &x,
+        &[n],
+        |xv| {
+            lapack_rs::blas::tbmv::dtbmv(
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                ni,
+                k,
+                &aba,
+                ldai,
+                xv,
+                1,
+            )
+            .unwrap();
+        },
+        |v| unsafe {
+            ffi::dtbmv_(
+                &up,
+                &tr,
+                &dg,
+                &ni,
+                &k,
+                ab.as_ptr(),
+                &ldai,
+                v.as_mut_ptr(),
+                &1,
+                1,
+                1,
+                1,
+            );
+        },
+    );
+    batched_vec(
+        c,
+        "dtbsv",
+        e,
+        &x,
+        &[n],
+        |xv| {
+            lapack_rs::blas::tbsv::dtbsv(
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                ni,
+                k,
+                &aba,
+                ldai,
+                xv,
+                1,
+            )
+            .unwrap();
+        },
+        |v| unsafe {
+            ffi::dtbsv_(
+                &up,
+                &tr,
+                &dg,
+                &ni,
+                &k,
+                ab.as_ptr(),
+                &ldai,
+                v.as_mut_ptr(),
+                &1,
+                1,
+                1,
+                1,
+            );
+        },
+    );
+}
+
+fn bench_l2_packed(c: &mut Criterion) {
+    let n = 512usize;
+    let ni = n as i32;
+    let plen = n * (n + 1) / 2;
+    let ap = filled(plen, 50);
+    let x = filled(n, 51);
+    let y = filled(n, 52);
+    let apa = FortranArray::new(&ap, &[plen]);
+    let xa = FortranArray::new(&x, &[n]);
+    let e = plen as u64;
+    let (up, tr, dg) = (char_ptr('U'), char_ptr(N), char_ptr('U'));
+
+    // dspmv: symmetric packed matvec (beta=0 -> reuse y).
+    {
+        let mut yr = y.clone();
+        let mut yf = y.clone();
+        pair(
+            c,
+            "dspmv",
+            e,
+            || {
+                let mut ya = FortranArray::new(&yr, &[n]);
+                lapack_rs::blas::spmv::dspmv(Uplo::Upper, ni, 1.0, &apa, &xa, 1, 0.0, &mut ya, 1)
+                    .unwrap();
+                yr = ya.get_data().to_vec();
+            },
+            || unsafe {
+                ffi::dspmv_(
+                    &up,
+                    &ni,
+                    &1.0,
+                    ap.as_ptr(),
+                    x.as_ptr(),
+                    &1,
+                    &0.0,
+                    yf.as_mut_ptr(),
+                    &1,
+                    1,
+                );
+            },
+        );
+    }
+
+    // dtpmv / dtpsv: triangular packed, x in place -> reset. Unit diagonal.
+    batched_vec(
+        c,
+        "dtpmv",
+        e,
+        &x,
+        &[n],
+        |xv| {
+            lapack_rs::blas::tpmv::dtpmv(
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                ni,
+                &apa,
+                xv,
+                1,
+            )
+            .unwrap();
+        },
+        |v| unsafe {
+            ffi::dtpmv_(&up, &tr, &dg, &ni, ap.as_ptr(), v.as_mut_ptr(), &1, 1, 1, 1);
+        },
+    );
+    batched_vec(
+        c,
+        "dtpsv",
+        e,
+        &x,
+        &[n],
+        |xv| {
+            lapack_rs::blas::tpsv::dtpsv(
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                ni,
+                &apa,
+                xv,
+                1,
+            )
+            .unwrap();
+        },
+        |v| unsafe {
+            ffi::dtpsv_(&up, &tr, &dg, &ni, ap.as_ptr(), v.as_mut_ptr(), &1, 1, 1, 1);
+        },
+    );
+
+    // dspr / dspr2: packed rank updates accumulate into ap -> reset.
+    batched_vec(
+        c,
+        "dspr",
+        e,
+        &ap,
+        &[plen],
+        |apv| {
+            lapack_rs::blas::spr::dspr(Uplo::Upper, ni, 1.0, &xa, 1, apv).unwrap();
+        },
+        |v| unsafe { ffi::dspr_(&up, &ni, &1.0, x.as_ptr(), &1, v.as_mut_ptr(), 1) },
+    );
+    batched_vec(
+        c,
+        "dspr2",
+        e,
+        &ap,
+        &[plen],
+        |apv| {
+            lapack_rs::blas::spr2::dspr2(
+                Uplo::Upper,
+                ni,
+                1.0,
+                &xa,
+                1,
+                &FortranArray::new(&y, &[n]),
+                1,
+                apv,
+            )
+            .unwrap();
+        },
+        |v| unsafe {
+            ffi::dspr2_(
+                &up,
+                &ni,
+                &1.0,
+                x.as_ptr(),
+                &1,
+                y.as_ptr(),
+                &1,
+                v.as_mut_ptr(),
+                1,
+            );
+        },
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Level 3 (beyond the flagship gemm/syrk/trsm), O(n^3)
+// ---------------------------------------------------------------------------
+
+fn bench_l3_extra(c: &mut Criterion) {
+    let n = 256usize;
+    let ni = n as i32;
+    let a = filled(n * n, 60);
+    let b = filled(n * n, 61);
+    let ac = filled_c(n * n, 62);
+    let aa = FortranArray::new(&a, &[n, n]);
+    let ba = FortranArray::new(&b, &[n, n]);
+    let aca = FortranArray::new(&ac, &[n, n]);
+    let e = (n as u64).pow(3);
+    let (sd, up, tr) = (char_ptr('L'), char_ptr('U'), char_ptr(N));
+
+    // dsymm / dsyr2k / zherk: output into C with beta=0 -> reuse.
+    {
+        let mut cr = vec![0.0f64; n * n];
+        let mut cf = vec![0.0f64; n * n];
+        pair(
+            c,
+            "dsymm",
+            e,
+            || {
+                let mut ca = FortranArray::new(&cr, &[n, n]);
+                lapack_rs::blas::symm::dsymm(
+                    Side::Left,
+                    Uplo::Upper,
+                    ni,
+                    ni,
+                    1.0,
+                    &aa,
+                    ni,
+                    &ba,
+                    ni,
+                    0.0,
+                    &mut ca,
+                    ni,
+                )
+                .unwrap();
+                cr = ca.get_data().to_vec();
+            },
+            || unsafe {
+                ffi::dsymm_(
+                    &sd,
+                    &up,
+                    &ni,
+                    &ni,
+                    &1.0,
+                    a.as_ptr(),
+                    &ni,
+                    b.as_ptr(),
+                    &ni,
+                    &0.0,
+                    cf.as_mut_ptr(),
+                    &ni,
+                    1,
+                    1,
+                );
+            },
+        );
+    }
+    {
+        let mut cr = vec![0.0f64; n * n];
+        let mut cf = vec![0.0f64; n * n];
+        pair(
+            c,
+            "dsyr2k",
+            e,
+            || {
+                let mut ca = FortranArray::new(&cr, &[n, n]);
+                lapack_rs::blas::syr2k::dsyr2k(
+                    Uplo::Upper,
+                    Trans::NoTranspose,
+                    ni,
+                    ni,
+                    1.0,
+                    &aa,
+                    ni,
+                    &ba,
+                    ni,
+                    0.0,
+                    &mut ca,
+                    ni,
+                )
+                .unwrap();
+                cr = ca.get_data().to_vec();
+            },
+            || unsafe {
+                ffi::dsyr2k_(
+                    &up,
+                    &tr,
+                    &ni,
+                    &ni,
+                    &1.0,
+                    a.as_ptr(),
+                    &ni,
+                    b.as_ptr(),
+                    &ni,
+                    &0.0,
+                    cf.as_mut_ptr(),
+                    &ni,
+                    1,
+                    1,
+                );
+            },
+        );
+    }
+    {
+        let zero = Complex::new(0.0, 0.0);
+        let mut cr = vec![zero; n * n];
+        let mut cf = vec![zero; n * n];
+        pair(
+            c,
+            "zherk",
+            e,
+            || {
+                let mut ca = FortranArray::new(&cr, &[n, n]);
+                lapack_rs::blas::herk::zherk(
+                    Uplo::Upper,
+                    Trans::NoTranspose,
+                    ni,
+                    ni,
+                    1.0,
+                    &aca,
+                    ni,
+                    0.0,
+                    &mut ca,
+                    ni,
+                )
+                .unwrap();
+                cr = ca.get_data().to_vec();
+            },
+            || unsafe {
+                ffi::zherk_(
+                    &up,
+                    &tr,
+                    &ni,
+                    &ni,
+                    &1.0,
+                    ac.as_ptr(),
+                    &ni,
+                    &0.0,
+                    cf.as_mut_ptr(),
+                    &ni,
+                    1,
+                    1,
+                );
+            },
+        );
+    }
+
+    // dtrmm: B := alpha*op(A)*B in place -> reset.
+    batched_vec(
+        c,
+        "dtrmm",
+        e,
+        &b,
+        &[n, n],
+        |bv| {
+            lapack_rs::blas::trmm::dtrmm(
+                Side::Left,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                ni,
+                ni,
+                1.0,
+                &aa,
+                ni,
+                bv,
+                ni,
+            )
+            .unwrap();
+        },
+        |v| unsafe {
+            ffi::dtrmm_(
+                &sd,
+                &up,
+                &tr,
+                &char_ptr('U'),
+                &ni,
+                &ni,
+                &1.0,
+                a.as_ptr(),
+                &ni,
+                v.as_mut_ptr(),
+                &ni,
+                1,
+                1,
+                1,
+                1,
+            );
+        },
+    );
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK auxiliary (array), O(n) / O(n^2)
+// ---------------------------------------------------------------------------
+
+fn bench_aux(c: &mut Criterion) {
+    let n = 1024usize;
+    let ni = n as i32;
+    let a = filled(n * n, 70);
+    let aa = FortranArray::new(&a, &[n, n]);
+    let n2 = (n * n) as u64;
+
+    // dlacpy: fully overwrites B, so build the array once and reuse it
+    // (rebuilding per iteration would time a spurious O(n^2) copy against the
+    // O(n^2) kernel).
+    {
+        let mut ba = FortranArray::new(&vec![0.0f64; n * n], &[n, n]);
+        let mut bf = vec![0.0f64; n * n];
+        pair(
+            c,
+            "dlacpy",
+            n2,
+            || {
+                lapack_rs::lacpy::dlacpy(None, ni, ni, &aa, ni, &mut ba, ni);
+                ba.get_data()[0]
+            },
+            || unsafe {
+                let full = char_ptr('A');
+                ffi::dlacpy_(&full, &ni, &ni, a.as_ptr(), &ni, bf.as_mut_ptr(), &ni, 1);
+                bf[0]
+            },
+        );
+    }
+
+    // dlaset: fills the whole matrix, so build the array once and reuse.
+    {
+        let mut av = FortranArray::new(&vec![0.0f64; n * n], &[n, n]);
+        let mut af = vec![0.0f64; n * n];
+        pair(
+            c,
+            "dlaset",
+            n2,
+            || {
+                lapack_rs::laset::dlaset(None, ni, ni, 1.0, 2.0, &mut av, ni);
+                av.get_data()[0]
+            },
+            || unsafe {
+                let full = char_ptr('A');
+                ffi::dlaset_(&full, &ni, &ni, &1.0, &2.0, af.as_mut_ptr(), &ni, 1);
+                af[0]
+            },
+        );
+    }
+
+    // iladlc / iladlr: last non-zero column / row scan.
+    pair(
+        c,
+        "iladlc",
+        n2,
+        || lapack_rs::ilalc::iladlc(ni, ni, &aa, ni),
+        || unsafe { ffi::iladlc_(&ni, &ni, a.as_ptr(), &ni) },
+    );
+    pair(
+        c,
+        "iladlr",
+        n2,
+        || lapack_rs::ilalr::iladlr(ni, ni, &aa, ni),
+        || unsafe { ffi::iladlr_(&ni, &ni, a.as_ptr(), &ni) },
+    );
+
+    // dlarscl2: scale columns of X by 1/d in place -> reset.
+    {
+        let d = filled(n, 71).iter().map(|v| v + 2.0).collect::<Vec<_>>();
+        let x = filled(n * n, 72);
+        let da = FortranArray::new(&d, &[n]);
+        batched_vec(
+            c,
+            "dlarscl2",
+            n2,
+            &x,
+            &[n, n],
+            |xv| {
+                lapack_rs::larscl2::dlarscl2(ni, ni, &da, xv, ni).unwrap();
+            },
+            |v| unsafe { ffi::dlarscl2_(&ni, &ni, d.as_ptr(), v.as_mut_ptr(), &ni) },
+        );
+    }
+
+    // Vector-shaped aux: dlassq (read-only), zlacgv (conjugate in place).
+    {
+        let m = 100_000usize;
+        let mi = m as i32;
+        let xv = filled(m, 73);
+        let xva = FortranArray::new(&xv, &[m]);
+        let mut g = c.benchmark_group("dlassq");
+        g.throughput(Throughput::Elements(m as u64));
+        g.bench_function("rust", |b| {
+            b.iter(|| {
+                let (mut sc, mut ss) = (0.0f64, 1.0f64);
+                lapack_rs::lassq::dlassq(mi, &xva, 1, &mut sc, &mut ss);
+                black_box((sc, ss))
+            });
+        });
+        if HAVE_FORTRAN {
+            g.bench_function("fortran", |b| {
+                b.iter(|| {
+                    let (mut sc, mut ss) = (0.0f64, 1.0f64);
+                    unsafe { ffi::dlassq_(&mi, xv.as_ptr(), &1, &mut sc, &mut ss) };
+                    black_box((sc, ss))
+                });
+            });
+        }
+        g.finish();
+
+        let xc = filled_c(m, 74);
+        batched_vec(
+            c,
+            "zlacgv",
+            m as u64,
+            &xc,
+            &[m],
+            |xa| {
+                lapack_rs::lacgv::zlacgv(mi, xa, 1);
+            },
+            |v| unsafe { ffi::zlacgv_(&mi, v.as_mut_ptr(), &1) },
+        );
+    }
+
+    // zlacrt: complex plane rotation of two vectors (bounded -> reuse arrays).
+    {
+        let m = 100_000usize;
+        let mi = m as i32;
+        let mut cxa = FortranArray::new(&filled_c(m, 80), &[m]);
+        let mut cya = FortranArray::new(&filled_c(m, 81), &[m]);
+        let mut cxf = filled_c(m, 80);
+        let mut cyf = filled_c(m, 81);
+        let (cc, ss) = (Complex::new(0.6, 0.1), Complex::new(0.7, 0.2));
+        pair(
+            c,
+            "zlacrt",
+            m as u64,
+            || {
+                lapack_rs::lacrt::zlacrt(mi, &mut cxa, 1, &mut cya, 1, cc, ss);
+                cxa.get_data()[0]
+            },
+            || unsafe {
+                ffi::zlacrt_(&mi, cxf.as_mut_ptr(), &1, cyf.as_mut_ptr(), &1, &cc, &ss);
+                cxf[0]
+            },
+        );
+    }
+
+    // dlapmr: permute rows of X by a permutation K (K is restored on return, so
+    // both the matrix and the permutation can be reused across iterations).
+    {
+        let mm = 512usize;
+        let mi = mm as i32;
+        let nn = 32usize;
+        let ni2 = nn as i32;
+        let perm: Vec<i32> = (1..=mm as i32).rev().collect();
+        let mut xa = FortranArray::new(&filled(mm * nn, 82), &[mm, nn]);
+        let mut ka = FortranArray::new(&perm, &[mm]);
+        let mut xf = filled(mm * nn, 82);
+        let mut kf = perm.clone();
+        let fwd = 1i32;
+        pair(
+            c,
+            "dlapmr",
+            (mm * nn) as u64,
+            || {
+                lapack_rs::lapmr::dlapmr(true, mi, ni2, &mut xa, mi, &mut ka);
+                xa.get_data()[0]
+            },
+            || unsafe {
+                ffi::dlapmr_(&fwd, &mi, &ni2, xf.as_mut_ptr(), &mi, kf.as_mut_ptr());
+                xf[0]
+            },
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Scalar kernels: single-call cost (no size to sweep).
+// ---------------------------------------------------------------------------
+
+fn bench_scalar(c: &mut Criterion) {
+    pair(
+        c,
+        "dlapy2",
+        1,
+        || lapack_rs::lapy2::dlapy2(3.0, 4.0),
+        || unsafe { ffi::dlapy2_(&3.0, &4.0) },
+    );
+    pair(
+        c,
+        "dlapy3",
+        1,
+        || lapack_rs::lapy3::dlapy3(3.0, 4.0, 5.0),
+        || unsafe { ffi::dlapy3_(&3.0, &4.0, &5.0) },
+    );
+    pair(
+        c,
+        "dlartg",
+        1,
+        || {
+            let (mut cs, mut sn, mut r) = (0.0, 0.0, 0.0);
+            lapack_rs::lartg::dlartg(3.0, 4.0, &mut cs, &mut sn, &mut r);
+            (cs, sn, r)
+        },
+        || {
+            let (mut cs, mut sn, mut r) = (0.0, 0.0, 0.0);
+            unsafe { ffi::dlartg_(&3.0, &4.0, &mut cs, &mut sn, &mut r) };
+            (cs, sn, r)
+        },
+    );
+    pair(
+        c,
+        "dlae2",
+        1,
+        || {
+            let (mut r1, mut r2) = (0.0, 0.0);
+            lapack_rs::lae2::dlae2(2.0, 1.0, 3.0, &mut r1, &mut r2);
+            (r1, r2)
+        },
+        || {
+            let (mut r1, mut r2) = (0.0, 0.0);
+            unsafe { ffi::dlae2_(&2.0, &1.0, &3.0, &mut r1, &mut r2) };
+            (r1, r2)
+        },
+    );
+    pair(
+        c,
+        "dlas2",
+        1,
+        || {
+            let (mut mn, mut mx) = (0.0, 0.0);
+            lapack_rs::las2::dlas2(2.0, 3.0, 4.0, &mut mn, &mut mx);
+            (mn, mx)
+        },
+        || {
+            let (mut mn, mut mx) = (0.0, 0.0);
+            unsafe { ffi::dlas2_(&2.0, &3.0, &4.0, &mut mn, &mut mx) };
+            (mn, mx)
+        },
+    );
+    pair(
+        c,
+        "dlaev2",
+        1,
+        || {
+            let (mut a, mut b, mut d, mut e) = (0.0, 0.0, 0.0, 0.0);
+            lapack_rs::laev2::dlaev2(2.0, 1.0, 3.0, &mut a, &mut b, &mut d, &mut e);
+            (a, b, d, e)
+        },
+        || {
+            let (mut a, mut b, mut d, mut e) = (0.0, 0.0, 0.0, 0.0);
+            unsafe { ffi::dlaev2_(&2.0, &1.0, &3.0, &mut a, &mut b, &mut d, &mut e) };
+            (a, b, d, e)
+        },
+    );
+    pair(
+        c,
+        "dlasv2",
+        1,
+        || {
+            let mut o = [0.0f64; 6];
+            let [a, b, d, e, f, g] = &mut o;
+            lapack_rs::lasv2::dlasv2(2.0, 3.0, 4.0, a, b, d, e, f, g);
+            o
+        },
+        || {
+            let mut o = [0.0f64; 6];
+            let [a, b, d, e, f, g] = &mut o;
+            unsafe { ffi::dlasv2_(&2.0, &3.0, &4.0, a, b, d, e, f, g) };
+            o
+        },
+    );
+    pair(
+        c,
+        "dlartgp",
+        1,
+        || {
+            let (mut cs, mut sn, mut r) = (0.0, 0.0, 0.0);
+            lapack_rs::lartgp::dlartgp(3.0, 4.0, &mut cs, &mut sn, &mut r);
+            (cs, sn, r)
+        },
+        || {
+            let (mut cs, mut sn, mut r) = (0.0, 0.0, 0.0);
+            unsafe { ffi::dlartgp_(&3.0, &4.0, &mut cs, &mut sn, &mut r) };
+            (cs, sn, r)
+        },
+    );
+    pair(
+        c,
+        "dlartgs",
+        1,
+        || {
+            let (mut cs, mut sn) = (0.0, 0.0);
+            lapack_rs::lartgs::dlartgs(2.0, 3.0, 1.0, &mut cs, &mut sn);
+            (cs, sn)
+        },
+        || {
+            let (mut cs, mut sn) = (0.0, 0.0);
+            unsafe { ffi::dlartgs_(&2.0, &3.0, &1.0, &mut cs, &mut sn) };
+            (cs, sn)
+        },
+    );
+    pair(
+        c,
+        "zlaesy",
+        1,
+        || {
+            let z = Complex::new(0.0, 0.0);
+            let (mut r1, mut r2, mut ev, mut c1, mut s1) = (z, z, z, z, z);
+            lapack_rs::laesy::zlaesy(
+                Complex::new(2.0, 1.0),
+                Complex::new(1.0, -1.0),
+                Complex::new(3.0, 0.5),
+                &mut r1,
+                &mut r2,
+                &mut ev,
+                &mut c1,
+                &mut s1,
+            );
+            (r1, r2)
+        },
+        || {
+            let z = Complex::new(0.0, 0.0);
+            let (mut r1, mut r2, mut ev, mut c1, mut s1) = (z, z, z, z, z);
+            unsafe {
+                ffi::zlaesy_(
+                    &Complex::new(2.0, 1.0),
+                    &Complex::new(1.0, -1.0),
+                    &Complex::new(3.0, 0.5),
+                    &mut r1,
+                    &mut r2,
+                    &mut ev,
+                    &mut c1,
+                    &mut s1,
+                );
+            }
+            (r1, r2)
+        },
+    );
+}
+
+criterion_group!(
+    benches,
+    bench_gemm,
+    bench_trsm,
+    bench_syrk,
+    bench_gemv,
+    bench_lange,
+    bench_axpy,
+    bench_l1,
+    bench_l2_dense,
+    bench_l2_banded,
+    bench_l2_packed,
+    bench_l3_extra,
+    bench_aux,
+    bench_scalar,
+);
+criterion_main!(benches);

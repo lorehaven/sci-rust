@@ -154,14 +154,30 @@ fn tbsv<N: Number + Scalar>(
         if uplo == Uplo::Upper {
             let kplus1 = k + 1;
             if incx == 1 {
+                // Unit-stride fast path: the referenced band of column j is
+                // contiguous, so the inner update is an element-wise AXPY into
+                // the head of x (bit-exact).
+                let ldau = lda.unsigned_abs() as usize;
+                let ku = k.unsigned_abs() as usize;
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
                 for j in (1..=n).rev() {
+                    let jj = (j - 1).unsigned_abs() as usize;
                     let l = kplus1 - j;
                     if nounit {
-                        x[j] = x[j].fortran_div(a[(kplus1, j)]);
+                        x_data[jj] = x_data[jj].fortran_div(a_data[jj * ldau + ku]);
                     }
-                    let temp = x[j];
-                    for i in (1.max(j - k)..j).rev() {
-                        x[i] -= temp * a[(l + i, j)];
+                    let temp = x_data[jj];
+                    let istart = 1.max(j - k);
+                    let cnt = (j - istart).unsigned_abs() as usize;
+                    let off_idx = (istart - 1).unsigned_abs() as usize;
+                    let a_off = jj * ldau + (l + istart - 1).unsigned_abs() as usize;
+                    let (x_head, _) = x_data.split_at_mut(jj);
+                    for (xi, &ai) in x_head[off_idx..off_idx + cnt]
+                        .iter_mut()
+                        .zip(&a_data[a_off..a_off + cnt])
+                    {
+                        *xi -= temp * ai;
                     }
                 }
             } else {
@@ -184,14 +200,22 @@ fn tbsv<N: Number + Scalar>(
             }
         } else {
             if incx == 1 {
+                // Lower band: AXPY into the tail of x.
+                let ldau = lda.unsigned_abs() as usize;
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
                 for j in 1..=n {
-                    let l = 1 - j;
+                    let jj = (j - 1).unsigned_abs() as usize;
                     if nounit {
-                        x[j] = x[j].fortran_div(a[(1, j)]);
+                        x_data[jj] = x_data[jj].fortran_div(a_data[jj * ldau]);
                     }
-                    let temp = x[j];
-                    for i in j + 1..=n.min(j + k) {
-                        x[i] -= temp * a[(l + i, j)];
+                    let temp = x_data[jj];
+                    let iend = n.min(j + k);
+                    let cnt = (iend - j).unsigned_abs() as usize;
+                    let a_off = jj * ldau + 1;
+                    let (_, x_tail) = x_data.split_at_mut(jj + 1);
+                    for (xi, &ai) in x_tail[..cnt].iter_mut().zip(&a_data[a_off..a_off + cnt]) {
+                        *xi -= temp * ai;
                     }
                 }
             } else {

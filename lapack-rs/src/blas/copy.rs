@@ -66,9 +66,10 @@ fn copy<N: Number>(n: i32, sx: &FortranArray<N>, incx: i32, sy: &mut FortranArra
     // The reference unrolls the unit-stride loop seven at a time; that is a
     // scheduling detail and does not affect the values copied.
     if incx == 1 && incy == 1 {
-        for i in 1..=n {
-            sy[i] = sx[i];
-        }
+        // Unit-stride fast path: a contiguous copy the optimiser lowers to a
+        // `memcpy`, identical in effect to the element loop.
+        let nu = n.unsigned_abs() as usize;
+        sy.get_data_mut()[..nu].copy_from_slice(&sx.get_data()[..nu]);
     } else {
         let mut ix = start_index(n, incx);
         let mut iy = start_index(n, incy);

@@ -30,8 +30,9 @@ pub fn zlacgv(n: i32, x: &mut FortranArray<num::complex::Complex<f64>>, incx: i3
 
 fn lacgv<N: Number + Scalar>(n: i32, x: &mut FortranArray<N>, incx: i32) {
     if incx == 1 {
-        for i in 1..=n {
-            x[i] = x[i].conjugate();
+        let nu = n.unsigned_abs() as usize;
+        for v in &mut x.get_data_mut()[..nu] {
+            *v = v.conjugate();
         }
     } else {
         let mut ioff = start_index(n, incx);

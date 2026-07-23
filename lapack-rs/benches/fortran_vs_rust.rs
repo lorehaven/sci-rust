@@ -25,7 +25,7 @@
 use std::hint::black_box;
 use std::os::raw::c_char;
 
-use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group};
 use fortran_array::prelude::*;
 use lapack_rs::options::{Diag, Norm, Side, Trans, Uplo};
 use num::complex::Complex;
@@ -2204,4 +2204,33 @@ criterion_group!(
     bench_aux,
     bench_scalar,
 );
-criterion_main!(benches);
+/// Regenerates `target/criterion/lapack-rs-summary.html` from the data criterion
+/// just wrote, by running `tools/bench_report.py`. Best-effort: a missing Python
+/// or a script error is reported but never fails the benchmark. Runs only on a
+/// real `LAPACK_BENCH=1` invocation (the fair `-O3` reference) with the Fortran
+/// side linked, so a `-O0` parity build or a bench-less compile never triggers it.
+fn render_summary() {
+    if !HAVE_FORTRAN || std::env::var_os("LAPACK_BENCH").is_none() {
+        return;
+    }
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tools/bench_report.py");
+    for py in ["python3", "python"] {
+        match std::process::Command::new(py).arg(script).status() {
+            Ok(status) if status.success() => return,
+            Ok(status) => {
+                eprintln!("bench report: {py} {script} exited with {status}");
+                return;
+            }
+            Err(_) => continue, // interpreter not found; try the next name
+        }
+    }
+    eprintln!("bench report: no python interpreter found; skipping summary");
+}
+
+// Equivalent to `criterion_main!(benches)` with a report-generation post-step:
+// run the groups, print criterion's own summary, then render the pretty report.
+fn main() {
+    benches();
+    Criterion::default().configure_from_args().final_summary();
+    render_summary();
+}

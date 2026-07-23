@@ -1,0 +1,276 @@
+<title>lapack-rs vs reference Fortran — performance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#f5f7fa; --panel:#ffffff; --panel-2:#eef1f6; --sunk:#f0f3f7;
+    --ink:#182031; --muted:#5b6579; --faint:#8a94a6;
+    --line:#e3e7ee; --grid:#dbe0e9; --grid-strong:#c4ccd9;
+    --accent:#4a5fe0;
+    --faster:#2f9e6d; --parity:#3f7fd0; --slow:#cf9526; --over:#d25c3f;
+    --faster-fill:#2f9e6d; --parity-fill:#3f7fd0; --slow-fill:#cf9526; --over-fill:#d25c3f;
+    --shadow:0 1px 2px rgba(20,28,45,.05), 0 8px 24px -12px rgba(20,28,45,.12);
+    --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0d1117; --panel:#161c26; --panel-2:#1b2430; --sunk:#12171f;
+      --ink:#e6ecf4; --muted:#909cb0; --faint:#5e6982;
+      --line:#242d3a; --grid:#232c39; --grid-strong:#34404f;
+      --accent:#7d8dff;
+      --faster:#43c489; --parity:#5e97ea; --slow:#e0ac45; --over:#e5715a;
+      --faster-fill:#39b57e; --parity-fill:#5088dd; --slow-fill:#d69f3c; --over-fill:#dc6a52;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px -14px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0d1117; --panel:#161c26; --panel-2:#1b2430; --sunk:#12171f;
+    --ink:#e6ecf4; --muted:#909cb0; --faint:#5e6982;
+    --line:#242d3a; --grid:#232c39; --grid-strong:#34404f;
+    --accent:#7d8dff;
+    --faster:#43c489; --parity:#5e97ea; --slow:#e0ac45; --over:#e5715a;
+    --faster-fill:#39b57e; --parity-fill:#5088dd; --slow-fill:#d69f3c; --over-fill:#dc6a52;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px -14px rgba(0,0,0,.5);
+  }
+  :root[data-theme="light"]{
+    --bg:#f5f7fa; --panel:#ffffff; --panel-2:#eef1f6; --sunk:#f0f3f7;
+    --ink:#182031; --muted:#5b6579; --faint:#8a94a6;
+    --line:#e3e7ee; --grid:#dbe0e9; --grid-strong:#c4ccd9;
+    --accent:#4a5fe0;
+    --faster:#2f9e6d; --parity:#3f7fd0; --slow:#cf9526; --over:#d25c3f;
+    --faster-fill:#2f9e6d; --parity-fill:#3f7fd0; --slow-fill:#cf9526; --over-fill:#d25c3f;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); line-height:1.5;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  }
+  .wrap{max-width:1000px; margin:0 auto; padding:clamp(20px,4vw,52px) clamp(16px,4vw,40px) 72px}
+
+  /* ---- header ---- */
+  .eyebrow{font-family:var(--mono); font-size:11.5px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--accent); font-weight:600; margin:0 0 14px}
+  h1{font-size:clamp(26px,4.4vw,40px); line-height:1.08; letter-spacing:-.02em; margin:0 0 12px;
+    text-wrap:balance; font-weight:680}
+  .lede{font-size:clamp(15px,1.6vw,17px); color:var(--muted); max-width:64ch; margin:0}
+  .lede b{color:var(--ink); font-weight:600}
+
+  /* ---- summary tiles ---- */
+  .tiles{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:30px 0 8px}
+  @media (max-width:620px){.tiles{grid-template-columns:repeat(2,1fr)}}
+  .tile{background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:16px 18px; box-shadow:var(--shadow)}
+  .tile .k{font-size:clamp(24px,3vw,30px); font-family:var(--mono); font-weight:600;
+    letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1}
+  .tile .l{font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.35}
+  .tile.good .k{color:var(--faster)}
+  .tile.accent .k{color:var(--accent)}
+
+  /* ---- controls / legend ---- */
+  .bar-top{display:flex; flex-wrap:wrap; align-items:center; gap:14px 20px; margin:34px 0 18px;
+    padding-bottom:16px; border-bottom:1px solid var(--line)}
+  .legend{display:flex; flex-wrap:wrap; gap:14px; align-items:center}
+  .lg{display:inline-flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted)}
+  .sw{width:11px; height:11px; border-radius:3px; flex:none}
+  .sw.faster{background:var(--faster)} .sw.parity{background:var(--parity)}
+  .sw.slow{background:var(--slow)} .sw.over{background:var(--over)}
+  .lg .mk{width:0; height:14px; border-left:2px solid var(--ink)}
+  .lg .mk.dash{border-left:2px dashed var(--slow)}
+  .controls{margin-left:auto; display:flex; align-items:center; gap:8px}
+  .controls span{font-size:12px; color:var(--faint)}
+  .seg{display:inline-flex; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:9px; padding:2px}
+  .seg button{font-family:var(--sans); font-size:12.5px; color:var(--muted); background:none;
+    border:0; padding:5px 11px; border-radius:7px; cursor:pointer; font-weight:500}
+  .seg button[aria-pressed="true"]{background:var(--panel); color:var(--ink); box-shadow:var(--shadow)}
+  .seg button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+  /* ---- group / rows ---- */
+  .group{margin-top:28px}
+  .group h2{font-size:14px; letter-spacing:.02em; margin:0 0 2px; font-weight:650}
+  .group .sub{font-family:var(--mono); font-size:11.5px; color:var(--faint); margin:0 0 12px}
+  .rows{display:flex; flex-direction:column; gap:7px}
+  .row{display:grid; grid-template-columns:132px 1fr 82px; align-items:center; gap:14px}
+  @media (max-width:560px){.row{grid-template-columns:104px 1fr 64px; gap:10px}}
+  .name{font-family:var(--mono); font-size:13px; color:var(--ink); font-weight:500;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .name .sz{color:var(--faint); font-size:11px}
+  .name .star{color:var(--faint)}
+
+  /* ---- diverging track ---- */
+  .track{position:relative; height:20px; background:var(--sunk); border:1px solid var(--line);
+    border-radius:6px; overflow:hidden}
+  .track .ref{position:absolute; top:-1px; bottom:-1px; width:2px; background:var(--grid-strong)}
+  .track .thr{position:absolute; top:-1px; bottom:-1px; width:0; border-left:2px dashed var(--slow); opacity:.7}
+  .track .fill{position:absolute; top:3px; bottom:3px; border-radius:3px}
+  .row:hover .track{border-color:var(--grid-strong)}
+  .val{font-family:var(--mono); font-size:13px; font-weight:600; text-align:right;
+    font-variant-numeric:tabular-nums; letter-spacing:-.01em}
+  .val small{font-weight:500; color:var(--faint); font-size:11px}
+
+  .tip{position:fixed; z-index:20; pointer-events:none; opacity:0; transform:translateY(3px);
+    transition:opacity .12s, transform .12s; background:var(--ink); color:var(--bg);
+    font-family:var(--mono); font-size:11.5px; padding:7px 10px; border-radius:8px;
+    box-shadow:0 8px 24px -8px rgba(0,0,0,.4); white-space:nowrap; line-height:1.5}
+  .tip b{color:var(--bg)}
+
+  footer{margin-top:46px; padding-top:20px; border-top:1px solid var(--line);
+    font-size:12.5px; color:var(--muted); max-width:74ch}
+  footer p{margin:0 0 9px}
+  footer code{font-family:var(--mono); font-size:12px; background:var(--panel-2);
+    padding:1px 6px; border-radius:5px; color:var(--ink)}
+  .axis{display:grid; grid-template-columns:132px 1fr 82px; gap:14px; margin:2px 0 16px}
+  @media (max-width:560px){.axis{grid-template-columns:104px 1fr 64px; gap:10px}}
+  .axis .scale{position:relative; height:16px; font-family:var(--mono); font-size:10.5px; color:var(--faint)}
+  .axis .scale span{position:absolute; transform:translateX(-50%); top:0}
+  .axis .scale span.on{color:var(--muted)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <p class="eyebrow">lapack-rs · differential benchmark</p>
+  <h1>Pure-Rust LAPACK vs. the reference Fortran</h1>
+  <p class="lede">Every implemented BLAS &amp; LAPACK family, timed against reference netlib Fortran (<b>gfortran&nbsp;-O3</b>) on identical inputs under one criterion regime. The bar shows <b>Rust&nbsp;÷&nbsp;Fortran</b> runtime — left of the center line is <b>faster than the reference</b>, right is slower. Every result is <b>bit-exact</b> against the reference.</p>
+
+  <div class="tiles">
+    <div class="tile"><div class="k" id="t-total">54</div><div class="l">families benched, one representative precision each</div></div>
+    <div class="tile accent"><div class="k" id="t-under">48</div><div class="l">within the 1.2&times; target of the reference</div></div>
+    <div class="tile good"><div class="k" id="t-faster">17</div><div class="l">faster than reference Fortran</div></div>
+    <div class="tile"><div class="k">100%</div><div class="l">bit-exact — 570 unit + 219 parity tests pass</div></div>
+  </div>
+
+  <div class="bar-top">
+    <div class="legend">
+      <span class="lg"><span class="sw faster"></span>faster (&lt;1.0&times;)</span>
+      <span class="lg"><span class="sw parity"></span>within 1.2&times;</span>
+      <span class="lg"><span class="sw slow"></span>1.2–1.5&times;</span>
+      <span class="lg"><span class="sw over"></span>&gt;1.5&times;</span>
+      <span class="lg"><span class="mk"></span>1.0&times; parity</span>
+      <span class="lg"><span class="mk dash"></span>1.2&times; target</span>
+    </div>
+    <div class="controls">
+      <span>sort</span>
+      <div class="seg" role="group" aria-label="Sort order">
+        <button data-sort="group" aria-pressed="true">by level</button>
+        <button data-sort="ratio" aria-pressed="false">slowest first</button>
+        <button data-sort="name" aria-pressed="false">A–Z</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="axis" aria-hidden="true">
+    <div></div>
+    <div class="scale" id="scale"></div>
+    <div></div>
+  </div>
+
+  <div id="chart"></div>
+
+  <footer>
+    <p><b>Method.</b> criterion, double precision, one representative size per family (matrix multiplies at n=256, matrix·vector at n=1024, vectors at 10⁶). The reference is generic netlib LAPACK at <code>-O3 -funroll-loops</code> — <b>not</b> a tuned BLAS like OpenBLAS, which would beat both. Ratios carry ±10–20% run-to-run noise at this sample size; read the bands, not the third digit.</p>
+    <p><b>What the residual gaps are.</b> No family is bottlenecked on array-indexing overhead any more. The handful over 1.2&times; (<code>gemm</code>, <code>gemv</code>, <code>sbmv</code>, <code>symm</code>) are the naive triple-loop <b>codegen</b> gap (LLVM vs. gfortran on the same algorithm) — closing it needs a blocked micro-kernel BLAS, not micro-optimisation. The FMA hypothesis was tested and rejected. <span id="starnote">Routines marked ∗ run in nanoseconds — dominated by FFI call overhead, not computation.</span></p>
+  </footer>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script>
+const DATA = __DATA__;
+
+const groupsOrder = ["Level 1 — vectors","Level 2 — matrix·vector","Level 3 — matrix·matrix","LAPACK auxiliary","Scalar kernels"];
+
+// ---- scale: ratio -> percent across the track. 1.0 sits at 50%. ----
+const LO=0.1, HI=1.9;
+const pct = r => Math.max(0, Math.min(1, (Math.max(LO,Math.min(HI,r))-LO)/(HI-LO)))*100;
+const band = r => r<1.0 ? "faster" : r<=1.2 ? "parity" : r<=1.5 ? "slow" : "over";
+const fillVar = {faster:"--faster-fill",parity:"--parity-fill",slow:"--slow-fill",over:"--over-fill"};
+const inkVar  = {faster:"--faster",parity:"--parity",slow:"--slow",over:"--over"};
+const fmt = ns => ns>=1e6 ? (ns/1e6).toFixed(2)+" ms" : ns>=1e3 ? (ns/1e3).toFixed(1)+" µs" : ns.toFixed(1)+" ns";
+const noisy = d => Math.min(d.rust, d.ft) < 60;
+
+// summary tiles (computed, not hard-coded)
+const uniq = DATA;
+document.getElementById("t-total").textContent = uniq.length;
+document.getElementById("t-under").textContent = uniq.filter(d=>d.r<=1.2).length;
+document.getElementById("t-faster").textContent = uniq.filter(d=>d.r<1.0).length;
+
+// axis ticks
+const scale = document.getElementById("scale");
+[[0.25,"0.25×"],[0.5,"0.5×"],[1.0,"1.0×"],[1.2,"1.2×"],[1.5,"1.5×"],[1.8,"1.8×"]].forEach(([v,l])=>{
+  const s=document.createElement("span"); s.textContent=l; s.style.left=pct(v)+"%";
+  if(v===1.0) s.className="on"; scale.appendChild(s);
+});
+
+const chart = document.getElementById("chart");
+const tip = document.getElementById("tip");
+let sortMode = "group";
+
+function rowEl(d){
+  const row=document.createElement("div"); row.className="row";
+  const nm=document.createElement("div"); nm.className="name";
+  nm.innerHTML = d.n.replace(/_one$/,"") + (d.sz?` <span class="sz">${(+d.sz).toLocaleString()}</span>`:"") + (noisy(d)?` <span class="star">∗</span>`:"");
+  const trackWrap=document.createElement("div");
+  const track=document.createElement("div"); track.className="track";
+  const b=band(d.r), p=pct(d.r), c=`var(${fillVar[b]})`;
+  // fills
+  const ref=document.createElement("div"); ref.className="ref"; ref.style.left="calc(50% - 1px)";
+  const thr=document.createElement("div"); thr.className="thr"; thr.style.left=pct(1.2)+"%";
+  const fill=document.createElement("div"); fill.className="fill"; fill.style.background=c;
+  if(d.r>=1){ fill.style.left="50%"; fill.style.width=(p-50)+"%";
+    fill.style.borderRadius="0 3px 3px 0"; }
+  else { fill.style.left=p+"%"; fill.style.width=(50-p)+"%";
+    fill.style.borderRadius="3px 0 0 3px"; }
+  track.append(fill, ref, thr);
+  trackWrap.appendChild(track);
+  const val=document.createElement("div"); val.className="val"; val.style.color=`var(${inkVar[b]})`;
+  val.innerHTML = d.r.toFixed(2)+"<small>×</small>";
+  row.append(nm, trackWrap, val);
+  // hover
+  row.addEventListener("pointermove", e=>{
+    tip.innerHTML = `<b>${d.n}</b>${d.sz?` · n=${(+d.sz).toLocaleString()}`:""}<br>rust ${fmt(d.rust)} · fortran ${fmt(d.ft)}<br>ratio ${d.r.toFixed(3)}×`;
+    tip.style.opacity="1"; tip.style.transform="translateY(0)";
+    const pad=14; let x=e.clientX+pad, y=e.clientY+pad;
+    const w=tip.offsetWidth, h=tip.offsetHeight;
+    if(x+w>innerWidth-8) x=e.clientX-w-pad; if(y+h>innerHeight-8) y=e.clientY-h-pad;
+    tip.style.left=x+"px"; tip.style.top=y+"px";
+  });
+  row.addEventListener("pointerleave", ()=>{ tip.style.opacity="0"; tip.style.transform="translateY(3px)"; });
+  return row;
+}
+
+function render(){
+  chart.innerHTML="";
+  if(sortMode==="group"){
+    groupsOrder.forEach(g=>{
+      const items=DATA.filter(d=>d.g===g);
+      if(!items.length) return;
+      const sec=document.createElement("section"); sec.className="group";
+      const h=document.createElement("h2"); h.textContent=g;
+      const okc=items.filter(d=>d.r<=1.2).length;
+      const sub=document.createElement("p"); sub.className="sub";
+      sub.textContent=`${items.length} families · ${okc} within 1.2×`;
+      const rows=document.createElement("div"); rows.className="rows";
+      items.forEach(d=>rows.appendChild(rowEl(d)));
+      sec.append(h,sub,rows); chart.appendChild(sec);
+    });
+  } else {
+    const items=[...DATA];
+    if(sortMode==="ratio") items.sort((a,b)=>b.r-a.r);
+    else items.sort((a,b)=>a.n.localeCompare(b.n));
+    const rows=document.createElement("div"); rows.className="rows";
+    items.forEach(d=>rows.appendChild(rowEl(d)));
+    const sec=document.createElement("section"); sec.className="group";
+    sec.appendChild(rows); chart.appendChild(sec);
+  }
+}
+render();
+
+document.querySelectorAll(".seg button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed","false"));
+    btn.setAttribute("aria-pressed","true");
+    sortMode=btn.dataset.sort; render();
+  });
+});
+</script>

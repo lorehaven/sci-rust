@@ -68,6 +68,11 @@ mod test_suite {
     mod lacgv;
     mod lacpy;
     mod lacrt;
+    mod csrscl;
+    mod lamrg;
+    mod getf2;
+    mod potf2;
+    mod rscl;
     mod lae2;
     mod laesy;
     mod laev2;

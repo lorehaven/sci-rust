@@ -193,3 +193,18 @@ pub mod ilauplo;
 
 /// ilatrans implementation
 pub mod ilatrans;
+
+/// csrscl implementation
+pub mod csrscl;
+
+/// rscl implementation
+pub mod rscl;
+
+/// getf2 implementation
+pub mod getf2;
+
+/// potf2 implementation
+pub mod potf2;
+
+/// lamrg implementation
+pub mod lamrg;

@@ -240,6 +240,24 @@ mod ffi {
             incx: *const i32,
         );
 
+        pub fn zdrscl_(n: *const i32, sa: *const f64, sx: *mut Complex<f64>, incx: *const i32);
+
+        pub fn drscl_(n: *const i32, sa: *const f64, sx: *mut f64, incx: *const i32);
+        pub fn zrscl_(n: *const i32, a: *const Complex<f64>, x: *mut Complex<f64>, incx: *const i32);
+
+        pub fn dgetf2_(m: *const i32, n: *const i32, a: *mut f64, lda: *const i32, ipiv: *mut i32, info: *mut i32);
+
+        pub fn dpotf2_(uplo: *const c_char, n: *const i32, a: *mut f64, lda: *const i32, info: *mut i32, l_uplo: usize);
+
+        pub fn dlamrg_(
+            n1: *const i32,
+            n2: *const i32,
+            a: *const f64,
+            dtrd1: *const i32,
+            dtrd2: *const i32,
+            index: *mut i32,
+        );
+
         // --- Level 1 -----------------------------------------------------
         pub fn dasum_(n: *const i32, x: *const f64, incx: *const i32) -> f64;
         pub fn dnrm2_(n: *const i32, x: *const f64, incx: *const i32) -> f64;
@@ -1517,6 +1535,188 @@ fn bench_laswp(c: &mut Criterion) {
             ffi::dlaswp_(&ni, v.as_mut_ptr(), &mi, &1, &mi, ipiv.as_ptr(), &1);
         },
     );
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: zdrscl (safe reciprocal scale, complex by real), O(n).
+// ---------------------------------------------------------------------------
+
+fn bench_zdrscl(c: &mut Criterion) {
+    let n = 1_000_000usize;
+    let ni = n as i32;
+    let x = filled_c(n, 25);
+    batched_vec(
+        c,
+        "zdrscl",
+        n as u64,
+        &x,
+        &[n],
+        |a| {
+            lapack_rs::csrscl::zdrscl(ni, 1.5, a, 1);
+        },
+        |v| unsafe { ffi::zdrscl_(&ni, &1.5, v.as_mut_ptr(), &1) },
+    );
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: rscl (safe reciprocal scale, same-typed scalar), O(n).
+// ---------------------------------------------------------------------------
+
+fn bench_rscl(c: &mut Criterion) {
+    let n = 1_000_000usize;
+    let ni = n as i32;
+    let x = filled(n, 26);
+    batched_vec(
+        c,
+        "drscl",
+        n as u64,
+        &x,
+        &[n],
+        |a| {
+            lapack_rs::rscl::drscl(ni, 1.5, a, 1);
+        },
+        |v| unsafe { ffi::drscl_(&ni, &1.5, v.as_mut_ptr(), &1) },
+    );
+
+    let xc = filled_c(n, 27);
+    let alpha = Complex::new(1.5, -0.5);
+    batched_vec(
+        c,
+        "zrscl",
+        n as u64,
+        &xc,
+        &[n],
+        |a| {
+            lapack_rs::rscl::zrscl(ni, alpha, a, 1);
+        },
+        |v| unsafe { ffi::zrscl_(&ni, &alpha, v.as_mut_ptr(), &1) },
+    );
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: getf2 (LU, unblocked panel kernel), O(n^3).
+// ---------------------------------------------------------------------------
+
+fn bench_getf2(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dgetf2");
+    for &n in &[64usize, 256] {
+        let ni = n as i32;
+        let a0 = diag_dominant(n, 28);
+        let a_seed = FortranArray::new(&a0, &[n, n]);
+        group.throughput(Throughput::Elements((n as u64).pow(3)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (a_seed.clone(), FortranArray::new(&vec![0i32; n], &[n])),
+                |(mut a_arr, mut ipiv)| {
+                    let info = lapack_rs::getf2::dgetf2(ni, ni, &mut a_arr, ni, &mut ipiv).unwrap();
+                    black_box((a_arr, info));
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (a0.clone(), vec![0i32; n]),
+                    |(mut a_f, mut ipiv_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dgetf2_(&ni, &ni, a_f.as_mut_ptr(), &ni, ipiv_f.as_mut_ptr(), &mut info);
+                        }
+                        black_box((a_f, info));
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: potf2 (Cholesky, unblocked panel kernel), O(n^3).
+// ---------------------------------------------------------------------------
+
+fn bench_potf2(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dpotf2");
+    for &n in &[64usize, 256] {
+        let ni = n as i32;
+        let a0 = diag_dominant(n, 29);
+        let a_seed = FortranArray::new(&a0, &[n, n]);
+        group.throughput(Throughput::Elements((n as u64).pow(3)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || a_seed.clone(),
+                |mut a_arr| {
+                    let info = lapack_rs::potf2::dpotf2(Uplo::Lower, ni, &mut a_arr, ni).unwrap();
+                    black_box((a_arr, info));
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let ul = char_ptr('L');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || a0.clone(),
+                    |mut a_f| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dpotf2_(&ul, &ni, a_f.as_mut_ptr(), &ni, &mut info, 1);
+                        }
+                        black_box((a_f, info));
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lamrg (merge two sorted sequences), O(n).
+// ---------------------------------------------------------------------------
+
+fn bench_lamrg(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlamrg");
+    for &n in &[1024usize, 1_000_000] {
+        let (n1, n2) = (n / 2, n - n / 2);
+        let mut run1 = filled(n1, 30);
+        let mut run2 = filled(n2, 31);
+        run1.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        run2.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let mut a = run1;
+        a.extend(run2);
+        let a_arr = FortranArray::new(&a, &[n]);
+        let (n1i, n2i) = (n1 as i32, n2 as i32);
+        group.throughput(Throughput::Elements(n as u64));
+
+        let mut index_rust = FortranArray::new(&vec![0i32; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                lapack_rs::lamrg::dlamrg(n1i, n2i, &a_arr, 1, 1, &mut index_rust);
+                black_box(&index_rust);
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let mut index_f = vec![0i32; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    unsafe {
+                        ffi::dlamrg_(&n1i, &n2i, a.as_ptr(), &1, &1, index_f.as_mut_ptr());
+                    }
+                    black_box(&index_f);
+                });
+            });
+        }
+    }
+    group.finish();
 }
 
 // ---------------------------------------------------------------------------
@@ -2854,6 +3054,11 @@ criterion_group!(
     bench_lantr,
     bench_langt,
     bench_laswp,
+    bench_zdrscl,
+    bench_rscl,
+    bench_getf2,
+    bench_potf2,
+    bench_lamrg,
     bench_axpy,
     bench_l1,
     bench_l2_dense,

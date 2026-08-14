@@ -2482,6 +2482,50 @@ mod ffi {
         pub fn ilaprec_(prec: *const c_char, l: usize) -> i32;
         pub fn ilauplo_(uplo: *const c_char, l: usize) -> i32;
         pub fn ilatrans_(trans: *const c_char, l: usize) -> i32;
+        pub fn csrscl_(n: *const i32, sa: *const f32, sx: *mut Complex<f32>, incx: *const i32);
+        pub fn zdrscl_(n: *const i32, sa: *const f64, sx: *mut Complex<f64>, incx: *const i32);
+        pub fn srscl_(n: *const i32, sa: *const f32, sx: *mut f32, incx: *const i32);
+        pub fn drscl_(n: *const i32, sa: *const f64, sx: *mut f64, incx: *const i32);
+        pub fn crscl_(n: *const i32, a: *const Complex<f32>, x: *mut Complex<f32>, incx: *const i32);
+        pub fn zrscl_(n: *const i32, a: *const Complex<f64>, x: *mut Complex<f64>, incx: *const i32);
+        pub fn sgetf2_(m: *const i32, n: *const i32, a: *mut f32, lda: *const i32, ipiv: *mut i32, info: *mut i32);
+        pub fn dgetf2_(m: *const i32, n: *const i32, a: *mut f64, lda: *const i32, ipiv: *mut i32, info: *mut i32);
+        pub fn cgetf2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+        );
+        pub fn zgetf2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+        );
+        pub fn spotf2_(uplo: *const c_char, n: *const i32, a: *mut f32, lda: *const i32, info: *mut i32, ul: usize);
+        pub fn dpotf2_(uplo: *const c_char, n: *const i32, a: *mut f64, lda: *const i32, info: *mut i32, ul: usize);
+        pub fn cpotf2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            info: *mut i32,
+            ul: usize,
+        );
+        pub fn zpotf2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            info: *mut i32,
+            ul: usize,
+        );
+        pub fn slamrg_(n1: *const i32, n2: *const i32, a: *const f32, dtrd1: *const i32, dtrd2: *const i32, index: *mut i32);
+        pub fn dlamrg_(n1: *const i32, n2: *const i32, a: *const f64, dtrd1: *const i32, dtrd2: *const i32, index: *mut i32);
     }
 }
 
@@ -7905,6 +7949,367 @@ fn parity_ilatrans() {
         let fortran = unsafe { ffi::ilatrans_(&(c as i8), 1) };
         assert_eq!(rust, fortran, "ilatrans({c:?})");
     }
+}
+
+// ---------------------------------------------------------------------------
+// csrscl / zdrscl (safe reciprocal scale, complex vector by real scalar)
+// ---------------------------------------------------------------------------
+
+fn check_csrscl<T: Elem, R: Elem>(
+    rust: fn(i32, R, &mut FortranArray<T>, i32),
+    fortran: unsafe extern "C" fn(*const i32, *const R, *mut T, *const i32),
+    seed: u64,
+) {
+    // sa magnitudes spanning tiny, ordinary, huge, and +/-infinity.
+    let sas: Vec<R> = vec![
+        R::from_f64(1e-30),
+        R::from_f64(-1e-30),
+        R::from_f64(0.5),
+        R::from_f64(-3.0),
+        R::from_f64(1e30),
+        R::from_f64(f64::INFINITY),
+        R::from_f64(f64::NEG_INFINITY),
+    ];
+    for &n in &[1i32, 5] {
+        for &incx in &[1i32, 2] {
+            for &sa in &sas {
+                let mut rng = Rng::new(seed);
+                let len = (1 + (n - 1) * incx).max(1) as usize;
+                let x: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+                let case = format!("n={n} incx={incx} sa={sa:?}");
+
+                let mut x_rust = FortranArray::new(&x, &[len]);
+                rust(n, sa, &mut x_rust, incx);
+
+                let mut x_f = x.clone();
+                unsafe { fortran(&n, &sa, x_f.as_mut_ptr(), &incx) };
+
+                assert_bit_exact(x_rust.get_data(), &x_f, "csrscl", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_csrscl() {
+    check_csrscl(lapack_rs::csrscl::csrscl, ffi::csrscl_, 1601);
+}
+#[test]
+fn parity_zdrscl() {
+    check_csrscl(lapack_rs::csrscl::zdrscl, ffi::zdrscl_, 1602);
+}
+
+// ---------------------------------------------------------------------------
+// rscl (safe reciprocal scale, same-typed scalar)
+// ---------------------------------------------------------------------------
+
+fn check_rscl_real<R: Elem>(
+    rust: fn(i32, R, &mut FortranArray<R>, i32),
+    fortran: unsafe extern "C" fn(*const i32, *const R, *mut R, *const i32),
+    seed: u64,
+) {
+    let sas: Vec<R> = vec![
+        R::from_f64(1e-30),
+        R::from_f64(-1e-30),
+        R::from_f64(0.5),
+        R::from_f64(-3.0),
+        R::from_f64(1e30),
+    ];
+    for &n in &[1i32, 5] {
+        for &incx in &[1i32, 2] {
+            for &sa in &sas {
+                let mut rng = Rng::new(seed);
+                let len = (1 + (n - 1) * incx).max(1) as usize;
+                let x: Vec<R> = (0..len).map(|_| R::sample(&mut rng)).collect();
+                let case = format!("n={n} incx={incx} sa={sa:?}");
+
+                let mut x_rust = FortranArray::new(&x, &[len]);
+                rust(n, sa, &mut x_rust, incx);
+
+                let mut x_f = x.clone();
+                unsafe { fortran(&n, &sa, x_f.as_mut_ptr(), &incx) };
+
+                assert_bit_exact(x_rust.get_data(), &x_f, "rscl", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_srscl() {
+    check_rscl_real(lapack_rs::rscl::srscl, ffi::srscl_, 1611);
+}
+#[test]
+fn parity_drscl() {
+    check_rscl_real(lapack_rs::rscl::drscl, ffi::drscl_, 1612);
+}
+
+fn check_crscl<T: Elem, R: Elem>(
+    rust: fn(i32, T, &mut FortranArray<T>, i32),
+    fortran: unsafe extern "C" fn(*const i32, *const T, *mut T, *const i32),
+    complex_of: fn(R, R) -> T,
+    seed: u64,
+) {
+    // Magnitudes spanning subnormal-ish/tiny, small, normal, large, and
+    // near-overflow -- crossed with both signs -- to exercise every branch
+    // of the safe complex-reciprocal algorithm (real alpha, purely
+    // imaginary alpha at every magnitude regime, and the general case with
+    // its nested small-U / large-U / "Infs generated" sub-branches).
+    let mags: &[f64] = &[1e-40, 1e-20, 1.0, 1e20, 1e37, 2e38];
+    let zero = R::from_f64(0.0);
+    let mut alphas: Vec<T> = Vec::new();
+    for &m in mags {
+        let (mp, mn) = (R::from_f64(m), R::from_f64(-m));
+        alphas.push(complex_of(mp, zero));
+        alphas.push(complex_of(mn, zero));
+        alphas.push(complex_of(zero, mp));
+        alphas.push(complex_of(zero, mn));
+        for &m2 in mags {
+            let m2p = R::from_f64(m2);
+            alphas.push(complex_of(mp, m2p));
+            alphas.push(complex_of(mn, m2p));
+        }
+    }
+    for &n in &[1i32, 3] {
+        for &incx in &[1i32] {
+            for &a in &alphas {
+                let mut rng = Rng::new(seed);
+                let len = (1 + (n - 1) * incx).max(1) as usize;
+                let x: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+                let case = format!("n={n} incx={incx} a={a:?}");
+
+                let mut x_rust = FortranArray::new(&x, &[len]);
+                rust(n, a, &mut x_rust, incx);
+
+                let mut x_f = x.clone();
+                unsafe { fortran(&n, &a, x_f.as_mut_ptr(), &incx) };
+
+                assert_bit_exact(x_rust.get_data(), &x_f, "crscl", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_crscl() {
+    check_crscl(lapack_rs::rscl::crscl, ffi::crscl_, Complex::new, 1621);
+}
+#[test]
+fn parity_zrscl() {
+    check_crscl(lapack_rs::rscl::zrscl, ffi::zrscl_, Complex::new, 1622);
+}
+
+// ---------------------------------------------------------------------------
+// getf2 (LU factorization with partial pivoting, unblocked)
+// ---------------------------------------------------------------------------
+
+type RustGetf2<T> =
+    fn(i32, i32, &mut FortranArray<T>, i32, &mut FortranArray<i32>) -> lapack_rs::error::Result<i32>;
+type FortranGetf2<T> =
+    unsafe extern "C" fn(*const i32, *const i32, *mut T, *const i32, *mut i32, *mut i32);
+
+fn check_getf2<T: Elem>(rust: RustGetf2<T>, fortran: FortranGetf2<T>, seed: u64) {
+    // (m, n, lda) covering square, m>n, m<n, and a singular case (via a
+    // seed whose first column comes out exactly zero after generation).
+    for &(m, n, lda) in &[(1, 1, 1), (4, 4, 4), (5, 3, 5), (3, 5, 3), (4, 4, 6)] {
+        let mut rng = Rng::new(seed);
+        let mut a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+        let case = format!("m={m} n={n} lda={lda}");
+
+        let mn = m.min(n) as usize;
+        let mut a_rust = FortranArray::new(&a, &[lda as usize, n as usize]);
+        let mut ipiv_rust = FortranArray::new(&vec![0i32; mn.max(1)], &[mn.max(1)]);
+        let info_rust = rust(m, n, &mut a_rust, lda, &mut ipiv_rust).unwrap();
+
+        let mut ipiv_f = vec![0i32; mn.max(1)];
+        let mut info_f = 0i32;
+        unsafe {
+            fortran(&m, &n, a.as_mut_ptr(), &lda, ipiv_f.as_mut_ptr(), &mut info_f);
+        }
+
+        assert_bit_exact(a_rust.get_data(), &a, "getf2 (A)", &case);
+        assert_eq!(
+            ipiv_rust.get_data(),
+            &ipiv_f[..],
+            "getf2 (IPIV) mismatch for {case}"
+        );
+        assert_eq!(info_rust, info_f, "getf2 (INFO) mismatch for {case}");
+    }
+
+    // A deliberately singular matrix: first column all zero.
+    let (m, n, lda) = (4i32, 4i32, 4i32);
+    let mut rng = Rng::new(seed.wrapping_add(1));
+    let mut a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+    for v in a.iter_mut().take(m as usize) {
+        *v = T::zero();
+    }
+    let mut a_rust = FortranArray::new(&a, &[lda as usize, n as usize]);
+    let mut ipiv_rust = FortranArray::new(&vec![0i32; n as usize], &[n as usize]);
+    let info_rust = rust(m, n, &mut a_rust, lda, &mut ipiv_rust).unwrap();
+
+    let mut ipiv_f = vec![0i32; n as usize];
+    let mut info_f = 0i32;
+    unsafe {
+        fortran(&m, &n, a.as_mut_ptr(), &lda, ipiv_f.as_mut_ptr(), &mut info_f);
+    }
+    assert_bit_exact(a_rust.get_data(), &a, "getf2 (A, singular)", "singular");
+    assert_eq!(ipiv_rust.get_data(), &ipiv_f[..], "getf2 (IPIV, singular)");
+    assert_eq!(info_rust, info_f, "getf2 (INFO, singular)");
+}
+
+#[test]
+fn parity_sgetf2() {
+    check_getf2(lapack_rs::getf2::sgetf2, ffi::sgetf2_, 1631);
+}
+#[test]
+fn parity_dgetf2() {
+    check_getf2(lapack_rs::getf2::dgetf2, ffi::dgetf2_, 1632);
+}
+#[test]
+fn parity_cgetf2() {
+    check_getf2(lapack_rs::getf2::cgetf2, ffi::cgetf2_, 1633);
+}
+#[test]
+fn parity_zgetf2() {
+    check_getf2(lapack_rs::getf2::zgetf2, ffi::zgetf2_, 1634);
+}
+
+// ---------------------------------------------------------------------------
+// potf2 (Cholesky factorization, unblocked)
+// ---------------------------------------------------------------------------
+
+type RustPotf2<T> = fn(lapack_rs::options::Uplo, i32, &mut FortranArray<T>, i32) -> lapack_rs::error::Result<i32>;
+type FortranPotf2<T> = unsafe extern "C" fn(*const i8, *const i32, *mut T, *const i32, *mut i32, usize);
+
+/// A diagonally dominant (hence positive definite) `n x n` matrix, complex
+/// Hermitian for complex `T` (real diagonal, `A(j,i) = conj(A(i,j))`).
+fn spd_matrix<T: Elem + Scalar>(n: usize, seed: u64) -> Vec<T> {
+    let mut rng = Rng::new(seed);
+    let mut a = vec![T::zero(); n * n];
+    for i in 0..n {
+        for j in 0..i {
+            let v = T::sample(&mut rng);
+            a[i + j * n] = v;
+            a[j + i * n] = v.conjugate();
+        }
+        a[i + i * n] = T::from_f64(n as f64 * 4.0) + T::sample(&mut rng).conjugate() + T::sample(&mut rng);
+    }
+    a
+}
+
+fn check_potf2<T: Elem + Scalar>(rust: RustPotf2<T>, fortran: FortranPotf2<T>, seed: u64) {
+    use lapack_rs::options::Uplo;
+    for &n in &[1usize, 2, 4, 7] {
+        for &uc in &['U', 'L'] {
+            let a = spd_matrix::<T>(n, seed);
+            let case = format!("n={n} uplo={uc}");
+
+            let mut a_rust = FortranArray::new(&a, &[n, n]);
+            let info_rust = rust(Uplo::from_char(uc).unwrap(), n as i32, &mut a_rust, n as i32).unwrap();
+
+            let mut a_f = a.clone();
+            let mut info_f = 0i32;
+            let ucc = uc as i8;
+            unsafe {
+                fortran(&ucc, &(n as i32), a_f.as_mut_ptr(), &(n as i32), &mut info_f, 1);
+            }
+
+            assert_bit_exact(a_rust.get_data(), &a_f, "potf2", &case);
+            assert_eq!(info_rust, info_f, "potf2 (INFO) mismatch for {case}");
+        }
+    }
+
+    // A non-positive-definite matrix, to exercise the INFO > 0 path.
+    let n = 4usize;
+    let mut rng = Rng::new(seed.wrapping_add(1));
+    let mut a: Vec<T> = (0..n * n).map(|_| T::sample(&mut rng)).collect();
+    // Force A(1,1) itself non-positive so INFO = 1 on the very first step,
+    // regardless of Upper/Lower (both read that entry).
+    a[0] = T::zero();
+    for &uc in &['U', 'L'] {
+        let case = format!("n={n} uplo={uc} (non-PD)");
+        let mut a_rust = FortranArray::new(&a, &[n, n]);
+        let info_rust = rust(Uplo::from_char(uc).unwrap(), n as i32, &mut a_rust, n as i32).unwrap();
+
+        let mut a_f = a.clone();
+        let mut info_f = 0i32;
+        let ucc = uc as i8;
+        unsafe {
+            fortran(&ucc, &(n as i32), a_f.as_mut_ptr(), &(n as i32), &mut info_f, 1);
+        }
+        assert_bit_exact(a_rust.get_data(), &a_f, "potf2", &case);
+        assert_eq!(info_rust, info_f, "potf2 (INFO) mismatch for {case}");
+    }
+}
+
+#[test]
+fn parity_spotf2() {
+    check_potf2(lapack_rs::potf2::spotf2, ffi::spotf2_, 1641);
+}
+#[test]
+fn parity_dpotf2() {
+    check_potf2(lapack_rs::potf2::dpotf2, ffi::dpotf2_, 1642);
+}
+#[test]
+fn parity_cpotf2() {
+    check_potf2(lapack_rs::potf2::cpotf2, ffi::cpotf2_, 1643);
+}
+#[test]
+fn parity_zpotf2() {
+    check_potf2(lapack_rs::potf2::zpotf2, ffi::zpotf2_, 1644);
+}
+
+// ---------------------------------------------------------------------------
+// lamrg (merge two sorted sequences)
+// ---------------------------------------------------------------------------
+
+type RustLamrg<T> = fn(i32, i32, &FortranArray<T>, i32, i32, &mut FortranArray<i32>);
+type FortranLamrg<T> =
+    unsafe extern "C" fn(*const i32, *const i32, *const T, *const i32, *const i32, *mut i32);
+
+fn check_lamrg<T: Elem + PartialOrd>(rust: RustLamrg<T>, fortran: FortranLamrg<T>, seed: u64) {
+    for &(n1, n2) in &[(0i32, 0i32), (1, 0), (0, 1), (3, 5), (5, 3), (4, 4), (1, 1)] {
+        for &(dtrd1, dtrd2) in &[(1i32, 1i32), (1, -1), (-1, 1), (-1, -1)] {
+            let mut rng = Rng::new(seed);
+            let mut run1: Vec<T> = (0..n1.max(0) as usize).map(|_| T::sample(&mut rng)).collect();
+            let mut run2: Vec<T> = (0..n2.max(0) as usize).map(|_| T::sample(&mut rng)).collect();
+            run1.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            run2.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            if dtrd1 < 0 {
+                run1.reverse();
+            }
+            if dtrd2 < 0 {
+                run2.reverse();
+            }
+            let mut a = run1;
+            a.extend(run2);
+            let len = (n1 + n2).max(1) as usize;
+            if a.is_empty() {
+                a.push(T::from_f64(0.0));
+            }
+            let case = format!("n1={n1} n2={n2} dtrd1={dtrd1} dtrd2={dtrd2}");
+
+            let a_rust = FortranArray::new(&a, &[a.len().max(1)]);
+            let mut index_rust = FortranArray::new(&vec![0i32; len], &[len]);
+            rust(n1, n2, &a_rust, dtrd1, dtrd2, &mut index_rust);
+
+            let mut index_f = vec![0i32; len];
+            unsafe {
+                fortran(&n1, &n2, a.as_ptr(), &dtrd1, &dtrd2, index_f.as_mut_ptr());
+            }
+
+            assert_eq!(index_rust.get_data(), &index_f[..], "lamrg mismatch for {case}");
+        }
+    }
+}
+
+#[test]
+fn parity_slamrg() {
+    check_lamrg(lapack_rs::lamrg::slamrg, ffi::slamrg_, 1651);
+}
+#[test]
+fn parity_dlamrg() {
+    check_lamrg(lapack_rs::lamrg::dlamrg, ffi::dlamrg_, 1652);
 }
 
 // ---------------------------------------------------------------------------

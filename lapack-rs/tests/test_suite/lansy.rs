@@ -27,8 +27,14 @@ mod tests {
     #[test]
     fn max_norm_matches_either_triangle() {
         let mut work = FortranArray::new(&[0.0_f64; 3], &[3]);
-        assert_eq!(dlansy(Norm::Max, Uplo::Upper, 3, &a_upper(), 3, &mut work), 5.0);
-        assert_eq!(dlansy(Norm::Max, Uplo::Lower, 3, &a_lower(), 3, &mut work), 5.0);
+        assert_eq!(
+            dlansy(Norm::Max, Uplo::Upper, 3, &a_upper(), 3, &mut work),
+            5.0
+        );
+        assert_eq!(
+            dlansy(Norm::Max, Uplo::Lower, 3, &a_lower(), 3, &mut work),
+            5.0
+        );
     }
 
     #[test]

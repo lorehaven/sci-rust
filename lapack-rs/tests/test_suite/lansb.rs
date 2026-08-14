@@ -46,8 +46,24 @@ mod tests {
     #[test]
     fn upper_and_lower_storage_agree_and_match_lanst() {
         let mut work = FortranArray::new(&[0.0_f64; 3], &[3]);
-        let vu = dlansb(Norm::Frobenius, Uplo::Upper, 3, 1, &ab_upper(), 2, &mut work);
-        let vl = dlansb(Norm::Frobenius, Uplo::Lower, 3, 1, &ab_lower(), 2, &mut work);
+        let vu = dlansb(
+            Norm::Frobenius,
+            Uplo::Upper,
+            3,
+            1,
+            &ab_upper(),
+            2,
+            &mut work,
+        );
+        let vl = dlansb(
+            Norm::Frobenius,
+            Uplo::Lower,
+            3,
+            1,
+            &ab_lower(),
+            2,
+            &mut work,
+        );
         assert_eq!(vu, vl);
         assert!((vu - 75.0_f64.sqrt()).abs() < 1e-12);
     }

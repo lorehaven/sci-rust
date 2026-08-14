@@ -43,7 +43,15 @@ mod tests {
     #[test]
     fn frobenius_norm() {
         let mut work = FortranArray::new(&[0.0_f64; 2], &[2]);
-        let v = zlanhb(Norm::Frobenius, Uplo::Upper, 2, 1, &ab_upper(), 2, &mut work);
+        let v = zlanhb(
+            Norm::Frobenius,
+            Uplo::Upper,
+            2,
+            1,
+            &ab_upper(),
+            2,
+            &mut work,
+        );
         assert!((v - 108.0_f64.sqrt()).abs() < 1e-12);
     }
 

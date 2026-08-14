@@ -1,7 +1,7 @@
-use base_array::prelude::*;
 use crate::array::PythonArray;
+use base_array::prelude::*;
 
-impl <E: Element> std::ops::Add<Self> for PythonArray<E> {
+impl<E: Element> std::ops::Add<Self> for PythonArray<E> {
     type Output = Self;
 
     fn add(self, rhs: Self) -> Self::Output {
@@ -11,7 +11,7 @@ impl <E: Element> std::ops::Add<Self> for PythonArray<E> {
     }
 }
 
-impl <E: Element> std::ops::Sub<Self> for PythonArray<E> {
+impl<E: Element> std::ops::Sub<Self> for PythonArray<E> {
     type Output = Self;
 
     fn sub(self, _: Self) -> Self::Output {
@@ -19,7 +19,7 @@ impl <E: Element> std::ops::Sub<Self> for PythonArray<E> {
     }
 }
 
-impl <E: Element, I: Indexable> std::ops::Mul<I> for PythonArray<E> {
+impl<E: Element, I: Indexable> std::ops::Mul<I> for PythonArray<E> {
     type Output = Self;
 
     fn mul(self, rhs: I) -> Self::Output {
@@ -35,7 +35,7 @@ impl <E: Element, I: Indexable> std::ops::Mul<I> for PythonArray<E> {
     }
 }
 
-impl <E: Element> std::ops::Mul<Self> for PythonArray<E> {
+impl<E: Element> std::ops::Mul<Self> for PythonArray<E> {
     type Output = Self;
 
     fn mul(self, _: Self) -> Self::Output {
@@ -45,12 +45,11 @@ impl <E: Element> std::ops::Mul<Self> for PythonArray<E> {
 
 /// Implementation of In trait for membership testing with syntax: item._in(container)
 pub trait In<T> {
-
     /// Returns true if item is in container
     fn _in(&self, container: &T) -> bool;
 }
 
-impl <E: Element> In <PythonArray<E>> for E {
+impl<E: Element> In<PythonArray<E>> for E {
     fn _in(&self, array: &PythonArray<E>) -> bool {
         array.contains(self)
     }

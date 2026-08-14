@@ -1,7 +1,8 @@
 /// A base array element trait.
-pub trait Element: Clone
-+ std::fmt::Display + std::fmt::Debug + num::Zero + num::One
-+ PartialEq {}
+pub trait Element:
+    Clone + std::fmt::Display + std::fmt::Debug + num::Zero + num::One + PartialEq
+{
+}
 
 /// A trait that extends the functionality for numeric types.
 ///
@@ -23,18 +24,22 @@ pub trait Element: Clone
 /// that are lightweight to copy and clone. By using this trait, developers can
 /// write generic code that works seamlessly with all numeric types satisfying
 /// these constraints.
-pub trait Number: Element + Copy
-+ num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps {}
+pub trait Number:
+    Element + Copy + num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps
+{
+}
 
-impl<E> Element for E where E: Clone
-+ std::fmt::Display + std::fmt::Debug + num::Zero + num::One
-+ PartialEq {}
-impl<E> Number for E where E: Element + Copy
-+ num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps  {}
+impl<E> Element for E where
+    E: Clone + std::fmt::Display + std::fmt::Debug + num::Zero + num::One + PartialEq
+{
+}
+impl<E> Number for E where
+    E: Element + Copy + num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps
+{
+}
 
 /// A trait that extends the functionality for numeric types for array indexing.
 pub trait Indexable: Number + PartialEq + PartialOrd {
-
     /// convert index value to usize
     fn to_usize(self) -> usize;
 
@@ -65,6 +70,5 @@ macro_rules! impl_indexable {
 }
 
 impl_indexable!(
-    u8, u16, u32, u64, u128, usize,
-    i8, i16, i32, i64, i128, isize
+    u8, u16, u32, u64, u128, usize, i8, i16, i32, i64, i128, isize
 );

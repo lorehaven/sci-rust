@@ -1,5 +1,5 @@
-use rstest::rstest;
 use python_array::prelude::*;
+use rstest::rstest;
 
 #[rstest]
 fn test_new_empty() {

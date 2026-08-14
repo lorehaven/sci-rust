@@ -58,6 +58,8 @@ mod test_suite {
         mod trsm;
         mod trsv;
     }
+    mod csrscl;
+    mod getf2;
     mod ilalc;
     mod ilalr;
     mod ilaprec;
@@ -68,16 +70,12 @@ mod test_suite {
     mod lacgv;
     mod lacpy;
     mod lacrt;
-    mod csrscl;
-    mod lamrg;
-    mod getf2;
-    mod potf2;
-    mod rscl;
     mod lae2;
     mod laesy;
     mod laev2;
-    mod lange;
+    mod lamrg;
     mod langb;
+    mod lange;
     mod langt;
     mod lanhb;
     mod lanhe;
@@ -85,21 +83,23 @@ mod test_suite {
     mod lanhs;
     mod lansb;
     mod lansp;
+    mod lanst;
     mod lansy;
     mod lantr;
-    mod lanst;
     mod lapmr;
     mod lapy2;
     mod lapy3;
     mod larscl2;
     mod lartg;
-    mod laswp;
     mod lartgp;
     mod lartgs;
     mod las2;
     mod laset;
     mod lassq;
     mod lasv2;
+    mod laswp;
+    mod potf2;
+    mod rscl;
     mod sum1;
 }
 pub mod shared {

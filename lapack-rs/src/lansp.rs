@@ -35,13 +35,25 @@ use crate::options::{Norm, Uplo};
 
 /// Real Single Precision implementation of lansp
 #[must_use]
-pub fn slansp(norm: Norm, uplo: Uplo, n: i32, ap: &FortranArray<f32>, work: &mut FortranArray<f32>) -> f32 {
+pub fn slansp(
+    norm: Norm,
+    uplo: Uplo,
+    n: i32,
+    ap: &FortranArray<f32>,
+    work: &mut FortranArray<f32>,
+) -> f32 {
     lansp(norm, uplo, n, ap, work, slassq)
 }
 
 /// Real Double Precision implementation of lansp
 #[must_use]
-pub fn dlansp(norm: Norm, uplo: Uplo, n: i32, ap: &FortranArray<f64>, work: &mut FortranArray<f64>) -> f64 {
+pub fn dlansp(
+    norm: Norm,
+    uplo: Uplo,
+    n: i32,
+    ap: &FortranArray<f64>,
+    work: &mut FortranArray<f64>,
+) -> f64 {
     lansp(norm, uplo, n, ap, work, dlassq)
 }
 

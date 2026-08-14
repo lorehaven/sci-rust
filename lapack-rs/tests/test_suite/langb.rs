@@ -18,10 +18,7 @@ mod tests {
     /// AB row 0 = superdiag `[pad,2,5]`, row 1 = diag `[1,4,7]`,
     /// row 2 = subdiag `[3,6,pad]`.
     fn ab() -> FortranArray<f64> {
-        FortranArray::new(
-            &[0.0, 1.0, 3.0, 2.0, 4.0, 6.0, 5.0, 7.0, 0.0],
-            &[3, 3],
-        )
+        FortranArray::new(&[0.0, 1.0, 3.0, 2.0, 4.0, 6.0, 5.0, 7.0, 0.0], &[3, 3])
     }
 
     #[test]

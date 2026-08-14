@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests {
-    use rstest::rstest;
-    use fortran_array::prelude::*;
     use crate::assert_eq_float;
+    use fortran_array::prelude::*;
+    use rstest::rstest;
 
     #[allow(clippy::cast_precision_loss)]
     fn create_test_array(shape: &[usize]) -> FortranArray<f64> {
@@ -49,7 +49,7 @@ mod tests {
             }
             _ => panic!("Invalid test case"),
         };
-    
+
         assert_eq_float!(result, expected);
     }
 }

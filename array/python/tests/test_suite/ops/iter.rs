@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
-    use rstest::*;
     use python_array::prelude::*;
+    use rstest::*;
 
     #[rstest]
     #[case(&[1, 2, 3], 6)]

@@ -34,13 +34,25 @@ use crate::options::Norm;
 
 /// Real Single Precision implementation of lanhs
 #[must_use]
-pub fn slanhs(norm: Norm, n: i32, a: &FortranArray<f32>, lda: i32, work: &mut FortranArray<f32>) -> f32 {
+pub fn slanhs(
+    norm: Norm,
+    n: i32,
+    a: &FortranArray<f32>,
+    lda: i32,
+    work: &mut FortranArray<f32>,
+) -> f32 {
     lanhs(norm, n, a, lda, work, slassq)
 }
 
 /// Real Double Precision implementation of lanhs
 #[must_use]
-pub fn dlanhs(norm: Norm, n: i32, a: &FortranArray<f64>, lda: i32, work: &mut FortranArray<f64>) -> f64 {
+pub fn dlanhs(
+    norm: Norm,
+    n: i32,
+    a: &FortranArray<f64>,
+    lda: i32,
+    work: &mut FortranArray<f64>,
+) -> f64 {
     lanhs(norm, n, a, lda, work, dlassq)
 }
 
@@ -128,7 +140,10 @@ where
             }
             for j in 0..nu {
                 let rows = (j + 2).min(nu);
-                for (wi, &v) in work_slice[..rows].iter_mut().zip(&a_data[j * ldau..][..rows]) {
+                for (wi, &v) in work_slice[..rows]
+                    .iter_mut()
+                    .zip(&a_data[j * ldau..][..rows])
+                {
                     *wi += v.modulus();
                 }
             }

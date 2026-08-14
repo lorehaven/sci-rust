@@ -2486,10 +2486,34 @@ mod ffi {
         pub fn zdrscl_(n: *const i32, sa: *const f64, sx: *mut Complex<f64>, incx: *const i32);
         pub fn srscl_(n: *const i32, sa: *const f32, sx: *mut f32, incx: *const i32);
         pub fn drscl_(n: *const i32, sa: *const f64, sx: *mut f64, incx: *const i32);
-        pub fn crscl_(n: *const i32, a: *const Complex<f32>, x: *mut Complex<f32>, incx: *const i32);
-        pub fn zrscl_(n: *const i32, a: *const Complex<f64>, x: *mut Complex<f64>, incx: *const i32);
-        pub fn sgetf2_(m: *const i32, n: *const i32, a: *mut f32, lda: *const i32, ipiv: *mut i32, info: *mut i32);
-        pub fn dgetf2_(m: *const i32, n: *const i32, a: *mut f64, lda: *const i32, ipiv: *mut i32, info: *mut i32);
+        pub fn crscl_(
+            n: *const i32,
+            a: *const Complex<f32>,
+            x: *mut Complex<f32>,
+            incx: *const i32,
+        );
+        pub fn zrscl_(
+            n: *const i32,
+            a: *const Complex<f64>,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+        );
+        pub fn sgetf2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+        );
+        pub fn dgetf2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+        );
         pub fn cgetf2_(
             m: *const i32,
             n: *const i32,
@@ -2506,8 +2530,22 @@ mod ffi {
             ipiv: *mut i32,
             info: *mut i32,
         );
-        pub fn spotf2_(uplo: *const c_char, n: *const i32, a: *mut f32, lda: *const i32, info: *mut i32, ul: usize);
-        pub fn dpotf2_(uplo: *const c_char, n: *const i32, a: *mut f64, lda: *const i32, info: *mut i32, ul: usize);
+        pub fn spotf2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            info: *mut i32,
+            ul: usize,
+        );
+        pub fn dpotf2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            info: *mut i32,
+            ul: usize,
+        );
         pub fn cpotf2_(
             uplo: *const c_char,
             n: *const i32,
@@ -2524,8 +2562,22 @@ mod ffi {
             info: *mut i32,
             ul: usize,
         );
-        pub fn slamrg_(n1: *const i32, n2: *const i32, a: *const f32, dtrd1: *const i32, dtrd2: *const i32, index: *mut i32);
-        pub fn dlamrg_(n1: *const i32, n2: *const i32, a: *const f64, dtrd1: *const i32, dtrd2: *const i32, index: *mut i32);
+        pub fn slamrg_(
+            n1: *const i32,
+            n2: *const i32,
+            a: *const f32,
+            dtrd1: *const i32,
+            dtrd2: *const i32,
+            index: *mut i32,
+        );
+        pub fn dlamrg_(
+            n1: *const i32,
+            n2: *const i32,
+            a: *const f64,
+            dtrd1: *const i32,
+            dtrd2: *const i32,
+            index: *mut i32,
+        );
     }
 }
 
@@ -7230,7 +7282,9 @@ fn check_lanst<T: Elem>(rust: RustLanst<T>, fortran: FortranLanst<T>, seed: u64)
     for &n in &[0i32, 1, 2, 5, 8] {
         for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
             let mut rng = Rng::new(seed);
-            let d: Vec<T> = (0..n.max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+            let d: Vec<T> = (0..n.max(1) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
             let e: Vec<T> = (0..(n - 1).max(1) as usize)
                 .map(|_| T::sample(&mut rng))
                 .collect();
@@ -7286,13 +7340,14 @@ fn check_lansy<T: Elem, R: Elem>(rust: RustLansy<T, R>, fortran: FortranLansy<T,
         for &uc in &['U', 'L'] {
             for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
                 let mut rng = Rng::new(seed);
-                let a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                let a: Vec<T> = (0..(lda * n) as usize)
+                    .map(|_| T::sample(&mut rng))
+                    .collect();
                 let case = format!("n={n} lda={lda} uplo={uc} norm={nc}");
 
                 let a_rust = FortranArray::new(&a, &[lda as usize, n as usize]);
-                let mut work_rust = FortranArray::new(&vec![R::from_f64(0.0); n as usize], &[
-                    n as usize,
-                ]);
+                let mut work_rust =
+                    FortranArray::new(&vec![R::from_f64(0.0); n as usize], &[n as usize]);
                 let vr = rust(
                     Norm::from_char(nc).unwrap(),
                     Uplo::from_char(uc).unwrap(),
@@ -7364,14 +7419,21 @@ fn check_lanhs<T: Elem, R: Elem>(rust: RustLanhs<T, R>, fortran: FortranLanhs<T,
     for &(n, lda) in &[(1, 1), (2, 2), (3, 3), (5, 5), (4, 6)] {
         for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
             let mut rng = Rng::new(seed);
-            let a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+            let a: Vec<T> = (0..(lda * n) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
             let case = format!("n={n} lda={lda} norm={nc}");
 
             let a_rust = FortranArray::new(&a, &[lda as usize, n as usize]);
-            let mut work_rust = FortranArray::new(&vec![R::from_f64(0.0); n as usize], &[
-                n as usize,
-            ]);
-            let vr = rust(Norm::from_char(nc).unwrap(), n, &a_rust, lda, &mut work_rust);
+            let mut work_rust =
+                FortranArray::new(&vec![R::from_f64(0.0); n as usize], &[n as usize]);
+            let vr = rust(
+                Norm::from_char(nc).unwrap(),
+                n,
+                &a_rust,
+                lda,
+                &mut work_rust,
+            );
 
             let mut work_f = vec![R::from_f64(0.0); n as usize];
             let vf = fortran(nc, n, &a, lda, &mut work_f);
@@ -7435,10 +7497,10 @@ fn check_lansp<T: Elem, R: Elem>(rust: RustLansp<T, R>, fortran: FortranLansp<T,
                 let case = format!("n={n} uplo={uc} norm={nc}");
 
                 let ap_rust = FortranArray::new(&ap, &[len]);
-                let mut work_rust =
-                    FortranArray::new(&vec![R::from_f64(0.0); n.max(1) as usize], &[
-                        n.max(1) as usize,
-                    ]);
+                let mut work_rust = FortranArray::new(
+                    &vec![R::from_f64(0.0); n.max(1) as usize],
+                    &[n.max(1) as usize],
+                );
                 let vr = rust(
                     Norm::from_char(nc).unwrap(),
                     Uplo::from_char(uc).unwrap(),
@@ -7562,9 +7624,29 @@ fn check_lansb<T: Elem, R: Elem>(rust: RustLansb<T, R>, fortran: FortranLansb<T,
 
 macro_rules! f_lansb {
     ($name:ident, $sym:ident, $t:ty, $r:ty) => {
-        fn $name(norm: char, uplo: char, n: i32, k: i32, ab: &[$t], ldab: i32, work: &mut [$r]) -> $r {
+        fn $name(
+            norm: char,
+            uplo: char,
+            n: i32,
+            k: i32,
+            ab: &[$t],
+            ldab: i32,
+            work: &mut [$r],
+        ) -> $r {
             let (nc, uc) = (norm as i8, uplo as i8);
-            unsafe { ffi::$sym(&nc, &uc, &n, &k, ab.as_ptr(), &ldab, work.as_mut_ptr(), 1, 1) }
+            unsafe {
+                ffi::$sym(
+                    &nc,
+                    &uc,
+                    &n,
+                    &k,
+                    ab.as_ptr(),
+                    &ldab,
+                    work.as_mut_ptr(),
+                    1,
+                    1,
+                )
+            }
         }
     };
 }
@@ -7596,9 +7678,29 @@ fn parity_zlansb() {
 
 macro_rules! f_lanhb {
     ($name:ident, $sym:ident, $t:ty, $r:ty) => {
-        fn $name(norm: char, uplo: char, n: i32, k: i32, ab: &[$t], ldab: i32, work: &mut [$r]) -> $r {
+        fn $name(
+            norm: char,
+            uplo: char,
+            n: i32,
+            k: i32,
+            ab: &[$t],
+            ldab: i32,
+            work: &mut [$r],
+        ) -> $r {
             let (nc, uc) = (norm as i8, uplo as i8);
-            unsafe { ffi::$sym(&nc, &uc, &n, &k, ab.as_ptr(), &ldab, work.as_mut_ptr(), 1, 1) }
+            unsafe {
+                ffi::$sym(
+                    &nc,
+                    &uc,
+                    &n,
+                    &k,
+                    ab.as_ptr(),
+                    &ldab,
+                    work.as_mut_ptr(),
+                    1,
+                    1,
+                )
+            }
         }
     };
 }
@@ -7665,7 +7767,15 @@ fn check_langb<T: Elem, R: Elem>(rust: RustLangb<T, R>, fortran: FortranLangb<T,
 
 macro_rules! f_langb {
     ($name:ident, $sym:ident, $t:ty, $r:ty) => {
-        fn $name(norm: char, n: i32, kl: i32, ku: i32, ab: &[$t], ldab: i32, work: &mut [$r]) -> $r {
+        fn $name(
+            norm: char,
+            n: i32,
+            kl: i32,
+            ku: i32,
+            ab: &[$t],
+            ldab: i32,
+            work: &mut [$r],
+        ) -> $r {
             let nc = norm as i8;
             unsafe { ffi::$sym(&nc, &n, &kl, &ku, ab.as_ptr(), &ldab, work.as_mut_ptr(), 1) }
         }
@@ -7760,7 +7870,19 @@ macro_rules! f_lantr {
         ) -> $r {
             let (nc, uc, dc) = (norm as i8, uplo as i8, diag as i8);
             unsafe {
-                ffi::$sym(&nc, &uc, &dc, &m, &n, a.as_ptr(), &lda, work.as_mut_ptr(), 1, 1, 1)
+                ffi::$sym(
+                    &nc,
+                    &uc,
+                    &dc,
+                    &m,
+                    &n,
+                    a.as_ptr(),
+                    &lda,
+                    work.as_mut_ptr(),
+                    1,
+                    1,
+                    1,
+                )
             }
         }
     };
@@ -7791,13 +7913,8 @@ fn parity_zlantr() {
 // langt (general tridiagonal matrix norm)
 // ---------------------------------------------------------------------------
 
-type RustLangt<T, R> = fn(
-    lapack_rs::options::Norm,
-    i32,
-    &FortranArray<T>,
-    &FortranArray<T>,
-    &FortranArray<T>,
-) -> R;
+type RustLangt<T, R> =
+    fn(lapack_rs::options::Norm, i32, &FortranArray<T>, &FortranArray<T>, &FortranArray<T>) -> R;
 type FortranLangt<T, R> = fn(char, i32, &[T], &[T], &[T]) -> R;
 
 fn check_langt<T: Elem, R: Elem>(rust: RustLangt<T, R>, fortran: FortranLangt<T, R>, seed: u64) {
@@ -7859,8 +7976,7 @@ fn parity_zlangt() {
 // laswp (row interchanges)
 // ---------------------------------------------------------------------------
 
-type RustLaswp<T> =
-    fn(i32, &mut FortranArray<T>, i32, i32, i32, &FortranArray<i32>, i32);
+type RustLaswp<T> = fn(i32, &mut FortranArray<T>, i32, i32, i32, &FortranArray<i32>, i32);
 type FortranLaswp<T> = unsafe extern "C" fn(
     *const i32,
     *mut T,
@@ -7884,7 +8000,9 @@ fn check_laswp<T: Elem>(rust: RustLaswp<T>, fortran: FortranLaswp<T>, seed: u64)
     ];
     for &(m, n, lda, k1, k2, incx) in cases {
         let mut rng = Rng::new(seed);
-        let a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+        let a: Vec<T> = (0..(lda * n) as usize)
+            .map(|_| T::sample(&mut rng))
+            .collect();
         // Valid pivot targets: any row in 1..=m.
         let ipiv_len = (k1 + (k2 - k1) * incx.abs()).max(1) as usize;
         let ipiv: Vec<i32> = (0..ipiv_len)
@@ -8103,8 +8221,13 @@ fn parity_zrscl() {
 // getf2 (LU factorization with partial pivoting, unblocked)
 // ---------------------------------------------------------------------------
 
-type RustGetf2<T> =
-    fn(i32, i32, &mut FortranArray<T>, i32, &mut FortranArray<i32>) -> lapack_rs::error::Result<i32>;
+type RustGetf2<T> = fn(
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<i32>,
+) -> lapack_rs::error::Result<i32>;
 type FortranGetf2<T> =
     unsafe extern "C" fn(*const i32, *const i32, *mut T, *const i32, *mut i32, *mut i32);
 
@@ -8113,7 +8236,9 @@ fn check_getf2<T: Elem>(rust: RustGetf2<T>, fortran: FortranGetf2<T>, seed: u64)
     // seed whose first column comes out exactly zero after generation).
     for &(m, n, lda) in &[(1, 1, 1), (4, 4, 4), (5, 3, 5), (3, 5, 3), (4, 4, 6)] {
         let mut rng = Rng::new(seed);
-        let mut a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+        let mut a: Vec<T> = (0..(lda * n) as usize)
+            .map(|_| T::sample(&mut rng))
+            .collect();
         let case = format!("m={m} n={n} lda={lda}");
 
         let mn = m.min(n) as usize;
@@ -8124,7 +8249,14 @@ fn check_getf2<T: Elem>(rust: RustGetf2<T>, fortran: FortranGetf2<T>, seed: u64)
         let mut ipiv_f = vec![0i32; mn.max(1)];
         let mut info_f = 0i32;
         unsafe {
-            fortran(&m, &n, a.as_mut_ptr(), &lda, ipiv_f.as_mut_ptr(), &mut info_f);
+            fortran(
+                &m,
+                &n,
+                a.as_mut_ptr(),
+                &lda,
+                ipiv_f.as_mut_ptr(),
+                &mut info_f,
+            );
         }
 
         assert_bit_exact(a_rust.get_data(), &a, "getf2 (A)", &case);
@@ -8139,7 +8271,9 @@ fn check_getf2<T: Elem>(rust: RustGetf2<T>, fortran: FortranGetf2<T>, seed: u64)
     // A deliberately singular matrix: first column all zero.
     let (m, n, lda) = (4i32, 4i32, 4i32);
     let mut rng = Rng::new(seed.wrapping_add(1));
-    let mut a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+    let mut a: Vec<T> = (0..(lda * n) as usize)
+        .map(|_| T::sample(&mut rng))
+        .collect();
     for v in a.iter_mut().take(m as usize) {
         *v = T::zero();
     }
@@ -8150,7 +8284,14 @@ fn check_getf2<T: Elem>(rust: RustGetf2<T>, fortran: FortranGetf2<T>, seed: u64)
     let mut ipiv_f = vec![0i32; n as usize];
     let mut info_f = 0i32;
     unsafe {
-        fortran(&m, &n, a.as_mut_ptr(), &lda, ipiv_f.as_mut_ptr(), &mut info_f);
+        fortran(
+            &m,
+            &n,
+            a.as_mut_ptr(),
+            &lda,
+            ipiv_f.as_mut_ptr(),
+            &mut info_f,
+        );
     }
     assert_bit_exact(a_rust.get_data(), &a, "getf2 (A, singular)", "singular");
     assert_eq!(ipiv_rust.get_data(), &ipiv_f[..], "getf2 (IPIV, singular)");
@@ -8178,8 +8319,10 @@ fn parity_zgetf2() {
 // potf2 (Cholesky factorization, unblocked)
 // ---------------------------------------------------------------------------
 
-type RustPotf2<T> = fn(lapack_rs::options::Uplo, i32, &mut FortranArray<T>, i32) -> lapack_rs::error::Result<i32>;
-type FortranPotf2<T> = unsafe extern "C" fn(*const i8, *const i32, *mut T, *const i32, *mut i32, usize);
+type RustPotf2<T> =
+    fn(lapack_rs::options::Uplo, i32, &mut FortranArray<T>, i32) -> lapack_rs::error::Result<i32>;
+type FortranPotf2<T> =
+    unsafe extern "C" fn(*const i8, *const i32, *mut T, *const i32, *mut i32, usize);
 
 /// A diagonally dominant (hence positive definite) `n x n` matrix, complex
 /// Hermitian for complex `T` (real diagonal, `A(j,i) = conj(A(i,j))`).
@@ -8192,7 +8335,8 @@ fn spd_matrix<T: Elem + Scalar>(n: usize, seed: u64) -> Vec<T> {
             a[i + j * n] = v;
             a[j + i * n] = v.conjugate();
         }
-        a[i + i * n] = T::from_f64(n as f64 * 4.0) + T::sample(&mut rng).conjugate() + T::sample(&mut rng);
+        a[i + i * n] =
+            T::from_f64(n as f64 * 4.0) + T::sample(&mut rng).conjugate() + T::sample(&mut rng);
     }
     a
 }
@@ -8205,13 +8349,26 @@ fn check_potf2<T: Elem + Scalar>(rust: RustPotf2<T>, fortran: FortranPotf2<T>, s
             let case = format!("n={n} uplo={uc}");
 
             let mut a_rust = FortranArray::new(&a, &[n, n]);
-            let info_rust = rust(Uplo::from_char(uc).unwrap(), n as i32, &mut a_rust, n as i32).unwrap();
+            let info_rust = rust(
+                Uplo::from_char(uc).unwrap(),
+                n as i32,
+                &mut a_rust,
+                n as i32,
+            )
+            .unwrap();
 
             let mut a_f = a.clone();
             let mut info_f = 0i32;
             let ucc = uc as i8;
             unsafe {
-                fortran(&ucc, &(n as i32), a_f.as_mut_ptr(), &(n as i32), &mut info_f, 1);
+                fortran(
+                    &ucc,
+                    &(n as i32),
+                    a_f.as_mut_ptr(),
+                    &(n as i32),
+                    &mut info_f,
+                    1,
+                );
             }
 
             assert_bit_exact(a_rust.get_data(), &a_f, "potf2", &case);
@@ -8229,13 +8386,26 @@ fn check_potf2<T: Elem + Scalar>(rust: RustPotf2<T>, fortran: FortranPotf2<T>, s
     for &uc in &['U', 'L'] {
         let case = format!("n={n} uplo={uc} (non-PD)");
         let mut a_rust = FortranArray::new(&a, &[n, n]);
-        let info_rust = rust(Uplo::from_char(uc).unwrap(), n as i32, &mut a_rust, n as i32).unwrap();
+        let info_rust = rust(
+            Uplo::from_char(uc).unwrap(),
+            n as i32,
+            &mut a_rust,
+            n as i32,
+        )
+        .unwrap();
 
         let mut a_f = a.clone();
         let mut info_f = 0i32;
         let ucc = uc as i8;
         unsafe {
-            fortran(&ucc, &(n as i32), a_f.as_mut_ptr(), &(n as i32), &mut info_f, 1);
+            fortran(
+                &ucc,
+                &(n as i32),
+                a_f.as_mut_ptr(),
+                &(n as i32),
+                &mut info_f,
+                1,
+            );
         }
         assert_bit_exact(a_rust.get_data(), &a_f, "potf2", &case);
         assert_eq!(info_rust, info_f, "potf2 (INFO) mismatch for {case}");
@@ -8271,8 +8441,12 @@ fn check_lamrg<T: Elem + PartialOrd>(rust: RustLamrg<T>, fortran: FortranLamrg<T
     for &(n1, n2) in &[(0i32, 0i32), (1, 0), (0, 1), (3, 5), (5, 3), (4, 4), (1, 1)] {
         for &(dtrd1, dtrd2) in &[(1i32, 1i32), (1, -1), (-1, 1), (-1, -1)] {
             let mut rng = Rng::new(seed);
-            let mut run1: Vec<T> = (0..n1.max(0) as usize).map(|_| T::sample(&mut rng)).collect();
-            let mut run2: Vec<T> = (0..n2.max(0) as usize).map(|_| T::sample(&mut rng)).collect();
+            let mut run1: Vec<T> = (0..n1.max(0) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
+            let mut run2: Vec<T> = (0..n2.max(0) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
             run1.sort_by(|a, b| a.partial_cmp(b).unwrap());
             run2.sort_by(|a, b| a.partial_cmp(b).unwrap());
             if dtrd1 < 0 {
@@ -8298,7 +8472,11 @@ fn check_lamrg<T: Elem + PartialOrd>(rust: RustLamrg<T>, fortran: FortranLamrg<T
                 fortran(&n1, &n2, a.as_ptr(), &dtrd1, &dtrd2, index_f.as_mut_ptr());
             }
 
-            assert_eq!(index_rust.get_data(), &index_f[..], "lamrg mismatch for {case}");
+            assert_eq!(
+                index_rust.get_data(),
+                &index_f[..],
+                "lamrg mismatch for {case}"
+            );
         }
     }
 }

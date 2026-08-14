@@ -1,8 +1,7 @@
-use base_array::prelude::*;
 use crate::array::PythonArray;
+use base_array::prelude::*;
 
-impl <E: Element> PythonArray<E> {
-
+impl<E: Element> PythonArray<E> {
     /// append an element to the end of the array
     pub fn append(&mut self, item: &E) {
         self.data.push(item.clone());

@@ -87,7 +87,12 @@ pub fn dpotf2(uplo: Uplo, n: i32, a: &mut FortranArray<f64>, lda: i32) -> Result
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn cpotf2(uplo: Uplo, n: i32, a: &mut FortranArray<num::complex::Complex<f32>>, lda: i32) -> Result<i32> {
+pub fn cpotf2(
+    uplo: Uplo,
+    n: i32,
+    a: &mut FortranArray<num::complex::Complex<f32>>,
+    lda: i32,
+) -> Result<i32> {
     potf2(uplo, n, a, lda)
 }
 
@@ -96,7 +101,12 @@ pub fn cpotf2(uplo: Uplo, n: i32, a: &mut FortranArray<num::complex::Complex<f32
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn zpotf2(uplo: Uplo, n: i32, a: &mut FortranArray<num::complex::Complex<f64>>, lda: i32) -> Result<i32> {
+pub fn zpotf2(
+    uplo: Uplo,
+    n: i32,
+    a: &mut FortranArray<num::complex::Complex<f64>>,
+    lda: i32,
+) -> Result<i32> {
     potf2(uplo, n, a, lda)
 }
 

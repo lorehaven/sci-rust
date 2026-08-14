@@ -47,10 +47,7 @@ mod tests {
     #[test]
     fn reconstructs_a_3x3() {
         // A well-conditioned SPD matrix (diagonally dominant).
-        let mut a = FortranArray::new(
-            &[10.0, 2.0, 1.0, 2.0, 8.0, 3.0, 1.0, 3.0, 6.0],
-            &[3, 3],
-        );
+        let mut a = FortranArray::new(&[10.0, 2.0, 1.0, 2.0, 8.0, 3.0, 1.0, 3.0, 6.0], &[3, 3]);
         let a_orig = a.get_data().to_vec();
         let info = dpotf2(Uplo::Lower, 3, &mut a, 3).unwrap();
         assert_eq!(info, 0);

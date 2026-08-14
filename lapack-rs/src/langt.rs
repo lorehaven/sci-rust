@@ -132,7 +132,8 @@ where
                     anorm = temp;
                 }
                 for i in 1..nu - 1 {
-                    let temp = d_data[i].modulus() + dl_data[i].modulus() + du_data[i - 1].modulus();
+                    let temp =
+                        d_data[i].modulus() + dl_data[i].modulus() + du_data[i - 1].modulus();
                     if anorm < temp || temp.is_nan() {
                         anorm = temp;
                     }
@@ -151,7 +152,8 @@ where
                     anorm = temp;
                 }
                 for i in 1..nu - 1 {
-                    let temp = d_data[i].modulus() + du_data[i].modulus() + dl_data[i - 1].modulus();
+                    let temp =
+                        d_data[i].modulus() + du_data[i].modulus() + dl_data[i - 1].modulus();
                     if anorm < temp || temp.is_nan() {
                         anorm = temp;
                     }

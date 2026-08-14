@@ -64,7 +64,13 @@ use crate::rscl::{crscl, zrscl};
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn sgetf2(m: i32, n: i32, a: &mut FortranArray<f32>, lda: i32, ipiv: &mut FortranArray<i32>) -> Result<i32> {
+pub fn sgetf2(
+    m: i32,
+    n: i32,
+    a: &mut FortranArray<f32>,
+    lda: i32,
+    ipiv: &mut FortranArray<i32>,
+) -> Result<i32> {
     let sfmin = slamch(MachineParam::SafeMin);
     getf2(m, n, a, lda, ipiv, isamax, |ajj, col| {
         scale_column_real(ajj, col, sfmin);
@@ -76,7 +82,13 @@ pub fn sgetf2(m: i32, n: i32, a: &mut FortranArray<f32>, lda: i32, ipiv: &mut Fo
 /// # Errors
 ///
 /// This function validates its arguments.
-pub fn dgetf2(m: i32, n: i32, a: &mut FortranArray<f64>, lda: i32, ipiv: &mut FortranArray<i32>) -> Result<i32> {
+pub fn dgetf2(
+    m: i32,
+    n: i32,
+    a: &mut FortranArray<f64>,
+    lda: i32,
+    ipiv: &mut FortranArray<i32>,
+) -> Result<i32> {
     let sfmin = dlamch(MachineParam::SafeMin);
     getf2(m, n, a, lda, ipiv, idamax, |ajj, col| {
         scale_column_real(ajj, col, sfmin);
@@ -137,7 +149,11 @@ fn scale_column_real<R: RealScalar>(ajj: R, col: &mut [R], sfmin: R) {
 /// safe complex-reciprocal routine (`crscl`/`zrscl`) -- copied out and back
 /// since that routine needs a real, owned `FortranArray`.
 #[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
-fn scale_column_complex<T: Number>(ajj: T, col: &mut [T], rscl: fn(i32, T, &mut FortranArray<T>, i32)) {
+fn scale_column_complex<T: Number>(
+    ajj: T,
+    col: &mut [T],
+    rscl: fn(i32, T, &mut FortranArray<T>, i32),
+) {
     let len = col.len();
     let mut view = FortranArray::new(col, &[len]);
     rscl(len as i32, ajj, &mut view, 1);

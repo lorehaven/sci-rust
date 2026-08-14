@@ -40,7 +40,11 @@ mod tests {
     #[test]
     fn respects_stride() {
         let mut x = FortranArray::new(
-            &[Complex::new(4.0_f64, 0.0), Complex::new(99.0, 0.0), Complex::new(8.0, 0.0)],
+            &[
+                Complex::new(4.0_f64, 0.0),
+                Complex::new(99.0, 0.0),
+                Complex::new(8.0, 0.0),
+            ],
             &[3],
         );
         zdrscl(2, 2.0, &mut x, 2);

@@ -1,7 +1,7 @@
-use base_array::prelude::*;
 use crate::array::FortranArray;
+use base_array::prelude::*;
 
-impl <N: Number> std::fmt::Display for FortranArray<N> {
+impl<N: Number> std::fmt::Display for FortranArray<N> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let p = f.precision().unwrap_or(2);
 
@@ -24,7 +24,9 @@ impl <N: Number> std::fmt::Display for FortranArray<N> {
             }
         } else {
             for (i, value) in self.get_data().iter().enumerate() {
-                if i != 0 { write!(f, " ")?; }
+                if i != 0 {
+                    write!(f, " ")?;
+                }
                 write!(f, "{value:.p$}")?;
             }
         }

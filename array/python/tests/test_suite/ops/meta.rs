@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
-    use rstest::*;
     use python_array::prelude::*;
+    use rstest::*;
 
     #[fixture]
     fn empty_array() -> PythonArray<i32> {

@@ -1,5 +1,5 @@
-use base_array::prelude::*;
 use crate::array::PythonArray;
+use base_array::prelude::*;
 
 macro_rules! impl_index_trait {
     ($array_type:ty, $type:ty) => {
@@ -17,7 +17,7 @@ macro_rules! impl_index_trait {
             }
         }
 
-        impl <E: Element> std::ops::Index<($type, $type)> for $array_type {
+        impl<E: Element> std::ops::Index<($type, $type)> for $array_type {
             type Output = E;
 
             fn index(&self, _: ($type, $type)) -> &Self::Output {
@@ -25,7 +25,7 @@ macro_rules! impl_index_trait {
             }
         }
 
-        impl <E: Element> std::ops::IndexMut<($type, $type)> for $array_type {
+        impl<E: Element> std::ops::IndexMut<($type, $type)> for $array_type {
             fn index_mut(&mut self, _: ($type, $type)) -> &mut Self::Output {
                 unimplemented!()
             }

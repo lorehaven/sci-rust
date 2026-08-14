@@ -243,11 +243,30 @@ mod ffi {
         pub fn zdrscl_(n: *const i32, sa: *const f64, sx: *mut Complex<f64>, incx: *const i32);
 
         pub fn drscl_(n: *const i32, sa: *const f64, sx: *mut f64, incx: *const i32);
-        pub fn zrscl_(n: *const i32, a: *const Complex<f64>, x: *mut Complex<f64>, incx: *const i32);
+        pub fn zrscl_(
+            n: *const i32,
+            a: *const Complex<f64>,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+        );
 
-        pub fn dgetf2_(m: *const i32, n: *const i32, a: *mut f64, lda: *const i32, ipiv: *mut i32, info: *mut i32);
+        pub fn dgetf2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+        );
 
-        pub fn dpotf2_(uplo: *const c_char, n: *const i32, a: *mut f64, lda: *const i32, info: *mut i32, l_uplo: usize);
+        pub fn dpotf2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            info: *mut i32,
+            l_uplo: usize,
+        );
 
         pub fn dlamrg_(
             n1: *const i32,
@@ -1155,9 +1174,8 @@ fn bench_lanhs(c: &mut Criterion) {
             let mut work_f = vec![0.0f64; n];
             group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
                 bn.iter(|| {
-                    let v = unsafe {
-                        ffi::dlanhs_(&nm, &ni, a.as_ptr(), &ni, work_f.as_mut_ptr(), 1)
-                    };
+                    let v =
+                        unsafe { ffi::dlanhs_(&nm, &ni, a.as_ptr(), &ni, work_f.as_mut_ptr(), 1) };
                     black_box(v)
                 });
             });
@@ -1499,9 +1517,8 @@ fn bench_langt(c: &mut Criterion) {
             let nm = char_ptr('1');
             group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
                 bn.iter(|| {
-                    let v = unsafe {
-                        ffi::dlangt_(&nm, &ni, dl.as_ptr(), d.as_ptr(), du.as_ptr(), 1)
-                    };
+                    let v =
+                        unsafe { ffi::dlangt_(&nm, &ni, dl.as_ptr(), d.as_ptr(), du.as_ptr(), 1) };
                     black_box(v)
                 });
             });
@@ -1623,7 +1640,14 @@ fn bench_getf2(c: &mut Criterion) {
                     |(mut a_f, mut ipiv_f)| {
                         let mut info = 0i32;
                         unsafe {
-                            ffi::dgetf2_(&ni, &ni, a_f.as_mut_ptr(), &ni, ipiv_f.as_mut_ptr(), &mut info);
+                            ffi::dgetf2_(
+                                &ni,
+                                &ni,
+                                a_f.as_mut_ptr(),
+                                &ni,
+                                ipiv_f.as_mut_ptr(),
+                                &mut info,
+                            );
                         }
                         black_box((a_f, info));
                     },

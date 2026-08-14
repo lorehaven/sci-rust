@@ -17,13 +17,15 @@ pub enum RowColOrder {
 /// # Fields
 /// * `data` - Vector storing the array elements
 /// * `shape` - Vector containing the dimensions of the array
-pub trait BaseArray<E: Element>: Clone
-+ std::fmt::Debug + std::fmt::Display
-+ std::ops::Index<usize, Output = E>
-+ std::ops::Index<(usize, usize), Output = E>
-+ std::ops::IndexMut<usize, Output = E>
-+ std::ops::IndexMut<(usize, usize), Output = E> {
-
+pub trait BaseArray<E: Element>:
+    Clone
+    + std::fmt::Debug
+    + std::fmt::Display
+    + std::ops::Index<usize, Output = E>
+    + std::ops::Index<(usize, usize), Output = E>
+    + std::ops::IndexMut<usize, Output = E>
+    + std::ops::IndexMut<(usize, usize), Output = E>
+{
     /// create a new array
     fn new(data: &[E], shape: &[usize]) -> Self;
 

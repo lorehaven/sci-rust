@@ -57,7 +57,12 @@ pub fn drscl(n: i32, sa: f64, sx: &mut FortranArray<f64>, incx: i32) {
 }
 
 /// Complex Single Precision implementation of crscl
-pub fn crscl(n: i32, a: num::complex::Complex<f32>, x: &mut FortranArray<num::complex::Complex<f32>>, incx: i32) {
+pub fn crscl(
+    n: i32,
+    a: num::complex::Complex<f32>,
+    x: &mut FortranArray<num::complex::Complex<f32>>,
+    incx: i32,
+) {
     crscl_generic(
         n,
         a,
@@ -72,7 +77,12 @@ pub fn crscl(n: i32, a: num::complex::Complex<f32>, x: &mut FortranArray<num::co
 }
 
 /// Complex Double Precision implementation of zrscl
-pub fn zrscl(n: i32, a: num::complex::Complex<f64>, x: &mut FortranArray<num::complex::Complex<f64>>, incx: i32) {
+pub fn zrscl(
+    n: i32,
+    a: num::complex::Complex<f64>,
+    x: &mut FortranArray<num::complex::Complex<f64>>,
+    incx: i32,
+) {
     crscl_generic(
         n,
         a,
@@ -138,7 +148,12 @@ fn crscl_generic<R: RealScalar>(
 
     if ur.abs() < safmin || ui.abs() < safmin {
         // Both alphaR and alphaI are very small.
-        cscal(n, num::complex::Complex::new(safmin / ur, -safmin / ui), x, incx);
+        cscal(
+            n,
+            num::complex::Complex::new(safmin / ur, -safmin / ui),
+            x,
+            incx,
+        );
         csscal(n, safmax, x, incx);
     } else if ur.abs() > safmax || ui.abs() > safmax {
         if absr > ov || absi > ov {
@@ -158,7 +173,12 @@ fn crscl_generic<R: RealScalar>(
                 }
                 cscal(n, num::complex::Complex::new(one / ur, -one / ui), x, incx);
             } else {
-                cscal(n, num::complex::Complex::new(safmax / ur, -safmax / ui), x, incx);
+                cscal(
+                    n,
+                    num::complex::Complex::new(safmax / ur, -safmax / ui),
+                    x,
+                    incx,
+                );
             }
         }
     } else {

@@ -23,7 +23,16 @@ mod tests {
     fn nonunit_diag_max_norm() {
         let mut work = FortranArray::new(&[0.0_f64; 3], &[3]);
         assert_eq!(
-            dlantr(Norm::Max, Uplo::Upper, Diag::NonUnit, 3, 3, &a_upper(), 3, &mut work),
+            dlantr(
+                Norm::Max,
+                Uplo::Upper,
+                Diag::NonUnit,
+                3,
+                3,
+                &a_upper(),
+                3,
+                &mut work
+            ),
             7.0
         );
     }
@@ -35,13 +44,31 @@ mod tests {
         // matters; max is still driven by the largest off-diagonal entry.
         let mut work = FortranArray::new(&[0.0_f64; 3], &[3]);
         assert_eq!(
-            dlantr(Norm::Max, Uplo::Upper, Diag::Unit, 3, 3, &a_upper(), 3, &mut work),
+            dlantr(
+                Norm::Max,
+                Uplo::Upper,
+                Diag::Unit,
+                3,
+                3,
+                &a_upper(),
+                3,
+                &mut work
+            ),
             6.0
         );
         // A matrix whose off-diagonal entries are all below 1 still floors at 1.
         let small = FortranArray::new(&[9.0, 0.0, 0.5, 9.0], &[2, 2]);
         assert_eq!(
-            dlantr(Norm::Max, Uplo::Upper, Diag::Unit, 2, 2, &small, 2, &mut work),
+            dlantr(
+                Norm::Max,
+                Uplo::Upper,
+                Diag::Unit,
+                2,
+                2,
+                &small,
+                2,
+                &mut work
+            ),
             1.0
         );
     }
@@ -51,7 +78,16 @@ mod tests {
         let mut work = FortranArray::new(&[0.0_f64; 3], &[3]);
         // Column sums with implicit 1 diagonal: col0=1, col1=1+3=4, col2=1+4+6=11.
         assert_eq!(
-            dlantr(Norm::One, Uplo::Upper, Diag::Unit, 3, 3, &a_upper(), 3, &mut work),
+            dlantr(
+                Norm::One,
+                Uplo::Upper,
+                Diag::Unit,
+                3,
+                3,
+                &a_upper(),
+                3,
+                &mut work
+            ),
             11.0
         );
     }
@@ -63,7 +99,16 @@ mod tests {
         let mut work = FortranArray::new(&[0.0_f64; 2], &[2]);
         // Column sums: 1, 2+4=6, 3+5=8 -> 8.
         assert_eq!(
-            dlantr(Norm::One, Uplo::Upper, Diag::NonUnit, 2, 3, &a, 2, &mut work),
+            dlantr(
+                Norm::One,
+                Uplo::Upper,
+                Diag::NonUnit,
+                2,
+                3,
+                &a,
+                2,
+                &mut work
+            ),
             8.0
         );
     }
@@ -83,7 +128,16 @@ mod tests {
     #[test]
     fn frobenius_unit_diag_counts_the_implicit_ones() {
         let mut work = FortranArray::new(&[0.0_f64; 3], &[3]);
-        let v = dlantr(Norm::Frobenius, Uplo::Upper, Diag::Unit, 3, 3, &a_upper(), 3, &mut work);
+        let v = dlantr(
+            Norm::Frobenius,
+            Uplo::Upper,
+            Diag::Unit,
+            3,
+            3,
+            &a_upper(),
+            3,
+            &mut work,
+        );
         // 3 implicit 1's plus the strict upper entries 3,4,6:
         // sqrt(3 + 9+16+36) = sqrt(64) = 8.
         assert!((v - 8.0).abs() < 1e-12);

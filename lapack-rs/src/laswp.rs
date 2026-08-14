@@ -32,12 +32,28 @@
 use fortran_array::prelude::*;
 
 /// Real Single Precision implementation of laswp
-pub fn slaswp(n: i32, a: &mut FortranArray<f32>, lda: i32, k1: i32, k2: i32, ipiv: &FortranArray<i32>, incx: i32) {
+pub fn slaswp(
+    n: i32,
+    a: &mut FortranArray<f32>,
+    lda: i32,
+    k1: i32,
+    k2: i32,
+    ipiv: &FortranArray<i32>,
+    incx: i32,
+) {
     laswp(n, a, lda, k1, k2, ipiv, incx);
 }
 
 /// Real Double Precision implementation of laswp
-pub fn dlaswp(n: i32, a: &mut FortranArray<f64>, lda: i32, k1: i32, k2: i32, ipiv: &FortranArray<i32>, incx: i32) {
+pub fn dlaswp(
+    n: i32,
+    a: &mut FortranArray<f64>,
+    lda: i32,
+    k1: i32,
+    k2: i32,
+    ipiv: &FortranArray<i32>,
+    incx: i32,
+) {
     laswp(n, a, lda, k1, k2, ipiv, incx);
 }
 

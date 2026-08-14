@@ -1,23 +1,22 @@
-use base_array::prelude::*;
 use crate::array::PythonArray;
+use base_array::prelude::*;
 
-impl <E: Element> std::fmt::Display for PythonArray<E> {
-
+impl<E: Element> std::fmt::Display for PythonArray<E> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if self.is_empty() {
             return write!(f, "[]");
         }
 
         let mut offset = 0;
-        write!(f, "{}", format_recursive(self.get_data(), self.get_shape(), &mut offset))
+        write!(
+            f,
+            "{}",
+            format_recursive(self.get_data(), self.get_shape(), &mut offset)
+        )
     }
 }
 
-fn format_recursive<E: Element>(
-    data: &[E],
-    shape: &[usize],
-    offset: &mut usize,
-) -> String {
+fn format_recursive<E: Element>(data: &[E], shape: &[usize], offset: &mut usize) -> String {
     if shape.is_empty() {
         return data[*offset].to_string();
     }

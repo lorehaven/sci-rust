@@ -23,19 +23,23 @@ macro_rules! slice {
 /// Helper macro to convert tokens to `SliceIndex`
 #[macro_export]
 macro_rules! slice_index {
-    (:) => { base_array::slice::SliceIndex::Whole::<usize> };
+    (:) => {
+        base_array::slice::SliceIndex::Whole::<usize>
+    };
     ($start:literal : $end:literal) => {
         base_array::slice::SliceIndex::Slice(base_array::slice::Slice::new(
             $start as usize,
-            $end as usize
+            $end as usize,
         ))
     };
     ($start:literal : $end:literal : $step:literal) => {
         base_array::slice::SliceIndex::Slice(base_array::slice::Slice::with_step(
             $start as usize,
             $end as usize,
-            $step as usize
+            $step as usize,
         ))
     };
-    ($idx:expr) => { base_array::slice::SliceIndex::Single($idx) };
+    ($idx:expr) => {
+        base_array::slice::SliceIndex::Single($idx)
+    };
 }

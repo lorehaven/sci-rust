@@ -14,10 +14,9 @@ pub struct PythonArray<E: Element> {
 /// Base Python-style array trait.
 pub trait BasePythonArray<E: Element>: BaseArray<E> {}
 
-impl <E: Element> BasePythonArray<E> for PythonArray<E> {}
+impl<E: Element> BasePythonArray<E> for PythonArray<E> {}
 
-impl <E: Element> BaseArray<E> for PythonArray<E> {
-
+impl<E: Element> BaseArray<E> for PythonArray<E> {
     fn new(data: &[E], shape: &[usize]) -> Self {
         Self {
             data: data.to_vec(),

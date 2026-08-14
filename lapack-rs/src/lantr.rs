@@ -233,7 +233,8 @@ where
                     }
                     for j in 0..nu {
                         let len = if unit { mu.min(j) } else { mu.min(j + 1) };
-                        for (wi, &v) in work_slice[..len].iter_mut().zip(&a_data[j * ldau..][..len]) {
+                        for (wi, &v) in work_slice[..len].iter_mut().zip(&a_data[j * ldau..][..len])
+                        {
                             *wi += v.modulus();
                         }
                     }
@@ -243,7 +244,11 @@ where
                         *wi = if unit && i < min_mn { one } else { zero };
                     }
                     for j in 0..min_mn {
-                        let (start, len) = if unit { (j + 1, mu - j - 1) } else { (j, mu - j) };
+                        let (start, len) = if unit {
+                            (j + 1, mu - j - 1)
+                        } else {
+                            (j, mu - j)
+                        };
                         for (wi, &v) in work_slice[start..][..len]
                             .iter_mut()
                             .zip(&a_data[j * ldau + start..][..len])

@@ -29,7 +29,7 @@ pub mod macros;
 
 /// prelude module
 pub mod prelude {
-    pub use base_array::prelude::*;
     pub use crate::array::*;
     pub use crate::{get, slice};
+    pub use base_array::prelude::*;
 }

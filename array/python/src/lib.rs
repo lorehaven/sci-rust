@@ -29,7 +29,7 @@ pub mod ops;
 
 /// prelude module
 pub mod prelude {
-    pub use base_array::prelude::*;
     pub use super::array::*;
     pub use super::ops::prelude::*;
+    pub use base_array::prelude::*;
 }

@@ -11,11 +11,15 @@ pub struct Slice<I: Indexable> {
     pub step: I,
 }
 
-impl <I: Indexable> Slice<I> {
+impl<I: Indexable> Slice<I> {
     #[must_use]
     /// Creates a new `Slice` with the given start and end indices, using a default step size of 1
     pub fn new(start: I, end: I) -> Self {
-        Self { start, end, step: I::one() }
+        Self {
+            start,
+            end,
+            step: I::one(),
+        }
     }
 
     #[must_use]

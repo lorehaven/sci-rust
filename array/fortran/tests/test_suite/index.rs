@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests_indexing_1d {
-    use rstest::{fixture, rstest};
-    use fortran_array::prelude::*;
     use crate::assert_eq_float;
+    use fortran_array::prelude::*;
+    use rstest::{fixture, rstest};
 
     #[fixture]
     fn array() -> FortranArray<f64> {
@@ -74,9 +74,9 @@ mod tests_indexing_1d {
 
 #[cfg(test)]
 mod tests_indexing_2d {
-    use rstest::{fixture, rstest};
-    use fortran_array::prelude::*;
     use crate::assert_eq_float;
+    use fortran_array::prelude::*;
+    use rstest::{fixture, rstest};
 
     #[fixture]
     fn array() -> FortranArray<f64> {

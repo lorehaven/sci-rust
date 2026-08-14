@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests_indexing {
-    use rstest::{fixture, rstest};
-    use python_array::prelude::*;
     use crate::assert_eq_float;
+    use python_array::prelude::*;
+    use rstest::{fixture, rstest};
 
     #[fixture]
     fn array() -> PythonArray<f64> {
@@ -11,21 +11,20 @@ mod tests_indexing {
 
     #[fixture]
     fn array_nested() -> PythonArray<PythonArray<f64>> {
-        PythonArray::new(&[
-            PythonArray::new(&[1., 2., 3.], &[3]),
-            PythonArray::new(&[4., 5., 6.], &[3]),         
-        ], &[2])
+        PythonArray::new(
+            &[
+                PythonArray::new(&[1., 2., 3.], &[3]),
+                PythonArray::new(&[4., 5., 6.], &[3]),
+            ],
+            &[2],
+        )
     }
 
     #[rstest]
     #[case(0, 1.)]
     #[case(1, 2.)]
     #[case(2, 3.)]
-    fn test_index(
-        #[from(array)] arr: PythonArray<f64>,
-        #[case] idx: usize,
-        #[case] expected: f64,
-    ) {
+    fn test_index(#[from(array)] arr: PythonArray<f64>, #[case] idx: usize, #[case] expected: f64) {
         assert_eq_float!(arr[idx], expected);
     }
 

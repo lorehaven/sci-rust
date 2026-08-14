@@ -171,7 +171,10 @@ mod tests {
     #[test]
     fn conjugation_is_identity_on_reals_and_flips_complex() {
         assert_eq!((2.5_f32).conjugate(), 2.5);
-        assert_eq!(Complex::new(1.5_f64, 2.5).conjugate(), Complex::new(1.5, -2.5));
+        assert_eq!(
+            Complex::new(1.5_f64, 2.5).conjugate(),
+            Complex::new(1.5, -2.5)
+        );
     }
 
     /// The two magnitudes differ, and the difference matters: for 3-4i the
@@ -191,7 +194,10 @@ mod tests {
     #[test]
     fn fortran_div_is_real_division_and_smith_for_complex() {
         assert_eq!((6.0_f64).fortran_div(4.0), 1.5);
-        assert_eq!(Complex::new(1.0_f64, 2.0).fortran_div(Complex::new(4.0, 0.0)), Complex::new(0.25, 0.5));
+        assert_eq!(
+            Complex::new(1.0_f64, 2.0).fortran_div(Complex::new(4.0, 0.0)),
+            Complex::new(0.25, 0.5)
+        );
         // Survives a divisor whose square would overflow the naive formula.
         let huge = Complex::new(1e200_f64, 1e200);
         assert_eq!(huge.fortran_div(huge), Complex::new(1.0, 0.0));

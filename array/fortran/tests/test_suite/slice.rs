@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests_slicing_1d {
-    use rstest::{fixture, rstest};
     use fortran_array::prelude::*;
+    use rstest::{fixture, rstest};
 
     #[fixture]
     fn array() -> FortranArray<f64> {

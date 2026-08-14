@@ -177,8 +177,7 @@ where
                         let (start, len, diag) = band(uplo, nu, ku, j);
                         let strict = len - 1;
                         let mut sum = zero;
-                        for (idx, &v) in ab_data[j * ldabu + start..][..strict].iter().enumerate()
-                        {
+                        for (idx, &v) in ab_data[j * ldabu + start..][..strict].iter().enumerate() {
                             let absa = v.modulus();
                             sum += absa;
                             work_slice[j - strict + idx] += absa;
@@ -221,10 +220,10 @@ where
                         for j in 1..nu {
                             let (start, len, _) = band(uplo, nu, ku, j);
                             let strict = len - 1;
-                            let seg =
-                                FortranArray::new(&ab_data[j * ldabu + start..][..strict], &[
-                                    strict,
-                                ]);
+                            let seg = FortranArray::new(
+                                &ab_data[j * ldabu + start..][..strict],
+                                &[strict],
+                            );
                             lassq(strict as i32, &seg, 1, &mut scale, &mut sum);
                         }
                     }

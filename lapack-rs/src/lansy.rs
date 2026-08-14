@@ -170,8 +170,7 @@ where
                 Uplo::Lower => {
                     for j in 0..nu {
                         let mut sum = work_slice[j] + a_data[j * ldau + j].modulus();
-                        for (k, &v) in a_data[j * ldau + j + 1..][..nu - j - 1].iter().enumerate()
-                        {
+                        for (k, &v) in a_data[j * ldau + j + 1..][..nu - j - 1].iter().enumerate() {
                             let absa = v.modulus();
                             sum += absa;
                             work_slice[j + 1 + k] += absa;

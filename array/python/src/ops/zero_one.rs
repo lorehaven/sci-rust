@@ -1,8 +1,7 @@
-use base_array::prelude::*;
 use crate::array::PythonArray;
+use base_array::prelude::*;
 
-impl <E: Element> num_traits::Zero for PythonArray<E> {
-    
+impl<E: Element> num_traits::Zero for PythonArray<E> {
     fn zero() -> Self {
         Self::new(&[E::zero()], &[1])
     }
@@ -12,8 +11,7 @@ impl <E: Element> num_traits::Zero for PythonArray<E> {
     }
 }
 
-impl <E: Element> num_traits::One for PythonArray<E> {
-    
+impl<E: Element> num_traits::One for PythonArray<E> {
     fn one() -> Self {
         Self::new(&[E::one()], &[1])
     }

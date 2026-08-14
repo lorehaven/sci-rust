@@ -11,8 +11,7 @@ use crate::element::Number;
 ///
 /// ## `pack`
 /// ## `where`
-pub trait Masking <N: Number> {
-    
+pub trait Masking<N: Number> {
     /// Packs elements from the collection into a new `Vec` based on a provided predicate function.
     ///
     /// ### Arguments
@@ -40,14 +39,14 @@ pub trait Masking <N: Number> {
         G: FnMut(&mut N);
 }
 
-impl <N, A> Masking<N> for A
+impl<N, A> Masking<N> for A
 where
     N: Number,
     A: BaseArray<N>,
 {
     fn pack<F>(&self, predicate: F) -> Vec<N>
     where
-        F: Fn(&N) -> bool
+        F: Fn(&N) -> bool,
     {
         self.get_data()
             .iter()
@@ -59,7 +58,7 @@ where
     fn r#where<F, G>(&mut self, predicate: F, mut update_fn: G)
     where
         F: Fn(&N) -> bool,
-        G: FnMut(&mut N)
+        G: FnMut(&mut N),
     {
         for val in self.get_data_mut() {
             if predicate(val) {

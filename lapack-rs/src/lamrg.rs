@@ -31,17 +31,38 @@
 use fortran_array::prelude::*;
 
 /// Real Single Precision implementation of lamrg
-pub fn slamrg(n1: i32, n2: i32, a: &FortranArray<f32>, dtrd1: i32, dtrd2: i32, index: &mut FortranArray<i32>) {
+pub fn slamrg(
+    n1: i32,
+    n2: i32,
+    a: &FortranArray<f32>,
+    dtrd1: i32,
+    dtrd2: i32,
+    index: &mut FortranArray<i32>,
+) {
     lamrg(n1, n2, a, dtrd1, dtrd2, index);
 }
 
 /// Real Double Precision implementation of lamrg
-pub fn dlamrg(n1: i32, n2: i32, a: &FortranArray<f64>, dtrd1: i32, dtrd2: i32, index: &mut FortranArray<i32>) {
+pub fn dlamrg(
+    n1: i32,
+    n2: i32,
+    a: &FortranArray<f64>,
+    dtrd1: i32,
+    dtrd2: i32,
+    index: &mut FortranArray<i32>,
+) {
     lamrg(n1, n2, a, dtrd1, dtrd2, index);
 }
 
 /// Generic kernel, shared by both precisions.
-fn lamrg<T: RealScalar>(n1: i32, n2: i32, a: &FortranArray<T>, dtrd1: i32, dtrd2: i32, index: &mut FortranArray<i32>) {
+fn lamrg<T: RealScalar>(
+    n1: i32,
+    n2: i32,
+    a: &FortranArray<T>,
+    dtrd1: i32,
+    dtrd2: i32,
+    index: &mut FortranArray<i32>,
+) {
     let mut n1sv = n1;
     let mut n2sv = n2;
     let mut ind1 = if dtrd1 > 0 { 1 } else { n1 };

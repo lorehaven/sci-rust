@@ -11,8 +11,7 @@ pub struct FortranArray<N: Number> {
     shape: Vec<usize>,
 }
 
-impl <N: Number> BaseArray<N> for FortranArray<N> {
-
+impl<N: Number> BaseArray<N> for FortranArray<N> {
     fn new(data: &[N], shape: &[usize]) -> Self {
         Self {
             data: data.to_vec(),

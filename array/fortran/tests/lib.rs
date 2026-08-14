@@ -14,10 +14,10 @@
 
 #[cfg(test)]
 mod test_suite {
-    
+
     #[test]
     const fn test_stub() {}
-    
+
     mod array;
     mod display;
     mod index;

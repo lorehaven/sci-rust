@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
-    use rstest::rstest;
     use fortran_array::prelude::*;
+    use rstest::rstest;
 
     #[rstest]
     #[case(&[6], "1:3", None, &[1., 2., 3.])]
@@ -34,31 +34,31 @@ mod tests {
             ("1,1:2", Some(vals)) => {
                 slice!(arr, [1, 1:2], mut, = *vals);
                 slice!(arr, [:, :])
-            },
+            }
             ("2,2", Some(vals)) => {
                 slice!(arr, [2, 2], mut, = *vals);
                 slice!(arr, [:, :])
-            },
+            }
             ("3:5,1", Some(vals)) => {
                 slice!(arr, [3:5, 1], mut, = *vals);
                 slice!(arr, [:, :])
-            },
+            }
             ("1:5:2,1", Some(vals)) => {
                 slice!(arr, [1:5:2, 1], mut, = *vals);
                 slice!(arr, [:, :])
-            },
+            }
             (":,:", Some(vals)) => {
                 slice!(arr, [:, :], mut, = *vals);
                 slice!(arr, [:, :])
-            },
+            }
             ("2:4", Some(vals)) => {
                 slice!(arr, [2:4], mut, = *vals);
                 slice!(arr, [:, :])
-            },
+            }
             (":", Some(vals)) => {
                 slice!(arr, [:], mut, = *vals);
                 slice!(arr, [:, :])
-            },
+            }
             _ => panic!("Invalid test case"),
         };
         assert_eq!(result.get_data(), expected);

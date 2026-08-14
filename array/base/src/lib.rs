@@ -39,9 +39,9 @@ pub mod slicing;
 /// prelude module
 pub mod prelude {
     pub use super::array::*;
+    pub use super::element::*;
     pub use super::indexing::*;
     pub use super::masking::*;
-    pub use super::element::*;
     pub use super::scalar::*;
     pub use super::slice::*;
     pub use super::slicing::*;

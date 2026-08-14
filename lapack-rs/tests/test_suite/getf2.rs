@@ -37,10 +37,7 @@ mod tests {
     #[test]
     fn reconstructs_a_via_p_l_u() {
         // A well-conditioned 3x3 with no special structure.
-        let mut a = FortranArray::new(
-            &[4.0, 2.0, 8.0, 3.0, 1.0, 7.0, 2.0, 9.0, 5.0],
-            &[3, 3],
-        );
+        let mut a = FortranArray::new(&[4.0, 2.0, 8.0, 3.0, 1.0, 7.0, 2.0, 9.0, 5.0], &[3, 3]);
         let a_orig = a.get_data().to_vec();
         let mut ipiv = FortranArray::new(&[0_i32; 3], &[3]);
         let info = dgetf2(3, 3, &mut a, 3, &mut ipiv).unwrap();
@@ -66,9 +63,7 @@ mod tests {
                 std::cmp::Ordering::Less => 0.0,
             }
         };
-        let u = |i: usize, j: usize| -> f64 {
-            if i <= j { lu[i + j * 3] } else { 0.0 }
-        };
+        let u = |i: usize, j: usize| -> f64 { if i <= j { lu[i + j * 3] } else { 0.0 } };
         for (i, row) in permuted.iter().enumerate() {
             for (j, &expected) in row.iter().enumerate() {
                 let mut sum = 0.0;

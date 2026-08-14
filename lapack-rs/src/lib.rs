@@ -214,3 +214,30 @@ pub mod ladiv;
 
 /// larfg implementation
 pub mod larfg;
+
+/// larf implementation
+pub mod larf;
+
+/// larft_lvl2 implementation
+pub mod larft_lvl2;
+
+/// larf1f implementation
+pub mod larf1f;
+
+/// larf1l implementation
+pub mod larf1l;
+
+/// larfb implementation
+pub mod larfb;
+
+/// lacn2 implementation
+pub mod lacn2;
+
+/// lamc3 implementation
+pub mod lamc3;
+
+/// iparmq implementation
+pub mod iparmq;
+
+/// laruv implementation
+pub mod laruv;

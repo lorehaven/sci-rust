@@ -60,6 +60,26 @@ pub enum Side {
     Right,
 }
 
+/// Which order a sequence of elementary reflectors is applied in
+/// (`larft`/`larfb` and the block-reflector family).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Direct {
+    /// `H = H(1) H(2) ... H(k)` (`'F'`).
+    Forward,
+    /// `H = H(k) ... H(2) H(1)` (`'B'`).
+    Backward,
+}
+
+/// How the individual reflector vectors are stored in the `V` matrix
+/// (`larft`/`larfb` and the block-reflector family).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Storev {
+    /// Each reflector's vector is a column of `V` (`'C'`).
+    Columnwise,
+    /// Each reflector's vector is a row of `V` (`'R'`).
+    Rowwise,
+}
+
 /// Which matrix (or vector) norm a `lan*` routine should compute.
 ///
 /// Unlike the other option enums, several variants accept more than one
@@ -146,10 +166,12 @@ option_enum!(
 );
 option_enum!(Diag, "diagonal", Self::NonUnit => 'N', Self::Unit => 'U');
 option_enum!(Side, "side", Self::Left => 'L', Self::Right => 'R');
+option_enum!(Direct, "reflector direction", Self::Forward => 'F', Self::Backward => 'B');
+option_enum!(Storev, "reflector storage", Self::Columnwise => 'C', Self::Rowwise => 'R');
 
 #[cfg(test)]
 mod tests {
-    use super::{Diag, Norm, Side, Trans, Uplo};
+    use super::{Diag, Direct, Norm, Side, Storev, Trans, Uplo};
 
     #[test]
     fn norm_characters_round_trip_and_alias() {
@@ -181,6 +203,12 @@ mod tests {
         }
         for v in [Side::Left, Side::Right] {
             assert_eq!(Side::from_char(v.to_char()), Some(v));
+        }
+        for v in [Direct::Forward, Direct::Backward] {
+            assert_eq!(Direct::from_char(v.to_char()), Some(v));
+        }
+        for v in [Storev::Columnwise, Storev::Rowwise] {
+            assert_eq!(Storev::from_char(v.to_char()), Some(v));
         }
     }
 

@@ -23,6 +23,7 @@
 
 use fortran_array::prelude::*;
 use num::complex::Complex;
+use num::traits::Zero;
 
 /// Raw bindings to the reference Fortran routines.
 ///
@@ -2598,6 +2599,335 @@ mod ffi {
         pub fn dladiv_(a: *const f64, b: *const f64, c: *const f64, d: *const f64, p: *mut f64, q: *mut f64);
         pub fn cladiv_(x: *const Complex<f32>, y: *const Complex<f32>) -> Complex<f32>;
         pub fn zladiv_(x: *const Complex<f64>, y: *const Complex<f64>) -> Complex<f64>;
+        pub fn slarf_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const f32,
+            incv: *const i32,
+            tau: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            work: *mut f32,
+            sl: usize,
+        );
+        pub fn dlarf_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const f64,
+            incv: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            sl: usize,
+        );
+        pub fn clarf_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const Complex<f32>,
+            incv: *const i32,
+            tau: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            work: *mut Complex<f32>,
+            sl: usize,
+        );
+        pub fn zlarf_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const Complex<f64>,
+            incv: *const i32,
+            tau: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            work: *mut Complex<f64>,
+            sl: usize,
+        );
+        pub fn slarft_lvl2_(
+            direct: *const c_char,
+            storev: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            v: *const f32,
+            ldv: *const i32,
+            tau: *const f32,
+            t: *mut f32,
+            ldt: *const i32,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn dlarft_lvl2_(
+            direct: *const c_char,
+            storev: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            v: *const f64,
+            ldv: *const i32,
+            tau: *const f64,
+            t: *mut f64,
+            ldt: *const i32,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn clarft_lvl2_(
+            direct: *const c_char,
+            storev: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            v: *const Complex<f32>,
+            ldv: *const i32,
+            tau: *const Complex<f32>,
+            t: *mut Complex<f32>,
+            ldt: *const i32,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn zlarft_lvl2_(
+            direct: *const c_char,
+            storev: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            v: *const Complex<f64>,
+            ldv: *const i32,
+            tau: *const Complex<f64>,
+            t: *mut Complex<f64>,
+            ldt: *const i32,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn slarf1f_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const f32,
+            incv: *const i32,
+            tau: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            work: *mut f32,
+            sl: usize,
+        );
+        pub fn dlarf1f_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const f64,
+            incv: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            sl: usize,
+        );
+        pub fn clarf1f_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const Complex<f32>,
+            incv: *const i32,
+            tau: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            work: *mut Complex<f32>,
+            sl: usize,
+        );
+        pub fn zlarf1f_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const Complex<f64>,
+            incv: *const i32,
+            tau: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            work: *mut Complex<f64>,
+            sl: usize,
+        );
+        pub fn slarf1l_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const f32,
+            incv: *const i32,
+            tau: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            work: *mut f32,
+            sl: usize,
+        );
+        pub fn dlarf1l_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const f64,
+            incv: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            sl: usize,
+        );
+        pub fn clarf1l_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const Complex<f32>,
+            incv: *const i32,
+            tau: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            work: *mut Complex<f32>,
+            sl: usize,
+        );
+        pub fn zlarf1l_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const Complex<f64>,
+            incv: *const i32,
+            tau: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            work: *mut Complex<f64>,
+            sl: usize,
+        );
+        pub fn slarfb_(
+            side: *const i8,
+            trans: *const i8,
+            direct: *const i8,
+            storev: *const i8,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            v: *const f32,
+            ldv: *const i32,
+            t: *const f32,
+            ldt: *const i32,
+            c: *mut f32,
+            ldc: *const i32,
+            work: *mut f32,
+            ldwork: *const i32,
+            side_len: usize,
+            trans_len: usize,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn dlarfb_(
+            side: *const i8,
+            trans: *const i8,
+            direct: *const i8,
+            storev: *const i8,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            v: *const f64,
+            ldv: *const i32,
+            t: *const f64,
+            ldt: *const i32,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            ldwork: *const i32,
+            side_len: usize,
+            trans_len: usize,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn clarfb_(
+            side: *const i8,
+            trans: *const i8,
+            direct: *const i8,
+            storev: *const i8,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            v: *const Complex<f32>,
+            ldv: *const i32,
+            t: *const Complex<f32>,
+            ldt: *const i32,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            work: *mut Complex<f32>,
+            ldwork: *const i32,
+            side_len: usize,
+            trans_len: usize,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn zlarfb_(
+            side: *const i8,
+            trans: *const i8,
+            direct: *const i8,
+            storev: *const i8,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            v: *const Complex<f64>,
+            ldv: *const i32,
+            t: *const Complex<f64>,
+            ldt: *const i32,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            work: *mut Complex<f64>,
+            ldwork: *const i32,
+            side_len: usize,
+            trans_len: usize,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn slacn2_(
+            n: *const i32,
+            v: *mut f32,
+            x: *mut f32,
+            isgn: *mut i32,
+            est: *mut f32,
+            kase: *mut i32,
+            isave: *mut i32,
+        );
+        pub fn dlacn2_(
+            n: *const i32,
+            v: *mut f64,
+            x: *mut f64,
+            isgn: *mut i32,
+            est: *mut f64,
+            kase: *mut i32,
+            isave: *mut i32,
+        );
+        pub fn clacn2_(
+            n: *const i32,
+            v: *mut Complex<f32>,
+            x: *mut Complex<f32>,
+            est: *mut f32,
+            kase: *mut i32,
+            isave: *mut i32,
+        );
+        pub fn zlacn2_(
+            n: *const i32,
+            v: *mut Complex<f64>,
+            x: *mut Complex<f64>,
+            est: *mut f64,
+            kase: *mut i32,
+            isave: *mut i32,
+        );
+        pub fn dlaruv_(iseed: *mut i32, n: *const i32, x: *mut f64);
+        pub fn slaruv_(iseed: *mut i32, n: *const i32, x: *mut f32);
+        pub fn iparmq_(
+            ispec: *const i32,
+            name: *const c_char,
+            opts: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            lwork: *const i32,
+            name_len: usize,
+            opts_len: usize,
+        ) -> i32;
+        pub fn dlamc3_(a: *const f64, b: *const f64) -> f64;
+        pub fn slamc3_(a: *const f32, b: *const f32) -> f32;
     }
 }
 
@@ -8674,6 +9004,92 @@ fn parity_zladiv() {
 }
 
 // ---------------------------------------------------------------------------
+// larf (apply a Householder reflector)
+// ---------------------------------------------------------------------------
+
+type RustLarf<T> = fn(
+    lapack_rs::options::Side,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FortranLarf<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *mut T,
+    usize,
+);
+
+fn check_larf<T: Elem>(rust: RustLarf<T>, fortran: FortranLarf<T>, seed: u64) {
+    use lapack_rs::options::Side;
+    // (m, n) covering square, m<n, m>n, and 1x1; both sides; both a nonzero
+    // tau and tau=0 (a documented no-op); v with a nonzero and an
+    // all-zero trailing part (exercises the LASTV scan-back).
+    for &(m, n) in &[(1i32, 1i32), (3, 4), (4, 3), (5, 5)] {
+        for &side in &[Side::Left, Side::Right] {
+            let vlen = if side == Side::Left { m } else { n } as usize;
+            for &tau_is_zero in &[false, true] {
+                for &trailing_zero in &[false, true] {
+                    let mut rng = Rng::new(seed);
+                    let mut v: Vec<T> = (0..vlen).map(|_| T::sample(&mut rng)).collect();
+                    if trailing_zero && vlen > 1 {
+                        let l = v.len();
+                        v[l - 1] = T::zero();
+                    }
+                    let tau = if tau_is_zero { T::zero() } else { T::gen_nonzero(&mut rng) };
+                    let c0: Vec<T> = (0..(m * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                    let wlen = if side == Side::Left { n } else { m } as usize;
+                    let case = format!("m={m} n={n} side={side:?} tau0={tau_is_zero} trail0={trailing_zero}");
+
+                    let v_rust = FortranArray::new(&v, &[vlen]);
+                    let mut c_rust = FortranArray::new(&c0, &[m as usize, n as usize]);
+                    let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); wlen.max(1)], &[wlen.max(1)]);
+                    rust(side, m, n, &v_rust, 1, tau, &mut c_rust, m, &mut work_rust).unwrap();
+
+                    let sc = if side == Side::Left { 'L' } else { 'R' };
+                    let scc = sc as i8;
+                    let mut c_f = c0.clone();
+                    let mut work_f = vec![T::from_f64(0.0); wlen.max(1)];
+                    unsafe {
+                        fortran(&scc, &m, &n, v.as_ptr(), &1, &tau, c_f.as_mut_ptr(), &m, work_f.as_mut_ptr(), 1);
+                    }
+
+                    assert_bit_exact(c_rust.get_data(), &c_f, "larf", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slarf() {
+    check_larf(lapack_rs::larf::slarf, ffi::slarf_, 1681);
+}
+#[test]
+fn parity_dlarf() {
+    check_larf(lapack_rs::larf::dlarf, ffi::dlarf_, 1682);
+}
+#[test]
+fn parity_clarf() {
+    check_larf(lapack_rs::larf::clarf, ffi::clarf_, 1683);
+}
+#[test]
+fn parity_zlarf() {
+    check_larf(lapack_rs::larf::zlarf, ffi::zlarf_, 1684);
+}
+
+// ---------------------------------------------------------------------------
 // rot (apply a plane rotation)
 // ---------------------------------------------------------------------------
 
@@ -9434,4 +9850,839 @@ fn parity_zlaev2() {
         Complex::new(1e150, 1e150),
     ];
     check_laev2_complex(lapack_rs::laev2::zlaev2, ffi::zlaev2_, vals);
+}
+
+// ---------------------------------------------------------------------------
+// larft_lvl2 (build the triangular factor of a block reflector, Level 2)
+// ---------------------------------------------------------------------------
+
+type RustLarftLvl2<T> = fn(
+    lapack_rs::options::Direct,
+    lapack_rs::options::Storev,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+type FortranLarftLvl2<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    usize,
+    usize,
+);
+
+/// (n, k, extra leading-dimension padding for v, extra padding for t) —
+/// covering a 1x1 edge case, the reference doxygen's own n=5/k=3 worked
+/// example, the k=n edge case, and a case with `ldv`/`ldt` genuinely larger
+/// than the referenced extent (to catch a wrong stride).
+const LARFT_LVL2_SHAPES: &[(i32, i32, i32, i32)] = &[(1, 1, 0, 0), (5, 3, 0, 0), (5, 5, 0, 0), (7, 4, 2, 3)];
+
+#[allow(clippy::too_many_lines)]
+fn check_larft_lvl2<T: Elem>(rust: RustLarftLvl2<T>, fortran: FortranLarftLvl2<T>, seed: u64) {
+    use lapack_rs::options::{Direct, Storev};
+
+    for &(n, k, ldv_extra, ldt_extra) in LARFT_LVL2_SHAPES {
+        for &direct in &[Direct::Forward, Direct::Backward] {
+            for &storev in &[Storev::Columnwise, Storev::Rowwise] {
+                for &zero_tau_idx in &[None, Some(k / 2)] {
+                    for &trim in &[false, true] {
+                        let mut rng = Rng::new(seed);
+                        let ldv = if storev == Storev::Columnwise { n + ldv_extra } else { k + ldv_extra };
+                        let vcols = if storev == Storev::Columnwise { k } else { n };
+                        let ldt = k + ldt_extra;
+
+                        let mut v: Vec<T> = (0..(ldv * vcols) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let mut tau: Vec<T> = (0..k as usize).map(|_| T::gen_nonzero(&mut rng)).collect();
+                        if let Some(idx) = zero_tau_idx
+                            && (idx as usize) < tau.len()
+                        {
+                            tau[idx as usize] = T::zero();
+                        }
+
+                        // Deliberately zero a random-length prefix/suffix of
+                        // each reflector's trimmable region (the trailing
+                        // part for Forward, the leading part for Backward) so
+                        // the LASTV/PREVLASTV scan-back is actually exercised
+                        // rather than always landing on the last entry.
+                        if trim {
+                            let vidx = |row: i32, col: i32| (col * ldv + row) as usize;
+                            for ii in 0..k {
+                                let i1 = ii + 1; // 1-based I
+                                let region: Vec<i32> = match direct {
+                                    Direct::Forward => ((i1 + 1)..=n).collect(),
+                                    Direct::Backward => (1..=(i1 - 1)).collect(),
+                                };
+                                if region.is_empty() {
+                                    continue;
+                                }
+                                // Capped below `region.len()`: always leave the
+                                // search's last-resort (boundary) entry
+                                // nonzero, so `LASTV` is always actually
+                                // found rather than landing on the
+                                // reference's "not found" sentinel. That
+                                // sentinel path coincides with a genuine
+                                // latent fragility in the reference itself
+                                // (an uninitialized/carried-over `LASTV` when
+                                // a later reflector's search range is empty)
+                                // that isn't this crate's to reproduce.
+                                let cut = (rng.next_u64() as usize) % region.len();
+                                let zeroed: &[i32] = match direct {
+                                    Direct::Forward => &region[region.len() - cut..],
+                                    Direct::Backward => &region[..cut],
+                                };
+                                for &r1 in zeroed {
+                                    match storev {
+                                        Storev::Columnwise => v[vidx(r1 - 1, ii)] = T::zero(),
+                                        Storev::Rowwise => v[vidx(ii, r1 - 1)] = T::zero(),
+                                    }
+                                }
+                            }
+                        }
+
+                        let t0: Vec<T> = (0..(ldt * k) as usize).map(|_| T::sample(&mut rng)).collect();
+
+                        let case = format!(
+                            "n={n} k={k} ldv={ldv} ldt={ldt} direct={direct:?} storev={storev:?} zero_tau={zero_tau_idx:?} trim={trim}"
+                        );
+                        let v_rust = FortranArray::new(&v, &[ldv as usize, vcols as usize]);
+                        let tau_rust = FortranArray::new(&tau, &[k as usize]);
+                        let mut t_rust = FortranArray::new(&t0, &[ldt as usize, k as usize]);
+                        rust(direct, storev, n, k, &v_rust, ldv, &tau_rust, &mut t_rust, ldt).unwrap();
+
+                        let dc = direct.to_char() as i8;
+                        let sc = storev.to_char() as i8;
+                        let mut t_f = t0.clone();
+                        unsafe {
+                            fortran(
+                                &dc,
+                                &sc,
+                                &n,
+                                &k,
+                                v.as_ptr(),
+                                &ldv,
+                                tau.as_ptr(),
+                                t_f.as_mut_ptr(),
+                                &ldt,
+                                1,
+                                1,
+                            );
+                        }
+
+                        assert_bit_exact(t_rust.get_data(), &t_f, "larft_lvl2", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slarft_lvl2() {
+    check_larft_lvl2(lapack_rs::larft_lvl2::slarft_lvl2, ffi::slarft_lvl2_, 1691);
+}
+#[test]
+fn parity_dlarft_lvl2() {
+    check_larft_lvl2(lapack_rs::larft_lvl2::dlarft_lvl2, ffi::dlarft_lvl2_, 1692);
+}
+#[test]
+fn parity_clarft_lvl2() {
+    check_larft_lvl2(lapack_rs::larft_lvl2::clarft_lvl2, ffi::clarft_lvl2_, 1693);
+}
+#[test]
+fn parity_zlarft_lvl2() {
+    check_larft_lvl2(lapack_rs::larft_lvl2::zlarft_lvl2, ffi::zlarft_lvl2_, 1694);
+}
+
+// ---------------------------------------------------------------------------
+// larf1f (apply a Householder reflector, v(1) = 1 implicit/unstored)
+// ---------------------------------------------------------------------------
+
+type RustLarf1f<T> = fn(
+    lapack_rs::options::Side,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FortranLarf1f<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *mut T,
+    usize,
+);
+
+fn check_larf1f<T: Elem>(rust: RustLarf1f<T>, fortran: FortranLarf1f<T>, seed: u64) {
+    use lapack_rs::options::Side;
+    // (m, n) covering square, m<n, m>n, and 1x1; both sides; an extra `ldc`
+    // padding row; a nonzero and an all-zero `v` tail (exercising the
+    // reference's `LASTV.EQ.1` fast path, which skips `GEMV`/`GER`
+    // entirely); tau = 0 (documented no-op).
+    for &(m, n) in &[(1i32, 1i32), (3, 4), (4, 3), (5, 5)] {
+        for &ldc_extra in &[0i32, 2] {
+            let ldc = m + ldc_extra;
+            for &side in &[Side::Left, Side::Right] {
+                let vlen = if side == Side::Left { m } else { n } as usize;
+                for &tau_is_zero in &[false, true] {
+                    for &all_zero_tail in &[false, true] {
+                        let mut rng = Rng::new(seed);
+                        // v[0] (V(1), the implicit/unstored leading 1) is a
+                        // distinctive sentinel: the routine must never read
+                        // it, so if it accidentally did, this value would
+                        // corrupt the result and the parity check would catch it.
+                        let mut v: Vec<T> = vec![T::from_f64(12345.0)];
+                        v.extend((1..vlen.max(1)).map(|_| T::sample(&mut rng)));
+                        if vlen < 1 {
+                            v.push(T::zero());
+                        }
+                        if all_zero_tail {
+                            for x in v.iter_mut().skip(1) {
+                                *x = T::zero();
+                            }
+                        }
+                        let tau = if tau_is_zero { T::zero() } else { T::gen_nonzero(&mut rng) };
+                        let c0: Vec<T> = (0..(ldc * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let wlen = if side == Side::Left { n } else { m } as usize;
+                        let case = format!(
+                            "m={m} n={n} ldc={ldc} side={side:?} tau0={tau_is_zero} alltail0={all_zero_tail}"
+                        );
+
+                        let v_rust = FortranArray::new(&v, &[v.len()]);
+                        let mut c_rust = FortranArray::new(&c0, &[ldc as usize, n as usize]);
+                        let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); wlen.max(1)], &[wlen.max(1)]);
+                        rust(side, m, n, &v_rust, 1, tau, &mut c_rust, ldc, &mut work_rust).unwrap();
+
+                        let sc = if side == Side::Left { 'L' } else { 'R' };
+                        let scc = sc as i8;
+                        let mut c_f = c0.clone();
+                        let mut work_f = vec![T::from_f64(0.0); wlen.max(1)];
+                        unsafe {
+                            fortran(&scc, &m, &n, v.as_ptr(), &1, &tau, c_f.as_mut_ptr(), &ldc, work_f.as_mut_ptr(), 1);
+                        }
+
+                        assert_bit_exact(c_rust.get_data(), &c_f, "larf1f", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slarf1f() {
+    check_larf1f(lapack_rs::larf1f::slarf1f, ffi::slarf1f_, 1711);
+}
+#[test]
+fn parity_dlarf1f() {
+    check_larf1f(lapack_rs::larf1f::dlarf1f, ffi::dlarf1f_, 1712);
+}
+#[test]
+fn parity_clarf1f() {
+    check_larf1f(lapack_rs::larf1f::clarf1f, ffi::clarf1f_, 1713);
+}
+#[test]
+fn parity_zlarf1f() {
+    check_larf1f(lapack_rs::larf1f::zlarf1f, ffi::zlarf1f_, 1714);
+}
+
+// ---------------------------------------------------------------------------
+// larf1l (apply a Householder reflector, v(lastv) = 1 implicit/unstored)
+// ---------------------------------------------------------------------------
+
+type RustLarf1l<T> = fn(
+    lapack_rs::options::Side,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FortranLarf1l<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *mut T,
+    usize,
+);
+
+fn check_larf1l<T: Elem>(rust: RustLarf1l<T>, fortran: FortranLarf1l<T>, seed: u64) {
+    use lapack_rs::options::Side;
+    // (m, n) covering square, m<n, m>n, and 1x1; both sides; an extra `ldc`
+    // padding row; a nonzero and an all-zero leading run (exercising the
+    // reference's `LASTV.EQ.FIRSTV` fast path — which for `side = Right` is
+    // exactly where the real and complex references disagree on which
+    // column gets scaled, see `larf1l`'s module docs); tau = 0.
+    for &(m, n) in &[(1i32, 1i32), (3, 4), (4, 3), (5, 5)] {
+        for &ldc_extra in &[0i32, 2] {
+            let ldc = m + ldc_extra;
+            for &side in &[Side::Left, Side::Right] {
+                let vlen = if side == Side::Left { m } else { n } as usize;
+                for &tau_is_zero in &[false, true] {
+                    for &all_zero_leading in &[false, true] {
+                        let mut rng = Rng::new(seed);
+                        // v's last entry (V(lastv), the implicit/unstored
+                        // trailing 1) is a distinctive sentinel the routine
+                        // must never read.
+                        let mut v: Vec<T> = (0..vlen.max(1).saturating_sub(1)).map(|_| T::sample(&mut rng)).collect();
+                        v.push(T::from_f64(12345.0));
+                        if all_zero_leading && vlen > 1 {
+                            let l = v.len();
+                            for x in &mut v[..l - 1] {
+                                *x = T::zero();
+                            }
+                        }
+                        let tau = if tau_is_zero { T::zero() } else { T::gen_nonzero(&mut rng) };
+                        let c0: Vec<T> = (0..(ldc * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let wlen = if side == Side::Left { n } else { m } as usize;
+                        let case = format!(
+                            "m={m} n={n} ldc={ldc} side={side:?} tau0={tau_is_zero} allleading0={all_zero_leading}"
+                        );
+
+                        let v_rust = FortranArray::new(&v, &[v.len()]);
+                        let mut c_rust = FortranArray::new(&c0, &[ldc as usize, n as usize]);
+                        let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); wlen.max(1)], &[wlen.max(1)]);
+                        rust(side, m, n, &v_rust, 1, tau, &mut c_rust, ldc, &mut work_rust).unwrap();
+
+                        let sc = if side == Side::Left { 'L' } else { 'R' };
+                        let scc = sc as i8;
+                        let mut c_f = c0.clone();
+                        let mut work_f = vec![T::from_f64(0.0); wlen.max(1)];
+                        unsafe {
+                            fortran(&scc, &m, &n, v.as_ptr(), &1, &tau, c_f.as_mut_ptr(), &ldc, work_f.as_mut_ptr(), 1);
+                        }
+
+                        assert_bit_exact(c_rust.get_data(), &c_f, "larf1l", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slarf1l() {
+    check_larf1l(lapack_rs::larf1l::slarf1l, ffi::slarf1l_, 1721);
+}
+#[test]
+fn parity_dlarf1l() {
+    check_larf1l(lapack_rs::larf1l::dlarf1l, ffi::dlarf1l_, 1722);
+}
+#[test]
+fn parity_clarf1l() {
+    check_larf1l(lapack_rs::larf1l::clarf1l, ffi::clarf1l_, 1723);
+}
+#[test]
+fn parity_zlarf1l() {
+    check_larf1l(lapack_rs::larf1l::zlarf1l, ffi::zlarf1l_, 1724);
+}
+
+// ---------------------------------------------------------------------------
+// larfb (apply a block reflector)
+// ---------------------------------------------------------------------------
+
+#[allow(clippy::type_complexity)]
+type RustLarfb<T> = fn(
+    lapack_rs::options::Side,
+    lapack_rs::options::Trans,
+    lapack_rs::options::Direct,
+    lapack_rs::options::Storev,
+    i32,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+#[allow(clippy::type_complexity)]
+type FortranLarfb<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i8,
+    *const i8,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    usize,
+    usize,
+    usize,
+    usize,
+);
+
+/// `(m, n, k, ldv_extra, ldt_extra, ldc_extra, ldwork_extra)` — a tiny `k=1`
+/// case, a case with `k` strictly less than both `m` and `n` (exercising the
+/// `M>K`/`N>K` accumulate/update branches), a case with `k == min(m, n)`
+/// (skipping those branches on at least one side), and a padded case with
+/// every leading dimension genuinely larger than the referenced extent (to
+/// catch a wrong stride).
+const LARFB_SHAPES: &[(i32, i32, i32, i32, i32, i32, i32)] =
+    &[(1, 1, 1, 0, 0, 0, 0), (5, 4, 2, 0, 0, 0, 0), (4, 3, 3, 0, 0, 0, 0), (6, 5, 3, 2, 3, 2, 2)];
+
+#[allow(clippy::too_many_lines)]
+fn check_larfb<T: Elem>(rust: RustLarfb<T>, fortran: FortranLarfb<T>, trans_values: &[lapack_rs::options::Trans], seed: u64) {
+    use lapack_rs::options::{Direct, Side, Storev};
+
+    for &(m, n, k, ldv_extra, ldt_extra, ldc_extra, ldwork_extra) in LARFB_SHAPES {
+        for &direct in &[Direct::Forward, Direct::Backward] {
+            for &storev in &[Storev::Columnwise, Storev::Rowwise] {
+                for &side in &[Side::Left, Side::Right] {
+                    for &trans in trans_values {
+                        let mut rng = Rng::new(seed);
+
+                        let ldv = match (storev, side) {
+                            (Storev::Columnwise, Side::Left) => m + ldv_extra,
+                            (Storev::Columnwise, Side::Right) => n + ldv_extra,
+                            (Storev::Rowwise, _) => k + ldv_extra,
+                        };
+                        let vcols = match (storev, side) {
+                            (Storev::Columnwise, _) => k,
+                            (Storev::Rowwise, Side::Left) => m,
+                            (Storev::Rowwise, Side::Right) => n,
+                        };
+                        let ldt = k + ldt_extra;
+                        let ldc = m + ldc_extra;
+                        let ldwork = match side {
+                            Side::Left => n + ldwork_extra,
+                            Side::Right => m + ldwork_extra,
+                        };
+                        let wcols = k;
+
+                        let v: Vec<T> = (0..(ldv * vcols) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let t0: Vec<T> = (0..(ldt * k) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let c0: Vec<T> = (0..(ldc * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                        let work0: Vec<T> = (0..(ldwork * wcols) as usize).map(|_| T::sample(&mut rng)).collect();
+
+                        let case = format!(
+                            "m={m} n={n} k={k} ldv={ldv} ldt={ldt} ldc={ldc} ldwork={ldwork} direct={direct:?} storev={storev:?} side={side:?} trans={trans:?}"
+                        );
+
+                        let v_rust = FortranArray::new(&v, &[ldv as usize, vcols.max(1) as usize]);
+                        let t_rust = FortranArray::new(&t0, &[ldt as usize, k.max(1) as usize]);
+                        let mut c_rust = FortranArray::new(&c0, &[ldc as usize, n as usize]);
+                        let mut work_rust = FortranArray::new(&work0, &[ldwork as usize, wcols.max(1) as usize]);
+                        rust(side, trans, direct, storev, m, n, k, &v_rust, ldv, &t_rust, ldt, &mut c_rust, ldc, &mut work_rust, ldwork)
+                            .unwrap();
+
+                        let sc = side.to_char() as i8;
+                        let tc = trans.to_char() as i8;
+                        let dc = direct.to_char() as i8;
+                        let stc = storev.to_char() as i8;
+                        let mut c_f = c0.clone();
+                        let mut work_f = work0.clone();
+                        unsafe {
+                            fortran(
+                                &sc,
+                                &tc,
+                                &dc,
+                                &stc,
+                                &m,
+                                &n,
+                                &k,
+                                v.as_ptr(),
+                                &ldv,
+                                t0.as_ptr(),
+                                &ldt,
+                                c_f.as_mut_ptr(),
+                                &ldc,
+                                work_f.as_mut_ptr(),
+                                &ldwork,
+                                1,
+                                1,
+                                1,
+                                1,
+                            );
+                        }
+
+                        assert_bit_exact(c_rust.get_data(), &c_f, "larfb", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slarfb() {
+    use lapack_rs::options::Trans;
+    check_larfb(lapack_rs::larfb::slarfb, ffi::slarfb_, &[Trans::NoTranspose, Trans::Transpose], 1731);
+}
+#[test]
+fn parity_dlarfb() {
+    use lapack_rs::options::Trans;
+    check_larfb(lapack_rs::larfb::dlarfb, ffi::dlarfb_, &[Trans::NoTranspose, Trans::Transpose], 1732);
+}
+#[test]
+fn parity_clarfb() {
+    use lapack_rs::options::Trans;
+    check_larfb(lapack_rs::larfb::clarfb, ffi::clarfb_, &[Trans::NoTranspose, Trans::ConjugateTranspose], 1733);
+}
+#[test]
+fn parity_zlarfb() {
+    use lapack_rs::options::Trans;
+    check_larfb(lapack_rs::larfb::zlarfb, ffi::zlarfb_, &[Trans::NoTranspose, Trans::ConjugateTranspose], 1734);
+}
+
+// ---------------------------------------------------------------------------
+// lacn2 (1-norm estimate of a matrix via reverse communication)
+// ---------------------------------------------------------------------------
+
+type RustLacn2Real<T> = fn(
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+    &mut FortranArray<i32>,
+    &mut T,
+    &mut i32,
+    &mut [i32; 3],
+);
+type FortranLacn2Real<T> =
+    unsafe extern "C" fn(*const i32, *mut T, *mut T, *mut i32, *mut T, *mut i32, *mut i32);
+
+/// Drives `rust` and `fortran` in lockstep against the same randomly
+/// generated `n x n` matrix `A`, asserting every piece of state
+/// (`x`, `v`, `est`, `kase`, `isave`, `isgn`) is bit-exact after *every*
+/// call — not just the final estimate — since a reverse-communication
+/// routine's entire contract is the sequence of intermediate requests, not
+/// only where it ends up.
+#[allow(clippy::needless_range_loop, clippy::assign_op_pattern)]
+fn check_lacn2_real<T: Elem + RealScalar>(rust: RustLacn2Real<T>, fortran: FortranLacn2Real<T>, seed: u64) {
+    for &n in &[1i32, 2, 3, 5, 8] {
+        let nu = n as usize;
+        let mut rng = Rng::new(seed + n as u64);
+        let a: Vec<T> = (0..nu * nu).map(|_| T::sample(&mut rng)).collect();
+        let case = format!("lacn2 n={n}");
+
+        let mut v_r = FortranArray::new(&vec![T::zero(); nu], &[nu]);
+        let mut x_r = FortranArray::new(&vec![T::zero(); nu], &[nu]);
+        let mut isgn_r = FortranArray::new(&vec![0i32; nu], &[nu]);
+        let mut est_r = T::zero();
+        let mut kase_r = 0i32;
+        let mut isave_r = [0i32; 3];
+
+        let mut v_f = vec![T::zero(); nu];
+        let mut x_f = vec![T::zero(); nu];
+        let mut isgn_f = vec![0i32; nu];
+        let mut est_f = T::zero();
+        let mut kase_f = 0i32;
+        let mut isave_f = [0i32; 3];
+
+        for iter in 0..100 {
+            rust(n, &mut v_r, &mut x_r, &mut isgn_r, &mut est_r, &mut kase_r, &mut isave_r);
+            unsafe {
+                fortran(
+                    &n,
+                    v_f.as_mut_ptr(),
+                    x_f.as_mut_ptr(),
+                    isgn_f.as_mut_ptr(),
+                    &mut est_f,
+                    &mut kase_f,
+                    isave_f.as_mut_ptr(),
+                );
+            }
+
+            assert_eq!(kase_r, kase_f, "lacn2 kase mismatch for {case} at iter {iter}");
+            assert_eq!(isave_r, isave_f, "lacn2 isave mismatch for {case} at iter {iter}");
+            assert_eq!(isgn_r.get_data(), &isgn_f[..], "lacn2 isgn mismatch for {case} at iter {iter}");
+            assert_bit_exact(x_r.get_data(), &x_f, "lacn2 x", &case);
+            assert_bit_exact(v_r.get_data(), &v_f, "lacn2 v", &case);
+            assert_bit_exact(&[est_r], &[est_f], "lacn2 est", &case);
+
+            if kase_r == 0 {
+                break;
+            }
+            assert!(iter < 99, "lacn2 failed to converge for {case}");
+
+            // Caller-side work: overwrite x with A*x (kase=1) or Aᵀ*x
+            // (kase=2). Computed once and fed identically to both sides, so
+            // this transform's own rounding can't be the source of a
+            // mismatch — only lacn2's own arithmetic can.
+            let xin = x_r.get_data().to_vec();
+            let mut new_x = vec![T::zero(); nu];
+            for i in 0..nu {
+                let mut sum = T::zero();
+                for j in 0..nu {
+                    let (row, col) = if kase_r == 1 { (i, j) } else { (j, i) };
+                    sum = sum + a[col * nu + row] * xin[j];
+                }
+                new_x[i] = sum;
+            }
+            x_r = FortranArray::new(&new_x, &[nu]);
+            x_f = new_x;
+        }
+    }
+}
+
+#[test]
+fn parity_slacn2() {
+    check_lacn2_real(lapack_rs::lacn2::slacn2, ffi::slacn2_, 1741);
+}
+#[test]
+fn parity_dlacn2() {
+    check_lacn2_real(lapack_rs::lacn2::dlacn2, ffi::dlacn2_, 1742);
+}
+
+type RustLacn2Complex<R> =
+    fn(i32, &mut FortranArray<Complex<R>>, &mut FortranArray<Complex<R>>, &mut R, &mut i32, &mut [i32; 3]);
+type FortranLacn2Complex<R> =
+    unsafe extern "C" fn(*const i32, *mut Complex<R>, *mut Complex<R>, *mut R, *mut i32, *mut i32);
+
+fn check_lacn2_complex<R: RealScalar + BitExact>(rust: RustLacn2Complex<R>, fortran: FortranLacn2Complex<R>, seed: u64)
+where
+    Complex<R>: Elem,
+{
+    for &n in &[1i32, 2, 3, 5, 8] {
+        let nu = n as usize;
+        let mut rng = Rng::new(seed + n as u64);
+        let a: Vec<Complex<R>> = (0..nu * nu).map(|_| Complex::<R>::sample(&mut rng)).collect();
+        let case = format!("lacn2 n={n}");
+
+        let mut v_r = FortranArray::new(&vec![Complex::<R>::zero(); nu], &[nu]);
+        let mut x_r = FortranArray::new(&vec![Complex::<R>::zero(); nu], &[nu]);
+        let mut est_r = R::zero();
+        let mut kase_r = 0i32;
+        let mut isave_r = [0i32; 3];
+
+        let mut v_f = vec![Complex::<R>::zero(); nu];
+        let mut x_f = vec![Complex::<R>::zero(); nu];
+        let mut est_f = R::zero();
+        let mut kase_f = 0i32;
+        let mut isave_f = [0i32; 3];
+
+        for iter in 0..100 {
+            rust(n, &mut v_r, &mut x_r, &mut est_r, &mut kase_r, &mut isave_r);
+            unsafe {
+                fortran(&n, v_f.as_mut_ptr(), x_f.as_mut_ptr(), &mut est_f, &mut kase_f, isave_f.as_mut_ptr());
+            }
+
+            assert_eq!(kase_r, kase_f, "lacn2 kase mismatch for {case} at iter {iter}");
+            assert_eq!(isave_r, isave_f, "lacn2 isave mismatch for {case} at iter {iter}");
+            assert_bit_exact(x_r.get_data(), &x_f, "lacn2 x", &case);
+            assert_bit_exact(v_r.get_data(), &v_f, "lacn2 v", &case);
+            assert_bit_exact(&[est_r], &[est_f], "lacn2 est", &case);
+
+            if kase_r == 0 {
+                break;
+            }
+            assert!(iter < 99, "lacn2 failed to converge for {case}");
+
+            // kase=1: A*x. kase=2: Aᴴ*x (conjugate transpose).
+            let xin = x_r.get_data().to_vec();
+            let mut new_x = vec![Complex::<R>::zero(); nu];
+            for i in 0..nu {
+                let mut sum = Complex::<R>::zero();
+                for j in 0..nu {
+                    let aij = if kase_r == 1 { a[j * nu + i] } else { a[i * nu + j].conj() };
+                    sum += aij * xin[j];
+                }
+                new_x[i] = sum;
+            }
+            x_r = FortranArray::new(&new_x, &[nu]);
+            x_f = new_x;
+        }
+    }
+}
+
+#[test]
+fn parity_clacn2() {
+    check_lacn2_complex(lapack_rs::lacn2::clacn2, ffi::clacn2_, 1743);
+}
+#[test]
+fn parity_zlacn2() {
+    check_lacn2_complex(lapack_rs::lacn2::zlacn2, ffi::zlacn2_, 1744);
+}
+
+// ---------------------------------------------------------------------------
+// lamc3 (force A + B to actually round, not fuse)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn parity_slamc3() {
+    let vals: &[f32] = &[
+        0.0,
+        -0.0,
+        1.0,
+        -1.0,
+        1e-20,
+        1e20,
+        f32::MIN_POSITIVE,
+        f32::MAX,
+        f32::EPSILON,
+        1.0 + f32::EPSILON / 2.0,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::NAN,
+    ];
+    for &a in vals {
+        for &b in vals {
+            let r = lapack_rs::lamc3::slamc3(a, b);
+            let f = unsafe { ffi::slamc3_(&a, &b) };
+            assert_bit_exact(&[r], &[f], "slamc3", &format!("a={a:?} b={b:?}"));
+        }
+    }
+}
+
+#[test]
+fn parity_dlamc3() {
+    let vals: &[f64] = &[
+        0.0,
+        -0.0,
+        1.0,
+        -1.0,
+        1e-200,
+        1e200,
+        f64::MIN_POSITIVE,
+        f64::MAX,
+        f64::EPSILON,
+        1.0 + f64::EPSILON / 2.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+    ];
+    for &a in vals {
+        for &b in vals {
+            let r = lapack_rs::lamc3::dlamc3(a, b);
+            let f = unsafe { ffi::dlamc3_(&a, &b) };
+            assert_bit_exact(&[r], &[f], "dlamc3", &format!("a={a:?} b={b:?}"));
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// laruv (LAPACK's own 48-bit LCG uniform generator)
+// ---------------------------------------------------------------------------
+
+fn check_laruv_real<T: Elem>(
+    rust: fn(&mut [i32; 4], i32, &mut FortranArray<T>),
+    fortran: unsafe extern "C" fn(*mut i32, *const i32, *mut T),
+) {
+    // A spread of seeds (all valid: components in 0..4096, last one odd) and
+    // draw lengths, including 0, 1, exactly 128, and beyond 128 (the
+    // reference silently caps rather than validating).
+    let seeds: &[[i32; 4]] = &[
+        [1, 2, 3, 5],
+        [0, 0, 0, 1],
+        [4095, 4095, 4095, 4095],
+        [7, 11, 13, 17],
+        [123, 456, 789, 321],
+    ];
+    for &seed in seeds {
+        for &n in &[0i32, 1, 5, 64, 128, 200] {
+            let count = (n.max(0) as usize).min(128);
+            let mut iseed_r = seed;
+            let mut x_r = FortranArray::new(&vec![T::from_f64(0.0); count.max(1)], &[count.max(1)]);
+            rust(&mut iseed_r, n, &mut x_r);
+
+            let mut iseed_f = seed;
+            let mut x_f = vec![T::from_f64(0.0); count.max(1)];
+            unsafe { fortran(iseed_f.as_mut_ptr(), &n, x_f.as_mut_ptr()) };
+
+            let case = format!("seed={seed:?} n={n}");
+            assert_bit_exact(x_r.get_data(), &x_f, "laruv (x)", &case);
+            assert_eq!(iseed_r, iseed_f, "laruv (iseed) mismatch for case {case}");
+        }
+    }
+}
+
+#[test]
+fn parity_slaruv() {
+    check_laruv_real::<f32>(lapack_rs::laruv::slaruv, ffi::slaruv_);
+}
+#[test]
+fn parity_dlaruv() {
+    check_laruv_real::<f64>(lapack_rs::laruv::dlaruv, ffi::dlaruv_);
+}
+
+// ---------------------------------------------------------------------------
+// iparmq (multishift-QR tuning-parameter dispatcher)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn parity_iparmq() {
+    // Representative routine names covering every branch: the GGHRD/GGHD3
+    // family, the *EXC family, the HSEQR/LAQR family, an unrecognised name,
+    // and a lowercase name (exercises the case-folding step).
+    let names: &[&str] = &[
+        "DGEQRF", "DGGHRD", "DGGHD3", "DTREXC", "DTGEXC", "DHSEQR", "DLAQR0", "DLAQR3", "dgghrd", "dhseqr", "XXXXXX",
+    ];
+    // (n, ilo, ihi) pairs spanning every NS/nh threshold crossing.
+    let dims: &[(i32, i32, i32)] = &[
+        (1, 1, 1),
+        (5, 1, 5),
+        (20, 1, 20),
+        (14, 1, 14),
+        (30, 1, 30),
+        (60, 1, 60),
+        (150, 1, 150),
+        (200, 1, 200),
+        (500, 1, 500),
+        (590, 1, 590),
+        (700, 1, 700),
+        (3000, 1, 3000),
+        (6000, 1, 6000),
+        (7000, 1, 7000),
+        (500, 50, 500),
+    ];
+    for &ispec in &[11i32, 12, 13, 14, 15, 16, 17, 18] {
+        for &name in names {
+            for &(n, ilo, ihi) in dims {
+                let case = format!("ispec={ispec} name={name} n={n} ilo={ilo} ihi={ihi}");
+                let r = lapack_rs::iparmq::iparmq(ispec, name, "", n, ilo, ihi, -1);
+                let name_c: Vec<i8> = name.bytes().map(|b| b as i8).collect();
+                let opts_c: Vec<i8> = Vec::new();
+                let f = unsafe {
+                    ffi::iparmq_(
+                        &ispec,
+                        name_c.as_ptr(),
+                        opts_c.as_ptr(),
+                        &n,
+                        &ilo,
+                        &ihi,
+                        &-1,
+                        name_c.len(),
+                        opts_c.len(),
+                    )
+                };
+                assert_eq!(r, f, "iparmq mismatch for case {case}");
+            }
+        }
+    }
 }

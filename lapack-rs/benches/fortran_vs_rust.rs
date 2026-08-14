@@ -27,7 +27,7 @@ use std::os::raw::c_char;
 
 use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group};
 use fortran_array::prelude::*;
-use lapack_rs::options::{Diag, Norm, Side, Trans, Uplo};
+use lapack_rs::options::{Diag, Direct, Norm, Side, Storev, Trans, Uplo};
 use num::complex::Complex;
 
 // The reference BLAS/LAPACK symbols. Trailing `usize` arguments are gfortran's
@@ -603,6 +603,18 @@ mod ffi {
         pub fn dlapy2_(x: *const f64, y: *const f64) -> f64;
         pub fn dladiv_(a: *const f64, b: *const f64, c: *const f64, d: *const f64, p: *mut f64, q: *mut f64);
         pub fn dlarfg_(n: *const i32, alpha: *mut f64, x: *mut f64, incx: *const i32, tau: *mut f64);
+        pub fn dlarf_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const f64,
+            incv: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            sl: usize,
+        );
         pub fn dlapy3_(x: *const f64, y: *const f64, z: *const f64) -> f64;
         pub fn dlartg_(f: *const f64, g: *const f64, c: *mut f64, s: *mut f64, r: *mut f64);
         pub fn dlae2_(a: *const f64, b: *const f64, c: *const f64, rt1: *mut f64, rt2: *mut f64);
@@ -667,6 +679,73 @@ mod ffi {
             x: *mut f64,
             ldx: *const i32,
             k: *mut i32,
+        );
+        pub fn dlarft_lvl2_(
+            direct: *const c_char,
+            storev: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            v: *const f64,
+            ldv: *const i32,
+            tau: *const f64,
+            t: *mut f64,
+            ldt: *const i32,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn dlarf1f_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const f64,
+            incv: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            sl: usize,
+        );
+        pub fn dlarf1l_(
+            side: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            v: *const f64,
+            incv: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            sl: usize,
+        );
+        pub fn dlarfb_(
+            side: *const c_char,
+            trans: *const c_char,
+            direct: *const c_char,
+            storev: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            v: *const f64,
+            ldv: *const i32,
+            t: *const f64,
+            ldt: *const i32,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            ldwork: *const i32,
+            side_len: usize,
+            trans_len: usize,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn dlacn2_(
+            n: *const i32,
+            v: *mut f64,
+            x: *mut f64,
+            isgn: *mut i32,
+            est: *mut f64,
+            kase: *mut i32,
+            isave: *mut i32,
         );
     }
 }
@@ -1655,6 +1734,426 @@ fn bench_getf2(c: &mut Criterion) {
                     },
                     BatchSize::SmallInput,
                 );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: larf (apply a Householder reflector), O(m*n).
+// ---------------------------------------------------------------------------
+
+fn bench_larf(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlarf");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let v = filled(n, 32);
+        let v_arr = FortranArray::new(&v, &[n]);
+        let c0 = filled(n * n, 33);
+        let c_seed = FortranArray::new(&c0, &[n, n]);
+        let tau = 1.3_f64;
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (c_seed.clone(), FortranArray::new(&vec![0.0; n], &[n])),
+                |(mut c_arr, mut work)| {
+                    lapack_rs::larf::dlarf(Side::Left, ni, ni, &v_arr, 1, tau, &mut c_arr, ni, &mut work).unwrap();
+                    black_box(c_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let sd = char_ptr('L');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (c0.clone(), vec![0.0f64; n]),
+                    |(mut c_f, mut work_f)| {
+                        unsafe {
+                            ffi::dlarf_(
+                                &sd,
+                                &ni,
+                                &ni,
+                                v.as_ptr(),
+                                &1,
+                                &tau,
+                                c_f.as_mut_ptr(),
+                                &ni,
+                                work_f.as_mut_ptr(),
+                                1,
+                            );
+                        }
+                        black_box(c_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: larft_lvl2 (triangular factor of a block reflector), O(n*k^2).
+// ---------------------------------------------------------------------------
+
+fn bench_larft_lvl2(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlarft_lvl2");
+    let k = 32usize;
+    let ki = k as i32;
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let v = filled(n * k, 34);
+        let v_arr = FortranArray::new(&v, &[n, k]);
+        // Shifted away from zero: a zero `tau` is a documented no-op branch,
+        // not representative of the general case being benchmarked.
+        let tau: Vec<f64> = filled(k, 35).into_iter().map(|x| x + 1.0).collect();
+        let tau_arr = FortranArray::new(&tau, &[k]);
+        group.throughput(Throughput::Elements((n * k * k) as u64));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || FortranArray::new(&vec![0.0; k * k], &[k, k]),
+                |mut t_arr| {
+                    lapack_rs::larft_lvl2::dlarft_lvl2(
+                        Direct::Forward,
+                        Storev::Columnwise,
+                        ni,
+                        ki,
+                        &v_arr,
+                        ni,
+                        &tau_arr,
+                        &mut t_arr,
+                        ki,
+                    )
+                    .unwrap();
+                    black_box(t_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let dc = char_ptr('F');
+            let sc = char_ptr('C');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || vec![0.0f64; k * k],
+                    |mut t_f| {
+                        unsafe {
+                            ffi::dlarft_lvl2_(
+                                &dc,
+                                &sc,
+                                &ni,
+                                &ki,
+                                v.as_ptr(),
+                                &ni,
+                                tau.as_ptr(),
+                                t_f.as_mut_ptr(),
+                                &ki,
+                                1,
+                                1,
+                            );
+                        }
+                        black_box(t_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: larf1f (apply a Householder reflector, v(1)=1 implicit), O(m*n).
+// ---------------------------------------------------------------------------
+
+fn bench_larf1f(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlarf1f");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        // v(1) is never read; the reference's own doxygen calls it
+        // unstored, so this bench doesn't bother allocating a distinct
+        // sentinel for it the way the parity harness does.
+        let v = filled(n, 32);
+        let v_arr = FortranArray::new(&v, &[n]);
+        let c0 = filled(n * n, 33);
+        let c_seed = FortranArray::new(&c0, &[n, n]);
+        let tau = 1.3_f64;
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (c_seed.clone(), FortranArray::new(&vec![0.0; n], &[n])),
+                |(mut c_arr, mut work)| {
+                    lapack_rs::larf1f::dlarf1f(Side::Left, ni, ni, &v_arr, 1, tau, &mut c_arr, ni, &mut work).unwrap();
+                    black_box(c_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let sd = char_ptr('L');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (c0.clone(), vec![0.0f64; n]),
+                    |(mut c_f, mut work_f)| {
+                        unsafe {
+                            ffi::dlarf1f_(
+                                &sd,
+                                &ni,
+                                &ni,
+                                v.as_ptr(),
+                                &1,
+                                &tau,
+                                c_f.as_mut_ptr(),
+                                &ni,
+                                work_f.as_mut_ptr(),
+                                1,
+                            );
+                        }
+                        black_box(c_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: larf1l (apply a Householder reflector, v(lastv)=1 implicit), O(m*n).
+// ---------------------------------------------------------------------------
+
+fn bench_larf1l(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlarf1l");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        // v's last entry is never read; the reference's own doxygen calls it
+        // unstored, so this bench doesn't bother allocating a distinct
+        // sentinel for it the way the parity harness does.
+        let v = filled(n, 32);
+        let v_arr = FortranArray::new(&v, &[n]);
+        let c0 = filled(n * n, 33);
+        let c_seed = FortranArray::new(&c0, &[n, n]);
+        let tau = 1.3_f64;
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (c_seed.clone(), FortranArray::new(&vec![0.0; n], &[n])),
+                |(mut c_arr, mut work)| {
+                    lapack_rs::larf1l::dlarf1l(Side::Left, ni, ni, &v_arr, 1, tau, &mut c_arr, ni, &mut work).unwrap();
+                    black_box(c_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let sd = char_ptr('L');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (c0.clone(), vec![0.0f64; n]),
+                    |(mut c_f, mut work_f)| {
+                        unsafe {
+                            ffi::dlarf1l_(
+                                &sd,
+                                &ni,
+                                &ni,
+                                v.as_ptr(),
+                                &1,
+                                &tau,
+                                c_f.as_mut_ptr(),
+                                &ni,
+                                work_f.as_mut_ptr(),
+                                1,
+                            );
+                        }
+                        black_box(c_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: larfb (apply a block reflector), O(m*n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_larfb(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlarfb");
+    let k = 32usize;
+    let ki = k as i32;
+    for &n in &[256usize, 1024] {
+        let m = n;
+        let mi = m as i32;
+        let ni = n as i32;
+        let v = filled(m * k, 36);
+        let v_arr = FortranArray::new(&v, &[m, k]);
+        let t = filled(k * k, 37);
+        let t_arr = FortranArray::new(&t, &[k, k]);
+        let c0 = filled(m * n, 38);
+        let c_seed = FortranArray::new(&c0, &[m, n]);
+        group.throughput(Throughput::Elements((m * n * k) as u64));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (c_seed.clone(), FortranArray::new(&vec![0.0; n * k], &[n, k])),
+                |(mut c_arr, mut work)| {
+                    lapack_rs::larfb::dlarfb(
+                        Side::Left,
+                        Trans::NoTranspose,
+                        Direct::Forward,
+                        Storev::Columnwise,
+                        mi,
+                        ni,
+                        ki,
+                        &v_arr,
+                        mi,
+                        &t_arr,
+                        ki,
+                        &mut c_arr,
+                        mi,
+                        &mut work,
+                        ni,
+                    )
+                    .unwrap();
+                    black_box(c_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let sd = char_ptr('L');
+            let tc = char_ptr('N');
+            let dc = char_ptr('F');
+            let sc = char_ptr('C');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (c0.clone(), vec![0.0f64; n * k]),
+                    |(mut c_f, mut work_f)| {
+                        unsafe {
+                            ffi::dlarfb_(
+                                &sd,
+                                &tc,
+                                &dc,
+                                &sc,
+                                &mi,
+                                &ni,
+                                &ki,
+                                v.as_ptr(),
+                                &mi,
+                                t.as_ptr(),
+                                &ki,
+                                c_f.as_mut_ptr(),
+                                &mi,
+                                work_f.as_mut_ptr(),
+                                &ni,
+                                1,
+                                1,
+                                1,
+                                1,
+                            );
+                        }
+                        black_box(c_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lacn2 (1-norm estimate via reverse communication), O(n) per
+// call, driven to convergence (a handful of calls) against a fixed matrix.
+// ---------------------------------------------------------------------------
+
+fn bench_lacn2(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlacn2");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a = filled(n * n, 39);
+        group.throughput(Throughput::Elements(n as u64));
+
+        // Applies A*x (kase=1) or Aᵀ*x (kase=2) in place, the same
+        // caller-side work the parity harness does — a plain O(n^2) loop,
+        // not a call into `gemv`, so this benchmark measures `lacn2` itself
+        // rather than `gemv`'s.
+        let apply = |a: &[f64], x: &[f64], kase: i32, out: &mut [f64]| {
+            for i in 0..n {
+                let mut sum = 0.0;
+                for j in 0..n {
+                    let (row, col) = if kase == 1 { (i, j) } else { (j, i) };
+                    sum += a[col * n + row] * x[j];
+                }
+                out[i] = sum;
+            }
+        };
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                let mut v = FortranArray::new(&vec![0.0; n], &[n]);
+                let mut x = FortranArray::new(&vec![0.0; n], &[n]);
+                let mut isgn = FortranArray::new(&vec![0i32; n], &[n]);
+                let mut est = 0.0;
+                let mut kase = 0;
+                let mut isave = [0i32; 3];
+                loop {
+                    lapack_rs::lacn2::dlacn2(ni, &mut v, &mut x, &mut isgn, &mut est, &mut kase, &mut isave);
+                    if kase == 0 {
+                        break;
+                    }
+                    let mut next = vec![0.0; n];
+                    apply(&a, x.get_data(), kase, &mut next);
+                    x = FortranArray::new(&next, &[n]);
+                }
+                black_box(est);
+            });
+        });
+
+        if HAVE_FORTRAN {
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let mut v = vec![0.0f64; n];
+                    let mut x = vec![0.0f64; n];
+                    let mut isgn = vec![0i32; n];
+                    let mut est = 0.0f64;
+                    let mut kase = 0i32;
+                    let mut isave = [0i32; 3];
+                    loop {
+                        unsafe {
+                            ffi::dlacn2_(
+                                &ni,
+                                v.as_mut_ptr(),
+                                x.as_mut_ptr(),
+                                isgn.as_mut_ptr(),
+                                &mut est,
+                                &mut kase,
+                                isave.as_mut_ptr(),
+                            );
+                        }
+                        if kase == 0 {
+                            break;
+                        }
+                        let mut next = vec![0.0; n];
+                        apply(&a, &x, kase, &mut next);
+                        x = next;
+                    }
+                    black_box(est);
+                });
             });
         }
     }
@@ -3113,6 +3612,12 @@ criterion_group!(
     bench_zdrscl,
     bench_rscl,
     bench_getf2,
+    bench_larf,
+    bench_larft_lvl2,
+    bench_larfb,
+    bench_lacn2,
+    bench_larf1f,
+    bench_larf1l,
     bench_potf2,
     bench_lamrg,
     bench_axpy,

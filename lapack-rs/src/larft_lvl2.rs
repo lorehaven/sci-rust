@@ -221,7 +221,7 @@ pub fn zlarft_lvl2(
 /// `0`, so the address is never dereferenced. Rust's `&data[offset..]` has no
 /// such "compute but don't touch" allowance and panics outright on an
 /// out-of-range `offset`, so it's clamped to an empty view instead.
-fn view<T: Number>(data: &[T], offset: usize, len: usize) -> FortranArray<T> {
+pub(crate) fn view<T: Number>(data: &[T], offset: usize, len: usize) -> FortranArray<T> {
     let offset = offset.min(data.len());
     let end = (offset + len).min(data.len());
     FortranArray::new(&data[offset..end], &[end - offset])
@@ -231,7 +231,7 @@ fn view<T: Number>(data: &[T], offset: usize, len: usize) -> FortranArray<T> {
 /// starting from the first — i.e. how much of the backing buffer a strided
 /// vector access of `(count, stride)` actually reaches, for sizing [`view`].
 #[allow(clippy::cast_sign_loss)]
-const fn strided_len(count: i32, stride: usize) -> usize {
+pub(crate) const fn strided_len(count: i32, stride: usize) -> usize {
     if count <= 0 {
         0
     } else {
@@ -248,7 +248,7 @@ const fn strided_len(count: i32, stride: usize) -> usize {
 /// however many more columns happen to fit in `data`. See [`view`] for why
 /// `offset` is clamped rather than trusted.
 #[allow(clippy::cast_sign_loss)]
-fn view2d<T: Number>(data: &[T], offset: usize, lda: usize, cols: i32) -> FortranArray<T> {
+pub(crate) fn view2d<T: Number>(data: &[T], offset: usize, lda: usize, cols: i32) -> FortranArray<T> {
     let offset = offset.min(data.len());
     let cols = cols.max(0) as usize;
     let end = (offset + lda * cols).min(data.len());
@@ -259,7 +259,7 @@ fn view2d<T: Number>(data: &[T], offset: usize, lda: usize, cols: i32) -> Fortra
 /// 0-based `offset`, through a copy (since `trmv`'s `x` and `gemv`'s `y` both
 /// need to be `&mut FortranArray`, and `FortranArray::new` can only ever
 /// copy), writing the result back afterward.
-fn with_slice_mut<T: Number>(
+pub(crate) fn with_slice_mut<T: Number>(
     data: &mut [T],
     offset: usize,
     len: usize,
@@ -275,7 +275,7 @@ fn with_slice_mut<T: Number>(
 /// 0-based `offset`, as a 2D `(ld, 1)`-shaped array — for `gemm`'s single-
 /// column `C` argument, whose `(i, j)` indexing needs a declared shape (see
 /// [`view2d`]) even though only the `j = 1` column is ever touched here.
-fn with_slice_mut2d<T: Number>(
+pub(crate) fn with_slice_mut2d<T: Number>(
     data: &mut [T],
     offset: usize,
     len: usize,

@@ -221,6 +221,9 @@ pub mod larf;
 /// larft_lvl2 implementation
 pub mod larft_lvl2;
 
+/// larft implementation
+pub mod larft;
+
 /// larf1f implementation
 pub mod larf1f;
 
@@ -241,3 +244,6 @@ pub mod iparmq;
 
 /// laruv implementation
 pub mod laruv;
+
+/// ilaenv implementation
+pub mod ilaenv;

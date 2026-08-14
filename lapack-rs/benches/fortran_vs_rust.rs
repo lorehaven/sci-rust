@@ -693,6 +693,19 @@ mod ffi {
             direct_len: usize,
             storev_len: usize,
         );
+        pub fn dlarft_(
+            direct: *const c_char,
+            storev: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            v: *const f64,
+            ldv: *const i32,
+            tau: *const f64,
+            t: *mut f64,
+            ldt: *const i32,
+            direct_len: usize,
+            storev_len: usize,
+        );
         pub fn dlarf1f_(
             side: *const c_char,
             m: *const i32,
@@ -2161,6 +2174,80 @@ fn bench_lacn2(c: &mut Criterion) {
 }
 
 // ---------------------------------------------------------------------------
+// LAPACK aux: larft (triangular factor of a block reflector, general/
+// recursive), O(n*k^2). `k = 128` is well above `ilaenv`'s `NX = 64`
+// crossover for `"?LARFT"`, so this actually exercises the recursive split
+// (into two `k = 64` halves, each still at the `larft_lvl2` boundary) rather
+// than only the base-case passthrough `bench_larft_lvl2` already covers.
+// ---------------------------------------------------------------------------
+
+fn bench_larft(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlarft");
+    let k = 128usize;
+    let ki = k as i32;
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let v = filled(n * k, 36);
+        let v_arr = FortranArray::new(&v, &[n, k]);
+        let tau: Vec<f64> = filled(k, 37).into_iter().map(|x| x + 1.0).collect();
+        let tau_arr = FortranArray::new(&tau, &[k]);
+        group.throughput(Throughput::Elements((n * k * k) as u64));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || FortranArray::new(&vec![0.0; k * k], &[k, k]),
+                |mut t_arr| {
+                    lapack_rs::larft::dlarft(
+                        Direct::Forward,
+                        Storev::Columnwise,
+                        ni,
+                        ki,
+                        &v_arr,
+                        ni,
+                        &tau_arr,
+                        &mut t_arr,
+                        ki,
+                    )
+                    .unwrap();
+                    black_box(t_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let dc = char_ptr('F');
+            let sc = char_ptr('C');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || vec![0.0f64; k * k],
+                    |mut t_f| {
+                        unsafe {
+                            ffi::dlarft_(
+                                &dc,
+                                &sc,
+                                &ni,
+                                &ki,
+                                v.as_ptr(),
+                                &ni,
+                                tau.as_ptr(),
+                                t_f.as_mut_ptr(),
+                                &ki,
+                                1,
+                                1,
+                            );
+                        }
+                        black_box(t_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
 // LAPACK factorization: potf2 (Cholesky, unblocked panel kernel), O(n^3).
 // ---------------------------------------------------------------------------
 
@@ -3614,6 +3701,7 @@ criterion_group!(
     bench_getf2,
     bench_larf,
     bench_larft_lvl2,
+    bench_larft,
     bench_larfb,
     bench_lacn2,
     bench_larf1f,

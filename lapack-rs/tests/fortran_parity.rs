@@ -2928,6 +2928,69 @@ mod ffi {
         ) -> i32;
         pub fn dlamc3_(a: *const f64, b: *const f64) -> f64;
         pub fn slamc3_(a: *const f32, b: *const f32) -> f32;
+        pub fn ilaenv_(
+            ispec: *const i32,
+            name: *const c_char,
+            opts: *const c_char,
+            n1: *const i32,
+            n2: *const i32,
+            n3: *const i32,
+            n4: *const i32,
+            name_len: usize,
+            opts_len: usize,
+        ) -> i32;
+        pub fn slarft_(
+            direct: *const c_char,
+            storev: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            v: *const f32,
+            ldv: *const i32,
+            tau: *const f32,
+            t: *mut f32,
+            ldt: *const i32,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn dlarft_(
+            direct: *const c_char,
+            storev: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            v: *const f64,
+            ldv: *const i32,
+            tau: *const f64,
+            t: *mut f64,
+            ldt: *const i32,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn clarft_(
+            direct: *const c_char,
+            storev: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            v: *const Complex<f32>,
+            ldv: *const i32,
+            tau: *const Complex<f32>,
+            t: *mut Complex<f32>,
+            ldt: *const i32,
+            direct_len: usize,
+            storev_len: usize,
+        );
+        pub fn zlarft_(
+            direct: *const c_char,
+            storev: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            v: *const Complex<f64>,
+            ldv: *const i32,
+            tau: *const Complex<f64>,
+            t: *mut Complex<f64>,
+            ldt: *const i32,
+            direct_len: usize,
+            storev_len: usize,
+        );
     }
 }
 
@@ -10685,4 +10748,205 @@ fn parity_iparmq() {
             }
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// ilaenv (environment/tuning-parameter dispatcher)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn parity_ilaenv() {
+    // Representative NAME strings, one per branch this session's read of
+    // ilaenv.f found: the four special-cased 2:6 names, every C2 family
+    // (GE/PO/SY/HE/OR/UN/GB/PB/TR/LA/GG/ST), the generate-vs-multiply (G/M)
+    // split, a lowercase name (case-folding), an unrecognised prefix, and a
+    // two-stage name (`SUBNAM(11:11) == '2'`).
+    let names: &[&str] = &[
+        "DLAORHR_GETRFNP",
+        "STZRZF",
+        "DTZRZF",
+        "CTZRZF",
+        "ZTZRZF",
+        "DORMRZ",
+        "ZUNMRZ",
+        "DGETRF",
+        "DGEQRF",
+        "DGERQF",
+        "DGELQF",
+        "DGEQLF",
+        "SGEQR",
+        "DGEQR",
+        "DGELQ",
+        "DGEHRD",
+        "DGEBRD",
+        "DGETRI",
+        "DGEQP3RK",
+        "DPOTRF",
+        "DSYTRF",
+        "DSYTRD",
+        "DSYGST",
+        "CHETRF",
+        "CHETRD",
+        "CHEGST",
+        "ZSYTRF",
+        "DSYTRF____2",
+        "CHETRF____2",
+        "DORGQR",
+        "DORMQR",
+        "ZUNGQR",
+        "ZUNMQR",
+        "ZORGQR",
+        "DUNGQR",
+        "DGBTRF",
+        "DPBTRF",
+        "DTRTRI",
+        "DTREVC",
+        "DTRSYL",
+        "CTRSYL",
+        "DLAUUM",
+        "DLATRS",
+        "DSTEBZ",
+        "DGGHRD",
+        "DGGHD3",
+        "DLARFT",
+        "DLASWP",
+        "dgetrf",
+        "XXXXXX",
+        "DHSEQR",
+        "DGESVD",
+        "DGELSD",
+        "DGELSS",
+    ];
+    let dims: &[(i32, i32, i32, i32)] = &[
+        (-1, -1, -1, -1),
+        (100, 100, -1, -1),
+        (100, 50, 1, -1),
+        (100, 50, 2, -1),
+        (200_000, 4, 1, -1),
+        (1, 1, 1, 30),
+        (1, 1, 1, 100),
+        (1, 30, 1, 1),
+        (1, 100, 1, 1),
+        (2000, 2000, -1, -1),
+        (33, 200, -1, -1),
+        (100, 8, -1, -1),
+    ];
+    for ispec in 0..=18 {
+        for &name in names {
+            for &(n1, n2, n3, n4) in dims {
+                let case = format!("ispec={ispec} name={name} n1={n1} n2={n2} n3={n3} n4={n4}");
+                let r = lapack_rs::ilaenv::ilaenv(ispec, name, "FC", n1, n2, n3, n4);
+                let name_c: Vec<i8> = name.bytes().map(|b| b as i8).collect();
+                let opts_c: Vec<i8> = b"FC".iter().map(|&b| b as i8).collect();
+                let f = unsafe {
+                    ffi::ilaenv_(
+                        &ispec,
+                        name_c.as_ptr(),
+                        opts_c.as_ptr(),
+                        &n1,
+                        &n2,
+                        &n3,
+                        &n4,
+                        name_c.len(),
+                        opts_c.len(),
+                    )
+                };
+                assert_eq!(r, f, "ilaenv mismatch for case {case}");
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// larft (build the triangular factor of a block reflector, general/recursive)
+// ---------------------------------------------------------------------------
+
+/// (n, k, extra leading-dimension padding for v, extra padding for t) —
+/// `NX` for `"?LARFT"` is `64` (confirmed by reading `ilaenv`'s `"LA"`/
+/// `"RFT"` branch), so these deliberately straddle it: a trivial base case,
+/// a shape just above the crossover (one recursive split, both halves still
+/// small enough to hit `larft_lvl2` directly), a shape deep enough that both
+/// halves *also* recurse (`k=150` splits into two `k=75` halves, each still
+/// `>= 64`), and a padded-leading-dimension case to catch a wrong stride
+/// surviving the recursion.
+const LARFT_SHAPES: &[(i32, i32, i32, i32)] = &[
+    (10, 5, 0, 0),
+    (100, 70, 0, 0),
+    (100, 65, 0, 0),
+    (220, 150, 0, 0),
+    (140, 100, 3, 5),
+];
+
+#[allow(clippy::too_many_lines)]
+fn check_larft<T: Elem>(rust: RustLarftLvl2<T>, fortran: FortranLarftLvl2<T>, seed: u64) {
+    use lapack_rs::options::{Direct, Storev};
+
+    for &(n, k, ldv_extra, ldt_extra) in LARFT_SHAPES {
+        for &direct in &[Direct::Forward, Direct::Backward] {
+            for &storev in &[Storev::Columnwise, Storev::Rowwise] {
+                for &zero_tau_idx in &[None, Some(k / 2), Some(0), Some(k - 1)] {
+                    let mut rng = Rng::new(seed);
+                    let ldv = if storev == Storev::Columnwise { n + ldv_extra } else { k + ldv_extra };
+                    let vcols = if storev == Storev::Columnwise { k } else { n };
+                    let ldt = k + ldt_extra;
+
+                    let v: Vec<T> = (0..(ldv * vcols) as usize).map(|_| T::sample(&mut rng)).collect();
+                    let mut tau: Vec<T> = (0..k as usize).map(|_| T::gen_nonzero(&mut rng)).collect();
+                    if let Some(idx) = zero_tau_idx
+                        && (idx as usize) < tau.len()
+                    {
+                        tau[idx as usize] = T::zero();
+                    }
+
+                    let t0: Vec<T> = (0..(ldt * k) as usize).map(|_| T::sample(&mut rng)).collect();
+
+                    let case = format!(
+                        "n={n} k={k} ldv={ldv} ldt={ldt} direct={direct:?} storev={storev:?} zero_tau={zero_tau_idx:?}"
+                    );
+                    let v_rust = FortranArray::new(&v, &[ldv as usize, vcols as usize]);
+                    let tau_rust = FortranArray::new(&tau, &[k as usize]);
+                    let mut t_rust = FortranArray::new(&t0, &[ldt as usize, k as usize]);
+                    rust(direct, storev, n, k, &v_rust, ldv, &tau_rust, &mut t_rust, ldt).unwrap();
+
+                    let dc = direct.to_char() as i8;
+                    let sc = storev.to_char() as i8;
+                    let mut t_f = t0.clone();
+                    unsafe {
+                        fortran(
+                            &dc,
+                            &sc,
+                            &n,
+                            &k,
+                            v.as_ptr(),
+                            &ldv,
+                            tau.as_ptr(),
+                            t_f.as_mut_ptr(),
+                            &ldt,
+                            1,
+                            1,
+                        );
+                    }
+
+                    assert_bit_exact(t_rust.get_data(), &t_f, "larft", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slarft() {
+    check_larft(lapack_rs::larft::slarft, ffi::slarft_, 1751);
+}
+#[test]
+fn parity_dlarft() {
+    check_larft(lapack_rs::larft::dlarft, ffi::dlarft_, 1752);
+}
+#[test]
+fn parity_clarft() {
+    check_larft(lapack_rs::larft::clarft, ffi::clarft_, 1753);
+}
+#[test]
+fn parity_zlarft() {
+    check_larft(lapack_rs::larft::zlarft, ffi::zlarft_, 1754);
 }

@@ -601,6 +601,8 @@ mod ffi {
 
         // --- scalar kernels ---------------------------------------------
         pub fn dlapy2_(x: *const f64, y: *const f64) -> f64;
+        pub fn dladiv_(a: *const f64, b: *const f64, c: *const f64, d: *const f64, p: *mut f64, q: *mut f64);
+        pub fn dlarfg_(n: *const i32, alpha: *mut f64, x: *mut f64, incx: *const i32, tau: *mut f64);
         pub fn dlapy3_(x: *const f64, y: *const f64, z: *const f64) -> f64;
         pub fn dlartg_(f: *const f64, g: *const f64, c: *mut f64, s: *mut f64, r: *mut f64);
         pub fn dlae2_(a: *const f64, b: *const f64, c: *const f64, rt1: *mut f64, rt2: *mut f64);
@@ -3055,6 +3057,36 @@ fn bench_scalar(c: &mut Criterion) {
                 );
             }
             (r1, r2)
+        },
+    );
+    pair(
+        c,
+        "dladiv",
+        1,
+        || lapack_rs::ladiv::dladiv(1.0, 2.0, 3.0, 4.0),
+        || {
+            let (mut p, mut q) = (0.0, 0.0);
+            unsafe { ffi::dladiv_(&1.0, &2.0, &3.0, &4.0, &mut p, &mut q) };
+            (p, q)
+        },
+    );
+    pair(
+        c,
+        "dlarfg",
+        1,
+        || {
+            let mut alpha = 3.0;
+            let mut x = FortranArray::new(&[4.0_f64], &[1]);
+            let mut tau = 0.0;
+            lapack_rs::larfg::dlarfg(2, &mut alpha, &mut x, 1, &mut tau);
+            (alpha, tau)
+        },
+        || {
+            let mut alpha = 3.0;
+            let mut x = [4.0_f64];
+            let mut tau = 0.0;
+            unsafe { ffi::dlarfg_(&2, &mut alpha, x.as_mut_ptr(), &1, &mut tau) };
+            (alpha, tau)
         },
     );
 }

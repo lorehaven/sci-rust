@@ -73,7 +73,9 @@ mod test_suite {
     mod lae2;
     mod laesy;
     mod laev2;
+    mod ladiv;
     mod lamrg;
+    mod larfg;
     mod langb;
     mod lange;
     mod langt;

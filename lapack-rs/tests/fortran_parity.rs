@@ -2578,6 +2578,26 @@ mod ffi {
             dtrd2: *const i32,
             index: *mut i32,
         );
+        pub fn slarfg_(n: *const i32, alpha: *mut f32, x: *mut f32, incx: *const i32, tau: *mut f32);
+        pub fn dlarfg_(n: *const i32, alpha: *mut f64, x: *mut f64, incx: *const i32, tau: *mut f64);
+        pub fn clarfg_(
+            n: *const i32,
+            alpha: *mut Complex<f32>,
+            x: *mut Complex<f32>,
+            incx: *const i32,
+            tau: *mut Complex<f32>,
+        );
+        pub fn zlarfg_(
+            n: *const i32,
+            alpha: *mut Complex<f64>,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+            tau: *mut Complex<f64>,
+        );
+        pub fn sladiv_(a: *const f32, b: *const f32, c: *const f32, d: *const f32, p: *mut f32, q: *mut f32);
+        pub fn dladiv_(a: *const f64, b: *const f64, c: *const f64, d: *const f64, p: *mut f64, q: *mut f64);
+        pub fn cladiv_(x: *const Complex<f32>, y: *const Complex<f32>) -> Complex<f32>;
+        pub fn zladiv_(x: *const Complex<f64>, y: *const Complex<f64>) -> Complex<f64>;
     }
 }
 
@@ -8488,6 +8508,169 @@ fn parity_slamrg() {
 #[test]
 fn parity_dlamrg() {
     check_lamrg(lapack_rs::lamrg::dlamrg, ffi::dlamrg_, 1652);
+}
+
+// ---------------------------------------------------------------------------
+// larfg (generate a Householder reflector)
+// ---------------------------------------------------------------------------
+
+fn check_larfg_real<T: Elem>(
+    rust: fn(i32, &mut T, &mut FortranArray<T>, i32, &mut T),
+    fortran: unsafe extern "C" fn(*const i32, *mut T, *mut T, *const i32, *mut T),
+    seed: u64,
+) {
+    let mags: &[f64] = &[0.0, 1e-30, 1e-10, 1.0, 3.0, 1e10, 1e30];
+    for &n in &[1i32, 2, 5] {
+        for &am in mags {
+            for &sign in &[1.0, -1.0] {
+                let mut rng = Rng::new(seed);
+                let alpha0 = T::from_f64(am * sign);
+                let len = (n - 1).max(1) as usize;
+                let x0: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+                let case = format!("n={n} alpha={alpha0:?}");
+
+                let mut alpha_r = alpha0;
+                let mut x_r = FortranArray::new(&x0, &[len]);
+                let mut tau_r = T::from_f64(0.0);
+                rust(n, &mut alpha_r, &mut x_r, 1, &mut tau_r);
+
+                let mut alpha_f = alpha0;
+                let mut x_f = x0.clone();
+                let mut tau_f = T::from_f64(0.0);
+                unsafe { fortran(&n, &mut alpha_f, x_f.as_mut_ptr(), &1, &mut tau_f) };
+
+                assert_bit_exact(&[alpha_r], &[alpha_f], "larfg (alpha/beta)", &case);
+                assert_bit_exact(&[tau_r], &[tau_f], "larfg (tau)", &case);
+                assert_bit_exact(x_r.get_data(), &x_f, "larfg (x/v)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slarfg() {
+    check_larfg_real(lapack_rs::larfg::slarfg, ffi::slarfg_, 1661);
+}
+#[test]
+fn parity_dlarfg() {
+    check_larfg_real(lapack_rs::larfg::dlarfg, ffi::dlarfg_, 1662);
+}
+
+fn check_larfg_complex<T: Elem, R: Elem>(
+    rust: fn(i32, &mut T, &mut FortranArray<T>, i32, &mut T),
+    fortran: unsafe extern "C" fn(*const i32, *mut T, *mut T, *const i32, *mut T),
+    complex_of: fn(R, R) -> T,
+    seed: u64,
+) {
+    let mags: &[f64] = &[0.0, 1e-30, 1e-10, 1.0, 3.0, 1e10, 1e30];
+    let mut alphas: Vec<T> = Vec::new();
+    for &ar in mags {
+        for &ai in mags {
+            alphas.push(complex_of(R::from_f64(ar), R::from_f64(ai)));
+        }
+    }
+    for &n in &[1i32, 2, 5] {
+        for &alpha0 in &alphas {
+            let mut rng = Rng::new(seed);
+            let len = (n - 1).max(1) as usize;
+            let x0: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+            let case = format!("n={n} alpha={alpha0:?}");
+
+            let mut alpha_r = alpha0;
+            let mut x_r = FortranArray::new(&x0, &[len]);
+            let mut tau_r = complex_of(R::from_f64(0.0), R::from_f64(0.0));
+            rust(n, &mut alpha_r, &mut x_r, 1, &mut tau_r);
+
+            let mut alpha_f = alpha0;
+            let mut x_f = x0.clone();
+            let mut tau_f = complex_of(R::from_f64(0.0), R::from_f64(0.0));
+            unsafe { fortran(&n, &mut alpha_f, x_f.as_mut_ptr(), &1, &mut tau_f) };
+
+            assert_bit_exact(&[alpha_r], &[alpha_f], "larfg (alpha/beta)", &case);
+            assert_bit_exact(&[tau_r], &[tau_f], "larfg (tau)", &case);
+            assert_bit_exact(x_r.get_data(), &x_f, "larfg (x/v)", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_clarfg() {
+    check_larfg_complex(lapack_rs::larfg::clarfg, ffi::clarfg_, Complex::new, 1663);
+}
+#[test]
+fn parity_zlarfg() {
+    check_larfg_complex(lapack_rs::larfg::zlarfg, ffi::zlarfg_, Complex::new, 1664);
+}
+
+// ---------------------------------------------------------------------------
+// ladiv (complex division, robust against overflow/underflow)
+// ---------------------------------------------------------------------------
+
+fn check_ladiv_real<R: Elem>(
+    rust: fn(R, R, R, R) -> (R, R),
+    fortran: unsafe extern "C" fn(*const R, *const R, *const R, *const R, *mut R, *mut R),
+    seed: u64,
+) {
+    let mags: &[f64] = &[1e-200, 1e-30, 1e-10, 1.0, 3.0, 1e10, 1e30, 1e200];
+    let mut rng = Rng::new(seed);
+    let mut vals: Vec<R> = Vec::new();
+    for &m in mags {
+        vals.push(R::from_f64(m));
+        vals.push(R::from_f64(-m));
+    }
+    for &a in &vals {
+        for &c in &vals {
+            let b = R::sample(&mut rng);
+            let d = R::sample(&mut rng);
+            let case = format!("a={a:?} b={b:?} c={c:?} d={d:?}");
+
+            let (pr, qr) = rust(a, b, c, d);
+            let (mut pf, mut qf) = (R::from_f64(0.0), R::from_f64(0.0));
+            unsafe { fortran(&a, &b, &c, &d, &mut pf, &mut qf) };
+
+            assert_bit_exact(&[pr, qr], &[pf, qf], "ladiv", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_sladiv() {
+    check_ladiv_real(lapack_rs::ladiv::sladiv, ffi::sladiv_, 1671);
+}
+#[test]
+fn parity_dladiv() {
+    check_ladiv_real(lapack_rs::ladiv::dladiv, ffi::dladiv_, 1672);
+}
+
+fn check_ladiv_complex<T: Elem, R: Elem>(
+    rust: fn(T, T) -> T,
+    fortran: unsafe extern "C" fn(*const T, *const T) -> T,
+    complex_of: fn(R, R) -> T,
+) {
+    let mags: &[f64] = &[1e-200, 1e-30, 1.0, 1e30, 1e200];
+    let mut vals: Vec<T> = Vec::new();
+    for &mr in mags {
+        for &mi in mags {
+            vals.push(complex_of(R::from_f64(mr), R::from_f64(mi)));
+        }
+    }
+    for &x in &vals {
+        for &y in &vals {
+            let case = format!("x={x:?} y={y:?}");
+            let zr = rust(x, y);
+            let zf = unsafe { fortran(&x, &y) };
+            assert_bit_exact(&[zr], &[zf], "ladiv", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_cladiv() {
+    check_ladiv_complex(lapack_rs::ladiv::cladiv, ffi::cladiv_, Complex::new);
+}
+#[test]
+fn parity_zladiv() {
+    check_ladiv_complex(lapack_rs::ladiv::zladiv, ffi::zladiv_, Complex::new);
 }
 
 // ---------------------------------------------------------------------------

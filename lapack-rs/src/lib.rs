@@ -208,3 +208,9 @@ pub mod potf2;
 
 /// lamrg implementation
 pub mod lamrg;
+
+/// ladiv implementation
+pub mod ladiv;
+
+/// larfg implementation
+pub mod larfg;

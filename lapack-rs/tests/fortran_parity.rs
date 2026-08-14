@@ -2093,6 +2093,395 @@ mod ffi {
             ul: usize,
             tl: usize,
         );
+        pub fn slanst_(
+            norm: *const c_char,
+            n: *const i32,
+            d: *const f32,
+            e: *const f32,
+            nl: usize,
+        ) -> f32;
+        pub fn dlanst_(
+            norm: *const c_char,
+            n: *const i32,
+            d: *const f64,
+            e: *const f64,
+            nl: usize,
+        ) -> f64;
+        pub fn slansy_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+        ) -> f32;
+        pub fn dlansy_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+        ) -> f64;
+        pub fn clansy_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+        ) -> f32;
+        pub fn zlansy_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+        ) -> f64;
+        pub fn clanhe_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+        ) -> f32;
+        pub fn zlanhe_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+        ) -> f64;
+        pub fn slanhs_(
+            norm: *const c_char,
+            n: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            work: *mut f32,
+            nl: usize,
+        ) -> f32;
+        pub fn dlanhs_(
+            norm: *const c_char,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            work: *mut f64,
+            nl: usize,
+        ) -> f64;
+        pub fn clanhs_(
+            norm: *const c_char,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            work: *mut f32,
+            nl: usize,
+        ) -> f32;
+        pub fn zlanhs_(
+            norm: *const c_char,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            work: *mut f64,
+            nl: usize,
+        ) -> f64;
+        pub fn slansp_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const f32,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+        ) -> f32;
+        pub fn dlansp_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const f64,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+        ) -> f64;
+        pub fn clansp_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f32>,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+        ) -> f32;
+        pub fn zlansp_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f64>,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+        ) -> f64;
+        pub fn clanhp_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f32>,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+        ) -> f32;
+        pub fn zlanhp_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f64>,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+        ) -> f64;
+        pub fn slansb_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            ab: *const f32,
+            ldab: *const i32,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+        ) -> f32;
+        pub fn dlansb_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            ab: *const f64,
+            ldab: *const i32,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+        ) -> f64;
+        pub fn clansb_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            ab: *const Complex<f32>,
+            ldab: *const i32,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+        ) -> f32;
+        pub fn zlansb_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            ab: *const Complex<f64>,
+            ldab: *const i32,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+        ) -> f64;
+        pub fn clanhb_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            ab: *const Complex<f32>,
+            ldab: *const i32,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+        ) -> f32;
+        pub fn zlanhb_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            ab: *const Complex<f64>,
+            ldab: *const i32,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+        ) -> f64;
+        pub fn slangb_(
+            norm: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            ab: *const f32,
+            ldab: *const i32,
+            work: *mut f32,
+            nl: usize,
+        ) -> f32;
+        pub fn dlangb_(
+            norm: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            ab: *const f64,
+            ldab: *const i32,
+            work: *mut f64,
+            nl: usize,
+        ) -> f64;
+        pub fn clangb_(
+            norm: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            ab: *const Complex<f32>,
+            ldab: *const i32,
+            work: *mut f32,
+            nl: usize,
+        ) -> f32;
+        pub fn zlangb_(
+            norm: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            ab: *const Complex<f64>,
+            ldab: *const i32,
+            work: *mut f64,
+            nl: usize,
+        ) -> f64;
+        pub fn slantr_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+            dl: usize,
+        ) -> f32;
+        pub fn dlantr_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+            dl: usize,
+        ) -> f64;
+        pub fn clantr_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            work: *mut f32,
+            nl: usize,
+            ul: usize,
+            dl: usize,
+        ) -> f32;
+        pub fn zlantr_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            work: *mut f64,
+            nl: usize,
+            ul: usize,
+            dl: usize,
+        ) -> f64;
+        pub fn slangt_(
+            norm: *const c_char,
+            n: *const i32,
+            dl: *const f32,
+            d: *const f32,
+            du: *const f32,
+            nl: usize,
+        ) -> f32;
+        pub fn dlangt_(
+            norm: *const c_char,
+            n: *const i32,
+            dl: *const f64,
+            d: *const f64,
+            du: *const f64,
+            nl: usize,
+        ) -> f64;
+        pub fn clangt_(
+            norm: *const c_char,
+            n: *const i32,
+            dl: *const Complex<f32>,
+            d: *const Complex<f32>,
+            du: *const Complex<f32>,
+            nl: usize,
+        ) -> f32;
+        pub fn zlangt_(
+            norm: *const c_char,
+            n: *const i32,
+            dl: *const Complex<f64>,
+            d: *const Complex<f64>,
+            du: *const Complex<f64>,
+            nl: usize,
+        ) -> f64;
+        pub fn slaswp_(
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            k1: *const i32,
+            k2: *const i32,
+            ipiv: *const i32,
+            incx: *const i32,
+        );
+        pub fn dlaswp_(
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            k1: *const i32,
+            k2: *const i32,
+            ipiv: *const i32,
+            incx: *const i32,
+        );
+        pub fn claswp_(
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            k1: *const i32,
+            k2: *const i32,
+            ipiv: *const i32,
+            incx: *const i32,
+        );
+        pub fn zlaswp_(
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            k1: *const i32,
+            k2: *const i32,
+            ipiv: *const i32,
+            incx: *const i32,
+        );
+        pub fn ilaprec_(prec: *const c_char, l: usize) -> i32;
+        pub fn ilauplo_(uplo: *const c_char, l: usize) -> i32;
+        pub fn ilatrans_(trans: *const c_char, l: usize) -> i32;
     }
 }
 
@@ -6783,6 +7172,739 @@ fn parity_clange() {
 #[test]
 fn parity_zlange() {
     check_lange(lapack_rs::lange::zlange, f_zlange, 1504);
+}
+
+// ---------------------------------------------------------------------------
+// lanst (real symmetric tridiagonal norm)
+// ---------------------------------------------------------------------------
+
+type RustLanst<T> = fn(lapack_rs::options::Norm, i32, &FortranArray<T>, &FortranArray<T>) -> T;
+type FortranLanst<T> = fn(char, i32, &[T], &[T]) -> T;
+
+fn check_lanst<T: Elem>(rust: RustLanst<T>, fortran: FortranLanst<T>, seed: u64) {
+    use lapack_rs::options::Norm;
+    for &n in &[0i32, 1, 2, 5, 8] {
+        for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
+            let mut rng = Rng::new(seed);
+            let d: Vec<T> = (0..n.max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+            let e: Vec<T> = (0..(n - 1).max(1) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
+            let case = format!("n={n} norm={nc}");
+
+            let d_rust = FortranArray::new(&d, &[d.len()]);
+            let e_rust = FortranArray::new(&e, &[e.len()]);
+            let vr = rust(Norm::from_char(nc).unwrap(), n, &d_rust, &e_rust);
+            let vf = fortran(nc, n, &d, &e);
+
+            assert_bit_exact(&[vr], &[vf], "lanst", &case);
+        }
+    }
+}
+
+macro_rules! f_lanst {
+    ($name:ident, $sym:ident, $t:ty) => {
+        fn $name(norm: char, n: i32, d: &[$t], e: &[$t]) -> $t {
+            let nc = norm as i8;
+            unsafe { ffi::$sym(&nc, &n, d.as_ptr(), e.as_ptr(), 1) }
+        }
+    };
+}
+f_lanst!(f_slanst, slanst_, f32);
+f_lanst!(f_dlanst, dlanst_, f64);
+
+#[test]
+fn parity_slanst() {
+    check_lanst(lapack_rs::lanst::slanst, f_slanst, 1511);
+}
+#[test]
+fn parity_dlanst() {
+    check_lanst(lapack_rs::lanst::dlanst, f_dlanst, 1512);
+}
+
+// ---------------------------------------------------------------------------
+// lansy / lanhe (symmetric / Hermitian matrix norm)
+// ---------------------------------------------------------------------------
+
+type RustLansy<T, R> = fn(
+    lapack_rs::options::Norm,
+    lapack_rs::options::Uplo,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<R>,
+) -> R;
+type FortranLansy<T, R> = fn(char, char, i32, &[T], i32, &mut [R]) -> R;
+
+fn check_lansy<T: Elem, R: Elem>(rust: RustLansy<T, R>, fortran: FortranLansy<T, R>, seed: u64) {
+    use lapack_rs::options::{Norm, Uplo};
+    for &(n, lda) in &[(1, 1), (2, 2), (3, 3), (5, 5), (4, 6)] {
+        for &uc in &['U', 'L'] {
+            for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
+                let mut rng = Rng::new(seed);
+                let a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+                let case = format!("n={n} lda={lda} uplo={uc} norm={nc}");
+
+                let a_rust = FortranArray::new(&a, &[lda as usize, n as usize]);
+                let mut work_rust = FortranArray::new(&vec![R::from_f64(0.0); n as usize], &[
+                    n as usize,
+                ]);
+                let vr = rust(
+                    Norm::from_char(nc).unwrap(),
+                    Uplo::from_char(uc).unwrap(),
+                    n,
+                    &a_rust,
+                    lda,
+                    &mut work_rust,
+                );
+
+                let mut work_f = vec![R::from_f64(0.0); n as usize];
+                let vf = fortran(nc, uc, n, &a, lda, &mut work_f);
+
+                assert_bit_exact(&[vr], &[vf], "lansy", &case);
+            }
+        }
+    }
+}
+
+macro_rules! f_lansy {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(norm: char, uplo: char, n: i32, a: &[$t], lda: i32, work: &mut [$r]) -> $r {
+            let (nc, uc) = (norm as i8, uplo as i8);
+            unsafe { ffi::$sym(&nc, &uc, &n, a.as_ptr(), &lda, work.as_mut_ptr(), 1, 1) }
+        }
+    };
+}
+f_lansy!(f_slansy, slansy_, f32, f32);
+f_lansy!(f_dlansy, dlansy_, f64, f64);
+f_lansy!(f_clansy, clansy_, Complex<f32>, f32);
+f_lansy!(f_zlansy, zlansy_, Complex<f64>, f64);
+f_lansy!(f_clanhe, clanhe_, Complex<f32>, f32);
+f_lansy!(f_zlanhe, zlanhe_, Complex<f64>, f64);
+
+#[test]
+fn parity_slansy() {
+    check_lansy(lapack_rs::lansy::slansy, f_slansy, 1521);
+}
+#[test]
+fn parity_dlansy() {
+    check_lansy(lapack_rs::lansy::dlansy, f_dlansy, 1522);
+}
+#[test]
+fn parity_clansy() {
+    check_lansy(lapack_rs::lansy::clansy, f_clansy, 1523);
+}
+#[test]
+fn parity_zlansy() {
+    check_lansy(lapack_rs::lansy::zlansy, f_zlansy, 1524);
+}
+#[test]
+fn parity_clanhe() {
+    check_lansy(lapack_rs::lanhe::clanhe, f_clanhe, 1525);
+}
+#[test]
+fn parity_zlanhe() {
+    check_lansy(lapack_rs::lanhe::zlanhe, f_zlanhe, 1526);
+}
+
+// ---------------------------------------------------------------------------
+// lanhs (upper Hessenberg matrix norm)
+// ---------------------------------------------------------------------------
+
+type RustLanhs<T, R> =
+    fn(lapack_rs::options::Norm, i32, &FortranArray<T>, i32, &mut FortranArray<R>) -> R;
+type FortranLanhs<T, R> = fn(char, i32, &[T], i32, &mut [R]) -> R;
+
+fn check_lanhs<T: Elem, R: Elem>(rust: RustLanhs<T, R>, fortran: FortranLanhs<T, R>, seed: u64) {
+    use lapack_rs::options::Norm;
+    for &(n, lda) in &[(1, 1), (2, 2), (3, 3), (5, 5), (4, 6)] {
+        for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
+            let mut rng = Rng::new(seed);
+            let a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+            let case = format!("n={n} lda={lda} norm={nc}");
+
+            let a_rust = FortranArray::new(&a, &[lda as usize, n as usize]);
+            let mut work_rust = FortranArray::new(&vec![R::from_f64(0.0); n as usize], &[
+                n as usize,
+            ]);
+            let vr = rust(Norm::from_char(nc).unwrap(), n, &a_rust, lda, &mut work_rust);
+
+            let mut work_f = vec![R::from_f64(0.0); n as usize];
+            let vf = fortran(nc, n, &a, lda, &mut work_f);
+
+            assert_bit_exact(&[vr], &[vf], "lanhs", &case);
+        }
+    }
+}
+
+macro_rules! f_lanhs {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(norm: char, n: i32, a: &[$t], lda: i32, work: &mut [$r]) -> $r {
+            let nc = norm as i8;
+            unsafe { ffi::$sym(&nc, &n, a.as_ptr(), &lda, work.as_mut_ptr(), 1) }
+        }
+    };
+}
+f_lanhs!(f_slanhs, slanhs_, f32, f32);
+f_lanhs!(f_dlanhs, dlanhs_, f64, f64);
+f_lanhs!(f_clanhs, clanhs_, Complex<f32>, f32);
+f_lanhs!(f_zlanhs, zlanhs_, Complex<f64>, f64);
+
+#[test]
+fn parity_slanhs() {
+    check_lanhs(lapack_rs::lanhs::slanhs, f_slanhs, 1531);
+}
+#[test]
+fn parity_dlanhs() {
+    check_lanhs(lapack_rs::lanhs::dlanhs, f_dlanhs, 1532);
+}
+#[test]
+fn parity_clanhs() {
+    check_lanhs(lapack_rs::lanhs::clanhs, f_clanhs, 1533);
+}
+#[test]
+fn parity_zlanhs() {
+    check_lanhs(lapack_rs::lanhs::zlanhs, f_zlanhs, 1534);
+}
+
+// ---------------------------------------------------------------------------
+// lansp (packed symmetric matrix norm)
+// ---------------------------------------------------------------------------
+
+type RustLansp<T, R> = fn(
+    lapack_rs::options::Norm,
+    lapack_rs::options::Uplo,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<R>,
+) -> R;
+type FortranLansp<T, R> = fn(char, char, i32, &[T], &mut [R]) -> R;
+
+fn check_lansp<T: Elem, R: Elem>(rust: RustLansp<T, R>, fortran: FortranLansp<T, R>, seed: u64) {
+    use lapack_rs::options::{Norm, Uplo};
+    for &n in &[0i32, 1, 2, 3, 5, 8] {
+        for &uc in &['U', 'L'] {
+            for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
+                let mut rng = Rng::new(seed);
+                let len = (n * (n + 1) / 2).max(1) as usize;
+                let ap: Vec<T> = (0..len).map(|_| T::sample(&mut rng)).collect();
+                let case = format!("n={n} uplo={uc} norm={nc}");
+
+                let ap_rust = FortranArray::new(&ap, &[len]);
+                let mut work_rust =
+                    FortranArray::new(&vec![R::from_f64(0.0); n.max(1) as usize], &[
+                        n.max(1) as usize,
+                    ]);
+                let vr = rust(
+                    Norm::from_char(nc).unwrap(),
+                    Uplo::from_char(uc).unwrap(),
+                    n,
+                    &ap_rust,
+                    &mut work_rust,
+                );
+
+                let mut work_f = vec![R::from_f64(0.0); n.max(1) as usize];
+                let vf = fortran(nc, uc, n, &ap, &mut work_f);
+
+                assert_bit_exact(&[vr], &[vf], "lansp", &case);
+            }
+        }
+    }
+}
+
+macro_rules! f_lansp {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(norm: char, uplo: char, n: i32, ap: &[$t], work: &mut [$r]) -> $r {
+            let (nc, uc) = (norm as i8, uplo as i8);
+            unsafe { ffi::$sym(&nc, &uc, &n, ap.as_ptr(), work.as_mut_ptr(), 1, 1) }
+        }
+    };
+}
+f_lansp!(f_slansp, slansp_, f32, f32);
+f_lansp!(f_dlansp, dlansp_, f64, f64);
+f_lansp!(f_clansp, clansp_, Complex<f32>, f32);
+f_lansp!(f_zlansp, zlansp_, Complex<f64>, f64);
+
+#[test]
+fn parity_slansp() {
+    check_lansp(lapack_rs::lansp::slansp, f_slansp, 1541);
+}
+#[test]
+fn parity_dlansp() {
+    check_lansp(lapack_rs::lansp::dlansp, f_dlansp, 1542);
+}
+#[test]
+fn parity_clansp() {
+    check_lansp(lapack_rs::lansp::clansp, f_clansp, 1543);
+}
+#[test]
+fn parity_zlansp() {
+    check_lansp(lapack_rs::lansp::zlansp, f_zlansp, 1544);
+}
+
+// ---------------------------------------------------------------------------
+// lanhp (packed Hermitian matrix norm)
+// ---------------------------------------------------------------------------
+
+macro_rules! f_lanhp {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(norm: char, uplo: char, n: i32, ap: &[$t], work: &mut [$r]) -> $r {
+            let (nc, uc) = (norm as i8, uplo as i8);
+            unsafe { ffi::$sym(&nc, &uc, &n, ap.as_ptr(), work.as_mut_ptr(), 1, 1) }
+        }
+    };
+}
+f_lanhp!(f_clanhp, clanhp_, Complex<f32>, f32);
+f_lanhp!(f_zlanhp, zlanhp_, Complex<f64>, f64);
+
+#[test]
+fn parity_clanhp() {
+    check_lansp(lapack_rs::lanhp::clanhp, f_clanhp, 1545);
+}
+#[test]
+fn parity_zlanhp() {
+    check_lansp(lapack_rs::lanhp::zlanhp, f_zlanhp, 1546);
+}
+
+// ---------------------------------------------------------------------------
+// lansb (symmetric band matrix norm)
+// ---------------------------------------------------------------------------
+
+type RustLansb<T, R> = fn(
+    lapack_rs::options::Norm,
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<R>,
+) -> R;
+type FortranLansb<T, R> = fn(char, char, i32, i32, &[T], i32, &mut [R]) -> R;
+
+fn check_lansb<T: Elem, R: Elem>(rust: RustLansb<T, R>, fortran: FortranLansb<T, R>, seed: u64) {
+    use lapack_rs::options::{Norm, Uplo};
+    // (n, k, ldab) covering k=0 (diagonal), k<n-1 (a real band), k=n-1 (full
+    // triangle), and ldab > k+1.
+    for &(n, k, ldab) in &[(1, 0, 1), (5, 0, 1), (5, 1, 2), (5, 4, 5), (5, 2, 4)] {
+        for &uc in &['U', 'L'] {
+            for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
+                let mut rng = Rng::new(seed);
+                let ab: Vec<T> = (0..(ldab * n) as usize)
+                    .map(|_| T::sample(&mut rng))
+                    .collect();
+                let case = format!("n={n} k={k} ldab={ldab} uplo={uc} norm={nc}");
+
+                let ab_rust = FortranArray::new(&ab, &[ldab as usize, n as usize]);
+                let mut work_rust =
+                    FortranArray::new(&vec![R::from_f64(0.0); n as usize], &[n as usize]);
+                let vr = rust(
+                    Norm::from_char(nc).unwrap(),
+                    Uplo::from_char(uc).unwrap(),
+                    n,
+                    k,
+                    &ab_rust,
+                    ldab,
+                    &mut work_rust,
+                );
+
+                let mut work_f = vec![R::from_f64(0.0); n as usize];
+                let vf = fortran(nc, uc, n, k, &ab, ldab, &mut work_f);
+
+                assert_bit_exact(&[vr], &[vf], "lansb", &case);
+            }
+        }
+    }
+}
+
+macro_rules! f_lansb {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(norm: char, uplo: char, n: i32, k: i32, ab: &[$t], ldab: i32, work: &mut [$r]) -> $r {
+            let (nc, uc) = (norm as i8, uplo as i8);
+            unsafe { ffi::$sym(&nc, &uc, &n, &k, ab.as_ptr(), &ldab, work.as_mut_ptr(), 1, 1) }
+        }
+    };
+}
+f_lansb!(f_slansb, slansb_, f32, f32);
+f_lansb!(f_dlansb, dlansb_, f64, f64);
+f_lansb!(f_clansb, clansb_, Complex<f32>, f32);
+f_lansb!(f_zlansb, zlansb_, Complex<f64>, f64);
+
+#[test]
+fn parity_slansb() {
+    check_lansb(lapack_rs::lansb::slansb, f_slansb, 1551);
+}
+#[test]
+fn parity_dlansb() {
+    check_lansb(lapack_rs::lansb::dlansb, f_dlansb, 1552);
+}
+#[test]
+fn parity_clansb() {
+    check_lansb(lapack_rs::lansb::clansb, f_clansb, 1553);
+}
+#[test]
+fn parity_zlansb() {
+    check_lansb(lapack_rs::lansb::zlansb, f_zlansb, 1554);
+}
+
+// ---------------------------------------------------------------------------
+// lanhb (Hermitian band matrix norm)
+// ---------------------------------------------------------------------------
+
+macro_rules! f_lanhb {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(norm: char, uplo: char, n: i32, k: i32, ab: &[$t], ldab: i32, work: &mut [$r]) -> $r {
+            let (nc, uc) = (norm as i8, uplo as i8);
+            unsafe { ffi::$sym(&nc, &uc, &n, &k, ab.as_ptr(), &ldab, work.as_mut_ptr(), 1, 1) }
+        }
+    };
+}
+f_lanhb!(f_clanhb, clanhb_, Complex<f32>, f32);
+f_lanhb!(f_zlanhb, zlanhb_, Complex<f64>, f64);
+
+#[test]
+fn parity_clanhb() {
+    check_lansb(lapack_rs::lanhb::clanhb, f_clanhb, 1555);
+}
+#[test]
+fn parity_zlanhb() {
+    check_lansb(lapack_rs::lanhb::zlanhb, f_zlanhb, 1556);
+}
+
+// ---------------------------------------------------------------------------
+// langb (general band matrix norm)
+// ---------------------------------------------------------------------------
+
+type RustLangb<T, R> =
+    fn(lapack_rs::options::Norm, i32, i32, i32, &FortranArray<T>, i32, &mut FortranArray<R>) -> R;
+type FortranLangb<T, R> = fn(char, i32, i32, i32, &[T], i32, &mut [R]) -> R;
+
+fn check_langb<T: Elem, R: Elem>(rust: RustLangb<T, R>, fortran: FortranLangb<T, R>, seed: u64) {
+    use lapack_rs::options::Norm;
+    // (n, kl, ku, ldab) covering kl=0, ku=0, both-zero (diagonal), a real
+    // band, and ldab > kl+ku+1.
+    for &(n, kl, ku, ldab) in &[
+        (1, 0, 0, 1),
+        (5, 0, 0, 1),
+        (5, 1, 2, 4),
+        (5, 0, 3, 4),
+        (5, 3, 0, 4),
+        (5, 4, 4, 10),
+        (5, 2, 1, 6),
+    ] {
+        for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
+            let mut rng = Rng::new(seed);
+            let ab: Vec<T> = (0..(ldab * n) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
+            let case = format!("n={n} kl={kl} ku={ku} ldab={ldab} norm={nc}");
+
+            let ab_rust = FortranArray::new(&ab, &[ldab as usize, n as usize]);
+            let mut work_rust =
+                FortranArray::new(&vec![R::from_f64(0.0); n as usize], &[n as usize]);
+            let vr = rust(
+                Norm::from_char(nc).unwrap(),
+                n,
+                kl,
+                ku,
+                &ab_rust,
+                ldab,
+                &mut work_rust,
+            );
+
+            let mut work_f = vec![R::from_f64(0.0); n as usize];
+            let vf = fortran(nc, n, kl, ku, &ab, ldab, &mut work_f);
+
+            assert_bit_exact(&[vr], &[vf], "langb", &case);
+        }
+    }
+}
+
+macro_rules! f_langb {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(norm: char, n: i32, kl: i32, ku: i32, ab: &[$t], ldab: i32, work: &mut [$r]) -> $r {
+            let nc = norm as i8;
+            unsafe { ffi::$sym(&nc, &n, &kl, &ku, ab.as_ptr(), &ldab, work.as_mut_ptr(), 1) }
+        }
+    };
+}
+f_langb!(f_slangb, slangb_, f32, f32);
+f_langb!(f_dlangb, dlangb_, f64, f64);
+f_langb!(f_clangb, clangb_, Complex<f32>, f32);
+f_langb!(f_zlangb, zlangb_, Complex<f64>, f64);
+
+#[test]
+fn parity_slangb() {
+    check_langb(lapack_rs::langb::slangb, f_slangb, 1561);
+}
+#[test]
+fn parity_dlangb() {
+    check_langb(lapack_rs::langb::dlangb, f_dlangb, 1562);
+}
+#[test]
+fn parity_clangb() {
+    check_langb(lapack_rs::langb::clangb, f_clangb, 1563);
+}
+#[test]
+fn parity_zlangb() {
+    check_langb(lapack_rs::langb::zlangb, f_zlangb, 1564);
+}
+
+// ---------------------------------------------------------------------------
+// lantr (triangular / trapezoidal matrix norm)
+// ---------------------------------------------------------------------------
+
+type RustLantr<T, R> = fn(
+    lapack_rs::options::Norm,
+    lapack_rs::options::Uplo,
+    lapack_rs::options::Diag,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<R>,
+) -> R;
+type FortranLantr<T, R> = fn(char, char, char, i32, i32, &[T], i32, &mut [R]) -> R;
+
+fn check_lantr<T: Elem, R: Elem>(rust: RustLantr<T, R>, fortran: FortranLantr<T, R>, seed: u64) {
+    use lapack_rs::options::{Diag, Norm, Uplo};
+    // (m, n, lda) covering square, m<n, m>n, and 1x1.
+    for &(m, n, lda) in &[(1, 1, 1), (3, 3, 3), (2, 4, 3), (4, 2, 4), (5, 5, 6)] {
+        for &uc in &['U', 'L'] {
+            for &dc in &['N', 'U'] {
+                for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
+                    let mut rng = Rng::new(seed);
+                    let a: Vec<T> = (0..(lda * n) as usize)
+                        .map(|_| T::sample(&mut rng))
+                        .collect();
+                    let case = format!("m={m} n={n} lda={lda} uplo={uc} diag={dc} norm={nc}");
+
+                    let a_rust = FortranArray::new(&a, &[lda as usize, n as usize]);
+                    let mut work_rust =
+                        FortranArray::new(&vec![R::from_f64(0.0); m as usize], &[m as usize]);
+                    let vr = rust(
+                        Norm::from_char(nc).unwrap(),
+                        Uplo::from_char(uc).unwrap(),
+                        Diag::from_char(dc).unwrap(),
+                        m,
+                        n,
+                        &a_rust,
+                        lda,
+                        &mut work_rust,
+                    );
+
+                    let mut work_f = vec![R::from_f64(0.0); m as usize];
+                    let vf = fortran(nc, uc, dc, m, n, &a, lda, &mut work_f);
+
+                    assert_bit_exact(&[vr], &[vf], "lantr", &case);
+                }
+            }
+        }
+    }
+}
+
+macro_rules! f_lantr {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(
+            norm: char,
+            uplo: char,
+            diag: char,
+            m: i32,
+            n: i32,
+            a: &[$t],
+            lda: i32,
+            work: &mut [$r],
+        ) -> $r {
+            let (nc, uc, dc) = (norm as i8, uplo as i8, diag as i8);
+            unsafe {
+                ffi::$sym(&nc, &uc, &dc, &m, &n, a.as_ptr(), &lda, work.as_mut_ptr(), 1, 1, 1)
+            }
+        }
+    };
+}
+f_lantr!(f_slantr, slantr_, f32, f32);
+f_lantr!(f_dlantr, dlantr_, f64, f64);
+f_lantr!(f_clantr, clantr_, Complex<f32>, f32);
+f_lantr!(f_zlantr, zlantr_, Complex<f64>, f64);
+
+#[test]
+fn parity_slantr() {
+    check_lantr(lapack_rs::lantr::slantr, f_slantr, 1571);
+}
+#[test]
+fn parity_dlantr() {
+    check_lantr(lapack_rs::lantr::dlantr, f_dlantr, 1572);
+}
+#[test]
+fn parity_clantr() {
+    check_lantr(lapack_rs::lantr::clantr, f_clantr, 1573);
+}
+#[test]
+fn parity_zlantr() {
+    check_lantr(lapack_rs::lantr::zlantr, f_zlantr, 1574);
+}
+
+// ---------------------------------------------------------------------------
+// langt (general tridiagonal matrix norm)
+// ---------------------------------------------------------------------------
+
+type RustLangt<T, R> = fn(
+    lapack_rs::options::Norm,
+    i32,
+    &FortranArray<T>,
+    &FortranArray<T>,
+    &FortranArray<T>,
+) -> R;
+type FortranLangt<T, R> = fn(char, i32, &[T], &[T], &[T]) -> R;
+
+fn check_langt<T: Elem, R: Elem>(rust: RustLangt<T, R>, fortran: FortranLangt<T, R>, seed: u64) {
+    use lapack_rs::options::Norm;
+    for &n in &[1i32, 2, 3, 5, 8] {
+        for &nc in &['M', '1', 'O', 'I', 'F', 'E'] {
+            let mut rng = Rng::new(seed);
+            let d: Vec<T> = (0..n as usize).map(|_| T::sample(&mut rng)).collect();
+            let dl: Vec<T> = (0..(n - 1).max(1) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
+            let du: Vec<T> = (0..(n - 1).max(1) as usize)
+                .map(|_| T::sample(&mut rng))
+                .collect();
+            let case = format!("n={n} norm={nc}");
+
+            let d_rust = FortranArray::new(&d, &[d.len()]);
+            let dl_rust = FortranArray::new(&dl, &[dl.len()]);
+            let du_rust = FortranArray::new(&du, &[du.len()]);
+            let vr = rust(Norm::from_char(nc).unwrap(), n, &dl_rust, &d_rust, &du_rust);
+            let vf = fortran(nc, n, &dl, &d, &du);
+
+            assert_bit_exact(&[vr], &[vf], "langt", &case);
+        }
+    }
+}
+
+macro_rules! f_langt {
+    ($name:ident, $sym:ident, $t:ty, $r:ty) => {
+        fn $name(norm: char, n: i32, dl: &[$t], d: &[$t], du: &[$t]) -> $r {
+            let nc = norm as i8;
+            unsafe { ffi::$sym(&nc, &n, dl.as_ptr(), d.as_ptr(), du.as_ptr(), 1) }
+        }
+    };
+}
+f_langt!(f_slangt, slangt_, f32, f32);
+f_langt!(f_dlangt, dlangt_, f64, f64);
+f_langt!(f_clangt, clangt_, Complex<f32>, f32);
+f_langt!(f_zlangt, zlangt_, Complex<f64>, f64);
+
+#[test]
+fn parity_slangt() {
+    check_langt(lapack_rs::langt::slangt, f_slangt, 1581);
+}
+#[test]
+fn parity_dlangt() {
+    check_langt(lapack_rs::langt::dlangt, f_dlangt, 1582);
+}
+#[test]
+fn parity_clangt() {
+    check_langt(lapack_rs::langt::clangt, f_clangt, 1583);
+}
+#[test]
+fn parity_zlangt() {
+    check_langt(lapack_rs::langt::zlangt, f_zlangt, 1584);
+}
+
+// ---------------------------------------------------------------------------
+// laswp (row interchanges)
+// ---------------------------------------------------------------------------
+
+type RustLaswp<T> =
+    fn(i32, &mut FortranArray<T>, i32, i32, i32, &FortranArray<i32>, i32);
+type FortranLaswp<T> = unsafe extern "C" fn(
+    *const i32,
+    *mut T,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+);
+
+fn check_laswp<T: Elem>(rust: RustLaswp<T>, fortran: FortranLaswp<T>, seed: u64) {
+    // (m rows, n cols, lda, k1, k2, incx) covering forward and reverse
+    // pivot order, incx magnitude > 1, and incx = 0 (no-op).
+    let cases: &[(i32, i32, i32, i32, i32, i32)] = &[
+        (5, 3, 5, 1, 5, 1),
+        (5, 3, 6, 1, 5, 1),
+        (5, 3, 5, 1, 5, -1),
+        (5, 3, 5, 2, 4, 1),
+        (6, 2, 6, 1, 6, 2),
+        (5, 3, 5, 1, 5, 0),
+    ];
+    for &(m, n, lda, k1, k2, incx) in cases {
+        let mut rng = Rng::new(seed);
+        let a: Vec<T> = (0..(lda * n) as usize).map(|_| T::sample(&mut rng)).collect();
+        // Valid pivot targets: any row in 1..=m.
+        let ipiv_len = (k1 + (k2 - k1) * incx.abs()).max(1) as usize;
+        let ipiv: Vec<i32> = (0..ipiv_len)
+            .map(|_| 1 + (rng.next_u64() % m as u64) as i32)
+            .collect();
+        let case = format!("m={m} n={n} lda={lda} k1={k1} k2={k2} incx={incx}");
+
+        let mut a_rust = FortranArray::new(&a, &[lda as usize, n as usize]);
+        let ipiv_rust = FortranArray::new(&ipiv, &[ipiv.len()]);
+        rust(n, &mut a_rust, lda, k1, k2, &ipiv_rust, incx);
+
+        let mut a_f = a.clone();
+        unsafe {
+            fortran(&n, a_f.as_mut_ptr(), &lda, &k1, &k2, ipiv.as_ptr(), &incx);
+        }
+
+        assert_bit_exact(a_rust.get_data(), &a_f, "laswp", &case);
+    }
+}
+
+#[test]
+fn parity_slaswp() {
+    check_laswp(lapack_rs::laswp::slaswp, ffi::slaswp_, 1591);
+}
+#[test]
+fn parity_dlaswp() {
+    check_laswp(lapack_rs::laswp::dlaswp, ffi::dlaswp_, 1592);
+}
+#[test]
+fn parity_claswp() {
+    check_laswp(lapack_rs::laswp::claswp, ffi::claswp_, 1593);
+}
+#[test]
+fn parity_zlaswp() {
+    check_laswp(lapack_rs::laswp::zlaswp, ffi::zlaswp_, 1594);
+}
+
+// ---------------------------------------------------------------------------
+// ilaprec / ilauplo / ilatrans (char -> BLAST integer code)
+// ---------------------------------------------------------------------------
+
+#[test]
+fn parity_ilaprec() {
+    for c in "SDIXEsdixe123 ".chars() {
+        let rust = lapack_rs::ilaprec::ilaprec(c);
+        let fortran = unsafe { ffi::ilaprec_(&(c as i8), 1) };
+        assert_eq!(rust, fortran, "ilaprec({c:?})");
+    }
+}
+#[test]
+fn parity_ilauplo() {
+    for c in "ULul123 ".chars() {
+        let rust = lapack_rs::ilauplo::ilauplo(c);
+        let fortran = unsafe { ffi::ilauplo_(&(c as i8), 1) };
+        assert_eq!(rust, fortran, "ilauplo({c:?})");
+    }
+}
+#[test]
+fn parity_ilatrans() {
+    for c in "NTCntc123 ".chars() {
+        let rust = lapack_rs::ilatrans::ilatrans(c);
+        let fortran = unsafe { ffi::ilatrans_(&(c as i8), 1) };
+        assert_eq!(rust, fortran, "ilatrans({c:?})");
+    }
 }
 
 // ---------------------------------------------------------------------------

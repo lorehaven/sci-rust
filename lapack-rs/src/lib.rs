@@ -148,3 +148,48 @@ pub mod sum1;
 
 /// roundup_lwork implementation
 pub mod roundup_lwork;
+
+/// lanst implementation
+pub mod lanst;
+
+/// lansy implementation
+pub mod lansy;
+
+/// lanhe implementation
+pub mod lanhe;
+
+/// lanhs implementation
+pub mod lanhs;
+
+/// lansp implementation
+pub mod lansp;
+
+/// lanhp implementation
+pub mod lanhp;
+
+/// lansb implementation
+pub mod lansb;
+
+/// lanhb implementation
+pub mod lanhb;
+
+/// langb implementation
+pub mod langb;
+
+/// lantr implementation
+pub mod lantr;
+
+/// langt implementation
+pub mod langt;
+
+/// laswp implementation
+pub mod laswp;
+
+/// ilaprec implementation
+pub mod ilaprec;
+
+/// ilauplo implementation
+pub mod ilauplo;
+
+/// ilatrans implementation
+pub mod ilatrans;

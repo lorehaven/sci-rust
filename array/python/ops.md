@@ -1,0 +1,64 @@
+# Python List Operations Checklist
+
+- [x] **Indexing**: `list[i]` - Access element at index `i`.
+    - Example: `lst[0]` → `1` for `lst = [1, 2, 3]`
+- [ ] **Slicing**: `list[start:end:step]` - Extract sublist.
+    - Example: `lst[1:3]` → `[2, 3]` for `lst = [1, 2, 3, 4]`
+- [x] **Append**: `list.append(x)` - Add `x` to end.
+    - Example: `lst.append(5)` → `[1, 2, 3, 4, 5]`
+- [x] **Extend**: `list.extend(iterable)` - Add all items from iterable.
+    - Example: `lst.extend([5, 6])` → `[1, 2, 3, 4, 5, 6]`
+- [x] **Insert**: `list.insert(i, x)` - Insert `x` at index `i`.
+    - Example: `lst.insert(1, 9)` → `[1, 9, 2, 3, 4]`
+- [x] **Remove**: `list.remove(x)` - Remove first occurrence of `x`.
+    - Example: `lst.remove(2)` → `[1, 3, 4]`
+- [x] **Pop**: `list.pop([i])` - Remove and return item at index `i` (default: last).
+    - Example: `lst.pop()` → `4`, `lst = [1, 2, 3]`
+- [x] **Clear**: `list.clear()` - Remove all items.
+    - Example: `lst.clear()` → `[]`
+- [x] **Index**: `list.index(x)` - Return index of first `x`.
+    - Example: `lst.index(2)` → `1` for `lst = [1, 2, 3]`
+- [x] **Count**: `list.count(x)` - Count occurrences of `x`.
+    - Example: `lst.count(2)` → `2` for `lst = [2, 2, 3]`
+- [x] **Sort**: `list.sort(key=None, reverse=False)` - Sort in place.
+    - Example: `lst.sort()` → `[1, 2, 3, 4]`
+- [x] **Reverse**: `list.reverse()` - Reverse in place.
+    - Example: `lst.reverse()` → `[4, 3, 2, 1]`
+- [x] **Copy**: `list.copy()` - Return shallow copy.
+    - Example: `lst.copy()` → `[1, 2, 3, 4]`
+- [x] **Length**: `len(list)` - Return number of items.
+    - Example: `len(lst)` → `4` for `lst = [1, 2, 3, 4]`
+- [x] **Concatenation**: `list + other_list` - Combine lists.
+    - Example: `lst + [5, 6]` → `[1, 2, 3, 4, 5, 6]`
+- [x] **Repetition**: `list * n` - Repeat list `n` times.
+    - Example: `lst * 2` → `[1, 2, 3, 1, 2, 3]`
+- [x] **Membership**: `x in list` - Check if `x` is in list.
+    - Example: `2 in lst` → `True` for `lst = [1, 2, 3]`
+- [x] **Assignment**: `list[i] = x` - Assign `x` to index `i`.
+    - Example: `lst[1] = 9` → `[1, 9, 3, 4]`
+- [x] **Delete**: `del list[i]` - Remove item at index `i`.
+    - Example: `del lst[1]` → `[1, 3, 4]`_
+- [ ] **Slice assignment**: `list[start:end] = iterable` - Replace slice with iterable.
+    - Example: `lst[1:3] = [8, 9]` → `[1, 8, 9, 4]`
+- [ ] **Slice deletion**: `del list[start:end]` - Remove slice.
+    - Example: `del lst[1:3]` → `[1, 4]`
+- [x] **Map**: `map(function, list)` - Apply `function` to each item, returns map object (convert to list with `list()`).
+    - Example: `list(map(lambda x: x * 2, lst))` → `[2, 4, 6, 8]` for `lst = [1, 2, 3, 4]`
+- [x] **Filter**: `filter(function, list)` - Keep elements where `function` returns `True`, returns filter object (convert to list with `list()`).
+    - Example: `list(filter(lambda x: x % 2 == 0, lst))` → `[2, 4]` for `lst = [1, 2, 3, 4]`
+- [ ] **List comprehension**: `[f(x) for x in list]` - Create new list by applying `f(x)` to each item.
+    - Example: `[x * 2 for x in lst]` → `[2, 4, 6, 8]` for `lst = [1, 2, 3, 4]`
+- [ ] **List comprehension with condition**: `[x for x in list if condition]` - Create new list with items satisfying `condition`.
+    - Example: `[x for x in lst if x % 2 == 0]` → `[2, 4]` for `lst = [1, 2, 3, 4]`
+- [ ] **Reduce**: `functools.reduce(function, list[, initializer])` - Apply `function` cumulatively to items, returns single value.
+    - Example: `reduce(lambda x, y: x + y, lst)` → `10` for `lst = [1, 2, 3, 4]`
+- [ ] **Zip**: `zip(*lists)` - Combine multiple lists into list of tuples, returns zip object (convert to list with `list()`).
+    - Example: `list(zip(lst, [5, 6, 7, 8]))` → `[(1, 5), (2, 6), (3, 7), (4, 8)]` for `lst = [1, 2, 3, 4]`
+- [ ] **Enumerate**: `enumerate(list)` - Pair indices with items, returns enumerate object (convert to list with `list()`).
+    - Example: `list(enumerate(lst))` → `[(0, 1), (1, 2), (2, 3), (3, 4)]` for `lst = [1, 2, 3, 4]`
+- [ ] **All**: `all(list)` - Return `True` if all elements are truthy.
+    - Example: `all(x > 0 for x in lst)` → `True` for `lst = [1, 2, 3, 4]`
+- [ ] **Any**: `any(list)` - Return `True` if any element is truthy.
+    - Example: `any(x > 3 for x in lst)` → `True` for `lst = [1, 2, 3, 4]`
+- [x] **Sorted**: `sorted(list, key=None, reverse=False)` - Return new sorted list (non-destructive).
+    - Example: `sorted(lst, reverse=True)` → `[4, 3, 2, 1]` for `lst = [1, 2, 3, 4]`

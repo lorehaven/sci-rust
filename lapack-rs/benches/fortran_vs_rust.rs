@@ -115,6 +115,130 @@ mod ffi {
             work: *mut f64,
             l_norm: usize,
         ) -> f64;
+        pub fn dlanst_(
+            norm: *const c_char,
+            n: *const i32,
+            d: *const f64,
+            e: *const f64,
+            l_norm: usize,
+        ) -> f64;
+        pub fn dlansy_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            work: *mut f64,
+            l_norm: usize,
+            l_uplo: usize,
+        ) -> f64;
+        pub fn zlanhe_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            work: *mut f64,
+            l_norm: usize,
+            l_uplo: usize,
+        ) -> f64;
+
+        pub fn dlanhs_(
+            norm: *const c_char,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            work: *mut f64,
+            l_norm: usize,
+        ) -> f64;
+
+        pub fn dlansp_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const f64,
+            work: *mut f64,
+            l_norm: usize,
+            l_uplo: usize,
+        ) -> f64;
+
+        pub fn zlanhp_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f64>,
+            work: *mut f64,
+            l_norm: usize,
+            l_uplo: usize,
+        ) -> f64;
+
+        pub fn dlansb_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            ab: *const f64,
+            ldab: *const i32,
+            work: *mut f64,
+            l_norm: usize,
+            l_uplo: usize,
+        ) -> f64;
+
+        pub fn zlanhb_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            ab: *const Complex<f64>,
+            ldab: *const i32,
+            work: *mut f64,
+            l_norm: usize,
+            l_uplo: usize,
+        ) -> f64;
+
+        pub fn dlangb_(
+            norm: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            ab: *const f64,
+            ldab: *const i32,
+            work: *mut f64,
+            l_norm: usize,
+        ) -> f64;
+
+        pub fn dlantr_(
+            norm: *const c_char,
+            uplo: *const c_char,
+            diag: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            work: *mut f64,
+            l_norm: usize,
+            l_uplo: usize,
+            l_diag: usize,
+        ) -> f64;
+
+        pub fn dlangt_(
+            norm: *const c_char,
+            n: *const i32,
+            dl: *const f64,
+            d: *const f64,
+            du: *const f64,
+            l_norm: usize,
+        ) -> f64;
+
+        pub fn dlaswp_(
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            k1: *const i32,
+            k2: *const i32,
+            ipiv: *const i32,
+            incx: *const i32,
+        );
 
         // --- Level 1 -----------------------------------------------------
         pub fn dasum_(n: *const i32, x: *const f64, incx: *const i32) -> f64;
@@ -870,6 +994,529 @@ fn bench_lange(c: &mut Criterion) {
         }
     }
     group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lanst (tridiagonal matrix norm), O(n). Memory-bound.
+// ---------------------------------------------------------------------------
+
+fn bench_lanst(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlanst_one");
+    for &n in &[1024usize, 1_000_000] {
+        let ni = n as i32;
+        let d = filled(n, 10);
+        let e = filled(n.saturating_sub(1).max(1), 11);
+        let d_arr = FortranArray::new(&d, &[n]);
+        let e_arr = FortranArray::new(&e, &[e.len()]);
+        group.throughput(Throughput::Elements(n as u64));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| black_box(lapack_rs::lanst::dlanst(Norm::One, ni, &d_arr, &e_arr)));
+        });
+
+        if HAVE_FORTRAN {
+            let nm = char_ptr('1');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe { ffi::dlanst_(&nm, &ni, d.as_ptr(), e.as_ptr(), 1) };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lansy / lanhe (symmetric / Hermitian matrix norm), O(n^2).
+// ---------------------------------------------------------------------------
+
+fn bench_lansy(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlansy_one");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a = filled(n * n, 12);
+        let a_arr = FortranArray::new(&a, &[n, n]);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        let mut work_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::lansy::dlansy(
+                    Norm::One,
+                    Uplo::Lower,
+                    ni,
+                    &a_arr,
+                    ni,
+                    &mut work_rust,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let (nm, ul) = (char_ptr('1'), char_ptr('L'));
+            let mut work_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::dlansy_(&nm, &ul, &ni, a.as_ptr(), &ni, work_f.as_mut_ptr(), 1, 1)
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+fn bench_lanhe(c: &mut Criterion) {
+    let mut group = c.benchmark_group("zlanhe_one");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a = filled_c(n * n, 13);
+        let a_arr = FortranArray::new(&a, &[n, n]);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        let mut work_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::lanhe::zlanhe(
+                    Norm::One,
+                    Uplo::Lower,
+                    ni,
+                    &a_arr,
+                    ni,
+                    &mut work_rust,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let (nm, ul) = (char_ptr('1'), char_ptr('L'));
+            let mut work_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::zlanhe_(&nm, &ul, &ni, a.as_ptr(), &ni, work_f.as_mut_ptr(), 1, 1)
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lanhs (Hessenberg matrix norm), O(n^2).
+// ---------------------------------------------------------------------------
+
+fn bench_lanhs(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlanhs_one");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a = filled(n * n, 14);
+        let a_arr = FortranArray::new(&a, &[n, n]);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        let mut work_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::lanhs::dlanhs(
+                    Norm::One,
+                    ni,
+                    &a_arr,
+                    ni,
+                    &mut work_rust,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let nm = char_ptr('1');
+            let mut work_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::dlanhs_(&nm, &ni, a.as_ptr(), &ni, work_f.as_mut_ptr(), 1)
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lansp (packed symmetric matrix norm), O(n^2).
+// ---------------------------------------------------------------------------
+
+fn bench_lansp(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlansp_one");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let len = n * (n + 1) / 2;
+        let ap = filled(len, 15);
+        let ap_arr = FortranArray::new(&ap, &[len]);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        let mut work_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::lansp::dlansp(
+                    Norm::One,
+                    Uplo::Lower,
+                    ni,
+                    &ap_arr,
+                    &mut work_rust,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let (nm, ul) = (char_ptr('1'), char_ptr('L'));
+            let mut work_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::dlansp_(&nm, &ul, &ni, ap.as_ptr(), work_f.as_mut_ptr(), 1, 1)
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lanhp (packed Hermitian matrix norm), O(n^2).
+// ---------------------------------------------------------------------------
+
+fn bench_lanhp(c: &mut Criterion) {
+    let mut group = c.benchmark_group("zlanhp_one");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let len = n * (n + 1) / 2;
+        let ap = filled_c(len, 16);
+        let ap_arr = FortranArray::new(&ap, &[len]);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        let mut work_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::lanhp::zlanhp(
+                    Norm::One,
+                    Uplo::Lower,
+                    ni,
+                    &ap_arr,
+                    &mut work_rust,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let (nm, ul) = (char_ptr('1'), char_ptr('L'));
+            let mut work_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::zlanhp_(&nm, &ul, &ni, ap.as_ptr(), work_f.as_mut_ptr(), 1, 1)
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lansb (symmetric band matrix norm), O(n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_lansb(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlansb_one");
+    for &n in &[256usize, 1024] {
+        let (ni, ki, ldab) = (n as i32, 31_i32, 32_usize);
+        let ab = filled(ldab * n, 17);
+        let ab_arr = FortranArray::new(&ab, &[ldab, n]);
+        group.throughput(Throughput::Elements(n as u64 * 32));
+
+        let mut work_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::lansb::dlansb(
+                    Norm::One,
+                    Uplo::Lower,
+                    ni,
+                    ki,
+                    &ab_arr,
+                    ldab as i32,
+                    &mut work_rust,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let (nm, ul) = (char_ptr('1'), char_ptr('L'));
+            let ldabi = ldab as i32;
+            let mut work_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::dlansb_(
+                            &nm,
+                            &ul,
+                            &ni,
+                            &ki,
+                            ab.as_ptr(),
+                            &ldabi,
+                            work_f.as_mut_ptr(),
+                            1,
+                            1,
+                        )
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lanhb (Hermitian band matrix norm), O(n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_lanhb(c: &mut Criterion) {
+    let mut group = c.benchmark_group("zlanhb_one");
+    for &n in &[256usize, 1024] {
+        let (ni, ki, ldab) = (n as i32, 31_i32, 32_usize);
+        let ab = filled_c(ldab * n, 18);
+        let ab_arr = FortranArray::new(&ab, &[ldab, n]);
+        group.throughput(Throughput::Elements(n as u64 * 32));
+
+        let mut work_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::lanhb::zlanhb(
+                    Norm::One,
+                    Uplo::Lower,
+                    ni,
+                    ki,
+                    &ab_arr,
+                    ldab as i32,
+                    &mut work_rust,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let (nm, ul) = (char_ptr('1'), char_ptr('L'));
+            let ldabi = ldab as i32;
+            let mut work_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::zlanhb_(
+                            &nm,
+                            &ul,
+                            &ni,
+                            &ki,
+                            ab.as_ptr(),
+                            &ldabi,
+                            work_f.as_mut_ptr(),
+                            1,
+                            1,
+                        )
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: langb (general band matrix norm), O(n*(kl+ku)).
+// ---------------------------------------------------------------------------
+
+fn bench_langb(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlangb_one");
+    for &n in &[256usize, 1024] {
+        let (ni, kli, kui, ldab) = (n as i32, 15_i32, 15_i32, 31_usize);
+        let ab = filled(ldab * n, 19);
+        let ab_arr = FortranArray::new(&ab, &[ldab, n]);
+        group.throughput(Throughput::Elements(n as u64 * 31));
+
+        let mut work_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::langb::dlangb(
+                    Norm::One,
+                    ni,
+                    kli,
+                    kui,
+                    &ab_arr,
+                    ldab as i32,
+                    &mut work_rust,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let nm = char_ptr('1');
+            let ldabi = ldab as i32;
+            let mut work_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::dlangb_(
+                            &nm,
+                            &ni,
+                            &kli,
+                            &kui,
+                            ab.as_ptr(),
+                            &ldabi,
+                            work_f.as_mut_ptr(),
+                            1,
+                        )
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: lantr (triangular matrix norm), O(n^2).
+// ---------------------------------------------------------------------------
+
+fn bench_lantr(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlantr_one");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a = filled(n * n, 20);
+        let a_arr = FortranArray::new(&a, &[n, n]);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        let mut work_rust = FortranArray::new(&vec![0.0; n], &[n]);
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::lantr::dlantr(
+                    Norm::One,
+                    Uplo::Lower,
+                    Diag::NonUnit,
+                    ni,
+                    ni,
+                    &a_arr,
+                    ni,
+                    &mut work_rust,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let (nm, ul, dl) = (char_ptr('1'), char_ptr('L'), char_ptr('N'));
+            let mut work_f = vec![0.0f64; n];
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::dlantr_(
+                            &nm,
+                            &ul,
+                            &dl,
+                            &ni,
+                            &ni,
+                            a.as_ptr(),
+                            &ni,
+                            work_f.as_mut_ptr(),
+                            1,
+                            1,
+                            1,
+                        )
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: langt (general tridiagonal matrix norm), O(n). Memory-bound.
+// ---------------------------------------------------------------------------
+
+fn bench_langt(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dlangt_one");
+    for &n in &[1024usize, 1_000_000] {
+        let ni = n as i32;
+        let d = filled(n, 21);
+        let dl = filled(n.saturating_sub(1).max(1), 22);
+        let du = filled(n.saturating_sub(1).max(1), 23);
+        let d_arr = FortranArray::new(&d, &[n]);
+        let dl_arr = FortranArray::new(&dl, &[dl.len()]);
+        let du_arr = FortranArray::new(&du, &[du.len()]);
+        group.throughput(Throughput::Elements(n as u64));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter(|| {
+                black_box(lapack_rs::langt::dlangt(
+                    Norm::One,
+                    ni,
+                    &dl_arr,
+                    &d_arr,
+                    &du_arr,
+                ))
+            });
+        });
+
+        if HAVE_FORTRAN {
+            let nm = char_ptr('1');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter(|| {
+                    let v = unsafe {
+                        ffi::dlangt_(&nm, &ni, dl.as_ptr(), d.as_ptr(), du.as_ptr(), 1)
+                    };
+                    black_box(v)
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK aux: laswp (row interchanges), O(n*rows). Memory-bound, in-place.
+// ---------------------------------------------------------------------------
+
+fn bench_laswp(c: &mut Criterion) {
+    let m = 1024usize;
+    let n = 256usize;
+    let (mi, ni) = (m as i32, n as i32);
+    let a = filled(m * n, 24);
+    let ipiv: Vec<i32> = (0..m).map(|i| 1 + ((i * 7 + 3) % m) as i32).collect();
+    let ipiv_arr = FortranArray::new(&ipiv, &[m]);
+
+    batched_vec(
+        c,
+        "dlaswp",
+        (m * n) as u64,
+        &a,
+        &[m, n],
+        |arr| {
+            lapack_rs::laswp::dlaswp(ni, arr, mi, 1, mi, &ipiv_arr, 1);
+        },
+        |v| unsafe {
+            ffi::dlaswp_(&ni, v.as_mut_ptr(), &mi, &1, &mi, ipiv.as_ptr(), &1);
+        },
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -2195,6 +2842,18 @@ criterion_group!(
     bench_syrk,
     bench_gemv,
     bench_lange,
+    bench_lanst,
+    bench_lansy,
+    bench_lanhe,
+    bench_lanhs,
+    bench_lansp,
+    bench_lanhp,
+    bench_lansb,
+    bench_lanhb,
+    bench_langb,
+    bench_lantr,
+    bench_langt,
+    bench_laswp,
     bench_axpy,
     bench_l1,
     bench_l2_dense,

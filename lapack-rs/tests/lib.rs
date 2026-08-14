@@ -60,6 +60,9 @@ mod test_suite {
     }
     mod ilalc;
     mod ilalr;
+    mod ilaprec;
+    mod ilatrans;
+    mod ilauplo;
     mod imax1;
     mod labad;
     mod lacgv;
@@ -69,11 +72,23 @@ mod test_suite {
     mod laesy;
     mod laev2;
     mod lange;
+    mod langb;
+    mod langt;
+    mod lanhb;
+    mod lanhe;
+    mod lanhp;
+    mod lanhs;
+    mod lansb;
+    mod lansp;
+    mod lansy;
+    mod lantr;
+    mod lanst;
     mod lapmr;
     mod lapy2;
     mod lapy3;
     mod larscl2;
     mod lartg;
+    mod laswp;
     mod lartgp;
     mod lartgs;
     mod las2;

@@ -139,6 +139,10 @@ mod test_suite {
     mod lasd5;
     mod lasdt;
     mod laset;
+    mod lasq3;
+    mod lasq4;
+    mod lasq5;
+    mod lasq6;
     mod lassq;
     mod lasv2;
     mod laswp;

@@ -370,3 +370,15 @@ pub mod larfy;
 
 /// larfx implementation
 pub mod larfx;
+
+/// lasq3 implementation
+pub mod lasq3;
+
+/// lasq4 implementation
+pub mod lasq4;
+
+/// lasq5 implementation
+pub mod lasq5;
+
+/// lasq6 implementation
+pub mod lasq6;

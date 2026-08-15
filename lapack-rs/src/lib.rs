@@ -247,3 +247,42 @@ pub mod laruv;
 
 /// ilaenv implementation
 pub mod ilaenv;
+
+/// larnv implementation
+pub mod larnv;
+
+/// geqr2 implementation
+pub mod geqr2;
+
+/// geqrf implementation
+pub mod geqrf;
+
+/// org2r/ung2r implementation
+pub mod org2r;
+
+/// orm2r/unm2r implementation
+pub mod orm2r;
+
+/// orgqr/ungqr implementation
+pub mod orgqr;
+
+/// ormqr/unmqr implementation
+pub mod ormqr;
+
+/// gelq2 implementation
+pub mod gelq2;
+
+/// gelqf implementation
+pub mod gelqf;
+
+/// orgl2/ungl2 implementation
+pub mod orgl2;
+
+/// orml2/unml2 implementation
+pub mod orml2;
+
+/// orglq/unglq implementation
+pub mod orglq;
+
+/// ormlq/unmlq implementation
+pub mod ormlq;

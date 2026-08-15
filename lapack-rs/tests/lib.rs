@@ -59,6 +59,18 @@ mod test_suite {
         mod trsv;
     }
     mod csrscl;
+    mod geqr2;
+    mod geqrf;
+    mod org2r;
+    mod orgqr;
+    mod ormqr;
+    mod orm2r;
+    mod gelq2;
+    mod gelqf;
+    mod orgl2;
+    mod orml2;
+    mod orglq;
+    mod ormlq;
     mod getf2;
     mod ilalc;
     mod ilalr;
@@ -86,6 +98,7 @@ mod test_suite {
     mod larfg;
     mod larft;
     mod larft_lvl2;
+    mod larnv;
     mod laruv;
     mod langb;
     mod lange;

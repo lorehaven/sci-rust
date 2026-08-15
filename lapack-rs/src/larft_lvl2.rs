@@ -239,6 +239,49 @@ pub(crate) const fn strided_len(count: i32, stride: usize) -> usize {
     }
 }
 
+/// Gathers `count` elements from `data`, spaced `stride` apart starting at
+/// 0-based `offset`, into a compact unit-stride buffer — unlike [`view`]
+/// sized via [`strided_len`], which copies the *entire contiguous span* a
+/// strided access reaches (`(count-1)*stride+1` elements), most of it gap
+/// when `stride` is large relative to `count`. That's the right tool when
+/// the caller keeps addressing the view with the original `lda`/`incx`
+/// (`gemv`/`trmv`'s matrix arguments, whose own `(i, j)` indexing needs the
+/// real stride baked into the shape) — but a routine that just wants the
+/// `count` strided *values themselves* (`*LARFG`'s/`*LARF1F`'s row-oriented
+/// `x`/`v`, e.g. in [`crate::gelq2`]) should gather them densely and pass
+/// `incx = 1` to whatever reads the result, not `stride`: gathering turns an
+/// `O(n)`-relevant access into an `O(n)` copy instead of `view`'s
+/// `O(n*stride)` one, which is `O(n²)` when `stride` is itself `O(n)` — the
+/// entire reason a naive port of `gelq2` (row-oriented, `incx = lda`
+/// throughout) benchmarked an order of magnitude worse than every other
+/// member of this family. Only call this with `count > 0`; the "offset one
+/// past the end" tolerance `view`/`view2d` need doesn't apply here, since a
+/// zero-count caller should skip gathering (and scattering) entirely rather
+/// than reading `data[offset]` at all.
+pub(crate) fn gather_strided<T: Number>(data: &[T], offset: usize, count: usize, stride: usize) -> FortranArray<T> {
+    let buf: Vec<T> = (0..count).map(|c| data[offset + c * stride]).collect();
+    FortranArray::new(&buf, &[count])
+}
+
+/// Applies `f` to a [`gather_strided`] copy of `count` elements spaced
+/// `stride` apart starting at 0-based `offset`, scattering the (possibly
+/// mutated) result back to those same strided positions afterward. Only
+/// call this with `count > 0` (see [`gather_strided`]).
+pub(crate) fn with_strided_slice_mut<T: Number>(
+    data: &mut [T],
+    offset: usize,
+    count: usize,
+    stride: usize,
+    f: impl FnOnce(&mut FortranArray<T>) -> Result<()>,
+) -> Result<()> {
+    let mut buf = gather_strided(data, offset, count, stride);
+    f(&mut buf)?;
+    for (c, &v) in buf.get_data().iter().enumerate() {
+        data[offset + c * stride] = v;
+    }
+    Ok(())
+}
+
 /// A read-only offset view suitable for `gemv`/`trmv`'s matrix argument:
 /// `FortranArray`'s `(i, j)` indexing (used internally by both) computes
 /// offsets from the array's own declared `shape[0]`, not from the `lda` the
@@ -265,6 +308,12 @@ pub(crate) fn with_slice_mut<T: Number>(
     len: usize,
     f: impl FnOnce(&mut FortranArray<T>) -> Result<()>,
 ) -> Result<()> {
+    // Clamped like `view`/`view2d`: a `len == 0` call can legitimately carry
+    // an `offset` one past `data`'s end (the reference computes an address
+    // like `A(I, MIN(I+1,N))` collapsing to a zero-length reference there,
+    // but this crate's own index arithmetic doesn't replicate the `MIN`
+    // clamp itself, only the "never dereference it" safety it protects).
+    let offset = offset.min(data.len());
     let mut buf = FortranArray::new(&data[offset..][..len], &[len]);
     f(&mut buf)?;
     data[offset..][..len].copy_from_slice(buf.get_data());
@@ -282,6 +331,9 @@ pub(crate) fn with_slice_mut2d<T: Number>(
     ld: usize,
     f: impl FnOnce(&mut FortranArray<T>) -> Result<()>,
 ) -> Result<()> {
+    // See `with_slice_mut`'s clamp for why: a `len == 0` call can carry an
+    // `offset` one past `data`'s end.
+    let offset = offset.min(data.len());
     let mut buf = FortranArray::new(&data[offset..][..len], &[ld, 1]);
     f(&mut buf)?;
     data[offset..][..len].copy_from_slice(buf.get_data());

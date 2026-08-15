@@ -760,6 +760,152 @@ mod ffi {
             kase: *mut i32,
             isave: *mut i32,
         );
+        pub fn dgeqr2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn dgeqrf_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dgelq2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn dgelqf_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dorg2r_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn dorgl2_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn dorm2r_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn dorml2_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn dorgqr_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dorglq_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dormqr_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn dormlq_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
     }
 }
 
@@ -1986,6 +2132,800 @@ fn bench_larf1l(c: &mut Criterion) {
                                 c_f.as_mut_ptr(),
                                 &ni,
                                 work_f.as_mut_ptr(),
+                                1,
+                            );
+                        }
+                        black_box(c_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: geqr2 (QR, unblocked panel kernel), O(m*n^2).
+// ---------------------------------------------------------------------------
+
+fn bench_geqr2(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dgeqr2");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a0 = filled(n * n, 39);
+        let a_seed = FortranArray::new(&a0, &[n, n]);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || {
+                    (
+                        a_seed.clone(),
+                        FortranArray::new(&vec![0.0; n], &[n]),
+                        FortranArray::new(&vec![0.0; n], &[n]),
+                    )
+                },
+                |(mut a_arr, mut tau, mut work)| {
+                    lapack_rs::geqr2::dgeqr2(ni, ni, &mut a_arr, ni, &mut tau, &mut work).unwrap();
+                    black_box(a_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (a0.clone(), vec![0.0f64; n], vec![0.0f64; n]),
+                    |(mut a_f, mut tau_f, mut work_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dgeqr2_(
+                                &ni,
+                                &ni,
+                                a_f.as_mut_ptr(),
+                                &ni,
+                                tau_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                &mut info,
+                            );
+                        }
+                        black_box(a_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: geqrf (QR, blocked), O(m*n^2).
+// ---------------------------------------------------------------------------
+
+fn bench_geqrf(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dgeqrf");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a0 = filled(n * n, 40);
+        let a_seed = FortranArray::new(&a0, &[n, n]);
+        let lwork = n * 32; // ilaenv's NB for "DGEQRF"
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || {
+                    (
+                        a_seed.clone(),
+                        FortranArray::new(&vec![0.0; n], &[n]),
+                        FortranArray::new(&vec![0.0; lwork], &[lwork]),
+                    )
+                },
+                |(mut a_arr, mut tau, mut work)| {
+                    lapack_rs::geqrf::dgeqrf(ni, ni, &mut a_arr, ni, &mut tau, &mut work).unwrap();
+                    black_box(a_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (a0.clone(), vec![0.0f64; n], vec![0.0f64; lwork]),
+                    |(mut a_f, mut tau_f, mut work_f)| {
+                        let mut info = 0i32;
+                        let lworki = lwork as i32;
+                        unsafe {
+                            ffi::dgeqrf_(
+                                &ni,
+                                &ni,
+                                a_f.as_mut_ptr(),
+                                &ni,
+                                tau_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                &lworki,
+                                &mut info,
+                            );
+                        }
+                        black_box(a_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: gelq2 (LQ, unblocked panel kernel), O(m^2*n).
+// ---------------------------------------------------------------------------
+
+fn bench_gelq2(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dgelq2");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a0 = filled(n * n, 44);
+        let a_seed = FortranArray::new(&a0, &[n, n]);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || {
+                    (
+                        a_seed.clone(),
+                        FortranArray::new(&vec![0.0; n], &[n]),
+                        FortranArray::new(&vec![0.0; n], &[n]),
+                    )
+                },
+                |(mut a_arr, mut tau, mut work)| {
+                    lapack_rs::gelq2::dgelq2(ni, ni, &mut a_arr, ni, &mut tau, &mut work).unwrap();
+                    black_box(a_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (a0.clone(), vec![0.0f64; n], vec![0.0f64; n]),
+                    |(mut a_f, mut tau_f, mut work_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dgelq2_(
+                                &ni,
+                                &ni,
+                                a_f.as_mut_ptr(),
+                                &ni,
+                                tau_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                &mut info,
+                            );
+                        }
+                        black_box(a_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: gelqf (LQ, blocked), O(m^2*n).
+// ---------------------------------------------------------------------------
+
+fn bench_gelqf(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dgelqf");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a0 = filled(n * n, 45);
+        let a_seed = FortranArray::new(&a0, &[n, n]);
+        let lwork = n * 32; // ilaenv's NB for "DGELQF"
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || {
+                    (
+                        a_seed.clone(),
+                        FortranArray::new(&vec![0.0; n], &[n]),
+                        FortranArray::new(&vec![0.0; lwork], &[lwork]),
+                    )
+                },
+                |(mut a_arr, mut tau, mut work)| {
+                    lapack_rs::gelqf::dgelqf(ni, ni, &mut a_arr, ni, &mut tau, &mut work).unwrap();
+                    black_box(a_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (a0.clone(), vec![0.0f64; n], vec![0.0f64; lwork]),
+                    |(mut a_f, mut tau_f, mut work_f)| {
+                        let mut info = 0i32;
+                        let lworki = lwork as i32;
+                        unsafe {
+                            ffi::dgelqf_(
+                                &ni,
+                                &ni,
+                                a_f.as_mut_ptr(),
+                                &ni,
+                                tau_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                &lworki,
+                                &mut info,
+                            );
+                        }
+                        black_box(a_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: org2r (generate Q from QR, unblocked), O(m*n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_org2r(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dorg2r");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        // Genuine reflector data from a real factorization, not raw random
+        // fill: org2r's bit pattern doesn't depend on it (no value-dependent
+        // branching), but a realistic access pattern is a fairer comparison.
+        let a0 = filled(n * n, 41);
+        let mut factored = FortranArray::new(&a0, &[n, n]);
+        let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
+        let mut work_seed = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
+        lapack_rs::geqrf::dgeqrf(ni, ni, &mut factored, ni, &mut tau_seed, &mut work_seed).unwrap();
+        let a_seed = factored;
+        let tau0 = tau_seed.get_data().to_vec();
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (a_seed.clone(), FortranArray::new(&tau0, &[n]), FortranArray::new(&vec![0.0; n], &[n])),
+                |(mut a_arr, tau, mut work)| {
+                    lapack_rs::org2r::dorg2r(ni, ni, ni, &mut a_arr, ni, &tau, &mut work).unwrap();
+                    black_box(a_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let a0_factored = a_seed.get_data().to_vec();
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (a0_factored.clone(), tau0.clone(), vec![0.0f64; n]),
+                    |(mut a_f, tau_f, mut work_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dorg2r_(
+                                &ni,
+                                &ni,
+                                &ni,
+                                a_f.as_mut_ptr(),
+                                &ni,
+                                tau_f.as_ptr(),
+                                work_f.as_mut_ptr(),
+                                &mut info,
+                            );
+                        }
+                        black_box(a_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: orgl2 (generate Q from LQ, unblocked), O(m*n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_orgl2(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dorgl2");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a0 = filled(n * n, 44);
+        let mut factored = FortranArray::new(&a0, &[n, n]);
+        let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
+        let mut work_seed = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
+        lapack_rs::gelqf::dgelqf(ni, ni, &mut factored, ni, &mut tau_seed, &mut work_seed).unwrap();
+        let a_seed = factored;
+        let tau0 = tau_seed.get_data().to_vec();
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (a_seed.clone(), FortranArray::new(&tau0, &[n]), FortranArray::new(&vec![0.0; n], &[n])),
+                |(mut a_arr, tau, mut work)| {
+                    lapack_rs::orgl2::dorgl2(ni, ni, ni, &mut a_arr, ni, &tau, &mut work).unwrap();
+                    black_box(a_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let a0_factored = a_seed.get_data().to_vec();
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (a0_factored.clone(), tau0.clone(), vec![0.0f64; n]),
+                    |(mut a_f, tau_f, mut work_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dorgl2_(
+                                &ni,
+                                &ni,
+                                &ni,
+                                a_f.as_mut_ptr(),
+                                &ni,
+                                tau_f.as_ptr(),
+                                work_f.as_mut_ptr(),
+                                &mut info,
+                            );
+                        }
+                        black_box(a_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: orml2 (apply Q from LQ, unblocked), O(m*n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_orml2(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dorml2");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a0 = filled(n * n, 45);
+        let mut factored = FortranArray::new(&a0, &[n, n]);
+        let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
+        let mut work_seed = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
+        lapack_rs::gelqf::dgelqf(ni, ni, &mut factored, ni, &mut tau_seed, &mut work_seed).unwrap();
+        let a_seed = factored;
+        let tau0 = tau_seed.get_data().to_vec();
+        let c0 = filled(n * n, 46);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (FortranArray::new(&c0, &[n, n]), FortranArray::new(&vec![0.0; n], &[n])),
+                |(mut c_arr, mut work)| {
+                    lapack_rs::orml2::dorml2(
+                        Side::Left,
+                        Trans::NoTranspose,
+                        ni,
+                        ni,
+                        ni,
+                        &a_seed,
+                        ni,
+                        &FortranArray::new(&tau0, &[n]),
+                        &mut c_arr,
+                        ni,
+                        &mut work,
+                    )
+                    .unwrap();
+                    black_box(c_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let a0_factored = a_seed.get_data().to_vec();
+            let sc = char_ptr('L');
+            let tc = char_ptr('N');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (c0.clone(), vec![0.0f64; n]),
+                    |(mut c_f, mut work_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dorml2_(
+                                &sc,
+                                &tc,
+                                &ni,
+                                &ni,
+                                &ni,
+                                a0_factored.as_ptr(),
+                                &ni,
+                                tau0.as_ptr(),
+                                c_f.as_mut_ptr(),
+                                &ni,
+                                work_f.as_mut_ptr(),
+                                &mut info,
+                                1,
+                                1,
+                            );
+                        }
+                        black_box(c_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: orm2r (apply Q from QR, unblocked), O(m*n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_orm2r(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dorm2r");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        // Genuine reflector data from a real factorization, same rationale
+        // as org2r's benchmark: no value-dependent branching, but a
+        // realistic access pattern is a fairer comparison.
+        let a0 = filled(n * n, 42);
+        let mut factored = FortranArray::new(&a0, &[n, n]);
+        let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
+        let mut work_seed = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
+        lapack_rs::geqrf::dgeqrf(ni, ni, &mut factored, ni, &mut tau_seed, &mut work_seed).unwrap();
+        let a_seed = factored;
+        let tau0 = tau_seed.get_data().to_vec();
+        let c0 = filled(n * n, 43);
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (FortranArray::new(&c0, &[n, n]), FortranArray::new(&vec![0.0; n], &[n])),
+                |(mut c_arr, mut work)| {
+                    lapack_rs::orm2r::dorm2r(
+                        Side::Left,
+                        Trans::NoTranspose,
+                        ni,
+                        ni,
+                        ni,
+                        &a_seed,
+                        ni,
+                        &FortranArray::new(&tau0, &[n]),
+                        &mut c_arr,
+                        ni,
+                        &mut work,
+                    )
+                    .unwrap();
+                    black_box(c_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let a0_factored = a_seed.get_data().to_vec();
+            let sc = char_ptr('L');
+            let tc = char_ptr('N');
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (c0.clone(), vec![0.0f64; n]),
+                    |(mut c_f, mut work_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dorm2r_(
+                                &sc,
+                                &tc,
+                                &ni,
+                                &ni,
+                                &ni,
+                                a0_factored.as_ptr(),
+                                &ni,
+                                tau0.as_ptr(),
+                                c_f.as_mut_ptr(),
+                                &ni,
+                                work_f.as_mut_ptr(),
+                                &mut info,
+                                1,
+                                1,
+                            );
+                        }
+                        black_box(c_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: orgqr (generate Q from QR, blocked), O(m*n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_orgqr(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dorgqr");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a0 = filled(n * n, 44);
+        let mut factored = FortranArray::new(&a0, &[n, n]);
+        let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
+        let mut geqrf_work = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
+        lapack_rs::geqrf::dgeqrf(ni, ni, &mut factored, ni, &mut tau_seed, &mut geqrf_work).unwrap();
+        let a_seed = factored;
+        let tau0 = tau_seed.get_data().to_vec();
+        let lwork = n * 32;
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (a_seed.clone(), FortranArray::new(&vec![0.0; lwork], &[lwork])),
+                |(mut a_arr, mut work)| {
+                    lapack_rs::orgqr::dorgqr(ni, ni, ni, &mut a_arr, ni, &FortranArray::new(&tau0, &[n]), &mut work)
+                        .unwrap();
+                    black_box(a_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let a0_factored = a_seed.get_data().to_vec();
+            let lworki = lwork as i32;
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (a0_factored.clone(), tau0.clone(), vec![0.0f64; lwork]),
+                    |(mut a_f, tau_f, mut work_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dorgqr_(
+                                &ni,
+                                &ni,
+                                &ni,
+                                a_f.as_mut_ptr(),
+                                &ni,
+                                tau_f.as_ptr(),
+                                work_f.as_mut_ptr(),
+                                &lworki,
+                                &mut info,
+                            );
+                        }
+                        black_box(a_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: orglq (generate Q from LQ, blocked), O(m*n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_orglq(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dorglq");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a0 = filled(n * n, 47);
+        let mut factored = FortranArray::new(&a0, &[n, n]);
+        let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
+        let mut gelqf_work = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
+        lapack_rs::gelqf::dgelqf(ni, ni, &mut factored, ni, &mut tau_seed, &mut gelqf_work).unwrap();
+        let a_seed = factored;
+        let tau0 = tau_seed.get_data().to_vec();
+        let lwork = n * 32;
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (a_seed.clone(), FortranArray::new(&vec![0.0; lwork], &[lwork])),
+                |(mut a_arr, mut work)| {
+                    lapack_rs::orglq::dorglq(ni, ni, ni, &mut a_arr, ni, &FortranArray::new(&tau0, &[n]), &mut work)
+                        .unwrap();
+                    black_box(a_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let a0_factored = a_seed.get_data().to_vec();
+            let lworki = lwork as i32;
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (a0_factored.clone(), tau0.clone(), vec![0.0f64; lwork]),
+                    |(mut a_f, tau_f, mut work_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dorglq_(
+                                &ni,
+                                &ni,
+                                &ni,
+                                a_f.as_mut_ptr(),
+                                &ni,
+                                tau_f.as_ptr(),
+                                work_f.as_mut_ptr(),
+                                &lworki,
+                                &mut info,
+                            );
+                        }
+                        black_box(a_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: ormqr (apply Q from QR, blocked), O(m*n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_ormqr(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dormqr");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a0 = filled(n * n, 45);
+        let mut factored = FortranArray::new(&a0, &[n, n]);
+        let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
+        let mut geqrf_work = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
+        lapack_rs::geqrf::dgeqrf(ni, ni, &mut factored, ni, &mut tau_seed, &mut geqrf_work).unwrap();
+        let a_seed = factored;
+        let tau0 = tau_seed.get_data().to_vec();
+        let c0 = filled(n * n, 46);
+        let lwork = n * 64 + 65 * 64;
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (FortranArray::new(&c0, &[n, n]), FortranArray::new(&vec![0.0; lwork], &[lwork])),
+                |(mut c_arr, mut work)| {
+                    lapack_rs::ormqr::dormqr(
+                        Side::Left,
+                        Trans::NoTranspose,
+                        ni,
+                        ni,
+                        ni,
+                        &a_seed,
+                        ni,
+                        &FortranArray::new(&tau0, &[n]),
+                        &mut c_arr,
+                        ni,
+                        &mut work,
+                    )
+                    .unwrap();
+                    black_box(c_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let a0_factored = a_seed.get_data().to_vec();
+            let sc = char_ptr('L');
+            let tc = char_ptr('N');
+            let lworki = lwork as i32;
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (c0.clone(), vec![0.0f64; lwork]),
+                    |(mut c_f, mut work_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dormqr_(
+                                &sc,
+                                &tc,
+                                &ni,
+                                &ni,
+                                &ni,
+                                a0_factored.as_ptr(),
+                                &ni,
+                                tau0.as_ptr(),
+                                c_f.as_mut_ptr(),
+                                &ni,
+                                work_f.as_mut_ptr(),
+                                &lworki,
+                                &mut info,
+                                1,
+                                1,
+                            );
+                        }
+                        black_box(c_f);
+                    },
+                    BatchSize::SmallInput,
+                );
+            });
+        }
+    }
+    group.finish();
+}
+
+// ---------------------------------------------------------------------------
+// LAPACK factorization: ormlq (apply Q from LQ, blocked), O(m*n*k).
+// ---------------------------------------------------------------------------
+
+fn bench_ormlq(c: &mut Criterion) {
+    let mut group = c.benchmark_group("dormlq");
+    for &n in &[256usize, 1024] {
+        let ni = n as i32;
+        let a0 = filled(n * n, 47);
+        let mut factored = FortranArray::new(&a0, &[n, n]);
+        let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
+        let mut gelqf_work = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
+        lapack_rs::gelqf::dgelqf(ni, ni, &mut factored, ni, &mut tau_seed, &mut gelqf_work).unwrap();
+        let a_seed = factored;
+        let tau0 = tau_seed.get_data().to_vec();
+        let c0 = filled(n * n, 48);
+        let lwork = n * 64 + 65 * 64;
+        group.throughput(Throughput::Elements((n as u64).pow(2)));
+
+        group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
+            bn.iter_batched(
+                || (FortranArray::new(&c0, &[n, n]), FortranArray::new(&vec![0.0; lwork], &[lwork])),
+                |(mut c_arr, mut work)| {
+                    lapack_rs::ormlq::dormlq(
+                        Side::Left,
+                        Trans::NoTranspose,
+                        ni,
+                        ni,
+                        ni,
+                        &a_seed,
+                        ni,
+                        &FortranArray::new(&tau0, &[n]),
+                        &mut c_arr,
+                        ni,
+                        &mut work,
+                    )
+                    .unwrap();
+                    black_box(c_arr);
+                },
+                BatchSize::SmallInput,
+            );
+        });
+
+        if HAVE_FORTRAN {
+            let a0_factored = a_seed.get_data().to_vec();
+            let sc = char_ptr('L');
+            let tc = char_ptr('N');
+            let lworki = lwork as i32;
+            group.bench_with_input(BenchmarkId::new("fortran", n), &n, |bn, _| {
+                bn.iter_batched(
+                    || (c0.clone(), vec![0.0f64; lwork]),
+                    |(mut c_f, mut work_f)| {
+                        let mut info = 0i32;
+                        unsafe {
+                            ffi::dormlq_(
+                                &sc,
+                                &tc,
+                                &ni,
+                                &ni,
+                                &ni,
+                                a0_factored.as_ptr(),
+                                &ni,
+                                tau0.as_ptr(),
+                                c_f.as_mut_ptr(),
+                                &ni,
+                                work_f.as_mut_ptr(),
+                                &lworki,
+                                &mut info,
+                                1,
                                 1,
                             );
                         }
@@ -3706,6 +4646,18 @@ criterion_group!(
     bench_lacn2,
     bench_larf1f,
     bench_larf1l,
+    bench_geqr2,
+    bench_geqrf,
+    bench_gelq2,
+    bench_gelqf,
+    bench_org2r,
+    bench_orgl2,
+    bench_orml2,
+    bench_orm2r,
+    bench_orgqr,
+    bench_orglq,
+    bench_ormqr,
+    bench_ormlq,
     bench_potf2,
     bench_lamrg,
     bench_axpy,

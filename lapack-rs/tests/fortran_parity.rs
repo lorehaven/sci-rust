@@ -2991,6 +2991,594 @@ mod ffi {
             direct_len: usize,
             storev_len: usize,
         );
+        pub fn slarnv_(idist: *const i32, iseed: *mut i32, n: *const i32, x: *mut f32);
+        pub fn dlarnv_(idist: *const i32, iseed: *mut i32, n: *const i32, x: *mut f64);
+        pub fn clarnv_(idist: *const i32, iseed: *mut i32, n: *const i32, x: *mut Complex<f32>);
+        pub fn zlarnv_(idist: *const i32, iseed: *mut i32, n: *const i32, x: *mut Complex<f64>);
+        pub fn sgeqr2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *mut f32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dgeqr2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn cgeqr2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *mut Complex<f32>,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+        );
+        pub fn zgeqr2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *mut Complex<f64>,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+        );
+        pub fn sgelq2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *mut f32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dgelq2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn cgelq2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *mut Complex<f32>,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+        );
+        pub fn zgelq2_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *mut Complex<f64>,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+        );
+        pub fn sgelqf_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *mut f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dgelqf_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn cgelqf_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *mut Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn zgelqf_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *mut Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn sgeqrf_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *mut f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dgeqrf_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn cgeqrf_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *mut Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn zgeqrf_(
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *mut Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn sorg2r_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *const f32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dorg2r_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn cung2r_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+        );
+        pub fn zung2r_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+        );
+        pub fn sorm2r_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            tau: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            work: *mut f32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn dorm2r_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn cunm2r_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn zunm2r_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn sorgqr_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *const f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dorgqr_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn cungqr_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn zungqr_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn sormqr_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            tau: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn dormqr_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn cunmqr_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn zunmqr_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn sorgl2_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *const f32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dorgl2_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn cungl2_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+        );
+        pub fn zungl2_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+        );
+        pub fn sorml2_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            tau: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            work: *mut f32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn dorml2_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn cunml2_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn zunml2_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn sorglq_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *const f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dorglq_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn cunglq_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn zunglq_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn sormlq_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            tau: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn dormlq_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn cunmlq_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
+        pub fn zunmlq_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            side_len: usize,
+            trans_len: usize,
+        );
     }
 }
 
@@ -10949,4 +11537,1367 @@ fn parity_clarft() {
 #[test]
 fn parity_zlarft() {
     check_larft(lapack_rs::larft::zlarft, ffi::zlarft_, 1754);
+}
+
+// ---------------------------------------------------------------------------
+// larnv (random vector from a uniform or normal distribution, via laruv)
+// ---------------------------------------------------------------------------
+
+fn check_larnv_real<T: Elem>(
+    rust: fn(i32, &mut [i32; 4], i32, &mut FortranArray<T>),
+    fortran: unsafe extern "C" fn(*const i32, *mut i32, *const i32, *mut T),
+) {
+    let seeds: &[[i32; 4]] = &[[1, 2, 3, 5], [0, 0, 0, 1], [4095, 4095, 4095, 4095], [11, 22, 33, 41]];
+    for &seed in seeds {
+        for &idist in &[1i32, 2, 3] {
+            for &n in &[0i32, 1, 2, 63, 64, 65, 130] {
+                let count = n.max(0) as usize;
+                let mut iseed_r = seed;
+                let mut x_r = FortranArray::new(&vec![T::from_f64(0.0); count.max(1)], &[count.max(1)]);
+                rust(idist, &mut iseed_r, n, &mut x_r);
+
+                let mut iseed_f = seed;
+                let mut x_f = vec![T::from_f64(0.0); count.max(1)];
+                unsafe { fortran(&idist, iseed_f.as_mut_ptr(), &n, x_f.as_mut_ptr()) };
+
+                let case = format!("seed={seed:?} idist={idist} n={n}");
+                assert_bit_exact(&x_r.get_data()[..count], &x_f[..count], "larnv (x)", &case);
+                assert_eq!(iseed_r, iseed_f, "larnv (iseed) mismatch for case {case}");
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slarnv() {
+    check_larnv_real::<f32>(lapack_rs::larnv::slarnv, ffi::slarnv_);
+}
+#[test]
+fn parity_dlarnv() {
+    check_larnv_real::<f64>(lapack_rs::larnv::dlarnv, ffi::dlarnv_);
+}
+
+fn check_larnv_complex<R: Elem + PartialOrd>(
+    rust: fn(i32, &mut [i32; 4], i32, &mut FortranArray<Complex<R>>),
+    fortran: unsafe extern "C" fn(*const i32, *mut i32, *const i32, *mut Complex<R>),
+) {
+    let seeds: &[[i32; 4]] = &[[1, 2, 3, 5], [0, 0, 0, 1], [4095, 4095, 4095, 4095], [11, 22, 33, 41]];
+    for &seed in seeds {
+        for &idist in &[1i32, 2, 3, 4, 5] {
+            for &n in &[0i32, 1, 2, 63, 64, 65, 130] {
+                let count = n.max(0) as usize;
+                let zero = Complex::new(R::from_f64(0.0), R::from_f64(0.0));
+                let mut iseed_r = seed;
+                let mut x_r = FortranArray::new(&vec![zero; count.max(1)], &[count.max(1)]);
+                rust(idist, &mut iseed_r, n, &mut x_r);
+
+                let mut iseed_f = seed;
+                let mut x_f = vec![zero; count.max(1)];
+                unsafe { fortran(&idist, iseed_f.as_mut_ptr(), &n, x_f.as_mut_ptr()) };
+
+                let case = format!("seed={seed:?} idist={idist} n={n}");
+                assert_bit_exact(&x_r.get_data()[..count], &x_f[..count], "larnv (x, complex)", &case);
+                assert_eq!(iseed_r, iseed_f, "larnv (iseed, complex) mismatch for case {case}");
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_clarnv() {
+    check_larnv_complex::<f32>(lapack_rs::larnv::clarnv, ffi::clarnv_);
+}
+#[test]
+fn parity_zlarnv() {
+    check_larnv_complex::<f64>(lapack_rs::larnv::zlarnv, ffi::zlarnv_);
+}
+
+// ---------------------------------------------------------------------------
+// geqr2 (unblocked QR factorization)
+// ---------------------------------------------------------------------------
+
+type RustGeqr2<T> = fn(
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FortranGeqr2<T> =
+    unsafe extern "C" fn(*const i32, *const i32, *mut T, *const i32, *mut T, *mut T, *mut i32);
+
+fn check_geqr2<T: Elem>(rust: RustGeqr2<T>, fortran: FortranGeqr2<T>, seed: u64) {
+    // (m, n, extra lda padding) — square, tall, wide, a single row/column,
+    // and lda genuinely larger than m.
+    let shapes: &[(i32, i32, i32)] = &[
+        (1, 1, 0),
+        (3, 2, 0),
+        (2, 3, 0),
+        (5, 5, 0),
+        (1, 5, 0),
+        (5, 1, 0),
+        (6, 4, 2),
+        (4, 6, 0),
+        (0, 3, 0),
+        (3, 0, 0),
+        (0, 0, 0),
+    ];
+    for &(m, n, lda_extra) in shapes {
+        let mut rng = Rng::new(seed);
+        let lda = m.max(1) + lda_extra;
+        let nu = n.max(1) as usize;
+        let k = (m.min(n)).max(0) as usize;
+
+        let a0: Vec<T> = (0..(lda as usize) * nu).map(|_| T::sample(&mut rng)).collect();
+
+        let mut a_rust = FortranArray::new(&a0, &[lda as usize, nu]);
+        let mut tau_rust = FortranArray::new(&vec![T::from_f64(0.0); k.max(1)], &[k.max(1)]);
+        let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); nu], &[nu]);
+        let result = rust(m, n, &mut a_rust, lda, &mut tau_rust, &mut work_rust);
+
+        let mut a_f = a0.clone();
+        let mut tau_f = vec![T::from_f64(0.0); k.max(1)];
+        let mut work_f = vec![T::from_f64(0.0); nu];
+        let mut info = 0i32;
+        unsafe {
+            fortran(&m, &n, a_f.as_mut_ptr(), &lda, tau_f.as_mut_ptr(), work_f.as_mut_ptr(), &mut info);
+        }
+
+        let case = format!("m={m} n={n} lda={lda}");
+        assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+        assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+        assert_bit_exact(a_rust.get_data(), &a_f, "geqr2 (a)", &case);
+        assert_bit_exact(&tau_rust.get_data()[..k], &tau_f[..k], "geqr2 (tau)", &case);
+    }
+}
+
+#[test]
+fn parity_sgeqr2() {
+    check_geqr2::<f32>(lapack_rs::geqr2::sgeqr2, ffi::sgeqr2_, 1801);
+}
+#[test]
+fn parity_dgeqr2() {
+    check_geqr2::<f64>(lapack_rs::geqr2::dgeqr2, ffi::dgeqr2_, 1802);
+}
+#[test]
+fn parity_cgeqr2() {
+    check_geqr2::<Complex<f32>>(lapack_rs::geqr2::cgeqr2, ffi::cgeqr2_, 1803);
+}
+#[test]
+fn parity_zgeqr2() {
+    check_geqr2::<Complex<f64>>(lapack_rs::geqr2::zgeqr2, ffi::zgeqr2_, 1804);
+}
+
+// ---------------------------------------------------------------------------
+// geqrf (blocked QR factorization)
+// ---------------------------------------------------------------------------
+
+type RustGeqrf<T> = fn(
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FortranGeqrf<T> =
+    unsafe extern "C" fn(*const i32, *const i32, *mut T, *const i32, *mut T, *mut T, *const i32, *mut i32);
+
+#[allow(clippy::too_many_lines)]
+fn check_geqrf<T: Elem>(rust: RustGeqrf<T>, fortran: FortranGeqrf<T>, seed: u64) {
+    // (m, n, extra lda padding, lwork) — spanning both sides of ilaenv's
+    // NB=32/NX=128 thresholds for "?GEQRF": small (unblocked-fallback-only),
+    // just above NX=128 (blocked, partial final panel), well above it
+    // (several full panels plus a remainder), tall/wide variants, and a
+    // deliberately undersized `lwork` (forces the reference's own NB
+    // reduction branch) at a size that would otherwise block.
+    let shapes: &[(i32, i32, i32, i32)] = &[
+        (1, 1, 0, 1),
+        (5, 5, 0, 5),
+        (50, 50, 0, 50 * 32),
+        (140, 140, 0, 140 * 32),
+        (200, 200, 0, 200 * 32),
+        (200, 200, 3, 200 * 32),
+        (300, 150, 0, 150 * 32),
+        (150, 300, 0, 300 * 32),
+        (200, 200, 0, 200 * 4), // undersized lwork -> NB reduced
+        (0, 5, 0, 1),
+        (5, 0, 0, 1),
+        (0, 0, 0, 1),
+    ];
+    for &(m, n, lda_extra, lwork) in shapes {
+        let mut rng = Rng::new(seed);
+        let lda = m.max(1) + lda_extra;
+        let nu = n.max(1) as usize;
+        let k = (m.min(n)).max(0) as usize;
+
+        let a0: Vec<T> = (0..(lda as usize) * nu).map(|_| T::sample(&mut rng)).collect();
+
+        let mut a_rust = FortranArray::new(&a0, &[lda as usize, nu]);
+        let mut tau_rust = FortranArray::new(&vec![T::from_f64(0.0); k.max(1)], &[k.max(1)]);
+        let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); lwork.max(1) as usize], &[lwork.max(1) as usize]);
+        let result = rust(m, n, &mut a_rust, lda, &mut tau_rust, &mut work_rust);
+
+        let mut a_f = a0.clone();
+        let mut tau_f = vec![T::from_f64(0.0); k.max(1)];
+        let mut work_f = vec![T::from_f64(0.0); lwork.max(1) as usize];
+        let mut info = 0i32;
+        unsafe {
+            fortran(&m, &n, a_f.as_mut_ptr(), &lda, tau_f.as_mut_ptr(), work_f.as_mut_ptr(), &lwork, &mut info);
+        }
+
+        let case = format!("m={m} n={n} lda={lda} lwork={lwork}");
+        assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+        assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+        assert_bit_exact(a_rust.get_data(), &a_f, "geqrf (a)", &case);
+        assert_bit_exact(&tau_rust.get_data()[..k], &tau_f[..k], "geqrf (tau)", &case);
+    }
+}
+
+#[test]
+fn parity_sgeqrf() {
+    check_geqrf::<f32>(lapack_rs::geqrf::sgeqrf, ffi::sgeqrf_, 1811);
+}
+#[test]
+fn parity_dgeqrf() {
+    check_geqrf::<f64>(lapack_rs::geqrf::dgeqrf, ffi::dgeqrf_, 1812);
+}
+#[test]
+fn parity_cgeqrf() {
+    check_geqrf::<Complex<f32>>(lapack_rs::geqrf::cgeqrf, ffi::cgeqrf_, 1813);
+}
+#[test]
+fn parity_zgeqrf() {
+    check_geqrf::<Complex<f64>>(lapack_rs::geqrf::zgeqrf, ffi::zgeqrf_, 1814);
+}
+
+// ---------------------------------------------------------------------------
+// org2r/ung2r (generate Q from a QR factorization, unblocked)
+// ---------------------------------------------------------------------------
+
+type RustOrg2r<T> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FortranOrg2r<T> =
+    unsafe extern "C" fn(*const i32, *const i32, *const i32, *mut T, *const i32, *const T, *mut T, *mut i32);
+
+fn check_org2r<T: Elem>(rust: RustOrg2r<T>, fortran: FortranOrg2r<T>, seed: u64) {
+    // (m, n, k, extra lda padding) -- square with k=n (full), k<n (exercises
+    // the identity-column init for columns k+1..n), k=0 (pure identity),
+    // tall m>n, a single column, and lda genuinely larger than m. Every case
+    // has 0 <= k <= n <= m, matching the reference's own validated range.
+    // `A`'s content doesn't need to be a genuine Householder-vector set for
+    // bit-exactness here -- org2r's arithmetic never branches on values,
+    // only on shape -- so plain random data (as geqr2's own parity sweep
+    // uses) is enough, with a deliberately zeroed tau exercising larf1f's
+    // already-verified tau=0 no-op path.
+    let shapes: &[(i32, i32, i32, i32)] = &[
+        (1, 1, 1, 0),
+        (1, 1, 0, 0),
+        (5, 5, 5, 0),
+        (5, 5, 0, 0),
+        (6, 4, 4, 0),
+        (6, 4, 2, 0),
+        (6, 4, 0, 0),
+        (5, 1, 1, 0),
+        (6, 4, 3, 3),
+    ];
+    for &(m, n, k, lda_extra) in shapes {
+        let mut rng = Rng::new(seed);
+        let lda = m.max(1) + lda_extra;
+        let nu = n.max(1) as usize;
+        let ku = k.max(0) as usize;
+
+        let a0: Vec<T> = (0..(lda as usize) * nu).map(|_| T::sample(&mut rng)).collect();
+        let mut tau0: Vec<T> = (0..ku.max(1)).map(|_| T::gen_nonzero(&mut rng)).collect();
+        if ku > 0 {
+            tau0[ku - 1] = T::zero();
+        }
+
+        let mut a_rust = FortranArray::new(&a0, &[lda as usize, nu]);
+        let tau_rust = FortranArray::new(&tau0, &[ku.max(1)]);
+        let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); nu], &[nu]);
+        let result = rust(m, n, k, &mut a_rust, lda, &tau_rust, &mut work_rust);
+
+        let mut a_f = a0.clone();
+        let tau_f = tau0.clone();
+        let mut work_f = vec![T::from_f64(0.0); nu];
+        let mut info = 0i32;
+        unsafe {
+            fortran(&m, &n, &k, a_f.as_mut_ptr(), &lda, tau_f.as_ptr(), work_f.as_mut_ptr(), &mut info);
+        }
+
+        let case = format!("m={m} n={n} k={k} lda={lda}");
+        assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+        assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+        assert_bit_exact(a_rust.get_data(), &a_f, "org2r (a)", &case);
+    }
+}
+
+#[test]
+fn parity_sorg2r() {
+    check_org2r::<f32>(lapack_rs::org2r::sorg2r, ffi::sorg2r_, 1821);
+}
+#[test]
+fn parity_dorg2r() {
+    check_org2r::<f64>(lapack_rs::org2r::dorg2r, ffi::dorg2r_, 1822);
+}
+#[test]
+fn parity_cung2r() {
+    check_org2r::<Complex<f32>>(lapack_rs::org2r::cung2r, ffi::cung2r_, 1823);
+}
+#[test]
+fn parity_zung2r() {
+    check_org2r::<Complex<f64>>(lapack_rs::org2r::zung2r, ffi::zung2r_, 1824);
+}
+
+// ---------------------------------------------------------------------------
+// orgl2/ungl2 (generate Q from an LQ factorization, unblocked)
+// ---------------------------------------------------------------------------
+
+fn check_orgl2<T: Elem>(rust: RustOrg2r<T>, fortran: FortranOrg2r<T>, seed: u64) {
+    // (m, n, k, extra lda padding) -- square with k=m (full), k<m (exercises
+    // the identity-row init for rows k+1..m), k=0 (pure identity), wide
+    // n>m, a single row, and lda genuinely larger than m. Every case has
+    // 0 <= k <= m <= n, matching the reference's own validated range.
+    let shapes: &[(i32, i32, i32, i32)] = &[
+        (1, 1, 1, 0),
+        (1, 1, 0, 0),
+        (5, 5, 5, 0),
+        (5, 5, 0, 0),
+        (4, 6, 4, 0),
+        (2, 6, 2, 0),
+        (4, 6, 0, 0),
+        (1, 5, 1, 0),
+        (4, 6, 3, 3),
+    ];
+    for &(m, n, k, lda_extra) in shapes {
+        let mut rng = Rng::new(seed);
+        let lda = m.max(1) + lda_extra;
+        let nu = n.max(1) as usize;
+        let ku = k.max(0) as usize;
+
+        let a0: Vec<T> = (0..(lda as usize) * nu).map(|_| T::sample(&mut rng)).collect();
+        let mut tau0: Vec<T> = (0..ku.max(1)).map(|_| T::gen_nonzero(&mut rng)).collect();
+        if ku > 0 {
+            tau0[ku - 1] = T::zero();
+        }
+
+        let mut a_rust = FortranArray::new(&a0, &[lda as usize, nu]);
+        let tau_rust = FortranArray::new(&tau0, &[ku.max(1)]);
+        let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); m.max(1) as usize], &[m.max(1) as usize]);
+        let result = rust(m, n, k, &mut a_rust, lda, &tau_rust, &mut work_rust);
+
+        let mut a_f = a0.clone();
+        let tau_f = tau0.clone();
+        let mut work_f = vec![T::from_f64(0.0); m.max(1) as usize];
+        let mut info = 0i32;
+        unsafe {
+            fortran(&m, &n, &k, a_f.as_mut_ptr(), &lda, tau_f.as_ptr(), work_f.as_mut_ptr(), &mut info);
+        }
+
+        let case = format!("m={m} n={n} k={k} lda={lda}");
+        assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+        assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+        assert_bit_exact(a_rust.get_data(), &a_f, "orgl2 (a)", &case);
+    }
+}
+
+#[test]
+fn parity_sorgl2() {
+    check_orgl2::<f32>(lapack_rs::orgl2::sorgl2, ffi::sorgl2_, 1841);
+}
+#[test]
+fn parity_dorgl2() {
+    check_orgl2::<f64>(lapack_rs::orgl2::dorgl2, ffi::dorgl2_, 1842);
+}
+#[test]
+fn parity_cungl2() {
+    check_orgl2::<Complex<f32>>(lapack_rs::orgl2::cungl2, ffi::cungl2_, 1843);
+}
+#[test]
+fn parity_zungl2() {
+    check_orgl2::<Complex<f64>>(lapack_rs::orgl2::zungl2, ffi::zungl2_, 1844);
+}
+
+// ---------------------------------------------------------------------------
+// orml2/unml2 (apply Q from an LQ factorization, unblocked)
+// ---------------------------------------------------------------------------
+
+#[allow(clippy::type_complexity)]
+type RustOrml2<T> = fn(
+    lapack_rs::options::Side,
+    lapack_rs::options::Trans,
+    i32,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+#[allow(clippy::type_complexity)]
+type FortranOrml2<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *mut T,
+    *mut i32,
+    usize,
+    usize,
+);
+
+/// `(nq, k, lda_extra, ldc_extra)` -- `k <= nq`, shared across both `Side`s
+/// since `A`'s column count is `nq` regardless of which side is being
+/// tested. Unlike `orm2r`, `A`'s leading dimension only needs `>= max(1,k)`
+/// (each reflector lives in one row, not one column), so `lda` here is sized
+/// off `k`, not `nq`.
+const ORML2_SHAPES: &[(i32, i32, i32, i32)] =
+    &[(1, 1, 0, 0), (5, 5, 0, 0), (6, 2, 0, 0), (6, 4, 0, 0), (7, 3, 2, 3)];
+
+fn check_orml2<T: Elem>(rust: RustOrml2<T>, fortran: FortranOrml2<T>, trans_values: &[lapack_rs::options::Trans], seed: u64) {
+    use lapack_rs::options::Side;
+
+    for &(nq, k, lda_extra, ldc_extra) in ORML2_SHAPES {
+        for &side in &[Side::Left, Side::Right] {
+            for &trans in trans_values {
+                let mut rng = Rng::new(seed);
+
+                let m = if side == Side::Left { nq } else { 4 };
+                let n = if side == Side::Left { 4 } else { nq };
+                let lda = k.max(1) + lda_extra;
+                let ldc = m.max(1) + ldc_extra;
+                let wlen = if side == Side::Left { n } else { m }.max(1);
+
+                let a0: Vec<T> = (0..(lda as usize) * nq.max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                let mut tau0: Vec<T> = (0..k.max(1) as usize).map(|_| T::gen_nonzero(&mut rng)).collect();
+                if k > 0 {
+                    // A zeroed tau exercises larf1f's already-verified no-op
+                    // path from inside orml2's own reflector loop.
+                    tau0[(k - 1) as usize] = T::zero();
+                }
+                let c0: Vec<T> = (0..(ldc as usize) * n.max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+
+                let case = format!("nq={nq} k={k} m={m} n={n} lda={lda} ldc={ldc} side={side:?} trans={trans:?}");
+
+                let a_rust = FortranArray::new(&a0, &[lda as usize, nq.max(1) as usize]);
+                let tau_rust = FortranArray::new(&tau0, &[k.max(1) as usize]);
+                let mut c_rust = FortranArray::new(&c0, &[ldc as usize, n.max(1) as usize]);
+                let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); wlen as usize], &[wlen as usize]);
+                let result = rust(side, trans, m, n, k, &a_rust, lda, &tau_rust, &mut c_rust, ldc, &mut work_rust);
+                assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+
+                let sc = side.to_char() as i8;
+                let tc = trans.to_char() as i8;
+                let mut c_f = c0.clone();
+                let mut work_f = vec![T::from_f64(0.0); wlen as usize];
+                let mut info = 0i32;
+                unsafe {
+                    fortran(
+                        &sc,
+                        &tc,
+                        &m,
+                        &n,
+                        &k,
+                        a0.as_ptr(),
+                        &lda,
+                        tau0.as_ptr(),
+                        c_f.as_mut_ptr(),
+                        &ldc,
+                        work_f.as_mut_ptr(),
+                        &mut info,
+                        1,
+                        1,
+                    );
+                }
+                assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+
+                assert_bit_exact(c_rust.get_data(), &c_f, "orml2", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_sorml2() {
+    use lapack_rs::options::Trans;
+    check_orml2::<f32>(lapack_rs::orml2::sorml2, ffi::sorml2_, &[Trans::NoTranspose, Trans::Transpose], 1851);
+}
+#[test]
+fn parity_dorml2() {
+    use lapack_rs::options::Trans;
+    check_orml2::<f64>(lapack_rs::orml2::dorml2, ffi::dorml2_, &[Trans::NoTranspose, Trans::Transpose], 1852);
+}
+#[test]
+fn parity_cunml2() {
+    use lapack_rs::options::Trans;
+    check_orml2::<Complex<f32>>(lapack_rs::orml2::cunml2, ffi::cunml2_, &[Trans::NoTranspose, Trans::ConjugateTranspose], 1853);
+}
+#[test]
+fn parity_zunml2() {
+    use lapack_rs::options::Trans;
+    check_orml2::<Complex<f64>>(lapack_rs::orml2::zunml2, ffi::zunml2_, &[Trans::NoTranspose, Trans::ConjugateTranspose], 1854);
+}
+
+// ---------------------------------------------------------------------------
+// orm2r/unm2r (apply Q from a QR factorization, unblocked)
+// ---------------------------------------------------------------------------
+
+#[allow(clippy::type_complexity)]
+type RustOrm2r<T> = fn(
+    lapack_rs::options::Side,
+    lapack_rs::options::Trans,
+    i32,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+#[allow(clippy::type_complexity)]
+type FortranOrm2r<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *mut T,
+    *mut i32,
+    usize,
+    usize,
+);
+
+/// `(m, n, k, lda_extra, ldc_extra)` -- `k <= min(m, n)` so the same shape
+/// is valid for both `Side::Left` (`nq = m`) and `Side::Right` (`nq = n`).
+/// `k = 1`, `k` strictly less than `min(m, n)` (exercising the general
+/// multi-reflector loop in both directions), `k == min(m, n)` (full-rank),
+/// and leading dimensions genuinely larger than the referenced extent.
+const ORM2R_SHAPES: &[(i32, i32, i32, i32, i32)] =
+    &[(1, 1, 1, 0, 0), (5, 5, 5, 0, 0), (6, 4, 2, 0, 0), (6, 4, 4, 0, 0), (5, 7, 3, 2, 3)];
+
+fn check_orm2r<T: Elem>(rust: RustOrm2r<T>, fortran: FortranOrm2r<T>, trans_values: &[lapack_rs::options::Trans], seed: u64) {
+    use lapack_rs::options::Side;
+
+    for &(m, n, k, lda_extra, ldc_extra) in ORM2R_SHAPES {
+        for &side in &[Side::Left, Side::Right] {
+            for &trans in trans_values {
+                let mut rng = Rng::new(seed);
+
+                let nq = if side == Side::Left { m } else { n };
+                let lda = nq.max(1) + lda_extra;
+                let ldc = m.max(1) + ldc_extra;
+                let wlen = if side == Side::Left { n } else { m }.max(1);
+
+                let a0: Vec<T> = (0..(lda as usize) * k.max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                let mut tau0: Vec<T> = (0..k.max(1) as usize).map(|_| T::gen_nonzero(&mut rng)).collect();
+                if k > 0 {
+                    // A zeroed tau exercises larf1f's already-verified no-op
+                    // path from inside orm2r's own reflector loop.
+                    tau0[(k - 1) as usize] = T::zero();
+                }
+                let c0: Vec<T> = (0..(ldc as usize) * n.max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+
+                let case = format!("m={m} n={n} k={k} lda={lda} ldc={ldc} side={side:?} trans={trans:?}");
+
+                let a_rust = FortranArray::new(&a0, &[lda as usize, k.max(1) as usize]);
+                let tau_rust = FortranArray::new(&tau0, &[k.max(1) as usize]);
+                let mut c_rust = FortranArray::new(&c0, &[ldc as usize, n.max(1) as usize]);
+                let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); wlen as usize], &[wlen as usize]);
+                let result = rust(side, trans, m, n, k, &a_rust, lda, &tau_rust, &mut c_rust, ldc, &mut work_rust);
+                assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+
+                let sc = side.to_char() as i8;
+                let tc = trans.to_char() as i8;
+                let mut c_f = c0.clone();
+                let mut work_f = vec![T::from_f64(0.0); wlen as usize];
+                let mut info = 0i32;
+                unsafe {
+                    fortran(
+                        &sc,
+                        &tc,
+                        &m,
+                        &n,
+                        &k,
+                        a0.as_ptr(),
+                        &lda,
+                        tau0.as_ptr(),
+                        c_f.as_mut_ptr(),
+                        &ldc,
+                        work_f.as_mut_ptr(),
+                        &mut info,
+                        1,
+                        1,
+                    );
+                }
+                assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+
+                assert_bit_exact(c_rust.get_data(), &c_f, "orm2r", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_sorm2r() {
+    use lapack_rs::options::Trans;
+    check_orm2r::<f32>(lapack_rs::orm2r::sorm2r, ffi::sorm2r_, &[Trans::NoTranspose, Trans::Transpose], 1831);
+}
+#[test]
+fn parity_dorm2r() {
+    use lapack_rs::options::Trans;
+    check_orm2r::<f64>(lapack_rs::orm2r::dorm2r, ffi::dorm2r_, &[Trans::NoTranspose, Trans::Transpose], 1832);
+}
+#[test]
+fn parity_cunm2r() {
+    use lapack_rs::options::Trans;
+    check_orm2r::<Complex<f32>>(lapack_rs::orm2r::cunm2r, ffi::cunm2r_, &[Trans::NoTranspose, Trans::ConjugateTranspose], 1833);
+}
+#[test]
+fn parity_zunm2r() {
+    use lapack_rs::options::Trans;
+    check_orm2r::<Complex<f64>>(lapack_rs::orm2r::zunm2r, ffi::zunm2r_, &[Trans::NoTranspose, Trans::ConjugateTranspose], 1834);
+}
+
+// ---------------------------------------------------------------------------
+// orgqr/ungqr (generate Q from a QR factorization, blocked)
+// ---------------------------------------------------------------------------
+
+#[allow(clippy::type_complexity)]
+type RustOrgqr<T> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+#[allow(clippy::type_complexity)]
+type FortranOrgqr<T> =
+    unsafe extern "C" fn(*const i32, *const i32, *const i32, *mut T, *const i32, *const T, *mut T, *const i32, *mut i32);
+
+#[allow(clippy::type_complexity)]
+type Geqr2Fn<T> =
+    fn(i32, i32, &mut FortranArray<T>, i32, &mut FortranArray<T>, &mut FortranArray<T>) -> lapack_rs::error::Result<()>;
+
+#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
+fn check_orgqr<T: Elem>(rust: RustOrgqr<T>, fortran: FortranOrgqr<T>, geqr2: Geqr2Fn<T>, seed: u64) {
+    // (m, n, k, extra lda padding, lwork) -- spanning both sides of
+    // ilaenv's NB=32/NX=128 thresholds for "?ORGQR"/"?UNGQR": small
+    // (unblocked-fallback only, kk=0), just above and well above NX=128
+    // (blocked, walking backward from a partial or several full panels),
+    // k < n (exercises the unblocked "form the last N-KK columns" step
+    // with genuinely fewer reflectors than columns), and a deliberately
+    // undersized lwork forcing the reference's own NB-reduction branch at
+    // a size that would otherwise block.
+    let shapes: &[(i32, i32, i32, i32, i32)] = &[
+        (1, 1, 1, 0, 1),
+        (5, 5, 5, 0, 5),
+        (5, 5, 3, 0, 5),
+        (50, 50, 50, 0, 50 * 32),
+        (140, 140, 140, 0, 140 * 32),
+        (200, 200, 200, 0, 200 * 32),
+        (200, 200, 150, 0, 200 * 32),
+        (200, 200, 200, 3, 200 * 32),
+        (300, 150, 150, 0, 150 * 32),
+        (200, 200, 200, 0, 200 * 4), // undersized lwork -> NB reduced
+        (0, 0, 0, 0, 1),
+    ];
+    for &(m, n, k, lda_extra, lwork) in shapes {
+        let mut rng = Rng::new(seed);
+        let lda = m.max(1) + lda_extra;
+        let nu = n.max(1) as usize;
+        let ku = k.max(0) as usize;
+
+        // Genuine reflector data from a real (already independently
+        // verified bit-exact) `geqr2` factorization of small-magnitude
+        // random input, not raw unstructured random `v`/`tau`: unlike
+        // `org2r`'s own parity sweep (which never exceeds `m = 6`),
+        // `orgqr` needs sizes in the hundreds to actually exercise its
+        // blocked path, and reflectors with *independently* random `v` and
+        // `tau` (not tied by the norm-preserving relationship a real
+        // Householder reflector has) blow up geometrically over that many
+        // sequential applications -- confirmed by reproducing a genuine
+        // `NaN` in single-precision complex at `m=n=k=50` this way, which
+        // both implementations agreed on the *fact* of (both correctly
+        // propagate the same overflow) but not the exact `NaN` bit pattern
+        // (IEEE 754 doesn't guarantee identical payloads for equivalent-but
+        // differently-ordered computations, and `assert_bit_exact` checks
+        // bits, not "is this a NaN"). A genuine factorization's reflectors
+        // are norm-preserving by construction, so this can't happen.
+        let base: Vec<T> = (0..(lda as usize) * nu).map(|_| T::sample(&mut rng)).collect();
+        let mut a0 = FortranArray::new(&base, &[lda as usize, nu]);
+        let mut tau0f = FortranArray::new(&vec![T::from_f64(0.0); ku.max(1)], &[ku.max(1)]);
+        let mut geqr2_work = FortranArray::new(&vec![T::from_f64(0.0); nu], &[nu]);
+        if m > 0 && n > 0 && k > 0 {
+            geqr2(m, k, &mut a0, lda, &mut tau0f, &mut geqr2_work).unwrap();
+        }
+        let a0 = a0.get_data().to_vec();
+        let tau0 = tau0f.get_data().to_vec();
+
+        let mut a_rust = FortranArray::new(&a0, &[lda as usize, nu]);
+        let tau_rust = FortranArray::new(&tau0, &[ku.max(1)]);
+        let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); lwork.max(1) as usize], &[lwork.max(1) as usize]);
+        let result = rust(m, n, k, &mut a_rust, lda, &tau_rust, &mut work_rust);
+
+        let mut a_f = a0.clone();
+        let tau_f = tau0.clone();
+        let mut work_f = vec![T::from_f64(0.0); lwork.max(1) as usize];
+        let mut info = 0i32;
+        unsafe {
+            fortran(&m, &n, &k, a_f.as_mut_ptr(), &lda, tau_f.as_ptr(), work_f.as_mut_ptr(), &lwork, &mut info);
+        }
+
+        let case = format!("m={m} n={n} k={k} lda={lda} lwork={lwork}");
+        assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+        assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+        assert_bit_exact(a_rust.get_data(), &a_f, "orgqr (a)", &case);
+    }
+}
+
+#[test]
+fn parity_sorgqr() {
+    check_orgqr::<f32>(lapack_rs::orgqr::sorgqr, ffi::sorgqr_, lapack_rs::geqr2::sgeqr2, 1841);
+}
+#[test]
+fn parity_dorgqr() {
+    check_orgqr::<f64>(lapack_rs::orgqr::dorgqr, ffi::dorgqr_, lapack_rs::geqr2::dgeqr2, 1842);
+}
+#[test]
+fn parity_cungqr() {
+    check_orgqr::<Complex<f32>>(lapack_rs::orgqr::cungqr, ffi::cungqr_, lapack_rs::geqr2::cgeqr2, 1843);
+}
+#[test]
+fn parity_zungqr() {
+    check_orgqr::<Complex<f64>>(lapack_rs::orgqr::zungqr, ffi::zungqr_, lapack_rs::geqr2::zgeqr2, 1844);
+}
+
+// ---------------------------------------------------------------------------
+// ormqr/unmqr (apply Q from a QR factorization, blocked)
+// ---------------------------------------------------------------------------
+
+#[allow(clippy::type_complexity)]
+type RustOrmqr<T> = fn(
+    lapack_rs::options::Side,
+    lapack_rs::options::Trans,
+    i32,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+#[allow(clippy::type_complexity)]
+type FortranOrmqr<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+);
+
+/// `(m, n, k, lda_extra, ldc_extra, lwork)` -- `k <= min(m, n)` so the same
+/// reflector data is valid for both `Side::Left` (`nq = m`) and
+/// `Side::Right` (`nq = n`). Spans both sides of `ilaenv`'s `NB = 32`
+/// threshold for `"?ORMQR"`/`"?UNMQR"` (no `NX` crossover for this family --
+/// confirmed empirically -- so the blocked path is eligible whenever
+/// `NB < K`): small (unblocked fallback), well above `NB` (several full
+/// blocked panels plus a remainder), and a deliberately undersized `lwork`
+/// forcing the reference's own `NB`-reduction branch.
+const ORMQR_SHAPES: &[(i32, i32, i32, i32, i32, i32)] = &[
+    (1, 1, 1, 0, 0, 1),
+    (5, 5, 5, 0, 0, 5),
+    (100, 80, 64, 0, 0, 100 * 64 + 65 * 64),
+    (100, 80, 64, 2, 3, 100 * 64 + 65 * 64),
+    (100, 80, 64, 0, 0, 100 * 4), // undersized lwork -> NB reduced
+    (150, 150, 100, 0, 0, 150 * 64 + 65 * 64),
+];
+
+#[allow(clippy::too_many_lines)]
+fn check_ormqr<T: Elem>(
+    rust: RustOrmqr<T>,
+    fortran: FortranOrmqr<T>,
+    trans_values: &[lapack_rs::options::Trans],
+    geqr2: Geqr2Fn<T>,
+    seed: u64,
+) {
+    use lapack_rs::options::Side;
+
+    for &(m, n, k, lda_extra, ldc_extra, lwork) in ORMQR_SHAPES {
+        for &side in &[Side::Left, Side::Right] {
+            for &trans in trans_values {
+                let mut rng = Rng::new(seed);
+
+                let nq_max = m.max(n);
+                let lda = nq_max.max(1) + lda_extra;
+                let ldc = m.max(1) + ldc_extra;
+
+                // Genuine reflector data from a real `geqr2` factorization
+                // (see `check_orgqr`'s note on why: unstructured random
+                // `v`/`tau` overflows once a large `k` is chained through
+                // this many blocked reflector applications).
+                let base: Vec<T> = (0..(lda as usize) * k.max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                let mut a0 = FortranArray::new(&base, &[lda as usize, k.max(1) as usize]);
+                let mut tau0f = FortranArray::new(&vec![T::from_f64(0.0); k.max(1) as usize], &[k.max(1) as usize]);
+                let mut geqr2_work = FortranArray::new(&vec![T::from_f64(0.0); k.max(1) as usize], &[k.max(1) as usize]);
+                geqr2(nq_max, k, &mut a0, lda, &mut tau0f, &mut geqr2_work).unwrap();
+                let a0 = a0.get_data().to_vec();
+                let tau0 = tau0f.get_data().to_vec();
+
+                let (cm, cn) = if side == Side::Left { (m, n) } else { (n, m) };
+                let c0: Vec<T> = (0..(ldc as usize) * cn.max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+
+                let case = format!(
+                    "m={m} n={n} k={k} lda={lda} ldc={ldc} lwork={lwork} side={side:?} trans={trans:?}"
+                );
+
+                let a_rust = FortranArray::new(&a0, &[lda as usize, k.max(1) as usize]);
+                let tau_rust = FortranArray::new(&tau0, &[k.max(1) as usize]);
+                let mut c_rust = FortranArray::new(&c0, &[ldc as usize, cn.max(1) as usize]);
+                let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); lwork.max(1) as usize], &[lwork.max(1) as usize]);
+                let result = rust(side, trans, cm, cn, k, &a_rust, lda, &tau_rust, &mut c_rust, ldc, &mut work_rust);
+                assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+
+                let sc = side.to_char() as i8;
+                let tc = trans.to_char() as i8;
+                let mut c_f = c0.clone();
+                let mut work_f = vec![T::from_f64(0.0); lwork.max(1) as usize];
+                let mut info = 0i32;
+                unsafe {
+                    fortran(
+                        &sc,
+                        &tc,
+                        &cm,
+                        &cn,
+                        &k,
+                        a0.as_ptr(),
+                        &lda,
+                        tau0.as_ptr(),
+                        c_f.as_mut_ptr(),
+                        &ldc,
+                        work_f.as_mut_ptr(),
+                        &lwork,
+                        &mut info,
+                        1,
+                        1,
+                    );
+                }
+                assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+
+                assert_bit_exact(c_rust.get_data(), &c_f, "ormqr", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_sormqr() {
+    use lapack_rs::options::Trans;
+    check_ormqr::<f32>(
+        lapack_rs::ormqr::sormqr,
+        ffi::sormqr_,
+        &[Trans::NoTranspose, Trans::Transpose],
+        lapack_rs::geqr2::sgeqr2,
+        1851,
+    );
+}
+#[test]
+fn parity_dormqr() {
+    use lapack_rs::options::Trans;
+    check_ormqr::<f64>(
+        lapack_rs::ormqr::dormqr,
+        ffi::dormqr_,
+        &[Trans::NoTranspose, Trans::Transpose],
+        lapack_rs::geqr2::dgeqr2,
+        1852,
+    );
+}
+#[test]
+fn parity_cunmqr() {
+    use lapack_rs::options::Trans;
+    check_ormqr::<Complex<f32>>(
+        lapack_rs::ormqr::cunmqr,
+        ffi::cunmqr_,
+        &[Trans::NoTranspose, Trans::ConjugateTranspose],
+        lapack_rs::geqr2::cgeqr2,
+        1853,
+    );
+}
+#[test]
+fn parity_zunmqr() {
+    use lapack_rs::options::Trans;
+    check_ormqr::<Complex<f64>>(
+        lapack_rs::ormqr::zunmqr,
+        ffi::zunmqr_,
+        &[Trans::NoTranspose, Trans::ConjugateTranspose],
+        lapack_rs::geqr2::zgeqr2,
+        1854,
+    );
+}
+
+// ---------------------------------------------------------------------------
+// gelq2 (unblocked LQ factorization)
+// ---------------------------------------------------------------------------
+
+type RustGelq2<T> = fn(
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FortranGelq2<T> =
+    unsafe extern "C" fn(*const i32, *const i32, *mut T, *const i32, *mut T, *mut T, *mut i32);
+
+fn check_gelq2<T: Elem>(rust: RustGelq2<T>, fortran: FortranGelq2<T>, seed: u64) {
+    // (m, n, extra lda padding) -- square, tall, wide (the case that
+    // actually forces a nonempty "0" block), a single row/column, and lda
+    // genuinely larger than m.
+    let shapes: &[(i32, i32, i32)] = &[
+        (1, 1, 0),
+        (3, 2, 0),
+        (2, 3, 0),
+        (5, 5, 0),
+        (1, 5, 0),
+        (5, 1, 0),
+        (6, 4, 2),
+        (4, 6, 0),
+        (0, 3, 0),
+        (3, 0, 0),
+        (0, 0, 0),
+    ];
+    for &(m, n, lda_extra) in shapes {
+        let mut rng = Rng::new(seed);
+        let lda = m.max(1) + lda_extra;
+        let nu = n.max(1) as usize;
+        let mu = m.max(1) as usize;
+        let k = (m.min(n)).max(0) as usize;
+
+        let a0: Vec<T> = (0..(lda as usize) * nu).map(|_| T::sample(&mut rng)).collect();
+
+        let mut a_rust = FortranArray::new(&a0, &[lda as usize, nu]);
+        let mut tau_rust = FortranArray::new(&vec![T::from_f64(0.0); k.max(1)], &[k.max(1)]);
+        let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); mu], &[mu]);
+        let result = rust(m, n, &mut a_rust, lda, &mut tau_rust, &mut work_rust);
+
+        let mut a_f = a0.clone();
+        let mut tau_f = vec![T::from_f64(0.0); k.max(1)];
+        let mut work_f = vec![T::from_f64(0.0); mu];
+        let mut info = 0i32;
+        unsafe {
+            fortran(&m, &n, a_f.as_mut_ptr(), &lda, tau_f.as_mut_ptr(), work_f.as_mut_ptr(), &mut info);
+        }
+
+        let case = format!("m={m} n={n} lda={lda}");
+        assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+        assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+        assert_bit_exact(a_rust.get_data(), &a_f, "gelq2 (a)", &case);
+        assert_bit_exact(&tau_rust.get_data()[..k], &tau_f[..k], "gelq2 (tau)", &case);
+    }
+}
+
+#[test]
+fn parity_sgelq2() {
+    check_gelq2::<f32>(lapack_rs::gelq2::sgelq2, ffi::sgelq2_, 1861);
+}
+#[test]
+fn parity_dgelq2() {
+    check_gelq2::<f64>(lapack_rs::gelq2::dgelq2, ffi::dgelq2_, 1862);
+}
+#[test]
+fn parity_cgelq2() {
+    check_gelq2::<Complex<f32>>(lapack_rs::gelq2::cgelq2, ffi::cgelq2_, 1863);
+}
+#[test]
+fn parity_zgelq2() {
+    check_gelq2::<Complex<f64>>(lapack_rs::gelq2::zgelq2, ffi::zgelq2_, 1864);
+}
+
+// ---------------------------------------------------------------------------
+// gelqf (blocked LQ factorization)
+// ---------------------------------------------------------------------------
+
+#[allow(clippy::too_many_lines)]
+fn check_gelqf<T: Elem>(rust: RustGeqrf<T>, fortran: FortranGeqrf<T>, seed: u64) {
+    // (m, n, extra lda padding, lwork) -- spanning both sides of ilaenv's
+    // NB/NX thresholds for "?GELQF": small (unblocked-fallback-only), just
+    // above/well above the crossover (blocked, partial and full panels),
+    // tall/wide variants, and a deliberately undersized `lwork` (forces the
+    // reference's own NB-reduction branch, M-strided here rather than N).
+    let shapes: &[(i32, i32, i32, i32)] = &[
+        (1, 1, 0, 1),
+        (5, 5, 0, 5),
+        (50, 50, 0, 50 * 32),
+        (140, 140, 0, 140 * 32),
+        (200, 200, 0, 200 * 32),
+        (200, 200, 3, 200 * 32),
+        (150, 300, 0, 150 * 32),
+        (300, 150, 0, 300 * 32),
+        (200, 200, 0, 200 * 4), // undersized lwork -> NB reduced
+        (0, 5, 0, 1),
+        (5, 0, 0, 1),
+        (0, 0, 0, 1),
+    ];
+    for &(m, n, lda_extra, lwork) in shapes {
+        let mut rng = Rng::new(seed);
+        let lda = m.max(1) + lda_extra;
+        let nu = n.max(1) as usize;
+        let k = (m.min(n)).max(0) as usize;
+
+        let a0: Vec<T> = (0..(lda as usize) * nu).map(|_| T::sample(&mut rng)).collect();
+
+        let mut a_rust = FortranArray::new(&a0, &[lda as usize, nu]);
+        let mut tau_rust = FortranArray::new(&vec![T::from_f64(0.0); k.max(1)], &[k.max(1)]);
+        let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); lwork.max(1) as usize], &[lwork.max(1) as usize]);
+        let result = rust(m, n, &mut a_rust, lda, &mut tau_rust, &mut work_rust);
+
+        let mut a_f = a0.clone();
+        let mut tau_f = vec![T::from_f64(0.0); k.max(1)];
+        let mut work_f = vec![T::from_f64(0.0); lwork.max(1) as usize];
+        let mut info = 0i32;
+        unsafe {
+            fortran(&m, &n, a_f.as_mut_ptr(), &lda, tau_f.as_mut_ptr(), work_f.as_mut_ptr(), &lwork, &mut info);
+        }
+
+        let case = format!("m={m} n={n} lda={lda} lwork={lwork}");
+        assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+        assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+        assert_bit_exact(a_rust.get_data(), &a_f, "gelqf (a)", &case);
+        assert_bit_exact(&tau_rust.get_data()[..k], &tau_f[..k], "gelqf (tau)", &case);
+    }
+}
+
+#[test]
+fn parity_sgelqf() {
+    check_gelqf::<f32>(lapack_rs::gelqf::sgelqf, ffi::sgelqf_, 1871);
+}
+#[test]
+fn parity_dgelqf() {
+    check_gelqf::<f64>(lapack_rs::gelqf::dgelqf, ffi::dgelqf_, 1872);
+}
+#[test]
+fn parity_cgelqf() {
+    check_gelqf::<Complex<f32>>(lapack_rs::gelqf::cgelqf, ffi::cgelqf_, 1873);
+}
+#[test]
+fn parity_zgelqf() {
+    check_gelqf::<Complex<f64>>(lapack_rs::gelqf::zgelqf, ffi::zgelqf_, 1874);
+}
+
+// ---------------------------------------------------------------------------
+// orglq/unglq (generate Q from an LQ factorization, blocked)
+// ---------------------------------------------------------------------------
+
+#[allow(clippy::type_complexity)]
+type RustOrglq<T> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+#[allow(clippy::type_complexity)]
+type FortranOrglq<T> =
+    unsafe extern "C" fn(*const i32, *const i32, *const i32, *mut T, *const i32, *const T, *mut T, *const i32, *mut i32);
+
+#[allow(clippy::type_complexity)]
+type Gelq2Fn<T> =
+    fn(i32, i32, &mut FortranArray<T>, i32, &mut FortranArray<T>, &mut FortranArray<T>) -> lapack_rs::error::Result<()>;
+
+#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
+fn check_orglq<T: Elem>(rust: RustOrglq<T>, fortran: FortranOrglq<T>, gelq2: Gelq2Fn<T>, seed: u64) {
+    // (m, n, k, extra lda padding, lwork) -- mirrors `check_orgqr`'s shape
+    // sweep, transposed: spans both sides of `ilaenv`'s `NB`/`NX`
+    // thresholds for `"?ORGLQ"`/`"?UNGLQ"` (small unblocked-fallback-only,
+    // just above and well above the blocking crossover), `k < m` (exercises
+    // the unblocked "form the last M-KK rows" step with genuinely fewer
+    // reflectors than rows), and a deliberately undersized `lwork` forcing
+    // the reference's own `NB`-reduction branch.
+    let shapes: &[(i32, i32, i32, i32, i32)] = &[
+        (1, 1, 1, 0, 1),
+        (5, 5, 5, 0, 5),
+        (5, 5, 3, 0, 5),
+        (50, 50, 50, 0, 50 * 32),
+        (140, 140, 140, 0, 140 * 32),
+        (200, 200, 200, 0, 200 * 32),
+        (200, 200, 150, 0, 200 * 32),
+        (200, 200, 200, 3, 200 * 32),
+        (150, 300, 150, 0, 150 * 32),
+        (200, 200, 200, 0, 200 * 4), // undersized lwork -> NB reduced
+        (0, 0, 0, 0, 1),
+    ];
+    for &(m, n, k, lda_extra, lwork) in shapes {
+        let mut rng = Rng::new(seed);
+        let lda = m.max(1) + lda_extra;
+        let nu = n.max(1) as usize;
+        let ku = k.max(0) as usize;
+
+        // Genuine reflector data from a real (already independently
+        // verified bit-exact) `gelq2` factorization of small-magnitude
+        // random input -- see `check_orgqr`'s note on why unstructured
+        // random `v`/`tau` isn't safe at these sizes. Factoring a K x N
+        // sub-block (rather than M x N) yields exactly K reflectors,
+        // matching `orglq`'s own `k` parameter.
+        let base: Vec<T> = (0..(lda as usize) * nu).map(|_| T::sample(&mut rng)).collect();
+        let mut a0 = FortranArray::new(&base, &[lda as usize, nu]);
+        let mut tau0f = FortranArray::new(&vec![T::from_f64(0.0); ku.max(1)], &[ku.max(1)]);
+        let mut gelq2_work = FortranArray::new(&vec![T::from_f64(0.0); lda as usize], &[lda as usize]);
+        if m > 0 && n > 0 && k > 0 {
+            gelq2(k, n, &mut a0, lda, &mut tau0f, &mut gelq2_work).unwrap();
+        }
+        let a0 = a0.get_data().to_vec();
+        let tau0 = tau0f.get_data().to_vec();
+
+        let mut a_rust = FortranArray::new(&a0, &[lda as usize, nu]);
+        let tau_rust = FortranArray::new(&tau0, &[ku.max(1)]);
+        let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); lwork.max(1) as usize], &[lwork.max(1) as usize]);
+        let result = rust(m, n, k, &mut a_rust, lda, &tau_rust, &mut work_rust);
+
+        let mut a_f = a0.clone();
+        let tau_f = tau0.clone();
+        let mut work_f = vec![T::from_f64(0.0); lwork.max(1) as usize];
+        let mut info = 0i32;
+        unsafe {
+            fortran(&m, &n, &k, a_f.as_mut_ptr(), &lda, tau_f.as_ptr(), work_f.as_mut_ptr(), &lwork, &mut info);
+        }
+
+        let case = format!("m={m} n={n} k={k} lda={lda} lwork={lwork}");
+        assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+        assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+        assert_bit_exact(a_rust.get_data(), &a_f, "orglq (a)", &case);
+    }
+}
+
+#[test]
+fn parity_sorglq() {
+    check_orglq::<f32>(lapack_rs::orglq::sorglq, ffi::sorglq_, lapack_rs::gelq2::sgelq2, 1881);
+}
+#[test]
+fn parity_dorglq() {
+    check_orglq::<f64>(lapack_rs::orglq::dorglq, ffi::dorglq_, lapack_rs::gelq2::dgelq2, 1882);
+}
+#[test]
+fn parity_cunglq() {
+    check_orglq::<Complex<f32>>(lapack_rs::orglq::cunglq, ffi::cunglq_, lapack_rs::gelq2::cgelq2, 1883);
+}
+#[test]
+fn parity_zunglq() {
+    check_orglq::<Complex<f64>>(lapack_rs::orglq::zunglq, ffi::zunglq_, lapack_rs::gelq2::zgelq2, 1884);
+}
+
+// ---------------------------------------------------------------------------
+// ormlq/unmlq (apply Q from an LQ factorization, blocked)
+// ---------------------------------------------------------------------------
+
+#[allow(clippy::type_complexity)]
+type RustOrmlq<T> = fn(
+    lapack_rs::options::Side,
+    lapack_rs::options::Trans,
+    i32,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+#[allow(clippy::type_complexity)]
+type FortranOrmlq<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+);
+
+/// `(m, n, k, lda_extra, ldc_extra, lwork)` -- `k <= min(m, n)` so the same
+/// reflector data is valid for both `Side::Left` (`nq = m`) and
+/// `Side::Right` (`nq = n`). Mirrors `ORMQR_SHAPES`, spanning both sides of
+/// `ilaenv`'s `NB = 32` threshold for `"?ORMLQ"`/`"?UNMLQ"`: small
+/// (unblocked fallback), well above `NB` (several full blocked panels plus
+/// a remainder, actually exercising the flipped `TRANST`/loop-direction
+/// logic `ormlq` needed relative to `ormqr`), and a deliberately undersized
+/// `lwork` forcing the reference's own `NB`-reduction branch.
+const ORMLQ_SHAPES: &[(i32, i32, i32, i32, i32, i32)] = &[
+    (1, 1, 1, 0, 0, 1),
+    (5, 5, 5, 0, 0, 5),
+    (100, 80, 64, 0, 0, 100 * 64 + 65 * 64),
+    (100, 80, 64, 2, 3, 100 * 64 + 65 * 64),
+    (100, 80, 64, 0, 0, 100 * 4), // undersized lwork -> NB reduced
+    (150, 150, 100, 0, 0, 150 * 64 + 65 * 64),
+];
+
+#[allow(clippy::too_many_lines)]
+fn check_ormlq<T: Elem>(
+    rust: RustOrmlq<T>,
+    fortran: FortranOrmlq<T>,
+    trans_values: &[lapack_rs::options::Trans],
+    gelq2: Gelq2Fn<T>,
+    seed: u64,
+) {
+    use lapack_rs::options::Side;
+
+    for &(m, n, k, lda_extra, ldc_extra, lwork) in ORMLQ_SHAPES {
+        for &side in &[Side::Left, Side::Right] {
+            for &trans in trans_values {
+                let mut rng = Rng::new(seed);
+
+                let nq_max = m.max(n);
+                let lda = k.max(1) + lda_extra;
+                let ldc = m.max(1) + ldc_extra;
+
+                // Genuine reflector data from a real `gelq2` factorization
+                // (see `check_orglq`'s note on why): a (k, nq_max) matrix
+                // factored via `gelq2` gives exactly `k` row-oriented
+                // reflectors spanning `nq_max` columns each, matching what
+                // `ormlq` expects in `a`'s first `k` rows.
+                let base: Vec<T> = (0..(lda as usize) * nq_max.max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+                let mut a0 = FortranArray::new(&base, &[lda as usize, nq_max.max(1) as usize]);
+                let mut tau0f = FortranArray::new(&vec![T::from_f64(0.0); k.max(1) as usize], &[k.max(1) as usize]);
+                let mut gelq2_work = FortranArray::new(&vec![T::from_f64(0.0); k.max(1) as usize], &[k.max(1) as usize]);
+                gelq2(k, nq_max, &mut a0, lda, &mut tau0f, &mut gelq2_work).unwrap();
+                let a0 = a0.get_data().to_vec();
+                let tau0 = tau0f.get_data().to_vec();
+
+                let (cm, cn) = if side == Side::Left { (m, n) } else { (n, m) };
+                let c0: Vec<T> = (0..(ldc as usize) * cn.max(1) as usize).map(|_| T::sample(&mut rng)).collect();
+
+                let case = format!(
+                    "m={m} n={n} k={k} lda={lda} ldc={ldc} lwork={lwork} side={side:?} trans={trans:?}"
+                );
+
+                let a_rust = FortranArray::new(&a0, &[lda as usize, nq_max.max(1) as usize]);
+                let tau_rust = FortranArray::new(&tau0, &[k.max(1) as usize]);
+                let mut c_rust = FortranArray::new(&c0, &[ldc as usize, cn.max(1) as usize]);
+                let mut work_rust = FortranArray::new(&vec![T::from_f64(0.0); lwork.max(1) as usize], &[lwork.max(1) as usize]);
+                let result = rust(side, trans, cm, cn, k, &a_rust, lda, &tau_rust, &mut c_rust, ldc, &mut work_rust);
+                assert!(result.is_ok(), "rust errored unexpectedly for case {case}: {result:?}");
+
+                let sc = side.to_char() as i8;
+                let tc = trans.to_char() as i8;
+                let mut c_f = c0.clone();
+                let mut work_f = vec![T::from_f64(0.0); lwork.max(1) as usize];
+                let mut info = 0i32;
+                unsafe {
+                    fortran(
+                        &sc,
+                        &tc,
+                        &cm,
+                        &cn,
+                        &k,
+                        a0.as_ptr(),
+                        &lda,
+                        tau0.as_ptr(),
+                        c_f.as_mut_ptr(),
+                        &ldc,
+                        work_f.as_mut_ptr(),
+                        &lwork,
+                        &mut info,
+                        1,
+                        1,
+                    );
+                }
+                assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
+
+                assert_bit_exact(c_rust.get_data(), &c_f, "ormlq", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_sormlq() {
+    use lapack_rs::options::Trans;
+    check_ormlq::<f32>(
+        lapack_rs::ormlq::sormlq,
+        ffi::sormlq_,
+        &[Trans::NoTranspose, Trans::Transpose],
+        lapack_rs::gelq2::sgelq2,
+        1891,
+    );
+}
+#[test]
+fn parity_dormlq() {
+    use lapack_rs::options::Trans;
+    check_ormlq::<f64>(
+        lapack_rs::ormlq::dormlq,
+        ffi::dormlq_,
+        &[Trans::NoTranspose, Trans::Transpose],
+        lapack_rs::gelq2::dgelq2,
+        1892,
+    );
+}
+#[test]
+fn parity_cunmlq() {
+    use lapack_rs::options::Trans;
+    check_ormlq::<Complex<f32>>(
+        lapack_rs::ormlq::cunmlq,
+        ffi::cunmlq_,
+        &[Trans::NoTranspose, Trans::ConjugateTranspose],
+        lapack_rs::gelq2::cgelq2,
+        1893,
+    );
+}
+#[test]
+fn parity_zunmlq() {
+    use lapack_rs::options::Trans;
+    check_ormlq::<Complex<f64>>(
+        lapack_rs::ormlq::zunmlq,
+        ffi::zunmlq_,
+        &[Trans::NoTranspose, Trans::ConjugateTranspose],
+        lapack_rs::gelq2::zgelq2,
+        1894,
+    );
 }

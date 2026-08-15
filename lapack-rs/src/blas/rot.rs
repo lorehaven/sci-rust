@@ -17,7 +17,9 @@
 //! `x_i, y_i := c*x_i + s*y_i, c*y_i - s*x_i`. For the complex routines
 //! [`crot`]/[`zrot`], `c` stays **real** while `s` is complex and the `(2, 1)`
 //! entry conjugates it — a genuine mixed real/complex signature, like
-//! [`crate::larscl2`].
+//! [`crate::larscl2`]. [`csrot`]/[`zdrot`] are a third combination: `x`/`y`
+//! are complex but `c` **and** `s` are both real, so `conj(s) = s` there too
+//! and the formula collapses back to the real one, just over complex data.
 //!
 //! # Arguments
 //! - `n`: The number of elements in each vector.
@@ -26,12 +28,14 @@
 //! - `y`: The vector `y` (mutable), overwritten with the rotated values.
 //! - `incy`: The stride between successive elements of `y`. May be negative.
 //! - `c`: The cosine of the rotation (always real).
-//! - `s`: The sine of the rotation (complex for [`crot`]/[`zrot`]).
+//! - `s`: The sine of the rotation (complex for [`crot`]/[`zrot`]; real for
+//!   every other form, including [`csrot`]/[`zdrot`]).
 //!
 //! # Note
 //! This function is part of the BLAS/LAPACK library. The real forms are BLAS
 //! Level 1 (`SROT`/`DROT`); the complex forms are LAPACK auxiliaries
-//! (`CROT`/`ZROT`).
+//! (`CROT`/`ZROT`); [`csrot`]/[`zdrot`] are the BLAS Level 1 extensions
+//! (`CSROT`/`ZDROT`).
 
 use fortran_array::prelude::*;
 
@@ -91,6 +95,41 @@ pub fn zrot(
     s: num::complex::Complex<f64>,
 ) {
     rot(n, x, incx, y, incy, c, s);
+}
+
+/// BLAS extension `CSROT`: applies a plane rotation with real `c` and `s`
+/// to complex vectors `x`/`y`.
+///
+/// Mathematically a special case of [`crot`] with a zero-imaginary-part
+/// `s`: since `conj(s) = s` whenever `s` is real, `CSROT(n, x, incx, y,
+/// incy, c, s)` computes exactly what `crot` computes for
+/// `s' = Complex::new(s, 0.0)`, reused here rather than duplicated.
+pub fn csrot(
+    n: i32,
+    x: &mut FortranArray<num::complex::Complex<f32>>,
+    incx: i32,
+    y: &mut FortranArray<num::complex::Complex<f32>>,
+    incy: i32,
+    c: f32,
+    s: f32,
+) {
+    rot(n, x, incx, y, incy, c, num::complex::Complex::new(s, 0.0));
+}
+
+/// BLAS extension `ZDROT`: applies a plane rotation with real `c` and `s`
+/// to complex vectors `x`/`y`.
+///
+/// See [`csrot`].
+pub fn zdrot(
+    n: i32,
+    x: &mut FortranArray<num::complex::Complex<f64>>,
+    incx: i32,
+    y: &mut FortranArray<num::complex::Complex<f64>>,
+    incy: i32,
+    c: f64,
+    s: f64,
+) {
+    rot(n, x, incx, y, incy, c, num::complex::Complex::new(s, 0.0));
 }
 
 fn rot<N: Number + Scalar>(

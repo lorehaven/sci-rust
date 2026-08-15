@@ -27,6 +27,7 @@ mod test_suite {
 
     mod blas {
         mod asum;
+        mod axpby;
         mod axpy;
         mod cabs1;
         mod copy;
@@ -58,31 +59,49 @@ mod test_suite {
         mod trsm;
         mod trsv;
     }
+    mod chla_transtype;
     mod csrscl;
     mod gelq2;
     mod gelqf;
     mod geqr2;
     mod geqrf;
+    mod gesc2;
+    mod getc2;
     mod getf2;
+    mod heswapr;
+    mod iladiag;
     mod ilaenv;
+    mod ilaenv2stage;
     mod ilalc;
     mod ilalr;
     mod ilaprec;
     mod ilatrans;
     mod ilauplo;
+    mod ilaver;
     mod imax1;
+    mod iparam2stage;
     mod iparmq;
+    mod la_lin_berr;
+    mod la_wwaddw;
     mod labad;
     mod lacgv;
     mod lacn2;
+    mod lacp2;
     mod lacpy;
+    mod lacrm;
     mod lacrt;
     mod ladiv;
     mod lae2;
+    mod laed5;
+    mod laed6;
     mod laesy;
     mod laev2;
+    mod lag2;
+    mod lagv2;
+    mod laln2;
     mod lamc3;
     mod lamrg;
+    mod laneg;
     mod langb;
     mod lange;
     mod langt;
@@ -95,9 +114,12 @@ mod test_suite {
     mod lanst;
     mod lansy;
     mod lantr;
+    mod lanv2;
     mod lapmr;
+    mod lapmt;
     mod lapy2;
     mod lapy3;
+    mod laqr1;
     mod larf;
     mod larf1f;
     mod larf1l;
@@ -105,6 +127,8 @@ mod test_suite {
     mod larfg;
     mod larft;
     mod larft_lvl2;
+    mod larfx;
+    mod larfy;
     mod larnv;
     mod larscl2;
     mod lartg;
@@ -112,10 +136,14 @@ mod test_suite {
     mod lartgs;
     mod laruv;
     mod las2;
+    mod lasd5;
+    mod lasdt;
     mod laset;
     mod lassq;
     mod lasv2;
     mod laswp;
+    mod lasy2;
+    mod lsamen;
     mod org2r;
     mod orgl2;
     mod orglq;
@@ -127,6 +155,7 @@ mod test_suite {
     mod potf2;
     mod rscl;
     mod sum1;
+    mod syswapr;
 }
 pub mod shared {
     pub mod convert;

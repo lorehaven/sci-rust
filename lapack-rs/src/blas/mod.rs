@@ -1,6 +1,9 @@
 /// asum implementation
 pub mod asum;
 
+/// axpby implementation
+pub mod axpby;
+
 /// axpy implementation
 pub mod axpy;
 

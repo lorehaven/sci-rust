@@ -286,3 +286,87 @@ pub mod orglq;
 
 /// ormlq/unmlq implementation
 pub mod ormlq;
+
+/// iparam2stage implementation
+pub mod iparam2stage;
+
+/// ilaenv2stage implementation
+pub mod ilaenv2stage;
+
+/// laed6 implementation
+pub mod laed6;
+
+/// la_wwaddw implementation
+pub mod la_wwaddw;
+
+/// laed5 implementation
+pub mod laed5;
+
+/// lasd5 implementation
+pub mod lasd5;
+
+/// lanv2 implementation
+pub mod lanv2;
+
+/// la_lin_berr implementation
+pub mod la_lin_berr;
+
+/// lasdt implementation
+pub mod lasdt;
+
+/// lag2 implementation
+pub mod lag2;
+
+/// getc2 implementation
+pub mod getc2;
+
+/// gesc2 implementation
+pub mod gesc2;
+
+/// laneg implementation
+pub mod laneg;
+
+/// lacrm implementation
+pub mod lacrm;
+
+/// lapmt implementation
+pub mod lapmt;
+
+/// iladiag implementation
+pub mod iladiag;
+
+/// chla_transtype implementation
+pub mod chla_transtype;
+
+/// lsamen implementation
+pub mod lsamen;
+
+/// ilaver implementation
+pub mod ilaver;
+
+/// lacp2 implementation
+pub mod lacp2;
+
+/// syswapr implementation
+pub mod syswapr;
+
+/// heswapr implementation
+pub mod heswapr;
+
+/// lasy2 implementation
+pub mod lasy2;
+
+/// laln2 implementation
+pub mod laln2;
+
+/// laqr1 implementation
+pub mod laqr1;
+
+/// lagv2 implementation
+pub mod lagv2;
+
+/// larfy implementation
+pub mod larfy;
+
+/// larfx implementation
+pub mod larfx;

@@ -38,7 +38,7 @@ pub fn dlapy2(x: f64, y: f64) -> f64 {
     lapy2(x, y)
 }
 
-fn lapy2<T: num::traits::Float>(x: T, y: T) -> T {
+pub(crate) fn lapy2<T: num::traits::Float>(x: T, y: T) -> T {
     // The reference assigns the result to X if X is NaN and then to Y if Y is
     // NaN, so when both are NaN the Y assignment wins. Checking Y first here
     // reproduces that precedence and returns the exact NaN bit pattern.

@@ -81,7 +81,10 @@ pub fn sorm2r(
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or T for real ORM2R"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or T for real ORM2R",
+        ));
     }
     orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work, slarf1f)
 }
@@ -106,7 +109,10 @@ pub fn dorm2r(
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or T for real ORM2R"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or T for real ORM2R",
+        ));
     }
     orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work, dlarf1f)
 }
@@ -131,7 +137,10 @@ pub fn cunm2r(
     work: &mut FortranArray<num::complex::Complex<f32>>,
 ) -> Result<()> {
     if trans == Trans::Transpose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for complex UNM2R"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or C for complex UNM2R",
+        ));
     }
     orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work, clarf1f)
 }
@@ -156,7 +165,10 @@ pub fn zunm2r(
     work: &mut FortranArray<num::complex::Complex<f64>>,
 ) -> Result<()> {
     if trans == Trans::Transpose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for complex UNM2R"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or C for complex UNM2R",
+        ));
     }
     orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work, zlarf1f)
 }
@@ -231,10 +243,16 @@ fn orm2r<T: Scalar<Real = R> + Number, R: RealScalar>(
         return Err(LapackError::invalid_argument(5, "K must be in 0..=NQ"));
     }
     if lda < 1.max(nq) {
-        return Err(LapackError::invalid_argument(7, "LDA must be at least max(1, NQ)"));
+        return Err(LapackError::invalid_argument(
+            7,
+            "LDA must be at least max(1, NQ)",
+        ));
     }
     if ldc < 1.max(m) {
-        return Err(LapackError::invalid_argument(10, "LDC must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            10,
+            "LDC must be at least max(1, M)",
+        ));
     }
     if m == 0 || n == 0 || k == 0 {
         return Ok(());
@@ -255,10 +273,18 @@ fn orm2r<T: Scalar<Real = R> + Number, R: RealScalar>(
     // reflectors in forward order; applying `Qᵀ`/`Qᴴ` from the left, or `Q`
     // from the right, needs them reversed.
     let forward = (left && !notran) || (!left && notran);
-    let order: Vec<usize> = if forward { (0..ku).collect() } else { (0..ku).rev().collect() };
+    let order: Vec<usize> = if forward {
+        (0..ku).collect()
+    } else {
+        (0..ku).rev().collect()
+    };
 
     for ii in order {
-        let taui = if notran { tau_data[ii] } else { tau_data[ii].conjugate() };
+        let taui = if notran {
+            tau_data[ii]
+        } else {
+            tau_data[ii].conjugate()
+        };
         let (mi, ni, ic, jc) = if left {
             (mu - ii, nu, ii, 0)
         } else {

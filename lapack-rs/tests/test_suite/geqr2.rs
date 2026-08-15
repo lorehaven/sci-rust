@@ -90,7 +90,18 @@ mod tests {
             v[i] = 1.0;
             v[i + 1..].copy_from_slice(&a.get_data()[i * mu + i + 1..i * mu + mu]);
             let v_arr = FortranArray::new(&v, &[v.len()]);
-            dlarf(Side::Left, m, m, &v_arr, 1, taui, &mut q_arr, m, &mut work_m).unwrap();
+            dlarf(
+                Side::Left,
+                m,
+                m,
+                &v_arr,
+                1,
+                taui,
+                &mut q_arr,
+                m,
+                &mut work_m,
+            )
+            .unwrap();
         }
 
         // A_reconstructed = Q * R.

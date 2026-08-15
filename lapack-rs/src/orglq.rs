@@ -63,11 +63,27 @@ use crate::options::{Direct, Side, Storev, Trans};
 use crate::orgl2::{cungl2, dorgl2, sorgl2, zungl2};
 
 /// A precision-specific `orgl2`/`ungl2`.
-type Orgl2<T> =
-    fn(i32, i32, i32, &mut FortranArray<T>, i32, &FortranArray<T>, &mut FortranArray<T>) -> Result<()>;
+type Orgl2<T> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+) -> Result<()>;
 /// A precision-specific `larft`.
-type Larft<T> =
-    fn(Direct, Storev, i32, i32, &FortranArray<T>, i32, &FortranArray<T>, &mut FortranArray<T>, i32) -> Result<()>;
+type Larft<T> = fn(
+    Direct,
+    Storev,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 /// A precision-specific `larfb`.
 #[allow(clippy::type_complexity)]
 type Larfb<T> = fn(
@@ -102,7 +118,20 @@ pub fn sorglq(
     tau: &FortranArray<f32>,
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
-    orglq(m, n, k, a, lda, tau, work, "SORGLQ", Trans::Transpose, sorgl2, slarft, slarfb)
+    orglq(
+        m,
+        n,
+        k,
+        a,
+        lda,
+        tau,
+        work,
+        "SORGLQ",
+        Trans::Transpose,
+        sorgl2,
+        slarft,
+        slarfb,
+    )
 }
 
 /// The workspace `sorglq` performs best with — `M * NB`, the same value the
@@ -126,7 +155,20 @@ pub fn dorglq(
     tau: &FortranArray<f64>,
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
-    orglq(m, n, k, a, lda, tau, work, "DORGLQ", Trans::Transpose, dorgl2, dlarft, dlarfb)
+    orglq(
+        m,
+        n,
+        k,
+        a,
+        lda,
+        tau,
+        work,
+        "DORGLQ",
+        Trans::Transpose,
+        dorgl2,
+        dlarft,
+        dlarfb,
+    )
 }
 
 /// The workspace `dorglq` performs best with — `M * NB`, the same value the
@@ -150,7 +192,20 @@ pub fn cunglq(
     tau: &FortranArray<num::complex::Complex<f32>>,
     work: &mut FortranArray<num::complex::Complex<f32>>,
 ) -> Result<()> {
-    orglq(m, n, k, a, lda, tau, work, "CUNGLQ", Trans::ConjugateTranspose, cungl2, clarft, clarfb)
+    orglq(
+        m,
+        n,
+        k,
+        a,
+        lda,
+        tau,
+        work,
+        "CUNGLQ",
+        Trans::ConjugateTranspose,
+        cungl2,
+        clarft,
+        clarfb,
+    )
 }
 
 /// The workspace `cunglq` performs best with — `M * NB`, the same value the
@@ -174,7 +229,20 @@ pub fn zunglq(
     tau: &FortranArray<num::complex::Complex<f64>>,
     work: &mut FortranArray<num::complex::Complex<f64>>,
 ) -> Result<()> {
-    orglq(m, n, k, a, lda, tau, work, "ZUNGLQ", Trans::ConjugateTranspose, zungl2, zlarft, zlarfb)
+    orglq(
+        m,
+        n,
+        k,
+        a,
+        lda,
+        tau,
+        work,
+        "ZUNGLQ",
+        Trans::ConjugateTranspose,
+        zungl2,
+        zlarft,
+        zlarfb,
+    )
 }
 
 /// The workspace `zunglq` performs best with — `M * NB`, the same value the
@@ -228,7 +296,10 @@ fn orglq<T: Scalar<Real = R> + Number, R: RealScalar>(
         return Err(LapackError::invalid_argument(3, "K must be in 0..=M"));
     }
     if lda < 1.max(m) {
-        return Err(LapackError::invalid_argument(5, "LDA must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            5,
+            "LDA must be at least max(1, M)",
+        ));
     }
     if m <= 0 {
         return Ok(());
@@ -277,7 +348,15 @@ fn orglq<T: Scalar<Real = R> + Number, R: RealScalar>(
         let tau_block = view(tau.get_data(), kk, ku - kk);
         let a_data = a.get_data_mut();
         with_slice_mut2d(a_data, idx(kk, kk), ldau, (nu - kk) as i32, |block| {
-            orgl2((mu - kk) as i32, (nu - kk) as i32, (ku - kk) as i32, block, lda, &tau_block, work)
+            orgl2(
+                (mu - kk) as i32,
+                (nu - kk) as i32,
+                (ku - kk) as i32,
+                block,
+                lda,
+                &tau_block,
+                work,
+            )
         })?;
     }
 
@@ -307,8 +386,10 @@ fn orglq<T: Scalar<Real = R> + Number, R: RealScalar>(
                 )?;
 
                 let trailing_rows = mu - i0 - ib;
-                let mut fb_work =
-                    FortranArray::new(&vec![T::zero(); trailing_rows.max(1) * ib], &[trailing_rows.max(1), ib]);
+                let mut fb_work = FortranArray::new(
+                    &vec![T::zero(); trailing_rows.max(1) * ib],
+                    &[trailing_rows.max(1), ib],
+                );
                 let a_data = a.get_data_mut();
                 with_slice_mut2d(a_data, idx(i0 + ib, i0), ldau, (nu - i0) as i32, |c| {
                     larfb(
@@ -336,7 +417,15 @@ fn orglq<T: Scalar<Real = R> + Number, R: RealScalar>(
             let tau_block = view(tau.get_data(), i0, ib);
             let a_data = a.get_data_mut();
             with_slice_mut2d(a_data, idx(i0, i0), ldau, (nu - i0) as i32, |block| {
-                orgl2(ib as i32, (nu - i0) as i32, ib as i32, block, lda, &tau_block, work)
+                orgl2(
+                    ib as i32,
+                    (nu - i0) as i32,
+                    ib as i32,
+                    block,
+                    lda,
+                    &tau_block,
+                    work,
+                )
             })?;
 
             // Columns 0..i0 of the current block's rows are zero (Q's

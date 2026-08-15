@@ -601,8 +601,21 @@ mod ffi {
 
         // --- scalar kernels ---------------------------------------------
         pub fn dlapy2_(x: *const f64, y: *const f64) -> f64;
-        pub fn dladiv_(a: *const f64, b: *const f64, c: *const f64, d: *const f64, p: *mut f64, q: *mut f64);
-        pub fn dlarfg_(n: *const i32, alpha: *mut f64, x: *mut f64, incx: *const i32, tau: *mut f64);
+        pub fn dladiv_(
+            a: *const f64,
+            b: *const f64,
+            c: *const f64,
+            d: *const f64,
+            p: *mut f64,
+            q: *mut f64,
+        );
+        pub fn dlarfg_(
+            n: *const i32,
+            alpha: *mut f64,
+            x: *mut f64,
+            incx: *const i32,
+            tau: *mut f64,
+        );
         pub fn dlarf_(
             side: *const c_char,
             m: *const i32,
@@ -1918,7 +1931,18 @@ fn bench_larf(c: &mut Criterion) {
             bn.iter_batched(
                 || (c_seed.clone(), FortranArray::new(&vec![0.0; n], &[n])),
                 |(mut c_arr, mut work)| {
-                    lapack_rs::larf::dlarf(Side::Left, ni, ni, &v_arr, 1, tau, &mut c_arr, ni, &mut work).unwrap();
+                    lapack_rs::larf::dlarf(
+                        Side::Left,
+                        ni,
+                        ni,
+                        &v_arr,
+                        1,
+                        tau,
+                        &mut c_arr,
+                        ni,
+                        &mut work,
+                    )
+                    .unwrap();
                     black_box(c_arr);
                 },
                 BatchSize::SmallInput,
@@ -2049,7 +2073,18 @@ fn bench_larf1f(c: &mut Criterion) {
             bn.iter_batched(
                 || (c_seed.clone(), FortranArray::new(&vec![0.0; n], &[n])),
                 |(mut c_arr, mut work)| {
-                    lapack_rs::larf1f::dlarf1f(Side::Left, ni, ni, &v_arr, 1, tau, &mut c_arr, ni, &mut work).unwrap();
+                    lapack_rs::larf1f::dlarf1f(
+                        Side::Left,
+                        ni,
+                        ni,
+                        &v_arr,
+                        1,
+                        tau,
+                        &mut c_arr,
+                        ni,
+                        &mut work,
+                    )
+                    .unwrap();
                     black_box(c_arr);
                 },
                 BatchSize::SmallInput,
@@ -2108,7 +2143,18 @@ fn bench_larf1l(c: &mut Criterion) {
             bn.iter_batched(
                 || (c_seed.clone(), FortranArray::new(&vec![0.0; n], &[n])),
                 |(mut c_arr, mut work)| {
-                    lapack_rs::larf1l::dlarf1l(Side::Left, ni, ni, &v_arr, 1, tau, &mut c_arr, ni, &mut work).unwrap();
+                    lapack_rs::larf1l::dlarf1l(
+                        Side::Left,
+                        ni,
+                        ni,
+                        &v_arr,
+                        1,
+                        tau,
+                        &mut c_arr,
+                        ni,
+                        &mut work,
+                    )
+                    .unwrap();
                     black_box(c_arr);
                 },
                 BatchSize::SmallInput,
@@ -2397,7 +2443,13 @@ fn bench_org2r(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
             bn.iter_batched(
-                || (a_seed.clone(), FortranArray::new(&tau0, &[n]), FortranArray::new(&vec![0.0; n], &[n])),
+                || {
+                    (
+                        a_seed.clone(),
+                        FortranArray::new(&tau0, &[n]),
+                        FortranArray::new(&vec![0.0; n], &[n]),
+                    )
+                },
                 |(mut a_arr, tau, mut work)| {
                     lapack_rs::org2r::dorg2r(ni, ni, ni, &mut a_arr, ni, &tau, &mut work).unwrap();
                     black_box(a_arr);
@@ -2454,7 +2506,13 @@ fn bench_orgl2(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
             bn.iter_batched(
-                || (a_seed.clone(), FortranArray::new(&tau0, &[n]), FortranArray::new(&vec![0.0; n], &[n])),
+                || {
+                    (
+                        a_seed.clone(),
+                        FortranArray::new(&tau0, &[n]),
+                        FortranArray::new(&vec![0.0; n], &[n]),
+                    )
+                },
                 |(mut a_arr, tau, mut work)| {
                     lapack_rs::orgl2::dorgl2(ni, ni, ni, &mut a_arr, ni, &tau, &mut work).unwrap();
                     black_box(a_arr);
@@ -2512,7 +2570,12 @@ fn bench_orml2(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
             bn.iter_batched(
-                || (FortranArray::new(&c0, &[n, n]), FortranArray::new(&vec![0.0; n], &[n])),
+                || {
+                    (
+                        FortranArray::new(&c0, &[n, n]),
+                        FortranArray::new(&vec![0.0; n], &[n]),
+                    )
+                },
                 |(mut c_arr, mut work)| {
                     lapack_rs::orml2::dorml2(
                         Side::Left,
@@ -2594,7 +2657,12 @@ fn bench_orm2r(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
             bn.iter_batched(
-                || (FortranArray::new(&c0, &[n, n]), FortranArray::new(&vec![0.0; n], &[n])),
+                || {
+                    (
+                        FortranArray::new(&c0, &[n, n]),
+                        FortranArray::new(&vec![0.0; n], &[n]),
+                    )
+                },
                 |(mut c_arr, mut work)| {
                     lapack_rs::orm2r::dorm2r(
                         Side::Left,
@@ -2665,7 +2733,8 @@ fn bench_orgqr(c: &mut Criterion) {
         let mut factored = FortranArray::new(&a0, &[n, n]);
         let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
         let mut geqrf_work = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
-        lapack_rs::geqrf::dgeqrf(ni, ni, &mut factored, ni, &mut tau_seed, &mut geqrf_work).unwrap();
+        lapack_rs::geqrf::dgeqrf(ni, ni, &mut factored, ni, &mut tau_seed, &mut geqrf_work)
+            .unwrap();
         let a_seed = factored;
         let tau0 = tau_seed.get_data().to_vec();
         let lwork = n * 32;
@@ -2673,10 +2742,23 @@ fn bench_orgqr(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
             bn.iter_batched(
-                || (a_seed.clone(), FortranArray::new(&vec![0.0; lwork], &[lwork])),
+                || {
+                    (
+                        a_seed.clone(),
+                        FortranArray::new(&vec![0.0; lwork], &[lwork]),
+                    )
+                },
                 |(mut a_arr, mut work)| {
-                    lapack_rs::orgqr::dorgqr(ni, ni, ni, &mut a_arr, ni, &FortranArray::new(&tau0, &[n]), &mut work)
-                        .unwrap();
+                    lapack_rs::orgqr::dorgqr(
+                        ni,
+                        ni,
+                        ni,
+                        &mut a_arr,
+                        ni,
+                        &FortranArray::new(&tau0, &[n]),
+                        &mut work,
+                    )
+                    .unwrap();
                     black_box(a_arr);
                 },
                 BatchSize::SmallInput,
@@ -2726,7 +2808,8 @@ fn bench_orglq(c: &mut Criterion) {
         let mut factored = FortranArray::new(&a0, &[n, n]);
         let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
         let mut gelqf_work = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
-        lapack_rs::gelqf::dgelqf(ni, ni, &mut factored, ni, &mut tau_seed, &mut gelqf_work).unwrap();
+        lapack_rs::gelqf::dgelqf(ni, ni, &mut factored, ni, &mut tau_seed, &mut gelqf_work)
+            .unwrap();
         let a_seed = factored;
         let tau0 = tau_seed.get_data().to_vec();
         let lwork = n * 32;
@@ -2734,10 +2817,23 @@ fn bench_orglq(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
             bn.iter_batched(
-                || (a_seed.clone(), FortranArray::new(&vec![0.0; lwork], &[lwork])),
+                || {
+                    (
+                        a_seed.clone(),
+                        FortranArray::new(&vec![0.0; lwork], &[lwork]),
+                    )
+                },
                 |(mut a_arr, mut work)| {
-                    lapack_rs::orglq::dorglq(ni, ni, ni, &mut a_arr, ni, &FortranArray::new(&tau0, &[n]), &mut work)
-                        .unwrap();
+                    lapack_rs::orglq::dorglq(
+                        ni,
+                        ni,
+                        ni,
+                        &mut a_arr,
+                        ni,
+                        &FortranArray::new(&tau0, &[n]),
+                        &mut work,
+                    )
+                    .unwrap();
                     black_box(a_arr);
                 },
                 BatchSize::SmallInput,
@@ -2787,7 +2883,8 @@ fn bench_ormqr(c: &mut Criterion) {
         let mut factored = FortranArray::new(&a0, &[n, n]);
         let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
         let mut geqrf_work = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
-        lapack_rs::geqrf::dgeqrf(ni, ni, &mut factored, ni, &mut tau_seed, &mut geqrf_work).unwrap();
+        lapack_rs::geqrf::dgeqrf(ni, ni, &mut factored, ni, &mut tau_seed, &mut geqrf_work)
+            .unwrap();
         let a_seed = factored;
         let tau0 = tau_seed.get_data().to_vec();
         let c0 = filled(n * n, 46);
@@ -2796,7 +2893,12 @@ fn bench_ormqr(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
             bn.iter_batched(
-                || (FortranArray::new(&c0, &[n, n]), FortranArray::new(&vec![0.0; lwork], &[lwork])),
+                || {
+                    (
+                        FortranArray::new(&c0, &[n, n]),
+                        FortranArray::new(&vec![0.0; lwork], &[lwork]),
+                    )
+                },
                 |(mut c_arr, mut work)| {
                     lapack_rs::ormqr::dormqr(
                         Side::Left,
@@ -2869,7 +2971,8 @@ fn bench_ormlq(c: &mut Criterion) {
         let mut factored = FortranArray::new(&a0, &[n, n]);
         let mut tau_seed = FortranArray::new(&vec![0.0; n], &[n]);
         let mut gelqf_work = FortranArray::new(&vec![0.0; n * 32], &[n * 32]);
-        lapack_rs::gelqf::dgelqf(ni, ni, &mut factored, ni, &mut tau_seed, &mut gelqf_work).unwrap();
+        lapack_rs::gelqf::dgelqf(ni, ni, &mut factored, ni, &mut tau_seed, &mut gelqf_work)
+            .unwrap();
         let a_seed = factored;
         let tau0 = tau_seed.get_data().to_vec();
         let c0 = filled(n * n, 48);
@@ -2878,7 +2981,12 @@ fn bench_ormlq(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
             bn.iter_batched(
-                || (FortranArray::new(&c0, &[n, n]), FortranArray::new(&vec![0.0; lwork], &[lwork])),
+                || {
+                    (
+                        FortranArray::new(&c0, &[n, n]),
+                        FortranArray::new(&vec![0.0; lwork], &[lwork]),
+                    )
+                },
                 |(mut c_arr, mut work)| {
                     lapack_rs::ormlq::dormlq(
                         Side::Left,
@@ -2961,7 +3069,12 @@ fn bench_larfb(c: &mut Criterion) {
 
         group.bench_with_input(BenchmarkId::new("rust", n), &n, |bn, _| {
             bn.iter_batched(
-                || (c_seed.clone(), FortranArray::new(&vec![0.0; n * k], &[n, k])),
+                || {
+                    (
+                        c_seed.clone(),
+                        FortranArray::new(&vec![0.0; n * k], &[n, k]),
+                    )
+                },
                 |(mut c_arr, mut work)| {
                     lapack_rs::larfb::dlarfb(
                         Side::Left,
@@ -3046,13 +3159,13 @@ fn bench_lacn2(c: &mut Criterion) {
         // not a call into `gemv`, so this benchmark measures `lacn2` itself
         // rather than `gemv`'s.
         let apply = |a: &[f64], x: &[f64], kase: i32, out: &mut [f64]| {
-            for i in 0..n {
+            for (i, out_i) in out.iter_mut().enumerate().take(n) {
                 let mut sum = 0.0;
-                for j in 0..n {
+                for (j, &xj) in x.iter().enumerate().take(n) {
                     let (row, col) = if kase == 1 { (i, j) } else { (j, i) };
-                    sum += a[col * n + row] * x[j];
+                    sum += a[col * n + row] * xj;
                 }
-                out[i] = sum;
+                *out_i = sum;
             }
         };
 
@@ -3065,7 +3178,9 @@ fn bench_lacn2(c: &mut Criterion) {
                 let mut kase = 0;
                 let mut isave = [0i32; 3];
                 loop {
-                    lapack_rs::lacn2::dlacn2(ni, &mut v, &mut x, &mut isgn, &mut est, &mut kase, &mut isave);
+                    lapack_rs::lacn2::dlacn2(
+                        ni, &mut v, &mut x, &mut isgn, &mut est, &mut kase, &mut isave,
+                    );
                     if kase == 0 {
                         break;
                     }

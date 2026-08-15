@@ -65,15 +65,31 @@ pub fn dlarfg(n: i32, alpha: &mut f64, x: &mut FortranArray<f64>, incx: i32, tau
 }
 
 /// Complex Single Precision implementation of larfg
-pub fn clarfg(n: i32, alpha: &mut Complex<f32>, x: &mut FortranArray<Complex<f32>>, incx: i32, tau: &mut Complex<f32>) {
+pub fn clarfg(
+    n: i32,
+    alpha: &mut Complex<f32>,
+    x: &mut FortranArray<Complex<f32>>,
+    incx: i32,
+    tau: &mut Complex<f32>,
+) {
     let safmin = slamch(MachineParam::SafeMin) / slamch(MachineParam::Eps);
-    larfg_complex(n, alpha, x, incx, tau, scnrm2, slapy3, safmin, cscal, csscal, cladiv);
+    larfg_complex(
+        n, alpha, x, incx, tau, scnrm2, slapy3, safmin, cscal, csscal, cladiv,
+    );
 }
 
 /// Complex Double Precision implementation of larfg
-pub fn zlarfg(n: i32, alpha: &mut Complex<f64>, x: &mut FortranArray<Complex<f64>>, incx: i32, tau: &mut Complex<f64>) {
+pub fn zlarfg(
+    n: i32,
+    alpha: &mut Complex<f64>,
+    x: &mut FortranArray<Complex<f64>>,
+    incx: i32,
+    tau: &mut Complex<f64>,
+) {
     let safmin = dlamch(MachineParam::SafeMin) / dlamch(MachineParam::Eps);
-    larfg_complex(n, alpha, x, incx, tau, dznrm2, dlapy3, safmin, zscal, zdscal, zladiv);
+    larfg_complex(
+        n, alpha, x, incx, tau, dznrm2, dlapy3, safmin, zscal, zdscal, zladiv,
+    );
 }
 
 /// Generic kernel for the real forms.
@@ -173,7 +189,10 @@ fn larfg_complex<R: RealScalar>(
         beta = -(lapy3(alphr, alphi, xnorm).abs().copysign(alphr));
     }
     *tau = Complex::new((beta - alphr) / beta, -alphi / beta);
-    *alpha = ladiv(Complex::new(R::one(), zero), *alpha - Complex::new(beta, zero));
+    *alpha = ladiv(
+        Complex::new(R::one(), zero),
+        *alpha - Complex::new(beta, zero),
+    );
     zscal(n - 1, *alpha, x, incx);
     for _ in 0..knt {
         beta *= safmin;

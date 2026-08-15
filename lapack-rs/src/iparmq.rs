@@ -89,21 +89,9 @@ fn shift_count(nh: i32) -> i32 {
     } else {
         ns
     };
-    let ns = if nh >= 590 {
-        64
-    } else {
-        ns
-    };
-    let ns = if nh >= 3000 {
-        128
-    } else {
-        ns
-    };
-    let ns = if nh >= 6000 {
-        256
-    } else {
-        ns
-    };
+    let ns = if nh >= 590 { 64 } else { ns };
+    let ns = if nh >= 3000 { 128 } else { ns };
+    let ns = if nh >= 6000 { 256 } else { ns };
     2.max(ns - ns % 2)
 }
 
@@ -147,11 +135,7 @@ pub fn iparmq(ispec: i32, name: &str, opts: &str, n: i32, ilo: i32, ihi: i32, lw
     } else if ispec == ISHFTS {
         ns
     } else if ispec == INWIN {
-        if nh <= KNWSWP {
-            ns
-        } else {
-            3 * ns / 2
-        }
+        if nh <= KNWSWP { ns } else { 3 * ns / 2 }
     } else if ispec == IACC22 {
         let sn = subnam(name);
         // SUBNAM(2:6), SUBNAM(4:6), SUBNAM(2:5) are 1-based Fortran

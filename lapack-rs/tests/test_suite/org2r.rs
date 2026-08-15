@@ -48,7 +48,9 @@ mod tests {
     #[test]
     fn generated_q_is_orthogonal() {
         for &(m, n, k) in &[(5usize, 5, 5), (6, 4, 4), (6, 4, 3), (8, 8, 8), (7, 5, 2)] {
-            let a0: Vec<f64> = (0..(m * n)).map(|i| ((i * 37 + 11) % 23) as f64 - 11.0).collect();
+            let a0: Vec<f64> = (0..(m * n))
+                .map(|i| ((i * 37 + 11) % 23) as f64 - 11.0)
+                .collect();
             let mut a = FortranArray::new(&a0, &[m, n]);
             // `geqr2` always factors `min(m, n)` columns; `tau` must be
             // sized for that, independent of how many of those reflectors
@@ -61,7 +63,10 @@ mod tests {
             let kk = k.min(n).min(m);
             let mut q = a.clone();
             let mut work2 = FortranArray::new(&vec![0.0_f64; n], &[n]);
-            dorg2r(m as i32, n as i32, kk as i32, &mut q, m as i32, &tau, &mut work2).unwrap();
+            dorg2r(
+                m as i32, n as i32, kk as i32, &mut q, m as i32, &tau, &mut work2,
+            )
+            .unwrap();
 
             let mut qtq = FortranArray::new(&vec![0.0_f64; n * n], &[n, n]);
             dgemm(

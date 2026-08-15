@@ -85,8 +85,17 @@ type Orml2<T> = fn(
     &mut FortranArray<T>,
 ) -> Result<()>;
 /// A precision-specific `larft`.
-type Larft<T> =
-    fn(Direct, Storev, i32, i32, &FortranArray<T>, i32, &FortranArray<T>, &mut FortranArray<T>, i32) -> Result<()>;
+type Larft<T> = fn(
+    Direct,
+    Storev,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 /// A precision-specific `larfb`.
 #[allow(clippy::type_complexity)]
 type Larfb<T> = fn(
@@ -127,9 +136,29 @@ pub fn sormlq(
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or T for real ORMLQ"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or T for real ORMLQ",
+        ));
     }
-    ormlq(side, trans, m, n, k, a, lda, tau, c, ldc, work, "SORMLQ", Trans::Transpose, sorml2, slarft, slarfb)
+    ormlq(
+        side,
+        trans,
+        m,
+        n,
+        k,
+        a,
+        lda,
+        tau,
+        c,
+        ldc,
+        work,
+        "SORMLQ",
+        Trans::Transpose,
+        sorml2,
+        slarft,
+        slarfb,
+    )
 }
 
 /// Real Double Precision implementation of `ormlq`
@@ -152,9 +181,29 @@ pub fn dormlq(
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or T for real DORMLQ"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or T for real DORMLQ",
+        ));
     }
-    ormlq(side, trans, m, n, k, a, lda, tau, c, ldc, work, "DORMLQ", Trans::Transpose, dorml2, dlarft, dlarfb)
+    ormlq(
+        side,
+        trans,
+        m,
+        n,
+        k,
+        a,
+        lda,
+        tau,
+        c,
+        ldc,
+        work,
+        "DORMLQ",
+        Trans::Transpose,
+        dorml2,
+        dlarft,
+        dlarfb,
+    )
 }
 
 /// Complex Single Precision implementation of `unmlq`
@@ -177,7 +226,10 @@ pub fn cunmlq(
     work: &mut FortranArray<num::complex::Complex<f32>>,
 ) -> Result<()> {
     if trans == Trans::Transpose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for complex CUNMLQ"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or C for complex CUNMLQ",
+        ));
     }
     ormlq(
         side,
@@ -219,7 +271,10 @@ pub fn zunmlq(
     work: &mut FortranArray<num::complex::Complex<f64>>,
 ) -> Result<()> {
     if trans == Trans::Transpose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for complex ZUNMLQ"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or C for complex ZUNMLQ",
+        ));
     }
     ormlq(
         side,
@@ -301,10 +356,16 @@ fn ormlq<T: Scalar<Real = R> + Number, R: RealScalar>(
         return Err(LapackError::invalid_argument(5, "K must be in 0..=NQ"));
     }
     if lda < 1.max(k) {
-        return Err(LapackError::invalid_argument(7, "LDA must be at least max(1, K)"));
+        return Err(LapackError::invalid_argument(
+            7,
+            "LDA must be at least max(1, K)",
+        ));
     }
     if ldc < 1.max(m) {
-        return Err(LapackError::invalid_argument(10, "LDC must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            10,
+            "LDC must be at least max(1, M)",
+        ));
     }
     if m == 0 || n == 0 || k == 0 {
         return Ok(());
@@ -341,7 +402,11 @@ fn ormlq<T: Scalar<Real = R> + Number, R: RealScalar>(
     // Same condition as `orml2`'s (the opposite of `orm2r`'s), since both
     // apply the same `k` reflectors in the same order -- see the module docs.
     let forward = (left && notran) || (!left && !notran);
-    let larfb_trans = if notran { flip_trans } else { Trans::NoTranspose };
+    let larfb_trans = if notran {
+        flip_trans
+    } else {
+        Trans::NoTranspose
+    };
 
     let mut i0 = if forward { 0 } else { ((ku - 1) / nbu) * nbu };
     loop {
@@ -370,7 +435,11 @@ fn ormlq<T: Scalar<Real = R> + Number, R: RealScalar>(
             ib as i32,
         )?;
 
-        let (mi, ni, ic, jc) = if left { (mu - i0, nu, i0, 0) } else { (mu, nu - i0, 0, i0) };
+        let (mi, ni, ic, jc) = if left {
+            (mu - i0, nu, i0, 0)
+        } else {
+            (mu, nu - i0, 0, i0)
+        };
 
         let ldwork = nw as usize;
         let mut fb_work = FortranArray::new(&vec![T::zero(); ldwork * ib], &[ldwork, ib]);

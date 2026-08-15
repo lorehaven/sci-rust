@@ -100,7 +100,10 @@ pub fn sorml2(
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or T for real ORML2"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or T for real ORML2",
+        ));
     }
     orml2(side, trans, m, n, k, a, lda, tau, c, ldc, work, slarf1f)
 }
@@ -125,7 +128,10 @@ pub fn dorml2(
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or T for real ORML2"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or T for real ORML2",
+        ));
     }
     orml2(side, trans, m, n, k, a, lda, tau, c, ldc, work, dlarf1f)
 }
@@ -150,7 +156,10 @@ pub fn cunml2(
     work: &mut FortranArray<num::complex::Complex<f32>>,
 ) -> Result<()> {
     if trans == Trans::Transpose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for complex UNML2"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or C for complex UNML2",
+        ));
     }
     orml2(side, trans, m, n, k, a, lda, tau, c, ldc, work, clarf1f)
 }
@@ -175,14 +184,26 @@ pub fn zunml2(
     work: &mut FortranArray<num::complex::Complex<f64>>,
 ) -> Result<()> {
     if trans == Trans::Transpose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for complex UNML2"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or C for complex UNML2",
+        ));
     }
     orml2(side, trans, m, n, k, a, lda, tau, c, ldc, work, zlarf1f)
 }
 
 /// A precision-specific `larf1f`.
-type Larf1f<T> =
-    fn(Side, i32, i32, &FortranArray<T>, i32, T, &mut FortranArray<T>, i32, &mut FortranArray<T>) -> Result<()>;
+type Larf1f<T> = fn(
+    Side,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> Result<()>;
 
 /// Applies `f` to the `(ld, cols)`-shaped block of `data` starting at 0-based
 /// `offset`, through a copy (`larf1f`'s `c` needs to be an owned
@@ -239,10 +260,16 @@ fn orml2<T: Scalar<Real = R> + Number, R: RealScalar>(
         return Err(LapackError::invalid_argument(5, "K must be in 0..=NQ"));
     }
     if lda < 1.max(k) {
-        return Err(LapackError::invalid_argument(7, "LDA must be at least max(1, K)"));
+        return Err(LapackError::invalid_argument(
+            7,
+            "LDA must be at least max(1, K)",
+        ));
     }
     if ldc < 1.max(m) {
-        return Err(LapackError::invalid_argument(10, "LDC must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            10,
+            "LDC must be at least max(1, M)",
+        ));
     }
     if m == 0 || n == 0 || k == 0 {
         return Ok(());
@@ -264,13 +291,25 @@ fn orml2<T: Scalar<Real = R> + Number, R: RealScalar>(
     // right, needs them reversed -- the opposite condition from `orm2r`'s
     // `Q = H(1)...H(k)`.
     let forward = (left && notran) || (!left && !notran);
-    let order: Vec<usize> = if forward { (0..ku).collect() } else { (0..ku).rev().collect() };
+    let order: Vec<usize> = if forward {
+        (0..ku).collect()
+    } else {
+        (0..ku).rev().collect()
+    };
 
     for ii in order {
         // Opposite condition from `orm2r`'s `TAUI`: `ZUNML2` conjugates
         // `TAU(I)` when `NOTRAN`, not when it isn't.
-        let taui = if notran { tau_data[ii].conjugate() } else { tau_data[ii] };
-        let (mi, ni, ic, jc) = if left { (mu - ii, nu, ii, 0) } else { (mu, nu - ii, 0, ii) };
+        let taui = if notran {
+            tau_data[ii].conjugate()
+        } else {
+            tau_data[ii]
+        };
+        let (mi, ni, ic, jc) = if left {
+            (mu - ii, nu, ii, 0)
+        } else {
+            (mu, nu - ii, 0, ii)
+        };
         let vlen = if left { mi } else { ni };
 
         // `H(i)`'s vector runs along row `ii`, columns `ii..ii+vlen`, spaced

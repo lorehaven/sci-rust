@@ -16,7 +16,5 @@ name = "num_rs"
 path = "src/lib.rs"
 
 [dependencies]
-python-array = { path = "../array/python" }
 
 [dev-dependencies]
-rstest.workspace = true

@@ -79,11 +79,26 @@ use crate::larft_lvl2::{view2d, with_slice_mut};
 use crate::options::{Direct, Side, Storev, Trans};
 
 /// A precision-specific `geqr2`.
-type Geqr2<T> =
-    fn(i32, i32, &mut FortranArray<T>, i32, &mut FortranArray<T>, &mut FortranArray<T>) -> Result<()>;
+type Geqr2<T> = fn(
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+) -> Result<()>;
 /// A precision-specific `larft`.
-type Larft<T> =
-    fn(Direct, Storev, i32, i32, &FortranArray<T>, i32, &FortranArray<T>, &mut FortranArray<T>, i32) -> Result<()>;
+type Larft<T> = fn(
+    Direct,
+    Storev,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 /// A precision-specific `larfb`.
 #[allow(clippy::type_complexity)]
 type Larfb<T> = fn(
@@ -117,7 +132,19 @@ pub fn sgeqrf(
     tau: &mut FortranArray<f32>,
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
-    geqrf(m, n, a, lda, tau, work, "SGEQRF", Trans::Transpose, sgeqr2, slarft, slarfb)
+    geqrf(
+        m,
+        n,
+        a,
+        lda,
+        tau,
+        work,
+        "SGEQRF",
+        Trans::Transpose,
+        sgeqr2,
+        slarft,
+        slarfb,
+    )
 }
 
 /// The workspace `sgeqrf` performs best with — `N * NB`, the same value the
@@ -140,7 +167,19 @@ pub fn dgeqrf(
     tau: &mut FortranArray<f64>,
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
-    geqrf(m, n, a, lda, tau, work, "DGEQRF", Trans::Transpose, dgeqr2, dlarft, dlarfb)
+    geqrf(
+        m,
+        n,
+        a,
+        lda,
+        tau,
+        work,
+        "DGEQRF",
+        Trans::Transpose,
+        dgeqr2,
+        dlarft,
+        dlarfb,
+    )
 }
 
 /// The workspace `dgeqrf` performs best with — `N * NB`, the same value the
@@ -163,7 +202,19 @@ pub fn cgeqrf(
     tau: &mut FortranArray<num::complex::Complex<f32>>,
     work: &mut FortranArray<num::complex::Complex<f32>>,
 ) -> Result<()> {
-    geqrf(m, n, a, lda, tau, work, "CGEQRF", Trans::ConjugateTranspose, cgeqr2, clarft, clarfb)
+    geqrf(
+        m,
+        n,
+        a,
+        lda,
+        tau,
+        work,
+        "CGEQRF",
+        Trans::ConjugateTranspose,
+        cgeqr2,
+        clarft,
+        clarfb,
+    )
 }
 
 /// The workspace `cgeqrf` performs best with — `N * NB`, the same value the
@@ -186,7 +237,19 @@ pub fn zgeqrf(
     tau: &mut FortranArray<num::complex::Complex<f64>>,
     work: &mut FortranArray<num::complex::Complex<f64>>,
 ) -> Result<()> {
-    geqrf(m, n, a, lda, tau, work, "ZGEQRF", Trans::ConjugateTranspose, zgeqr2, zlarft, zlarfb)
+    geqrf(
+        m,
+        n,
+        a,
+        lda,
+        tau,
+        work,
+        "ZGEQRF",
+        Trans::ConjugateTranspose,
+        zgeqr2,
+        zlarft,
+        zlarfb,
+    )
 }
 
 /// The workspace `zgeqrf` performs best with — `N * NB`, the same value the
@@ -260,7 +323,10 @@ fn geqrf<T: Scalar<Real = R> + Number, R: RealScalar>(
         return Err(LapackError::invalid_argument(2, "N must be non-negative"));
     }
     if lda < 1.max(m) {
-        return Err(LapackError::invalid_argument(4, "LDA must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            4,
+            "LDA must be at least max(1, M)",
+        ));
     }
 
     let mu = m.unsigned_abs() as usize;
@@ -313,11 +379,22 @@ fn geqrf<T: Scalar<Real = R> + Number, R: RealScalar>(
                 let v = view2d(a_data, idx(i, i), ldau, ib as i32);
                 let tau_panel = crate::larft_lvl2::view(tau.get_data(), i, ib);
                 let mut t = FortranArray::new(&vec![T::zero(); ib * ib], &[ib, ib]);
-                larft(Direct::Forward, Storev::Columnwise, (mu - i) as i32, ib as i32, &v, lda, &tau_panel, &mut t, ib as i32)?;
+                larft(
+                    Direct::Forward,
+                    Storev::Columnwise,
+                    (mu - i) as i32,
+                    ib as i32,
+                    &v,
+                    lda,
+                    &tau_panel,
+                    &mut t,
+                    ib as i32,
+                )?;
 
                 // Apply H^T (or H^H, for complex) to A(i:m, i+ib:n) from the left.
                 let trailing_cols = nu - i - ib;
-                let mut fb_work = FortranArray::new(&vec![T::zero(); trailing_cols * ib], &[trailing_cols, ib]);
+                let mut fb_work =
+                    FortranArray::new(&vec![T::zero(); trailing_cols * ib], &[trailing_cols, ib]);
                 let a_data = a.get_data_mut();
                 with_slice_mut2d(a_data, idx(i, i + ib), ldau, trailing_cols as i32, |c| {
                     larfb(
@@ -348,7 +425,14 @@ fn geqrf<T: Scalar<Real = R> + Number, R: RealScalar>(
         let a_data = a.get_data_mut();
         with_slice_mut2d(a_data, idx(i, i), ldau, (nu - i) as i32, |remainder| {
             with_slice_mut(tau.get_data_mut(), i, k - i, |tau_remainder| {
-                geqr2((mu - i) as i32, (nu - i) as i32, remainder, lda, tau_remainder, work)
+                geqr2(
+                    (mu - i) as i32,
+                    (nu - i) as i32,
+                    remainder,
+                    lda,
+                    tau_remainder,
+                    work,
+                )
             })
         })?;
     }

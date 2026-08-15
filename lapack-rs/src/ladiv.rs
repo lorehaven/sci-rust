@@ -64,14 +64,20 @@ pub fn dladiv(a: f64, b: f64, c: f64, d: f64) -> (f64, f64) {
 
 /// Complex Single Precision implementation of cladiv
 #[must_use]
-pub fn cladiv(x: num::complex::Complex<f32>, y: num::complex::Complex<f32>) -> num::complex::Complex<f32> {
+pub fn cladiv(
+    x: num::complex::Complex<f32>,
+    y: num::complex::Complex<f32>,
+) -> num::complex::Complex<f32> {
     let (p, q) = sladiv(x.re, x.im, y.re, y.im);
     num::complex::Complex::new(p, q)
 }
 
 /// Complex Double Precision implementation of zladiv
 #[must_use]
-pub fn zladiv(x: num::complex::Complex<f64>, y: num::complex::Complex<f64>) -> num::complex::Complex<f64> {
+pub fn zladiv(
+    x: num::complex::Complex<f64>,
+    y: num::complex::Complex<f64>,
+) -> num::complex::Complex<f64> {
     let (p, q) = dladiv(x.re, x.im, y.re, y.im);
     num::complex::Complex::new(p, q)
 }

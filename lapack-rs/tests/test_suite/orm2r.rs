@@ -25,7 +25,20 @@ mod tests {
         let a = FortranArray::new(&[0.0_f64; 4], &[2, 2]);
         let tau = FortranArray::new(&[0.0_f64; 0], &[0]);
         let mut work = FortranArray::new(&[0.0_f64; 2], &[2]);
-        dorm2r(Side::Left, Trans::NoTranspose, 2, 2, 0, &a, 2, &tau, &mut c, 2, &mut work).unwrap();
+        dorm2r(
+            Side::Left,
+            Trans::NoTranspose,
+            2,
+            2,
+            0,
+            &a,
+            2,
+            &tau,
+            &mut c,
+            2,
+            &mut work,
+        )
+        .unwrap();
         assert_eq!(c.get_data(), &orig[..]);
     }
 
@@ -39,7 +52,9 @@ mod tests {
     #[test]
     fn matches_explicit_q_times_c() {
         for &(m, n, k) in &[(5usize, 5, 3), (6, 4, 4), (6, 4, 2), (7, 5, 5)] {
-            let a0: Vec<f64> = (0..(m * n)).map(|i| ((i * 37 + 11) % 23) as f64 - 11.0).collect();
+            let a0: Vec<f64> = (0..(m * n))
+                .map(|i| ((i * 37 + 11) % 23) as f64 - 11.0)
+                .collect();
             let mut a = FortranArray::new(&a0, &[m, n]);
             let full_k = m.min(n);
             let mut tau = FortranArray::new(&vec![0.0_f64; full_k], &[full_k]);
@@ -58,18 +73,23 @@ mod tests {
                 }
             }
             let mut workm = FortranArray::new(&vec![0.0_f64; m], &[m]);
-            dorg2r(m as i32, m as i32, kk as i32, &mut q, m as i32, &tau, &mut workm).unwrap();
+            dorg2r(
+                m as i32, m as i32, kk as i32, &mut q, m as i32, &tau, &mut workm,
+            )
+            .unwrap();
 
             for &side in &[Side::Left, Side::Right] {
                 for &trans in &[Trans::NoTranspose, Trans::Transpose] {
                     let (cm, cn) = if side == Side::Left { (m, n) } else { (n, m) };
-                    let c0: Vec<f64> = (0..(cm * cn)).map(|i| ((i * 13 + 5) % 17) as f64 - 8.0).collect();
+                    let c0: Vec<f64> = (0..(cm * cn))
+                        .map(|i| ((i * 13 + 5) % 17) as f64 - 8.0)
+                        .collect();
 
                     let mut c_orm = FortranArray::new(&c0, &[cm, cn]);
                     let mut work2 = FortranArray::new(&vec![0.0_f64; cn.max(cm)], &[cn.max(cm)]);
                     dorm2r(
-                        side, trans, cm as i32, cn as i32, kk as i32, &a, m as i32, &tau, &mut c_orm, cm as i32,
-                        &mut work2,
+                        side, trans, cm as i32, cn as i32, kk as i32, &a, m as i32, &tau,
+                        &mut c_orm, cm as i32, &mut work2,
                     )
                     .unwrap();
 

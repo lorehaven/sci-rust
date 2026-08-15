@@ -90,7 +90,22 @@ pub fn slarf1f(
     ldc: i32,
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
-    larf1f(side, m, n, v, incv, tau, c, ldc, work, ilaslc, ilaslr, Trans::Transpose, sgemv, sger)
+    larf1f(
+        side,
+        m,
+        n,
+        v,
+        incv,
+        tau,
+        c,
+        ldc,
+        work,
+        ilaslc,
+        ilaslr,
+        Trans::Transpose,
+        sgemv,
+        sger,
+    )
 }
 
 /// Real Double Precision implementation of `larf1f`
@@ -110,7 +125,22 @@ pub fn dlarf1f(
     ldc: i32,
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
-    larf1f(side, m, n, v, incv, tau, c, ldc, work, iladlc, iladlr, Trans::Transpose, dgemv, dger)
+    larf1f(
+        side,
+        m,
+        n,
+        v,
+        incv,
+        tau,
+        c,
+        ldc,
+        work,
+        iladlc,
+        iladlr,
+        Trans::Transpose,
+        dgemv,
+        dger,
+    )
 }
 
 /// Complex Single Precision implementation of `larf1f`
@@ -240,9 +270,30 @@ fn with_slice_mut2d<T: Number>(
     Ok(())
 }
 
-type Gemv<T> =
-    fn(Trans, i32, i32, T, &FortranArray<T>, i32, &FortranArray<T>, i32, T, &mut FortranArray<T>, i32) -> Result<()>;
-type Ger<T> = fn(i32, i32, T, &FortranArray<T>, i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32) -> Result<()>;
+type Gemv<T> = fn(
+    Trans,
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
+type Ger<T> = fn(
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 
 /// Generic kernel, shared by all four precisions.
 ///
@@ -292,7 +343,11 @@ fn larf1f<T: Scalar<Real = R> + Number, R: RealScalar>(
             lastv -= 1;
             i -= incv;
         }
-        lastc = if apply_left { ilalc(lastv, n, c, ldc) } else { ilalr(m, lastv, c, ldc) };
+        lastc = if apply_left {
+            ilalc(lastv, n, c, ldc)
+        } else {
+            ilalr(m, lastv, c, ldc)
+        };
         if incv > 0 {
             i = 1 + incv;
         }
@@ -321,13 +376,19 @@ fn larf1f<T: Scalar<Real = R> + Number, R: RealScalar>(
 
             // w(1:lastc) := C(2:lastv,1:lastc)^{T/H} * v(2:lastv)
             let a = view2d(c.get_data(), 1, ldcu, lastc);
-            gemv(trans, lastvm1, lastc, one, &a, ldc, &v_i, incv, zero, work, 1)?;
+            gemv(
+                trans, lastvm1, lastc, one, &a, ldc, &v_i, incv, zero, work, 1,
+            )?;
 
             // w(1:lastc) += conj(C(1,1:lastc))
             {
                 let c_data = c.get_data();
                 let w_data = work.get_data_mut();
-                for (w_j, c_1j) in w_data.iter_mut().zip(c_data.iter().step_by(ldcu.max(1))).take(lastcu) {
+                for (w_j, c_1j) in w_data
+                    .iter_mut()
+                    .zip(c_data.iter().step_by(ldcu.max(1)))
+                    .take(lastcu)
+                {
                     *w_j += c_1j.conjugate();
                 }
             }
@@ -336,7 +397,12 @@ fn larf1f<T: Scalar<Real = R> + Number, R: RealScalar>(
             {
                 let w_data = work.get_data();
                 let c_data = c.get_data_mut();
-                for (c_1j, w_j) in c_data.iter_mut().step_by(ldcu.max(1)).zip(w_data).take(lastcu) {
+                for (c_1j, w_j) in c_data
+                    .iter_mut()
+                    .step_by(ldcu.max(1))
+                    .zip(w_data)
+                    .take(lastcu)
+                {
                     *c_1j -= tau * w_j.conjugate();
                 }
             }
@@ -360,7 +426,19 @@ fn larf1f<T: Scalar<Real = R> + Number, R: RealScalar>(
 
             // w(1:lastc) := C(1:lastc,2:lastv) * v(2:lastv)
             let a = view2d(c.get_data(), ldcu, ldcu, lastvm1);
-            gemv(Trans::NoTranspose, lastc, lastvm1, one, &a, ldc, &v_i, incv, zero, work, 1)?;
+            gemv(
+                Trans::NoTranspose,
+                lastc,
+                lastvm1,
+                one,
+                &a,
+                ldc,
+                &v_i,
+                incv,
+                zero,
+                work,
+                1,
+            )?;
 
             // w(1:lastc) += C(1:lastc,1)
             {

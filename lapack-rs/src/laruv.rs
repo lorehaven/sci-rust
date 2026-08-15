@@ -213,7 +213,10 @@ fn laruv<T: Number + PartialEq>(
     to_float: fn(i32, i32, i32, i32) -> T,
     one: T,
 ) {
-    let count = usize::try_from(n).unwrap_or(0).min(128).min(x.get_data().len());
+    let count = usize::try_from(n)
+        .unwrap_or(0)
+        .min(128)
+        .min(x.get_data().len());
     // `(i1..i4)` is the *base* seed each row's step starts from — the
     // reference reads `ISEED` into it once before the loop and only ever
     // reassigns it inside the retry branch below, never on an ordinary

@@ -229,8 +229,19 @@ type LarftLvl2<T> = fn(
     &mut FortranArray<T>,
     i32,
 ) -> Result<()>;
-type Trmm<T> =
-    fn(Side, Uplo, Trans, Diag, i32, i32, T, &FortranArray<T>, i32, &mut FortranArray<T>, i32) -> Result<()>;
+type Trmm<T> = fn(
+    Side,
+    Uplo,
+    Trans,
+    Diag,
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 #[allow(clippy::type_complexity)]
 type Gemm<T> = fn(
     Trans,
@@ -345,8 +356,8 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
     if dirf && colv {
         // QR: forward direction, column storage. T = [T11 T12; 0 T22].
         larft(
-            direct, storev, n, l as i32, v_data, ldv, tau_data, t_data, ldt, name, trans, larft_lvl2, trmm, gemm,
-            lacpy,
+            direct, storev, n, l as i32, v_data, ldv, tau_data, t_data, ldt, name, trans,
+            larft_lvl2, trmm, gemm, lacpy,
         )?;
         let voff2 = vidx(l, l);
         let toff2 = tidx(l, l);
@@ -379,16 +390,66 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
                     t12[(jj + 1, ii + 1)] = v_data[vidx(l + ii, jj)].conjugate();
                 }
             }
-            trmm(Side::Right, Uplo::Lower, Trans::NoTranspose, Diag::Unit, l as i32, kl as i32, one, &v22, ldv, t12, ldt)?;
-            gemm(trans, Trans::NoTranspose, l as i32, kl as i32, nk as i32, one, &v31, ldv, &v32, ldv, one, t12, ldt)?;
-            trmm(Side::Left, Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, l as i32, kl as i32, neg_one, &a11, ldt, t12, ldt)?;
-            trmm(Side::Right, Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, l as i32, kl as i32, one, &a22, ldt, t12, ldt)
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                Diag::Unit,
+                l as i32,
+                kl as i32,
+                one,
+                &v22,
+                ldv,
+                t12,
+                ldt,
+            )?;
+            gemm(
+                trans,
+                Trans::NoTranspose,
+                l as i32,
+                kl as i32,
+                nk as i32,
+                one,
+                &v31,
+                ldv,
+                &v32,
+                ldv,
+                one,
+                t12,
+                ldt,
+            )?;
+            trmm(
+                Side::Left,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::NonUnit,
+                l as i32,
+                kl as i32,
+                neg_one,
+                &a11,
+                ldt,
+                t12,
+                ldt,
+            )?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::NonUnit,
+                l as i32,
+                kl as i32,
+                one,
+                &a22,
+                ldt,
+                t12,
+                ldt,
+            )
         })?;
     } else if dirf && !colv {
         // LQ: forward direction, row storage. T = [T11 T12; 0 T22].
         larft(
-            direct, storev, n, l as i32, v_data, ldv, tau_data, t_data, ldt, name, trans, larft_lvl2, trmm, gemm,
-            lacpy,
+            direct, storev, n, l as i32, v_data, ldv, tau_data, t_data, ldt, name, trans,
+            larft_lvl2, trmm, gemm, lacpy,
         )?;
         let voff2 = vidx(l, l);
         let toff2 = tidx(l, l);
@@ -418,10 +479,60 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
         let v23 = view2d(v_data, vidx(l, ku), ldvu, nk as i32);
         with_slice_mut2d(t_data, tidx(0, l), ldtu, kl as i32, |t12| {
             lacpy(None, l as i32, kl as i32, &v_lacpy, ldv, t12, ldt);
-            trmm(Side::Right, Uplo::Upper, trans, Diag::Unit, l as i32, kl as i32, one, &v22, ldv, t12, ldt)?;
-            gemm(Trans::NoTranspose, trans, l as i32, kl as i32, nk as i32, one, &v13, ldv, &v23, ldv, one, t12, ldt)?;
-            trmm(Side::Left, Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, l as i32, kl as i32, neg_one, &a11, ldt, t12, ldt)?;
-            trmm(Side::Right, Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, l as i32, kl as i32, one, &a22, ldt, t12, ldt)
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                trans,
+                Diag::Unit,
+                l as i32,
+                kl as i32,
+                one,
+                &v22,
+                ldv,
+                t12,
+                ldt,
+            )?;
+            gemm(
+                Trans::NoTranspose,
+                trans,
+                l as i32,
+                kl as i32,
+                nk as i32,
+                one,
+                &v13,
+                ldv,
+                &v23,
+                ldv,
+                one,
+                t12,
+                ldt,
+            )?;
+            trmm(
+                Side::Left,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::NonUnit,
+                l as i32,
+                kl as i32,
+                neg_one,
+                &a11,
+                ldt,
+                t12,
+                ldt,
+            )?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::NonUnit,
+                l as i32,
+                kl as i32,
+                one,
+                &a22,
+                ldt,
+                t12,
+                ldt,
+            )
         })?;
     } else if !dirf && colv {
         // QL: backward direction, column storage. T = [T11 0; T21 T22].
@@ -473,10 +584,60 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
                     t21[(ii + 1, jj + 1)] = v_data[vidx(nk + jj, kl + ii)].conjugate();
                 }
             }
-            trmm(Side::Right, Uplo::Upper, Trans::NoTranspose, Diag::Unit, l as i32, kl as i32, one, &v21, ldv, t21, ldt)?;
-            gemm(trans, Trans::NoTranspose, l as i32, kl as i32, nk as i32, one, &v12, ldv, &v11, ldv, one, t21, ldt)?;
-            trmm(Side::Left, Uplo::Lower, Trans::NoTranspose, Diag::NonUnit, l as i32, kl as i32, neg_one, &a22, ldt, t21, ldt)?;
-            trmm(Side::Right, Uplo::Lower, Trans::NoTranspose, Diag::NonUnit, l as i32, kl as i32, one, &a11, ldt, t21, ldt)
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                l as i32,
+                kl as i32,
+                one,
+                &v21,
+                ldv,
+                t21,
+                ldt,
+            )?;
+            gemm(
+                trans,
+                Trans::NoTranspose,
+                l as i32,
+                kl as i32,
+                nk as i32,
+                one,
+                &v12,
+                ldv,
+                &v11,
+                ldv,
+                one,
+                t21,
+                ldt,
+            )?;
+            trmm(
+                Side::Left,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                Diag::NonUnit,
+                l as i32,
+                kl as i32,
+                neg_one,
+                &a22,
+                ldt,
+                t21,
+                ldt,
+            )?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                Diag::NonUnit,
+                l as i32,
+                kl as i32,
+                one,
+                &a11,
+                ldt,
+                t21,
+                ldt,
+            )
         })?;
     } else {
         // RQ: backward direction, row storage. T = [T11 0; T21 T22].
@@ -525,10 +686,60 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
         let v11 = view2d(v_data, 0, ldvu, nk as i32);
         with_slice_mut2d(t_data, tidx(kl, 0), ldtu, kl as i32, |t21| {
             lacpy(None, l as i32, kl as i32, &v_lacpy, ldv, t21, ldt);
-            trmm(Side::Right, Uplo::Lower, trans, Diag::Unit, l as i32, kl as i32, one, &v12, ldv, t21, ldt)?;
-            gemm(Trans::NoTranspose, trans, l as i32, kl as i32, nk as i32, one, &v21, ldv, &v11, ldv, one, t21, ldt)?;
-            trmm(Side::Left, Uplo::Lower, Trans::NoTranspose, Diag::NonUnit, l as i32, kl as i32, neg_one, &a22, ldt, t21, ldt)?;
-            trmm(Side::Right, Uplo::Lower, Trans::NoTranspose, Diag::NonUnit, l as i32, kl as i32, one, &a11, ldt, t21, ldt)
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                trans,
+                Diag::Unit,
+                l as i32,
+                kl as i32,
+                one,
+                &v12,
+                ldv,
+                t21,
+                ldt,
+            )?;
+            gemm(
+                Trans::NoTranspose,
+                trans,
+                l as i32,
+                kl as i32,
+                nk as i32,
+                one,
+                &v21,
+                ldv,
+                &v11,
+                ldv,
+                one,
+                t21,
+                ldt,
+            )?;
+            trmm(
+                Side::Left,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                Diag::NonUnit,
+                l as i32,
+                kl as i32,
+                neg_one,
+                &a22,
+                ldt,
+                t21,
+                ldt,
+            )?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                Diag::NonUnit,
+                l as i32,
+                kl as i32,
+                one,
+                &a11,
+                ldt,
+                t21,
+                ldt,
+            )
         })?;
     }
 

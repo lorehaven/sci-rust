@@ -78,7 +78,22 @@ pub fn slarf(
     ldc: i32,
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
-    larf(side, m, n, v, incv, tau, c, ldc, work, ilaslc, ilaslr, Trans::Transpose, sgemv, sger)
+    larf(
+        side,
+        m,
+        n,
+        v,
+        incv,
+        tau,
+        c,
+        ldc,
+        work,
+        ilaslc,
+        ilaslr,
+        Trans::Transpose,
+        sgemv,
+        sger,
+    )
 }
 
 /// Real Double Precision implementation of larf
@@ -98,7 +113,22 @@ pub fn dlarf(
     ldc: i32,
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
-    larf(side, m, n, v, incv, tau, c, ldc, work, iladlc, iladlr, Trans::Transpose, dgemv, dger)
+    larf(
+        side,
+        m,
+        n,
+        v,
+        incv,
+        tau,
+        c,
+        ldc,
+        work,
+        iladlc,
+        iladlr,
+        Trans::Transpose,
+        dgemv,
+        dger,
+    )
 }
 
 /// Complex Single Precision implementation of larf
@@ -172,9 +202,31 @@ pub fn zlarf(
 }
 
 /// A precision-specific `gemv`.
-type Gemv<T> = fn(Trans, i32, i32, T, &FortranArray<T>, i32, &FortranArray<T>, i32, T, &mut FortranArray<T>, i32) -> Result<()>;
+type Gemv<T> = fn(
+    Trans,
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 /// A precision-specific `ger`/`gerc`.
-type Ger<T> = fn(i32, i32, T, &FortranArray<T>, i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32) -> Result<()>;
+type Ger<T> = fn(
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 
 /// Generic kernel, shared by all four precisions.
 ///
@@ -245,7 +297,19 @@ fn larf<T: Number + PartialEq>(
         ger(lastv, lastc, zero - tau, &v_i, incv, work, 1, c, ldc)?;
     } else {
         // w(1:lastc) := C(1:lastc,1:lastv) * v(1:lastv)
-        gemv(Trans::NoTranspose, lastc, lastv, one, c, ldc, &v_i, incv, zero, work, 1)?;
+        gemv(
+            Trans::NoTranspose,
+            lastc,
+            lastv,
+            one,
+            c,
+            ldc,
+            &v_i,
+            incv,
+            zero,
+            work,
+            1,
+        )?;
         // C(1:lastc,1:lastv) -= tau * w(1:lastc) * v(1:lastv)^H
         ger(lastc, lastv, zero - tau, work, 1, &v_i, incv, c, ldc)?;
     }

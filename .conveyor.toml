@@ -1,5 +1,5 @@
-# Every push to main, and every pull request.
-on = { push = ["main"], pull_request = ["*"] }
+# Every push to master, and every pull request.
+on = { push = ["master"], pull_request = ["*"] }
 
 # ---------------------------------------------------------------- check
 [[stage]]

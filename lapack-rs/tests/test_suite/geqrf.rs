@@ -14,7 +14,9 @@ mod tests {
     /// A deterministic pseudo-random `f64` in roughly `[-2, 2)`, for
     /// building test matrices without an external RNG dependency.
     fn sample(seed: &mut u64) -> f64 {
-        *seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        *seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         #[allow(clippy::cast_precision_loss)]
         let v = (*seed >> 11) as f64 / (1u64 << 53) as f64;
         v.mul_add(4.0, -2.0)
@@ -57,7 +59,18 @@ mod tests {
             v[i] = 1.0;
             v[i + 1..].copy_from_slice(&a.get_data()[i * mu + i + 1..i * mu + mu]);
             let v_arr = FortranArray::new(&v, &[v.len()]);
-            dlarf(Side::Left, m, m, &v_arr, 1, taui, &mut q_arr, m, &mut work_m).unwrap();
+            dlarf(
+                Side::Left,
+                m,
+                m,
+                &v_arr,
+                1,
+                taui,
+                &mut q_arr,
+                m,
+                &mut work_m,
+            )
+            .unwrap();
         }
 
         let r_arr = FortranArray::new(&r, &[mu, nu]);
@@ -80,7 +93,10 @@ mod tests {
         .unwrap();
 
         for (got, want) in a_reconstructed.get_data().iter().zip(a0.iter()) {
-            assert!((got - want).abs() < 1e-8, "m={m} n={n}: got={got} want={want}");
+            assert!(
+                (got - want).abs() < 1e-8,
+                "m={m} n={n}: got={got} want={want}"
+            );
         }
     }
 

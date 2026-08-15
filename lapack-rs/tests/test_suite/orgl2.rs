@@ -35,7 +35,9 @@ mod tests {
     #[test]
     fn generated_q_is_orthogonal() {
         for &(m, n, k) in &[(5usize, 5, 5), (4, 6, 4), (2, 6, 2), (8, 8, 8), (5, 7, 3)] {
-            let a0: Vec<f64> = (0..(m * n)).map(|i| ((i * 37 + 11) % 23) as f64 - 11.0).collect();
+            let a0: Vec<f64> = (0..(m * n))
+                .map(|i| ((i * 37 + 11) % 23) as f64 - 11.0)
+                .collect();
             let mut a = FortranArray::new(&a0, &[m, n]);
             let full_k = m.min(n);
             let mut tau = FortranArray::new(&vec![0.0_f64; full_k], &[full_k]);
@@ -45,7 +47,10 @@ mod tests {
             let kk = k.min(full_k);
             let mut q = a.clone();
             let mut work2 = FortranArray::new(&vec![0.0_f64; m], &[m]);
-            dorgl2(m as i32, n as i32, kk as i32, &mut q, m as i32, &tau, &mut work2).unwrap();
+            dorgl2(
+                m as i32, n as i32, kk as i32, &mut q, m as i32, &tau, &mut work2,
+            )
+            .unwrap();
 
             let mut qqt = FortranArray::new(&vec![0.0_f64; m * m], &[m, m]);
             dgemm(

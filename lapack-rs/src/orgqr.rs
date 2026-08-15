@@ -62,11 +62,27 @@ use crate::options::{Direct, Side, Storev, Trans};
 use crate::org2r::{cung2r, dorg2r, sorg2r, zung2r};
 
 /// A precision-specific `org2r`/`ung2r`.
-type Org2r<T> =
-    fn(i32, i32, i32, &mut FortranArray<T>, i32, &FortranArray<T>, &mut FortranArray<T>) -> Result<()>;
+type Org2r<T> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+) -> Result<()>;
 /// A precision-specific `larft`.
-type Larft<T> =
-    fn(Direct, Storev, i32, i32, &FortranArray<T>, i32, &FortranArray<T>, &mut FortranArray<T>, i32) -> Result<()>;
+type Larft<T> = fn(
+    Direct,
+    Storev,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 /// A precision-specific `larfb`.
 #[allow(clippy::type_complexity)]
 type Larfb<T> = fn(
@@ -226,7 +242,10 @@ fn orgqr<T: Scalar<Real = R> + Number, R: RealScalar>(
         return Err(LapackError::invalid_argument(3, "K must be in 0..=N"));
     }
     if lda < 1.max(m) {
-        return Err(LapackError::invalid_argument(5, "LDA must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            5,
+            "LDA must be at least max(1, M)",
+        ));
     }
     if n <= 0 {
         return Ok(());
@@ -275,7 +294,15 @@ fn orgqr<T: Scalar<Real = R> + Number, R: RealScalar>(
         let tau_block = view(tau.get_data(), kk, ku - kk);
         let a_data = a.get_data_mut();
         with_slice_mut2d(a_data, idx(kk, kk), ldau, (nu - kk) as i32, |block| {
-            org2r((mu - kk) as i32, (nu - kk) as i32, (ku - kk) as i32, block, lda, &tau_block, work)
+            org2r(
+                (mu - kk) as i32,
+                (nu - kk) as i32,
+                (ku - kk) as i32,
+                block,
+                lda,
+                &tau_block,
+                work,
+            )
         })?;
     }
 
@@ -308,7 +335,8 @@ fn orgqr<T: Scalar<Real = R> + Number, R: RealScalar>(
                 )?;
 
                 let trailing_cols = nu - i0 - ib;
-                let mut fb_work = FortranArray::new(&vec![T::zero(); trailing_cols * ib], &[trailing_cols, ib]);
+                let mut fb_work =
+                    FortranArray::new(&vec![T::zero(); trailing_cols * ib], &[trailing_cols, ib]);
                 let a_data = a.get_data_mut();
                 with_slice_mut2d(a_data, idx(i0, i0 + ib), ldau, trailing_cols as i32, |c| {
                     larfb(
@@ -336,7 +364,15 @@ fn orgqr<T: Scalar<Real = R> + Number, R: RealScalar>(
             let tau_block = view(tau.get_data(), i0, ib);
             let a_data = a.get_data_mut();
             with_slice_mut2d(a_data, idx(i0, i0), ldau, ib as i32, |block| {
-                org2r((mu - i0) as i32, ib as i32, ib as i32, block, lda, &tau_block, work)
+                org2r(
+                    (mu - i0) as i32,
+                    ib as i32,
+                    ib as i32,
+                    block,
+                    lda,
+                    &tau_block,
+                    work,
+                )
             })?;
 
             // Rows 0..i0 of the current block are zero (Q's leading rows,

@@ -65,8 +65,17 @@ use crate::options::Side;
 /// A precision-specific `larfg`.
 type Larfg<T> = fn(i32, &mut T, &mut FortranArray<T>, i32, &mut T);
 /// A precision-specific `larf1f`.
-type Larf1f<T> =
-    fn(Side, i32, i32, &FortranArray<T>, i32, T, &mut FortranArray<T>, i32, &mut FortranArray<T>) -> Result<()>;
+type Larf1f<T> = fn(
+    Side,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> Result<()>;
 
 /// Real Single Precision implementation of `geqr2`
 ///
@@ -156,7 +165,10 @@ fn geqr2<T: Scalar<Real = R> + Number, R: RealScalar>(
         return Err(LapackError::invalid_argument(2, "N must be non-negative"));
     }
     if lda < 1.max(m) {
-        return Err(LapackError::invalid_argument(4, "LDA must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            4,
+            "LDA must be at least max(1, M)",
+        ));
     }
 
     let mu = m.unsigned_abs() as usize;
@@ -191,7 +203,17 @@ fn geqr2<T: Scalar<Real = R> + Number, R: RealScalar>(
             let c_offset = idx(i, i + 1);
             let c_len = ldau * (nu - i - 2) + vlen; // true footprint, not `ldau * n_left`
             with_slice_mut2d(a_data, c_offset, c_len, ldau, |c| {
-                larf1f(Side::Left, m_left, n_left, &v, 1, taui.conjugate(), c, lda, work)
+                larf1f(
+                    Side::Left,
+                    m_left,
+                    n_left,
+                    &v,
+                    1,
+                    taui.conjugate(),
+                    c,
+                    lda,
+                    work,
+                )
             })?;
         }
     }

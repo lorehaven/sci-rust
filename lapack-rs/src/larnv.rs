@@ -48,27 +48,66 @@ pub fn slarnv(idist: i32, iseed: &mut [i32; 4], n: i32, x: &mut FortranArray<f32
     // already is — using the named constant is equivalent bit for bit and
     // clears clippy's excessive-precision/approx-constant lints on the
     // literal.
-    larnv_real(idist, iseed, n, x, crate::laruv::slaruv, std::f32::consts::TAU);
+    larnv_real(
+        idist,
+        iseed,
+        n,
+        x,
+        crate::laruv::slaruv,
+        std::f32::consts::TAU,
+    );
 }
 
 /// Real Double Precision implementation of `larnv`
 pub fn dlarnv(idist: i32, iseed: &mut [i32; 4], n: i32, x: &mut FortranArray<f64>) {
-    larnv_real(idist, iseed, n, x, crate::laruv::dlaruv, std::f64::consts::TAU);
+    larnv_real(
+        idist,
+        iseed,
+        n,
+        x,
+        crate::laruv::dlaruv,
+        std::f64::consts::TAU,
+    );
 }
 
 /// Complex Single Precision implementation of `larnv`
 pub fn clarnv(idist: i32, iseed: &mut [i32; 4], n: i32, x: &mut FortranArray<Complex<f32>>) {
-    larnv_complex(idist, iseed, n, x, crate::laruv::slaruv, std::f32::consts::TAU);
+    larnv_complex(
+        idist,
+        iseed,
+        n,
+        x,
+        crate::laruv::slaruv,
+        std::f32::consts::TAU,
+    );
 }
 
 /// Complex Double Precision implementation of `larnv`
 pub fn zlarnv(idist: i32, iseed: &mut [i32; 4], n: i32, x: &mut FortranArray<Complex<f64>>) {
-    larnv_complex(idist, iseed, n, x, crate::laruv::dlaruv, std::f64::consts::TAU);
+    larnv_complex(
+        idist,
+        iseed,
+        n,
+        x,
+        crate::laruv::dlaruv,
+        std::f64::consts::TAU,
+    );
 }
 
 /// Generic real kernel, shared by `slarnv`/`dlarnv`.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_possible_wrap)]
-fn larnv_real<T: RealScalar>(idist: i32, iseed: &mut [i32; 4], n: i32, x: &mut FortranArray<T>, laruv: Laruv<T>, twopi: T) {
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_wrap
+)]
+fn larnv_real<T: RealScalar>(
+    idist: i32,
+    iseed: &mut [i32; 4],
+    n: i32,
+    x: &mut FortranArray<T>,
+    laruv: Laruv<T>,
+    twopi: T,
+) {
     let nu = usize::try_from(n).unwrap_or(0);
     let two = T::one() + T::one();
     let mut iv = 0usize;
@@ -103,7 +142,11 @@ fn larnv_real<T: RealScalar>(idist: i32, iseed: &mut [i32; 4], n: i32, x: &mut F
 /// Generic complex kernel, shared by `clarnv`/`zlarnv`. Every `idist` here
 /// consumes two real uniform draws per output (one per component), unlike
 /// the real kernel's `idist`-dependent split.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_possible_wrap)]
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_wrap
+)]
 fn larnv_complex<R: RealScalar>(
     idist: i32,
     iseed: &mut [i32; 4],
@@ -130,7 +173,8 @@ fn larnv_complex<R: RealScalar>(
             }
             2 => {
                 for i in 0..il {
-                    xd[iv + i] = Complex::new(two * ud[2 * i] - R::one(), two * ud[2 * i + 1] - R::one());
+                    xd[iv + i] =
+                        Complex::new(two * ud[2 * i] - R::one(), two * ud[2 * i + 1] - R::one());
                 }
             }
             3 => {

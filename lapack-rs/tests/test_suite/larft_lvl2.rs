@@ -41,7 +41,18 @@ mod tests {
         );
         let tau = FortranArray::new(&[t1, t2], &[2]);
         let mut t = FortranArray::new(&[0.0_f64; 4], &[2, 2]);
-        dlarft_lvl2(Direct::Forward, Storev::Columnwise, 3, 2, &v, 3, &tau, &mut t, 2).unwrap();
+        dlarft_lvl2(
+            Direct::Forward,
+            Storev::Columnwise,
+            3,
+            2,
+            &v,
+            3,
+            &tau,
+            &mut t,
+            2,
+        )
+        .unwrap();
 
         let d_ = t.get_data();
         assert_eq!(d_[0], t1); // T(1,1)
@@ -74,7 +85,18 @@ mod tests {
         let v = FortranArray::new(&[0.5_f64, 0.25, 0.125, 0.6, 0.7, 0.8], &[3, 2]);
         let tau = FortranArray::new(&[0.0_f64, 3.0], &[2]);
         let mut t = FortranArray::new(&[9.0_f64; 4], &[2, 2]);
-        dlarft_lvl2(Direct::Forward, Storev::Columnwise, 3, 2, &v, 3, &tau, &mut t, 2).unwrap();
+        dlarft_lvl2(
+            Direct::Forward,
+            Storev::Columnwise,
+            3,
+            2,
+            &v,
+            3,
+            &tau,
+            &mut t,
+            2,
+        )
+        .unwrap();
         let d = t.get_data();
         assert_eq!(d[0], 0.0); // T(1,1), zeroed by tau(1)=0
         assert_eq!(d[3], 3.0); // T(2,2) = tau(2), unaffected
@@ -85,7 +107,18 @@ mod tests {
         let v = FortranArray::new(&[0.5_f64, 0.25, 0.125, 0.6, 0.7, 0.8], &[3, 2]);
         let tau = FortranArray::new(&[3.0_f64, 0.0], &[2]);
         let mut t = FortranArray::new(&[9.0_f64; 4], &[2, 2]);
-        dlarft_lvl2(Direct::Backward, Storev::Columnwise, 3, 2, &v, 3, &tau, &mut t, 2).unwrap();
+        dlarft_lvl2(
+            Direct::Backward,
+            Storev::Columnwise,
+            3,
+            2,
+            &v,
+            3,
+            &tau,
+            &mut t,
+            2,
+        )
+        .unwrap();
         let d = t.get_data();
         assert_eq!(d[3], 0.0); // T(2,2), zeroed by tau(2)=0
         assert_eq!(d[0], 3.0); // T(1,1) = tau(1), unaffected
@@ -101,7 +134,18 @@ mod tests {
         let tau = FortranArray::new(&[1.5_f64, 2.5], &[2]);
         let sentinel = -777.0_f64;
         let mut t = FortranArray::new(&[0.0, sentinel, 0.0, 0.0], &[2, 2]);
-        dlarft_lvl2(Direct::Forward, Storev::Columnwise, 3, 2, &v, 3, &tau, &mut t, 2).unwrap();
+        dlarft_lvl2(
+            Direct::Forward,
+            Storev::Columnwise,
+            3,
+            2,
+            &v,
+            3,
+            &tau,
+            &mut t,
+            2,
+        )
+        .unwrap();
         assert_eq!(t.get_data()[1], sentinel); // T(2,1), below the diagonal
     }
 
@@ -111,7 +155,18 @@ mod tests {
         let tau = FortranArray::new(&[1.5_f64, 2.5], &[2]);
         let sentinel = -777.0_f64;
         let mut t = FortranArray::new(&[0.0, 0.0, sentinel, 0.0], &[2, 2]);
-        dlarft_lvl2(Direct::Backward, Storev::Columnwise, 3, 2, &v, 3, &tau, &mut t, 2).unwrap();
+        dlarft_lvl2(
+            Direct::Backward,
+            Storev::Columnwise,
+            3,
+            2,
+            &v,
+            3,
+            &tau,
+            &mut t,
+            2,
+        )
+        .unwrap();
         assert_eq!(t.get_data()[2], sentinel); // T(1,2), above the diagonal
     }
 
@@ -139,7 +194,18 @@ mod tests {
         );
         let tau = FortranArray::new(&[1.0_f64, 1.0, 1.0], &[3]);
         let mut t = FortranArray::new(&[0.0_f64; 9], &[3, 3]);
-        dlarft_lvl2(Direct::Forward, Storev::Columnwise, 5, 3, &v, 5, &tau, &mut t, 3).unwrap();
+        dlarft_lvl2(
+            Direct::Forward,
+            Storev::Columnwise,
+            5,
+            3,
+            &v,
+            5,
+            &tau,
+            &mut t,
+            3,
+        )
+        .unwrap();
         assert_eq!(t.get_data()[3], -5387.0); // T(1,2)
     }
 }

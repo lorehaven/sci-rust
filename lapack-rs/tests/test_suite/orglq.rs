@@ -44,7 +44,9 @@ mod tests {
                 m > nb as usize * 2,
                 "test shape too small to exercise the blocked path (m={m}, nb={nb})"
             );
-            let a0: Vec<f64> = (0..(m * n)).map(|i| ((i * 37 + 11) % 23) as f64 - 11.0).collect();
+            let a0: Vec<f64> = (0..(m * n))
+                .map(|i| ((i * 37 + 11) % 23) as f64 - 11.0)
+                .collect();
             let mut a = FortranArray::new(&a0, &[m, n]);
             let full_k = m.min(n);
             let mut tau = FortranArray::new(&vec![0.0_f64; full_k], &[full_k]);
@@ -55,7 +57,10 @@ mod tests {
             let kk = k.min(full_k);
             let ws2 = dorglq_work_size(m as i32, n as i32, kk as i32).max(1) as usize;
             let mut work2 = FortranArray::new(&vec![0.0_f64; ws2], &[ws2]);
-            dorglq(m as i32, n as i32, kk as i32, &mut a, m as i32, &tau, &mut work2).unwrap();
+            dorglq(
+                m as i32, n as i32, kk as i32, &mut a, m as i32, &tau, &mut work2,
+            )
+            .unwrap();
 
             let mut qqt = FortranArray::new(&vec![0.0_f64; m * m], &[m, m]);
             dgemm(

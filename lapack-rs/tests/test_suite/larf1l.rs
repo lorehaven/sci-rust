@@ -71,7 +71,14 @@ mod tests {
         // DLARF1L scales column 1 (C(:,1)), not column `lastv` (= 3).
         assert_eq!(c_d.get_data(), &[0.5, 1.0, 4.0, 5.0, 7.0, 8.0]);
 
-        let v_c = FortranArray::new(&[Complex::new(0.0_f64, 0.0), Complex::new(0.0, 0.0), Complex::new(999.0, 0.0)], &[3]);
+        let v_c = FortranArray::new(
+            &[
+                Complex::new(0.0_f64, 0.0),
+                Complex::new(0.0, 0.0),
+                Complex::new(999.0, 0.0),
+            ],
+            &[3],
+        );
         let tau_c = Complex::new(0.5_f64, 0.0);
         let mut c_c = FortranArray::new(
             &[

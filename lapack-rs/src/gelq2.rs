@@ -79,8 +79,17 @@ use crate::options::Side;
 /// A precision-specific `larfg`.
 type Larfg<T> = fn(i32, &mut T, &mut FortranArray<T>, i32, &mut T);
 /// A precision-specific `larf1f`.
-type Larf1f<T> =
-    fn(Side, i32, i32, &FortranArray<T>, i32, T, &mut FortranArray<T>, i32, &mut FortranArray<T>) -> Result<()>;
+type Larf1f<T> = fn(
+    Side,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> Result<()>;
 
 /// Real Single Precision implementation of `gelq2`
 ///
@@ -170,7 +179,10 @@ fn gelq2<T: Scalar<Real = R> + Number, R: RealScalar>(
         return Err(LapackError::invalid_argument(2, "N must be non-negative"));
     }
     if lda < 1.max(m) {
-        return Err(LapackError::invalid_argument(4, "LDA must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            4,
+            "LDA must be at least max(1, M)",
+        ));
     }
 
     let mu = m.unsigned_abs() as usize;

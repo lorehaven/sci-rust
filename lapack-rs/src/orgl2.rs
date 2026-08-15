@@ -60,8 +60,17 @@ use crate::larft_lvl2::{gather_strided, with_slice_mut2d};
 use crate::options::Side;
 
 /// A precision-specific `larf1f`.
-type Larf1f<T> =
-    fn(Side, i32, i32, &FortranArray<T>, i32, T, &mut FortranArray<T>, i32, &mut FortranArray<T>) -> Result<()>;
+type Larf1f<T> = fn(
+    Side,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> Result<()>;
 
 /// Real Single Precision implementation of `orgl2`
 ///
@@ -158,7 +167,10 @@ fn orgl2<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
         return Err(LapackError::invalid_argument(3, "K must be in 0..=M"));
     }
     if lda < 1.max(m) {
-        return Err(LapackError::invalid_argument(5, "LDA must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            5,
+            "LDA must be at least max(1, M)",
+        ));
     }
     if m <= 0 {
         return Ok(());

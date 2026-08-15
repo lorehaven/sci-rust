@@ -155,9 +155,7 @@ fn lacn2_real<T: RealScalar + Number>(
         return;
     }
 
-    let sign_code = |v: T| -> i32 {
-        if v >= zero { 1 } else { -1 }
-    };
+    let sign_code = |v: T| -> i32 { if v >= zero { 1 } else { -1 } };
 
     // `pc` walks the reference's labels reachable *within this call*,
     // starting from the persisted entry point `isave[0]`.
@@ -375,7 +373,10 @@ fn lacn2_complex<R: RealScalar>(
             120 => {
                 let mut altsgn = rone;
                 for i in 1..=n {
-                    x[i] = Complex::new(altsgn * (rone + R::from(i - 1).unwrap() / R::from(n - 1).unwrap()), rzero);
+                    x[i] = Complex::new(
+                        altsgn * (rone + R::from(i - 1).unwrap() / R::from(n - 1).unwrap()),
+                        rzero,
+                    );
                     altsgn = -altsgn;
                 }
                 *kase = 1;

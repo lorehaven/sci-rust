@@ -102,7 +102,11 @@ fn block_size(buf: &[u8; 16], sname: bool, n1: i32, n2: i32, n3: i32, n4: i32) -
         // Identical for SNAME and CNAME in the reference (both branches are
         // the same formula, just duplicated) — collapsed here since there's
         // nothing precision-specific to preserve.
-        if n1 * n2 <= 131_072 || n1 <= 8192 { n1 } else { 32768 / n2 }
+        if n1 * n2 <= 131_072 || n1 <= 8192 {
+            n1
+        } else {
+            32768 / n2
+        }
     };
 
     if &buf[1..6] == b"LAORH" {
@@ -119,9 +123,17 @@ fn block_size(buf: &[u8; 16], sname: bool, n1: i32, n2: i32, n3: i32, n4: i32) -
         } else if c3 == b"QRF" || c3 == b"RQF" || c3 == b"LQF" || c3 == b"QLF" {
             32
         } else if c3 == b"QR " {
-            if n3 == 1 { ge_qr_lq_crossover(n1, n2) } else { 1 }
+            if n3 == 1 {
+                ge_qr_lq_crossover(n1, n2)
+            } else {
+                1
+            }
         } else if c3 == b"LQ " {
-            if n3 == 2 { ge_qr_lq_crossover(n1, n2) } else { 1 }
+            if n3 == 2 {
+                ge_qr_lq_crossover(n1, n2)
+            } else {
+                1
+            }
         } else if c3 == b"HRD" || c3 == b"BRD" {
             32
         } else if c3 == b"TRI" {
@@ -155,7 +167,13 @@ fn block_size(buf: &[u8; 16], sname: bool, n1: i32, n2: i32, n3: i32, n4: i32) -
         }
     } else if (sname && c2 == b"OR") || (!sname && c2 == b"UN") {
         if (c3[0] == b'G' || c3[0] == b'M')
-            && (c4 == b"QR" || c4 == b"RQ" || c4 == b"LQ" || c4 == b"QL" || c4 == b"HR" || c4 == b"TR" || c4 == b"BR")
+            && (c4 == b"QR"
+                || c4 == b"RQ"
+                || c4 == b"LQ"
+                || c4 == b"QL"
+                || c4 == b"HR"
+                || c4 == b"TR"
+                || c4 == b"BR")
         {
             32
         } else {
@@ -219,7 +237,13 @@ fn crossover(buf: &[u8; 16], sname: bool) -> i32 {
     let c4 = &buf[4..6];
 
     if c2 == b"GE" {
-        if c3 == b"QRF" || c3 == b"RQF" || c3 == b"LQF" || c3 == b"QLF" || c3 == b"HRD" || c3 == b"BRD" {
+        if c3 == b"QRF"
+            || c3 == b"RQF"
+            || c3 == b"LQF"
+            || c3 == b"QLF"
+            || c3 == b"HRD"
+            || c3 == b"BRD"
+        {
             128
         } else {
             // `SUBNAM(4:7) == "QP3RK"` here is the same dead branch as
@@ -230,7 +254,13 @@ fn crossover(buf: &[u8; 16], sname: bool) -> i32 {
         if c3 == b"TRD" { 32 } else { 0 }
     } else if (sname && c2 == b"OR") || (!sname && c2 == b"UN") {
         if c3[0] == b'G'
-            && (c4 == b"QR" || c4 == b"RQ" || c4 == b"LQ" || c4 == b"QL" || c4 == b"HR" || c4 == b"TR" || c4 == b"BR")
+            && (c4 == b"QR"
+                || c4 == b"RQ"
+                || c4 == b"LQ"
+                || c4 == b"QL"
+                || c4 == b"HR"
+                || c4 == b"TR"
+                || c4 == b"BR")
         {
             128
         } else {
@@ -253,7 +283,11 @@ fn crossover(buf: &[u8; 16], sname: bool) -> i32 {
 ///
 /// This does not itself validate; see the module docs.
 #[must_use]
-#[allow(clippy::too_many_arguments, clippy::cast_precision_loss, clippy::cast_possible_truncation)]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation
+)]
 pub fn ilaenv(ispec: i32, name: &str, opts: &str, n1: i32, n2: i32, n3: i32, n4: i32) -> i32 {
     match ispec {
         1..=3 => {

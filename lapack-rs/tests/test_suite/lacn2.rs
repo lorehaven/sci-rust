@@ -24,7 +24,9 @@ mod tests {
         let mut isave = [0_i32; 3];
 
         for _ in 0..100 {
-            dlacn2(n, &mut v, &mut x, &mut isgn, &mut est, &mut kase, &mut isave);
+            dlacn2(
+                n, &mut v, &mut x, &mut isgn, &mut est, &mut kase, &mut isave,
+            );
             if kase == 0 {
                 return est;
             }
@@ -61,7 +63,11 @@ mod tests {
             for i in 0..nu {
                 let mut sum = Complex::new(0.0, 0.0);
                 for j in 0..nu {
-                    let aij = if kase == 1 { a[j * nu + i] } else { a[i * nu + j].conj() };
+                    let aij = if kase == 1 {
+                        a[j * nu + i]
+                    } else {
+                        a[i * nu + j].conj()
+                    };
                     sum += aij * xin[j];
                 }
                 next[i] = sum;

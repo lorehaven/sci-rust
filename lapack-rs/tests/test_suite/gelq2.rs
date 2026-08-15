@@ -67,7 +67,18 @@ mod tests {
                 v[c] = a.get_data()[c * mu + i];
             }
             let v_arr = FortranArray::new(&v, &[v.len()]);
-            dlarf(Side::Left, n, n, &v_arr, 1, taui, &mut q_arr, n, &mut work_n).unwrap();
+            dlarf(
+                Side::Left,
+                n,
+                n,
+                &v_arr,
+                1,
+                taui,
+                &mut q_arr,
+                n,
+                &mut work_n,
+            )
+            .unwrap();
         }
 
         // A_reconstructed = L * Q.

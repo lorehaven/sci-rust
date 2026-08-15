@@ -317,8 +317,19 @@ fn with_slice_mut2d<T: Number>(
     Ok(())
 }
 
-type Trmm<T> =
-    fn(Side, Uplo, Trans, Diag, i32, i32, T, &FortranArray<T>, i32, &mut FortranArray<T>, i32) -> Result<()>;
+type Trmm<T> = fn(
+    Side,
+    Uplo,
+    Trans,
+    Diag,
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 #[allow(clippy::type_complexity)]
 type Gemm<T> = fn(
     Trans,
@@ -382,7 +393,11 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
     let tidx = |row: usize, col: usize| col * ldtu + row;
     let cidx = |row: usize, col: usize| col * ldcu + row;
 
-    let transt = if trans == Trans::NoTranspose { ct } else { Trans::NoTranspose };
+    let transt = if trans == Trans::NoTranspose {
+        ct
+    } else {
+        Trans::NoTranspose
+    };
 
     // `side = Left`: `work(i, j) := conjugate(c(row_off + j, i))`, for
     // `i in 0..n`, `j in 0..k` — the `W := C^H` step every `side = Left`
@@ -391,7 +406,8 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
     let copy_conj_rows = |c_data: &[T], work_data: &mut [T], row_off: usize| {
         for j in 0..ku {
             for i in 0..nu {
-                work_data[j * ldwork.unsigned_abs() as usize + i] = c_data[cidx(row_off + j, i)].conjugate();
+                work_data[j * ldwork.unsigned_abs() as usize + i] =
+                    c_data[cidx(row_off + j, i)].conjugate();
             }
         }
     };
@@ -407,7 +423,8 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
     let sub_conj_rows = |c_data: &mut [T], work_data: &[T], row_off: usize| {
         for j in 0..ku {
             for i in 0..nu {
-                c_data[cidx(row_off + j, i)] -= work_data[j * ldwork.unsigned_abs() as usize + i].conjugate();
+                c_data[cidx(row_off + j, i)] -=
+                    work_data[j * ldwork.unsigned_abs() as usize + i].conjugate();
             }
         }
     };
@@ -428,43 +445,171 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
         (Storev::Columnwise, Direct::Forward, Side::Left) => {
             copy_conj_rows(c.get_data(), work.get_data_mut(), 0);
             let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Lower, Trans::NoTranspose, Diag::Unit, n, k, one, &v1, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                Diag::Unit,
+                n,
+                k,
+                one,
+                &v1,
+                ldv,
+                work,
+                ldwork,
+            )?;
             if m > k {
                 let a = view2d(c.get_data(), cidx(ku, 0), ldcu, n);
                 let v2 = view2d(v.get_data(), vidx(ku, 0), ldvu, k);
-                gemm(ct, Trans::NoTranspose, n, k, m - k, one, &a, ldc, &v2, ldv, one, work, ldwork)?;
+                gemm(
+                    ct,
+                    Trans::NoTranspose,
+                    n,
+                    k,
+                    m - k,
+                    one,
+                    &a,
+                    ldc,
+                    &v2,
+                    ldv,
+                    one,
+                    work,
+                    ldwork,
+                )?;
             }
             let tt = view2d(t.get_data(), tidx(0, 0), ldtu, k);
-            trmm(Side::Right, Uplo::Upper, transt, Diag::NonUnit, n, k, one, &tt, ldt, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                transt,
+                Diag::NonUnit,
+                n,
+                k,
+                one,
+                &tt,
+                ldt,
+                work,
+                ldwork,
+            )?;
             if m > k {
                 let v2 = view2d(v.get_data(), vidx(ku, 0), ldvu, k);
                 with_slice_mut2d(c.get_data_mut(), cidx(ku, 0), ldcu, n, |cc| {
-                    gemm(Trans::NoTranspose, ct, m - k, n, k, zero_minus_one(one), &v2, ldv, work, ldwork, one, cc, ldc)
+                    gemm(
+                        Trans::NoTranspose,
+                        ct,
+                        m - k,
+                        n,
+                        k,
+                        zero_minus_one(one),
+                        &v2,
+                        ldv,
+                        work,
+                        ldwork,
+                        one,
+                        cc,
+                        ldc,
+                    )
                 })?;
             }
             let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Lower, ct, Diag::Unit, n, k, one, &v1, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                ct,
+                Diag::Unit,
+                n,
+                k,
+                one,
+                &v1,
+                ldv,
+                work,
+                ldwork,
+            )?;
             sub_conj_rows(c.get_data_mut(), work.get_data(), 0);
         }
         (Storev::Columnwise, Direct::Forward, Side::Right) => {
             copy_plain_cols(c.get_data(), work.get_data_mut(), 0);
             let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Lower, Trans::NoTranspose, Diag::Unit, m, k, one, &v1, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                Diag::Unit,
+                m,
+                k,
+                one,
+                &v1,
+                ldv,
+                work,
+                ldwork,
+            )?;
             if n > k {
                 let a = view2d(c.get_data(), cidx(0, ku), ldcu, n - k);
                 let v2 = view2d(v.get_data(), vidx(ku, 0), ldvu, k);
-                gemm(Trans::NoTranspose, Trans::NoTranspose, m, k, n - k, one, &a, ldc, &v2, ldv, one, work, ldwork)?;
+                gemm(
+                    Trans::NoTranspose,
+                    Trans::NoTranspose,
+                    m,
+                    k,
+                    n - k,
+                    one,
+                    &a,
+                    ldc,
+                    &v2,
+                    ldv,
+                    one,
+                    work,
+                    ldwork,
+                )?;
             }
             let tt = view2d(t.get_data(), tidx(0, 0), ldtu, k);
-            trmm(Side::Right, Uplo::Upper, trans, Diag::NonUnit, m, k, one, &tt, ldt, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                trans,
+                Diag::NonUnit,
+                m,
+                k,
+                one,
+                &tt,
+                ldt,
+                work,
+                ldwork,
+            )?;
             if n > k {
                 let v2 = view2d(v.get_data(), vidx(ku, 0), ldvu, k);
                 with_slice_mut2d(c.get_data_mut(), cidx(0, ku), ldcu, n - k, |cc| {
-                    gemm(Trans::NoTranspose, ct, m, n - k, k, zero_minus_one(one), work, ldwork, &v2, ldv, one, cc, ldc)
+                    gemm(
+                        Trans::NoTranspose,
+                        ct,
+                        m,
+                        n - k,
+                        k,
+                        zero_minus_one(one),
+                        work,
+                        ldwork,
+                        &v2,
+                        ldv,
+                        one,
+                        cc,
+                        ldc,
+                    )
                 })?;
             }
             let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Lower, ct, Diag::Unit, m, k, one, &v1, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                ct,
+                Diag::Unit,
+                m,
+                k,
+                one,
+                &v1,
+                ldv,
+                work,
+                ldwork,
+            )?;
             sub_plain_cols(c.get_data_mut(), work.get_data(), 0);
         }
         // ---------------------------------------------------------------
@@ -475,22 +620,86 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
             let row2 = mu - ku;
             copy_conj_rows(c.get_data(), work.get_data_mut(), row2);
             let v2 = view2d(v.get_data(), vidx(row2, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Upper, Trans::NoTranspose, Diag::Unit, n, k, one, &v2, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                n,
+                k,
+                one,
+                &v2,
+                ldv,
+                work,
+                ldwork,
+            )?;
             if m > k {
                 let a = view2d(c.get_data(), cidx(0, 0), ldcu, n);
                 let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
-                gemm(ct, Trans::NoTranspose, n, k, m - k, one, &a, ldc, &v1, ldv, one, work, ldwork)?;
+                gemm(
+                    ct,
+                    Trans::NoTranspose,
+                    n,
+                    k,
+                    m - k,
+                    one,
+                    &a,
+                    ldc,
+                    &v1,
+                    ldv,
+                    one,
+                    work,
+                    ldwork,
+                )?;
             }
             let tt = view2d(t.get_data(), tidx(0, 0), ldtu, k);
-            trmm(Side::Right, Uplo::Lower, transt, Diag::NonUnit, n, k, one, &tt, ldt, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                transt,
+                Diag::NonUnit,
+                n,
+                k,
+                one,
+                &tt,
+                ldt,
+                work,
+                ldwork,
+            )?;
             if m > k {
                 let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
                 with_slice_mut2d(c.get_data_mut(), cidx(0, 0), ldcu, n, |cc| {
-                    gemm(Trans::NoTranspose, ct, m - k, n, k, zero_minus_one(one), &v1, ldv, work, ldwork, one, cc, ldc)
+                    gemm(
+                        Trans::NoTranspose,
+                        ct,
+                        m - k,
+                        n,
+                        k,
+                        zero_minus_one(one),
+                        &v1,
+                        ldv,
+                        work,
+                        ldwork,
+                        one,
+                        cc,
+                        ldc,
+                    )
                 })?;
             }
             let v2 = view2d(v.get_data(), vidx(row2, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Upper, ct, Diag::Unit, n, k, one, &v2, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                ct,
+                Diag::Unit,
+                n,
+                k,
+                one,
+                &v2,
+                ldv,
+                work,
+                ldwork,
+            )?;
             sub_conj_rows(c.get_data_mut(), work.get_data(), row2);
         }
         (Storev::Columnwise, Direct::Backward, Side::Right) => {
@@ -501,22 +710,86 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
             let row2 = nu - ku;
             copy_plain_cols(c.get_data(), work.get_data_mut(), nu - ku);
             let v2 = view2d(v.get_data(), vidx(row2, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Upper, Trans::NoTranspose, Diag::Unit, m, k, one, &v2, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                m,
+                k,
+                one,
+                &v2,
+                ldv,
+                work,
+                ldwork,
+            )?;
             if n > k {
                 let a = view2d(c.get_data(), cidx(0, 0), ldcu, n - k);
                 let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
-                gemm(Trans::NoTranspose, Trans::NoTranspose, m, k, n - k, one, &a, ldc, &v1, ldv, one, work, ldwork)?;
+                gemm(
+                    Trans::NoTranspose,
+                    Trans::NoTranspose,
+                    m,
+                    k,
+                    n - k,
+                    one,
+                    &a,
+                    ldc,
+                    &v1,
+                    ldv,
+                    one,
+                    work,
+                    ldwork,
+                )?;
             }
             let tt = view2d(t.get_data(), tidx(0, 0), ldtu, k);
-            trmm(Side::Right, Uplo::Lower, trans, Diag::NonUnit, m, k, one, &tt, ldt, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                trans,
+                Diag::NonUnit,
+                m,
+                k,
+                one,
+                &tt,
+                ldt,
+                work,
+                ldwork,
+            )?;
             if n > k {
                 let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
                 with_slice_mut2d(c.get_data_mut(), cidx(0, 0), ldcu, n - k, |cc| {
-                    gemm(Trans::NoTranspose, ct, m, n - k, k, zero_minus_one(one), work, ldwork, &v1, ldv, one, cc, ldc)
+                    gemm(
+                        Trans::NoTranspose,
+                        ct,
+                        m,
+                        n - k,
+                        k,
+                        zero_minus_one(one),
+                        work,
+                        ldwork,
+                        &v1,
+                        ldv,
+                        one,
+                        cc,
+                        ldc,
+                    )
                 })?;
             }
             let v2 = view2d(v.get_data(), vidx(row2, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Upper, ct, Diag::Unit, m, k, one, &v2, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                ct,
+                Diag::Unit,
+                m,
+                k,
+                one,
+                &v2,
+                ldv,
+                work,
+                ldwork,
+            )?;
             sub_plain_cols(c.get_data_mut(), work.get_data(), nu - ku);
         }
         // ---------------------------------------------------------------
@@ -526,43 +799,171 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
         (Storev::Rowwise, Direct::Forward, Side::Left) => {
             copy_conj_rows(c.get_data(), work.get_data_mut(), 0);
             let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Upper, ct, Diag::Unit, n, k, one, &v1, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                ct,
+                Diag::Unit,
+                n,
+                k,
+                one,
+                &v1,
+                ldv,
+                work,
+                ldwork,
+            )?;
             if m > k {
                 let a = view2d(c.get_data(), cidx(ku, 0), ldcu, n);
                 let v2 = view2d(v.get_data(), vidx(0, ku), ldvu, m - k);
-                gemm(ct, ct, n, k, m - k, one, &a, ldc, &v2, ldv, one, work, ldwork)?;
+                gemm(
+                    ct,
+                    ct,
+                    n,
+                    k,
+                    m - k,
+                    one,
+                    &a,
+                    ldc,
+                    &v2,
+                    ldv,
+                    one,
+                    work,
+                    ldwork,
+                )?;
             }
             let tt = view2d(t.get_data(), tidx(0, 0), ldtu, k);
-            trmm(Side::Right, Uplo::Upper, transt, Diag::NonUnit, n, k, one, &tt, ldt, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                transt,
+                Diag::NonUnit,
+                n,
+                k,
+                one,
+                &tt,
+                ldt,
+                work,
+                ldwork,
+            )?;
             if m > k {
                 let v2 = view2d(v.get_data(), vidx(0, ku), ldvu, m - k);
                 with_slice_mut2d(c.get_data_mut(), cidx(ku, 0), ldcu, n, |cc| {
-                    gemm(ct, ct, m - k, n, k, zero_minus_one(one), &v2, ldv, work, ldwork, one, cc, ldc)
+                    gemm(
+                        ct,
+                        ct,
+                        m - k,
+                        n,
+                        k,
+                        zero_minus_one(one),
+                        &v2,
+                        ldv,
+                        work,
+                        ldwork,
+                        one,
+                        cc,
+                        ldc,
+                    )
                 })?;
             }
             let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Upper, Trans::NoTranspose, Diag::Unit, n, k, one, &v1, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                n,
+                k,
+                one,
+                &v1,
+                ldv,
+                work,
+                ldwork,
+            )?;
             sub_conj_rows(c.get_data_mut(), work.get_data(), 0);
         }
         (Storev::Rowwise, Direct::Forward, Side::Right) => {
             copy_plain_cols(c.get_data(), work.get_data_mut(), 0);
             let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Upper, ct, Diag::Unit, m, k, one, &v1, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                ct,
+                Diag::Unit,
+                m,
+                k,
+                one,
+                &v1,
+                ldv,
+                work,
+                ldwork,
+            )?;
             if n > k {
                 let a = view2d(c.get_data(), cidx(0, ku), ldcu, n - k);
                 let v2 = view2d(v.get_data(), vidx(0, ku), ldvu, n - k);
-                gemm(Trans::NoTranspose, ct, m, k, n - k, one, &a, ldc, &v2, ldv, one, work, ldwork)?;
+                gemm(
+                    Trans::NoTranspose,
+                    ct,
+                    m,
+                    k,
+                    n - k,
+                    one,
+                    &a,
+                    ldc,
+                    &v2,
+                    ldv,
+                    one,
+                    work,
+                    ldwork,
+                )?;
             }
             let tt = view2d(t.get_data(), tidx(0, 0), ldtu, k);
-            trmm(Side::Right, Uplo::Upper, trans, Diag::NonUnit, m, k, one, &tt, ldt, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                trans,
+                Diag::NonUnit,
+                m,
+                k,
+                one,
+                &tt,
+                ldt,
+                work,
+                ldwork,
+            )?;
             if n > k {
                 let v2 = view2d(v.get_data(), vidx(0, ku), ldvu, n - k);
                 with_slice_mut2d(c.get_data_mut(), cidx(0, ku), ldcu, n - k, |cc| {
-                    gemm(Trans::NoTranspose, Trans::NoTranspose, m, n - k, k, zero_minus_one(one), work, ldwork, &v2, ldv, one, cc, ldc)
+                    gemm(
+                        Trans::NoTranspose,
+                        Trans::NoTranspose,
+                        m,
+                        n - k,
+                        k,
+                        zero_minus_one(one),
+                        work,
+                        ldwork,
+                        &v2,
+                        ldv,
+                        one,
+                        cc,
+                        ldc,
+                    )
                 })?;
             }
             let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, k);
-            trmm(Side::Right, Uplo::Upper, Trans::NoTranspose, Diag::Unit, m, k, one, &v1, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                Diag::Unit,
+                m,
+                k,
+                one,
+                &v1,
+                ldv,
+                work,
+                ldwork,
+            )?;
             sub_plain_cols(c.get_data_mut(), work.get_data(), 0);
         }
         // ---------------------------------------------------------------
@@ -574,22 +975,86 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
             let col2 = mu - ku; // V's column offset for V2 (V has M columns, side=Left)
             copy_conj_rows(c.get_data(), work.get_data_mut(), row2);
             let v2 = view2d(v.get_data(), vidx(0, col2), ldvu, k);
-            trmm(Side::Right, Uplo::Lower, ct, Diag::Unit, n, k, one, &v2, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                ct,
+                Diag::Unit,
+                n,
+                k,
+                one,
+                &v2,
+                ldv,
+                work,
+                ldwork,
+            )?;
             if m > k {
                 let a = view2d(c.get_data(), cidx(0, 0), ldcu, n);
                 let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, m - k);
-                gemm(ct, ct, n, k, m - k, one, &a, ldc, &v1, ldv, one, work, ldwork)?;
+                gemm(
+                    ct,
+                    ct,
+                    n,
+                    k,
+                    m - k,
+                    one,
+                    &a,
+                    ldc,
+                    &v1,
+                    ldv,
+                    one,
+                    work,
+                    ldwork,
+                )?;
             }
             let tt = view2d(t.get_data(), tidx(0, 0), ldtu, k);
-            trmm(Side::Right, Uplo::Lower, transt, Diag::NonUnit, n, k, one, &tt, ldt, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                transt,
+                Diag::NonUnit,
+                n,
+                k,
+                one,
+                &tt,
+                ldt,
+                work,
+                ldwork,
+            )?;
             if m > k {
                 let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, m - k);
                 with_slice_mut2d(c.get_data_mut(), cidx(0, 0), ldcu, n, |cc| {
-                    gemm(ct, ct, m - k, n, k, zero_minus_one(one), &v1, ldv, work, ldwork, one, cc, ldc)
+                    gemm(
+                        ct,
+                        ct,
+                        m - k,
+                        n,
+                        k,
+                        zero_minus_one(one),
+                        &v1,
+                        ldv,
+                        work,
+                        ldwork,
+                        one,
+                        cc,
+                        ldc,
+                    )
                 })?;
             }
             let v2 = view2d(v.get_data(), vidx(0, col2), ldvu, k);
-            trmm(Side::Right, Uplo::Lower, Trans::NoTranspose, Diag::Unit, n, k, one, &v2, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                Diag::Unit,
+                n,
+                k,
+                one,
+                &v2,
+                ldv,
+                work,
+                ldwork,
+            )?;
             sub_conj_rows(c.get_data_mut(), work.get_data(), row2);
         }
         (Storev::Rowwise, Direct::Backward, Side::Right) => {
@@ -597,22 +1062,86 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
             let vcol2 = nu - ku; // V's column offset for V2 (V has N columns, side=Right)
             copy_plain_cols(c.get_data(), work.get_data_mut(), col2);
             let v2 = view2d(v.get_data(), vidx(0, vcol2), ldvu, k);
-            trmm(Side::Right, Uplo::Lower, ct, Diag::Unit, m, k, one, &v2, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                ct,
+                Diag::Unit,
+                m,
+                k,
+                one,
+                &v2,
+                ldv,
+                work,
+                ldwork,
+            )?;
             if n > k {
                 let a = view2d(c.get_data(), cidx(0, 0), ldcu, n - k);
                 let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, n - k);
-                gemm(Trans::NoTranspose, ct, m, k, n - k, one, &a, ldc, &v1, ldv, one, work, ldwork)?;
+                gemm(
+                    Trans::NoTranspose,
+                    ct,
+                    m,
+                    k,
+                    n - k,
+                    one,
+                    &a,
+                    ldc,
+                    &v1,
+                    ldv,
+                    one,
+                    work,
+                    ldwork,
+                )?;
             }
             let tt = view2d(t.get_data(), tidx(0, 0), ldtu, k);
-            trmm(Side::Right, Uplo::Lower, trans, Diag::NonUnit, m, k, one, &tt, ldt, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                trans,
+                Diag::NonUnit,
+                m,
+                k,
+                one,
+                &tt,
+                ldt,
+                work,
+                ldwork,
+            )?;
             if n > k {
                 let v1 = view2d(v.get_data(), vidx(0, 0), ldvu, n - k);
                 with_slice_mut2d(c.get_data_mut(), cidx(0, 0), ldcu, n - k, |cc| {
-                    gemm(Trans::NoTranspose, Trans::NoTranspose, m, n - k, k, zero_minus_one(one), work, ldwork, &v1, ldv, one, cc, ldc)
+                    gemm(
+                        Trans::NoTranspose,
+                        Trans::NoTranspose,
+                        m,
+                        n - k,
+                        k,
+                        zero_minus_one(one),
+                        work,
+                        ldwork,
+                        &v1,
+                        ldv,
+                        one,
+                        cc,
+                        ldc,
+                    )
                 })?;
             }
             let v2 = view2d(v.get_data(), vidx(0, vcol2), ldvu, k);
-            trmm(Side::Right, Uplo::Lower, Trans::NoTranspose, Diag::Unit, m, k, one, &v2, ldv, work, ldwork)?;
+            trmm(
+                Side::Right,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                Diag::Unit,
+                m,
+                k,
+                one,
+                &v2,
+                ldv,
+                work,
+                ldwork,
+            )?;
             sub_plain_cols(c.get_data_mut(), work.get_data(), col2);
         }
     }

@@ -94,7 +94,23 @@ pub fn slarf1l(
     ldc: i32,
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
-    larf1l(side, m, n, v, incv, tau, c, ldc, work, ilaslc, ilaslr, Trans::Transpose, sgemv, sger, true)
+    larf1l(
+        side,
+        m,
+        n,
+        v,
+        incv,
+        tau,
+        c,
+        ldc,
+        work,
+        ilaslc,
+        ilaslr,
+        Trans::Transpose,
+        sgemv,
+        sger,
+        true,
+    )
 }
 
 /// Real Double Precision implementation of `larf1l`
@@ -114,7 +130,23 @@ pub fn dlarf1l(
     ldc: i32,
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
-    larf1l(side, m, n, v, incv, tau, c, ldc, work, iladlc, iladlr, Trans::Transpose, dgemv, dger, false)
+    larf1l(
+        side,
+        m,
+        n,
+        v,
+        incv,
+        tau,
+        c,
+        ldc,
+        work,
+        iladlc,
+        iladlr,
+        Trans::Transpose,
+        dgemv,
+        dger,
+        false,
+    )
 }
 
 /// Complex Single Precision implementation of `larf1l`
@@ -239,9 +271,30 @@ fn with_slice_mut2d<T: Number>(
     Ok(())
 }
 
-type Gemv<T> =
-    fn(Trans, i32, i32, T, &FortranArray<T>, i32, &FortranArray<T>, i32, T, &mut FortranArray<T>, i32) -> Result<()>;
-type Ger<T> = fn(i32, i32, T, &FortranArray<T>, i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32) -> Result<()>;
+type Gemv<T> = fn(
+    Trans,
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
+type Ger<T> = fn(
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 
 /// Generic kernel, shared by all four precisions.
 ///
@@ -294,7 +347,11 @@ fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
             firstv += 1;
             i += incv;
         }
-        lastc = if apply_left { ilalc(lastv, n, c, ldc) } else { ilalr(m, lastv, c, ldc) };
+        lastc = if apply_left {
+            ilalc(lastv, n, c, ldc)
+        } else {
+            ilalr(m, lastv, c, ldc)
+        };
         if incv < 0 {
             i = 1 - incv;
         }
@@ -334,7 +391,10 @@ fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
             {
                 let c_data = c.get_data();
                 let w_data = work.get_data_mut();
-                for (w_j, c_lj) in w_data.iter_mut().zip(c_data[lastv_off..].iter().step_by(ldcu.max(1))).take(lastcu)
+                for (w_j, c_lj) in w_data
+                    .iter_mut()
+                    .zip(c_data[lastv_off..].iter().step_by(ldcu.max(1)))
+                    .take(lastcu)
                 {
                     *w_j += c_lj.conjugate();
                 }
@@ -344,7 +404,12 @@ fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
             {
                 let w_data = work.get_data();
                 let c_data = c.get_data_mut();
-                for (c_lj, w_j) in c_data[lastv_off..].iter_mut().step_by(ldcu.max(1)).zip(w_data).take(lastcu) {
+                for (c_lj, w_j) in c_data[lastv_off..]
+                    .iter_mut()
+                    .step_by(ldcu.max(1))
+                    .zip(w_data)
+                    .take(lastcu)
+                {
                     *c_lj -= tau * w_j.conjugate();
                 }
             }
@@ -358,7 +423,11 @@ fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
         // C(1:lastc,lastv) := (1 - tau) * C(1:lastc,lastv); DLARF1L uses
         // C(1:lastc,1) instead — see the module note.
         let alpha = one - tau;
-        let col_off = if right_trivial_uses_lastv_col { (lastv - 1) as usize * ldcu } else { 0 };
+        let col_off = if right_trivial_uses_lastv_col {
+            (lastv - 1) as usize * ldcu
+        } else {
+            0
+        };
         let c_data = c.get_data_mut();
         for c_j1 in c_data[col_off..].iter_mut().take(lastcu) {
             *c_j1 = alpha * *c_j1;
@@ -369,7 +438,19 @@ fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
 
         // w(1:lastc) := C(1:lastc,firstv:lastv-1) * v(firstv:lastv-1)
         let a = view2d(c.get_data(), (firstv - 1) as usize * ldcu, ldcu, span);
-        gemv(Trans::NoTranspose, lastc, span, one, &a, ldc, &v_i, incv, zero, work, 1)?;
+        gemv(
+            Trans::NoTranspose,
+            lastc,
+            span,
+            one,
+            &a,
+            ldc,
+            &v_i,
+            incv,
+            zero,
+            work,
+            1,
+        )?;
 
         // w(1:lastc) += C(1:lastc,lastv)
         let lastv_off = (lastv - 1) as usize * ldcu;
@@ -391,9 +472,13 @@ fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
         }
 
         // C(1:lastc,firstv:lastv-1) -= tau * w(1:lastc) * v(firstv:lastv-1)^H
-        with_slice_mut2d(c.get_data_mut(), (firstv - 1) as usize * ldcu, ldcu, span, |a| {
-            ger(lastc, span, zero - tau, work, 1, &v_i, incv, a, ldc)
-        })?;
+        with_slice_mut2d(
+            c.get_data_mut(),
+            (firstv - 1) as usize * ldcu,
+            ldcu,
+            span,
+            |a| ger(lastc, span, zero - tau, work, 1, &v_i, incv, a, ldc),
+        )?;
     }
     Ok(())
 }

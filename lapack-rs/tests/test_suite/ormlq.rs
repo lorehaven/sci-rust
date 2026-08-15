@@ -24,7 +24,20 @@ mod tests {
         let a = FortranArray::new(&[0.0_f64; 4], &[2, 2]);
         let tau = FortranArray::new(&[0.0_f64; 0], &[0]);
         let mut work = FortranArray::new(&[0.0_f64; 2], &[2]);
-        dormlq(Side::Left, Trans::NoTranspose, 2, 2, 0, &a, 2, &tau, &mut c, 2, &mut work).unwrap();
+        dormlq(
+            Side::Left,
+            Trans::NoTranspose,
+            2,
+            2,
+            0,
+            &a,
+            2,
+            &tau,
+            &mut c,
+            2,
+            &mut work,
+        )
+        .unwrap();
         assert_eq!(c.get_data(), &orig[..]);
     }
 
@@ -38,7 +51,9 @@ mod tests {
     fn matches_explicit_q_times_c_when_blocked() {
         let nq = 96usize;
         let k = 96usize;
-        let a0: Vec<f64> = (0..(nq * nq)).map(|i| ((i * 37 + 11) % 23) as f64 - 11.0).collect();
+        let a0: Vec<f64> = (0..(nq * nq))
+            .map(|i| ((i * 37 + 11) % 23) as f64 - 11.0)
+            .collect();
         let mut a = FortranArray::new(&a0, &[nq, nq]);
         let mut tau = FortranArray::new(&vec![0.0_f64; k], &[k]);
         let ws = lapack_rs::gelqf::dgelqf_work_size(nq as i32, nq as i32).max(1) as usize;
@@ -46,22 +61,29 @@ mod tests {
         dgelqf(nq as i32, nq as i32, &mut a, nq as i32, &mut tau, &mut work).unwrap();
 
         let mut q = a.clone();
-        let ws2 = lapack_rs::orglq::dorglq_work_size(nq as i32, nq as i32, k as i32).max(1) as usize;
+        let ws2 =
+            lapack_rs::orglq::dorglq_work_size(nq as i32, nq as i32, k as i32).max(1) as usize;
         let mut work2 = FortranArray::new(&vec![0.0_f64; ws2], &[ws2]);
-        dorglq(nq as i32, nq as i32, k as i32, &mut q, nq as i32, &tau, &mut work2).unwrap();
+        dorglq(
+            nq as i32, nq as i32, k as i32, &mut q, nq as i32, &tau, &mut work2,
+        )
+        .unwrap();
 
         for &side in &[Side::Left, Side::Right] {
             for &trans in &[Trans::NoTranspose, Trans::Transpose] {
                 // `C` is always `nq x nq` here since the underlying `Q` was
                 // built square (see above), regardless of `side`.
                 let (cm, cn) = (nq, nq);
-                let c0: Vec<f64> = (0..(cm * cn)).map(|i| ((i * 13 + 5) % 17) as f64 - 8.0).collect();
+                let c0: Vec<f64> = (0..(cm * cn))
+                    .map(|i| ((i * 13 + 5) % 17) as f64 - 8.0)
+                    .collect();
 
                 let mut c_orm = FortranArray::new(&c0, &[cm, cn]);
-                let mut work3 = FortranArray::new(&vec![0.0_f64; cn.max(cm) * 64], &[cn.max(cm) * 64]);
+                let mut work3 =
+                    FortranArray::new(&vec![0.0_f64; cn.max(cm) * 64], &[cn.max(cm) * 64]);
                 dormlq(
-                    side, trans, cm as i32, cn as i32, k as i32, &a, nq as i32, &tau, &mut c_orm, cm as i32,
-                    &mut work3,
+                    side, trans, cm as i32, cn as i32, k as i32, &a, nq as i32, &tau, &mut c_orm,
+                    cm as i32, &mut work3,
                 )
                 .unwrap();
 

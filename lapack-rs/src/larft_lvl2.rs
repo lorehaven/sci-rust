@@ -258,7 +258,12 @@ pub(crate) const fn strided_len(count: i32, stride: usize) -> usize {
 /// past the end" tolerance `view`/`view2d` need doesn't apply here, since a
 /// zero-count caller should skip gathering (and scattering) entirely rather
 /// than reading `data[offset]` at all.
-pub(crate) fn gather_strided<T: Number>(data: &[T], offset: usize, count: usize, stride: usize) -> FortranArray<T> {
+pub(crate) fn gather_strided<T: Number>(
+    data: &[T],
+    offset: usize,
+    count: usize,
+    stride: usize,
+) -> FortranArray<T> {
     let buf: Vec<T> = (0..count).map(|c| data[offset + c * stride]).collect();
     FortranArray::new(&buf, &[count])
 }
@@ -291,7 +296,12 @@ pub(crate) fn with_strided_slice_mut<T: Number>(
 /// however many more columns happen to fit in `data`. See [`view`] for why
 /// `offset` is clamped rather than trusted.
 #[allow(clippy::cast_sign_loss)]
-pub(crate) fn view2d<T: Number>(data: &[T], offset: usize, lda: usize, cols: i32) -> FortranArray<T> {
+pub(crate) fn view2d<T: Number>(
+    data: &[T],
+    offset: usize,
+    lda: usize,
+    cols: i32,
+) -> FortranArray<T> {
     let offset = offset.min(data.len());
     let cols = cols.max(0) as usize;
     let end = (offset + lda * cols).min(data.len());
@@ -340,9 +350,21 @@ pub(crate) fn with_slice_mut2d<T: Number>(
     Ok(())
 }
 
-type Gemv<T> =
-    fn(Trans, i32, i32, T, &FortranArray<T>, i32, &FortranArray<T>, i32, T, &mut FortranArray<T>, i32) -> Result<()>;
-type Trmv<T> = fn(Uplo, Trans, Diag, i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32) -> Result<()>;
+type Gemv<T> = fn(
+    Trans,
+    i32,
+    i32,
+    T,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    i32,
+    T,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
+type Trmv<T> =
+    fn(Uplo, Trans, Diag, i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32) -> Result<()>;
 #[allow(clippy::type_complexity)]
 type Gemm<T> = fn(
     Trans,
@@ -506,7 +528,19 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                     } else {
                         let x = view(v_data, vidx(ii, ii + 1), strided_len(nn, ldvu));
                         with_slice_mut(t.get_data_mut(), tidx(0, ii), ii, |y| {
-                            gemv(Trans::NoTranspose, ii as i32, nn, zero - taui, &a, ldv, &x, ldv, one, y, 1)
+                            gemv(
+                                Trans::NoTranspose,
+                                ii as i32,
+                                nn,
+                                zero - taui,
+                                &a,
+                                ldv,
+                                &x,
+                                ldv,
+                                one,
+                                y,
+                                1,
+                            )
                         })?;
                     }
                 }
@@ -514,7 +548,16 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
             // T(1:i-1,i) := T(1:i-1,1:i-1) * T(1:i-1,i)
             let a = view2d(t.get_data(), tidx(0, 0), ldtu, ii as i32);
             with_slice_mut(t.get_data_mut(), tidx(0, ii), ii, |x| {
-                trmv(Uplo::Upper, Trans::NoTranspose, Diag::NonUnit, ii as i32, &a, ldt, x, 1)
+                trmv(
+                    Uplo::Upper,
+                    Trans::NoTranspose,
+                    Diag::NonUnit,
+                    ii as i32,
+                    &a,
+                    ldt,
+                    x,
+                    1,
+                )
             })?;
             t.get_data_mut()[tidx(ii, ii)] = taui;
             prevlastv = if ii > 0 { prevlastv.max(lastv) } else { lastv };
@@ -566,7 +609,8 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                     match storev {
                         Storev::Columnwise => {
                             for jj in (ii + 1)..ku {
-                                t_data[tidx(jj, ii)] = (zero - taui) * v_data[vidx(fixed0, jj)].conjugate();
+                                t_data[tidx(jj, ii)] =
+                                    (zero - taui) * v_data[vidx(fixed0, jj)].conjugate();
                             }
                         }
                         Storev::Rowwise => {
@@ -585,7 +629,19 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                         let a = view2d(v_data, vidx(jbound - 1, ii + 1), ldvu, ylen as i32);
                         let x = view(v_data, vidx(jbound - 1, ii), strided_len(m, 1));
                         with_slice_mut(t.get_data_mut(), tidx(ii + 1, ii), ylen, |y| {
-                            gemv(trans, m, ylen as i32, zero - taui, &a, ldv, &x, 1, one, y, 1)
+                            gemv(
+                                trans,
+                                m,
+                                ylen as i32,
+                                zero - taui,
+                                &a,
+                                ldv,
+                                &x,
+                                1,
+                                one,
+                                y,
+                                1,
+                            )
                         })?;
                     }
                     Storev::Rowwise => {
@@ -596,27 +652,45 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                         let a = view2d(v_data, vidx(ii + 1, jbound - 1), ldvu, nn);
                         if conjugate_rowwise {
                             let b = view2d(v_data, vidx(ii, jbound - 1), ldvu, nn);
-                            with_slice_mut2d(t.get_data_mut(), tidx(ii + 1, ii), ylen, ldtu, |y| {
-                                gemm(
+                            with_slice_mut2d(
+                                t.get_data_mut(),
+                                tidx(ii + 1, ii),
+                                ylen,
+                                ldtu,
+                                |y| {
+                                    gemm(
+                                        Trans::NoTranspose,
+                                        Trans::ConjugateTranspose,
+                                        ylen as i32,
+                                        1,
+                                        nn,
+                                        zero - taui,
+                                        &a,
+                                        ldv,
+                                        &b,
+                                        ldv,
+                                        one,
+                                        y,
+                                        ldt,
+                                    )
+                                },
+                            )?;
+                        } else {
+                            let x = view(v_data, vidx(ii, jbound - 1), strided_len(nn, ldvu));
+                            with_slice_mut(t.get_data_mut(), tidx(ii + 1, ii), ylen, |y| {
+                                gemv(
                                     Trans::NoTranspose,
-                                    Trans::ConjugateTranspose,
                                     ylen as i32,
-                                    1,
                                     nn,
                                     zero - taui,
                                     &a,
                                     ldv,
-                                    &b,
+                                    &x,
                                     ldv,
                                     one,
                                     y,
-                                    ldt,
+                                    1,
                                 )
-                            })?;
-                        } else {
-                            let x = view(v_data, vidx(ii, jbound - 1), strided_len(nn, ldvu));
-                            with_slice_mut(t.get_data_mut(), tidx(ii + 1, ii), ylen, |y| {
-                                gemv(Trans::NoTranspose, ylen as i32, nn, zero - taui, &a, ldv, &x, ldv, one, y, 1)
                             })?;
                         }
                     }
@@ -624,7 +698,16 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                 // T(i+1:k,i) := T(i+1:k,i+1:k) * T(i+1:k,i)
                 let a = view2d(t.get_data(), tidx(ii + 1, ii + 1), ldtu, ylen as i32);
                 with_slice_mut(t.get_data_mut(), tidx(ii + 1, ii), ylen, |x| {
-                    trmv(Uplo::Lower, Trans::NoTranspose, Diag::NonUnit, ylen as i32, &a, ldt, x, 1)
+                    trmv(
+                        Uplo::Lower,
+                        Trans::NoTranspose,
+                        Diag::NonUnit,
+                        ylen as i32,
+                        &a,
+                        ldt,
+                        x,
+                        1,
+                    )
                 })?;
                 prevlastv = if i1 > 1 { prevlastv.min(lastv) } else { lastv };
             }

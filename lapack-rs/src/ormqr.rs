@@ -77,8 +77,17 @@ type Orm2r<T> = fn(
     &mut FortranArray<T>,
 ) -> Result<()>;
 /// A precision-specific `larft`.
-type Larft<T> =
-    fn(Direct, Storev, i32, i32, &FortranArray<T>, i32, &FortranArray<T>, &mut FortranArray<T>, i32) -> Result<()>;
+type Larft<T> = fn(
+    Direct,
+    Storev,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+) -> Result<()>;
 /// A precision-specific `larfb`.
 #[allow(clippy::type_complexity)]
 type Larfb<T> = fn(
@@ -119,9 +128,14 @@ pub fn sormqr(
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or T for real ORMQR"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or T for real ORMQR",
+        ));
     }
-    ormqr(side, trans, m, n, k, a, lda, tau, c, ldc, work, "SORMQR", sorm2r, slarft, slarfb)
+    ormqr(
+        side, trans, m, n, k, a, lda, tau, c, ldc, work, "SORMQR", sorm2r, slarft, slarfb,
+    )
 }
 
 /// Real Double Precision implementation of `ormqr`
@@ -144,9 +158,14 @@ pub fn dormqr(
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or T for real DORMQR"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or T for real DORMQR",
+        ));
     }
-    ormqr(side, trans, m, n, k, a, lda, tau, c, ldc, work, "DORMQR", dorm2r, dlarft, dlarfb)
+    ormqr(
+        side, trans, m, n, k, a, lda, tau, c, ldc, work, "DORMQR", dorm2r, dlarft, dlarfb,
+    )
 }
 
 /// Complex Single Precision implementation of `unmqr`
@@ -169,9 +188,14 @@ pub fn cunmqr(
     work: &mut FortranArray<num::complex::Complex<f32>>,
 ) -> Result<()> {
     if trans == Trans::Transpose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for complex CUNMQR"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or C for complex CUNMQR",
+        ));
     }
-    ormqr(side, trans, m, n, k, a, lda, tau, c, ldc, work, "CUNMQR", cunm2r, clarft, clarfb)
+    ormqr(
+        side, trans, m, n, k, a, lda, tau, c, ldc, work, "CUNMQR", cunm2r, clarft, clarfb,
+    )
 }
 
 /// Complex Double Precision implementation of `unmqr`
@@ -194,9 +218,14 @@ pub fn zunmqr(
     work: &mut FortranArray<num::complex::Complex<f64>>,
 ) -> Result<()> {
     if trans == Trans::Transpose {
-        return Err(LapackError::invalid_argument(2, "TRANS must be N or C for complex ZUNMQR"));
+        return Err(LapackError::invalid_argument(
+            2,
+            "TRANS must be N or C for complex ZUNMQR",
+        ));
     }
-    ormqr(side, trans, m, n, k, a, lda, tau, c, ldc, work, "ZUNMQR", zunm2r, zlarft, zlarfb)
+    ormqr(
+        side, trans, m, n, k, a, lda, tau, c, ldc, work, "ZUNMQR", zunm2r, zlarft, zlarfb,
+    )
 }
 
 /// Applies `f` to the `(ld, cols)`-shaped sub-block of `data` starting at
@@ -258,10 +287,16 @@ fn ormqr<T: Scalar<Real = R> + Number, R: RealScalar>(
         return Err(LapackError::invalid_argument(5, "K must be in 0..=NQ"));
     }
     if lda < 1.max(nq) {
-        return Err(LapackError::invalid_argument(7, "LDA must be at least max(1, NQ)"));
+        return Err(LapackError::invalid_argument(
+            7,
+            "LDA must be at least max(1, NQ)",
+        ));
     }
     if ldc < 1.max(m) {
-        return Err(LapackError::invalid_argument(10, "LDC must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            10,
+            "LDC must be at least max(1, M)",
+        ));
     }
     if m == 0 || n == 0 || k == 0 {
         return Ok(());
@@ -309,7 +344,17 @@ fn ormqr<T: Scalar<Real = R> + Number, R: RealScalar>(
         let v = view2d(a_data, vidx(i0, i0), ldau, ib as i32);
         let tau_panel = view(tau.get_data(), i0, ib);
         let mut t = FortranArray::new(&vec![T::zero(); ib * ib], &[ib, ib]);
-        larft(Direct::Forward, Storev::Columnwise, (nq as usize - i0) as i32, ib as i32, &v, lda, &tau_panel, &mut t, ib as i32)?;
+        larft(
+            Direct::Forward,
+            Storev::Columnwise,
+            (nq as usize - i0) as i32,
+            ib as i32,
+            &v,
+            lda,
+            &tau_panel,
+            &mut t,
+            ib as i32,
+        )?;
 
         let (mi, ni, ic, jc) = if left {
             (mu - i0, nu, i0, 0)
@@ -320,7 +365,23 @@ fn ormqr<T: Scalar<Real = R> + Number, R: RealScalar>(
         let ldwork = nw as usize;
         let mut fb_work = FortranArray::new(&vec![T::zero(); ldwork * ib], &[ldwork, ib]);
         with_slice_mut2d(c.get_data_mut(), cidx(ic, jc), ldcu, ni as i32, |cblk| {
-            larfb(side, trans, Direct::Forward, Storev::Columnwise, mi as i32, ni as i32, ib as i32, &v, lda, &t, ib as i32, cblk, ldc, &mut fb_work, ldwork as i32)
+            larfb(
+                side,
+                trans,
+                Direct::Forward,
+                Storev::Columnwise,
+                mi as i32,
+                ni as i32,
+                ib as i32,
+                &v,
+                lda,
+                &t,
+                ib as i32,
+                cblk,
+                ldc,
+                &mut fb_work,
+                ldwork as i32,
+            )
         })?;
 
         if forward {

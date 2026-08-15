@@ -21,7 +21,18 @@ mod tests {
         let v = FortranArray::new(&[1.0_f64, 2.0, 3.0, 4.0, 5.0], &[5, 1]);
         let tau = FortranArray::new(&[7.0_f64], &[1]);
         let mut t = FortranArray::new(&[0.0_f64], &[1, 1]);
-        dlarft(Direct::Forward, Storev::Columnwise, 5, 1, &v, 5, &tau, &mut t, 1).unwrap();
+        dlarft(
+            Direct::Forward,
+            Storev::Columnwise,
+            5,
+            1,
+            &v,
+            5,
+            &tau,
+            &mut t,
+            1,
+        )
+        .unwrap();
         assert_eq!(t.get_data()[0], 7.0);
     }
 
@@ -31,7 +42,18 @@ mod tests {
         let v = FortranArray::new(&[9.0_f64], &[1, 1]);
         let tau = FortranArray::new(&[3.0_f64], &[1]);
         let mut t = FortranArray::new(&[0.0_f64], &[1, 1]);
-        dlarft(Direct::Forward, Storev::Columnwise, 1, 1, &v, 1, &tau, &mut t, 1).unwrap();
+        dlarft(
+            Direct::Forward,
+            Storev::Columnwise,
+            1,
+            1,
+            &v,
+            1,
+            &tau,
+            &mut t,
+            1,
+        )
+        .unwrap();
         assert_eq!(t.get_data()[0], 3.0);
     }
 
@@ -46,19 +68,27 @@ mod tests {
                 let (n, k) = (12, 5);
                 let ldv = if storev == Storev::Columnwise { n } else { k };
                 let vcols = if storev == Storev::Columnwise { k } else { n };
-                let v_data: Vec<f64> = (0..(ldv * vcols)).map(|i| f64::from(i) * 0.37 - 3.1).collect();
+                let v_data: Vec<f64> = (0..(ldv * vcols))
+                    .map(|i| f64::from(i) * 0.37 - 3.1)
+                    .collect();
                 let tau_data: Vec<f64> = (0..k).map(|i| f64::from(i) * 0.21 + 0.5).collect();
 
                 let v = FortranArray::new(&v_data, &[ldv as usize, vcols as usize]);
                 let tau = FortranArray::new(&tau_data, &[k as usize]);
 
-                let mut t_direct = FortranArray::new(&vec![0.0_f64; (k * k) as usize], &[k as usize, k as usize]);
+                let mut t_direct =
+                    FortranArray::new(&vec![0.0_f64; (k * k) as usize], &[k as usize, k as usize]);
                 dlarft_lvl2(direct, storev, n, k, &v, ldv, &tau, &mut t_direct, k).unwrap();
 
-                let mut t_larft = FortranArray::new(&vec![0.0_f64; (k * k) as usize], &[k as usize, k as usize]);
+                let mut t_larft =
+                    FortranArray::new(&vec![0.0_f64; (k * k) as usize], &[k as usize, k as usize]);
                 dlarft(direct, storev, n, k, &v, ldv, &tau, &mut t_larft, k).unwrap();
 
-                assert_eq!(t_direct.get_data(), t_larft.get_data(), "direct={direct:?} storev={storev:?}");
+                assert_eq!(
+                    t_direct.get_data(),
+                    t_larft.get_data(),
+                    "direct={direct:?} storev={storev:?}"
+                );
             }
         }
     }
@@ -88,7 +118,9 @@ mod tests {
         let k = 80; // > NX = 64, forces at least one recursive split
         let mut rng_state = 12_345_u64;
         let mut next = || {
-            rng_state = rng_state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            rng_state = rng_state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1);
             #[allow(clippy::cast_precision_loss)]
             let v = ((rng_state >> 11) as f64 / (1_u64 << 53) as f64).mul_add(2.0, -1.0);
             v
@@ -113,14 +145,29 @@ mod tests {
         let v = FortranArray::new(&v_data, &[n, k]);
         let tau = FortranArray::new(&tau_data, &[k]);
         let mut t = FortranArray::new(&vec![0.0_f64; k * k], &[k, k]);
-        dlarft(Direct::Forward, Storev::Columnwise, n as i32, k as i32, &v, n as i32, &tau, &mut t, k as i32).unwrap();
+        dlarft(
+            Direct::Forward,
+            Storev::Columnwise,
+            n as i32,
+            k as i32,
+            &v,
+            n as i32,
+            &tau,
+            &mut t,
+            k as i32,
+        )
+        .unwrap();
 
         // Diagonal of T must be TAU, and T must be upper triangular (the
         // routine's own documented contract).
         for (j, &tau_j) in tau_data.iter().enumerate() {
             assert_eq!(t.get_data()[j * k + j], tau_j);
             for i in (j + 1)..k {
-                assert_eq!(t.get_data()[j * k + i], 0.0, "T not upper triangular at ({i},{j})");
+                assert_eq!(
+                    t.get_data()[j * k + i],
+                    0.0,
+                    "T not upper triangular at ({i},{j})"
+                );
             }
         }
 
@@ -141,7 +188,18 @@ mod tests {
         let mut work1 = FortranArray::new(&[0.0_f64], &[1]);
         for j in (0..k).rev() {
             let v_col = FortranArray::new(&v_data[j * n..(j + 1) * n], &[n]);
-            dlarf(Side::Left, n as i32, 1, &v_col, 1, tau_data[j], &mut c_seq, n as i32, &mut work1).unwrap();
+            dlarf(
+                Side::Left,
+                n as i32,
+                1,
+                &v_col,
+                1,
+                tau_data[j],
+                &mut c_seq,
+                n as i32,
+                &mut work1,
+            )
+            .unwrap();
         }
 
         // Block application via T: w = V^T * probe; probe -= V * (T * w).
@@ -191,10 +249,16 @@ mod tests {
         )
         .unwrap();
 
-        for (i, (&seq, &block)) in c_seq.get_data().iter().zip(c_block.get_data().iter()).enumerate() {
-            assert!((seq - block).abs() < 1e-8, "mismatch at {i}: seq={seq} block={block}");
+        for (i, (&seq, &block)) in c_seq
+            .get_data()
+            .iter()
+            .zip(c_block.get_data().iter())
+            .enumerate()
+        {
+            assert!(
+                (seq - block).abs() < 1e-8,
+                "mismatch at {i}: seq={seq} block={block}"
+            );
         }
     }
 }
-
-

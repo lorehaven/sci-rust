@@ -189,7 +189,10 @@ fn org2r<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
         return Err(LapackError::invalid_argument(3, "K must be in 0..=N"));
     }
     if lda < 1.max(m) {
-        return Err(LapackError::invalid_argument(5, "LDA must be at least max(1, M)"));
+        return Err(LapackError::invalid_argument(
+            5,
+            "LDA must be at least max(1, M)",
+        ));
     }
     if n <= 0 {
         return Ok(());

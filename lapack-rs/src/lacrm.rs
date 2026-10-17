@@ -23,15 +23,10 @@
 //!   call unchanged.
 //! - `c`: On exit, the `m` by `n` product `A * B`.
 //! - `ldc`: Leading dimension of `C`; same convention as `lda`.
-//! - `rwork`: Real scratch space, dimension `2*m*n`, matching the
-//!   reference's own workspace requirement. The reference splits it into
-//!   two `m`-by-`n` halves and round-trips both `gemm` calls' input *and*
-//!   output through them; since nothing downstream of this routine ever
-//!   reads `rwork` back (it exists only because the reference's `DGEMM`
-//!   needs a `FortranArray`-shaped operand, which here is instead a
-//!   freshly built one), this port only uses it for the extracted
-//!   real/imaginary part of `A` that feeds each `gemm` call, not as a
-//!   round-trip buffer for the result too.
+//! - `rwork`: Real scratch space, dimension `2*m*n`. As in the reference it
+//!   is split into two `m`-by-`n` halves: the real (then imaginary) part of
+//!   `A` is staged in the first, and each `gemm` product is left in the
+//!   second, so on exit the halves hold `Im(A)` and `Im(A) * B`.
 //!
 //! # Note
 //! This function is part of the LAPACK library.
@@ -137,6 +132,8 @@ fn lacrm<R: num::traits::Float + Number>(
         .expect("m, n, ldb and the freshly built m-by-n operands are always consistent");
 
         let out_data = out.get_data();
+        // The reference leaves each product in the second half of `rwork`.
+        rwork.get_data_mut()[mu * nu..mu * nu * 2].copy_from_slice(out_data);
         for j in 1..=n {
             for i in 1..=m {
                 let v = out_data[usize::try_from((j - 1) * m + (i - 1)).unwrap_or(0)];

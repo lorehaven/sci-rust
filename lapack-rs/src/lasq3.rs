@@ -165,7 +165,7 @@ type Lasq5Fn<T> = fn(
     i32,
     &mut FortranArray<T>,
     i32,
-    T,
+    &mut T,
     T,
     &mut T,
     &mut T,
@@ -174,6 +174,7 @@ type Lasq5Fn<T> = fn(
     &mut T,
     &mut T,
     bool,
+    T,
 );
 type Lasq6Fn<T> =
     fn(i32, i32, &mut FortranArray<T>, i32, &mut T, &mut T, &mut T, &mut T, &mut T, &mut T);
@@ -345,8 +346,8 @@ fn lasq3<T: Number + num::traits::Float>(
     let mut needs_underflow_guard = false;
     loop {
         lasq5(
-            i0, n0, z, pp, tau, sigma, &mut dmin, &mut dmin1, &mut dmin2, &mut dn, &mut dn1,
-            &mut dn2, ieee,
+            i0, n0, z, pp, &mut tau, sigma, &mut dmin, &mut dmin1, &mut dmin2, &mut dn, &mut dn1,
+            &mut dn2, ieee, eps,
         );
         *ndiv += n0 - i0 + 2;
         *iter += 1;

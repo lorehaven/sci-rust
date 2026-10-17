@@ -171,9 +171,10 @@ fn laqr1_complex<T: Scalar<Real = R> + Number, R: RealScalar>(
             v[1_i32] = zero;
             v[2_i32] = zero;
         } else {
-            let h21s = h[(2_i32, 1_i32)] / T::from_real(s);
+            let sd = T::from_real(s);
+            let h21s = h[(2_i32, 1_i32)].fortran_div(sd);
             v[1_i32] = h21s * h[(1_i32, 2_i32)]
-                + (h[(1_i32, 1_i32)] - s1) * ((h[(1_i32, 1_i32)] - s2) / T::from_real(s));
+                + (h[(1_i32, 1_i32)] - s1) * (h[(1_i32, 1_i32)] - s2).fortran_div(sd);
             v[2_i32] = h21s * (h[(1_i32, 1_i32)] + h[(2_i32, 2_i32)] - s1 - s2);
         }
     } else {
@@ -185,9 +186,9 @@ fn laqr1_complex<T: Scalar<Real = R> + Number, R: RealScalar>(
             v[3_i32] = zero;
         } else {
             let sd = T::from_real(s);
-            let h21s = h[(2_i32, 1_i32)] / sd;
-            let h31s = h[(3_i32, 1_i32)] / sd;
-            v[1_i32] = (h[(1_i32, 1_i32)] - s1) * ((h[(1_i32, 1_i32)] - s2) / sd)
+            let h21s = h[(2_i32, 1_i32)].fortran_div(sd);
+            let h31s = h[(3_i32, 1_i32)].fortran_div(sd);
+            v[1_i32] = (h[(1_i32, 1_i32)] - s1) * (h[(1_i32, 1_i32)] - s2).fortran_div(sd)
                 + h[(1_i32, 2_i32)] * h21s
                 + h[(1_i32, 3_i32)] * h31s;
             v[2_i32] =

@@ -59,8 +59,11 @@ mod test_suite {
         mod trsm;
         mod trsv;
     }
+    mod bdsqr;
     mod chla_transtype;
     mod csrscl;
+    mod gebd2;
+    mod gebrd;
     mod gelq2;
     mod gelqf;
     mod geqr2;
@@ -136,23 +139,30 @@ mod test_suite {
     mod lartgs;
     mod laruv;
     mod las2;
+    mod lascl;
     mod lasd5;
     mod lasdt;
     mod laset;
+    mod lasq1;
+    mod lasq2;
     mod lasq3;
     mod lasq4;
     mod lasq5;
     mod lasq6;
+    mod lasr;
+    mod lasrt;
     mod lassq;
     mod lasv2;
     mod laswp;
     mod lasy2;
     mod lsamen;
     mod org2r;
+    mod orgbr;
     mod orgl2;
     mod orglq;
     mod orgqr;
     mod orm2r;
+    mod ormbr;
     mod orml2;
     mod ormlq;
     mod ormqr;
@@ -162,5 +172,6 @@ mod test_suite {
     mod syswapr;
 }
 pub mod shared {
+    pub mod bidiag;
     pub mod convert;
 }

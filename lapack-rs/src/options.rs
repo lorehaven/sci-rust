@@ -80,6 +80,57 @@ pub enum Storev {
     Rowwise,
 }
 
+/// The order `lasrt` sorts into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SortOrder {
+    /// Sort into increasing order (`'I'`).
+    Increasing,
+    /// Sort into decreasing order (`'D'`).
+    Decreasing,
+}
+
+/// The storage structure of the matrix `lascl` scales.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MatrixType {
+    /// A full matrix (`'G'`).
+    General,
+    /// A lower triangular matrix (`'L'`).
+    LowerTriangular,
+    /// An upper triangular matrix (`'U'`).
+    UpperTriangular,
+    /// An upper Hessenberg matrix (`'H'`).
+    UpperHessenberg,
+    /// A symmetric band matrix with lower bandwidth `kl` and upper bandwidth
+    /// `ku`, only the lower half stored (`'B'`).
+    SymmetricBandLower,
+    /// A symmetric band matrix, only the upper half stored (`'Q'`).
+    SymmetricBandUpper,
+    /// A band matrix in the `gbtrf` layout, with `kl` extra rows of fill-in
+    /// space (`'Z'`).
+    Band,
+}
+
+/// The pivot plane of a sequence of plane rotations (`lasr`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Pivot {
+    /// Variable pivot: rotation `j` acts in the plane `(j, j+1)` (`'V'`).
+    Variable,
+    /// Top pivot: rotation `j` acts in the plane `(1, j+1)` (`'T'`).
+    Top,
+    /// Bottom pivot: rotation `j` acts in the plane `(j, last)` (`'B'`).
+    Bottom,
+}
+
+/// Which of the two orthogonal/unitary matrices from a bidiagonal reduction
+/// (`gebrd`) a routine such as `orgbr` or `ormbr` works with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Vect {
+    /// `Q`, the left transformation (`'Q'`).
+    Q,
+    /// `Pᴴ`, the right transformation (`'P'`).
+    P,
+}
+
 /// Which matrix (or vector) norm a `lan*` routine should compute.
 ///
 /// Unlike the other option enums, several variants accept more than one
@@ -167,6 +218,20 @@ option_enum!(
 option_enum!(Diag, "diagonal", Self::NonUnit => 'N', Self::Unit => 'U');
 option_enum!(Side, "side", Self::Left => 'L', Self::Right => 'R');
 option_enum!(Direct, "reflector direction", Self::Forward => 'F', Self::Backward => 'B');
+option_enum!(SortOrder, "sort order", Self::Increasing => 'I', Self::Decreasing => 'D');
+option_enum!(
+    MatrixType,
+    "matrix type",
+    Self::General => 'G',
+    Self::LowerTriangular => 'L',
+    Self::UpperTriangular => 'U',
+    Self::UpperHessenberg => 'H',
+    Self::SymmetricBandLower => 'B',
+    Self::SymmetricBandUpper => 'Q',
+    Self::Band => 'Z',
+);
+option_enum!(Pivot, "pivot", Self::Variable => 'V', Self::Top => 'T', Self::Bottom => 'B');
+option_enum!(Vect, "bidiagonal reduction matrix", Self::Q => 'Q', Self::P => 'P');
 option_enum!(Storev, "reflector storage", Self::Columnwise => 'C', Self::Rowwise => 'R');
 
 #[cfg(test)]

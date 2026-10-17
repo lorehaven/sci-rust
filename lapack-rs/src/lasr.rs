@@ -1,0 +1,187 @@
+//! Applies a sequence of plane rotations to a general rectangular matrix.
+//!
+//! # [Original] Online Documentation
+//! - [LAPACK Documentation](http://www.netlib.org/lapack/explore-html/)
+//!
+//! # Purpose
+//! `lasr` applies a sequence of plane rotations to a real or complex matrix
+//! `A`, from either the left or the right. With `P` the product of the
+//! rotations, `A := P*A` when `side` is [`Side::Left`] and `A := A*Pᵀ` when it
+//! is [`Side::Right`]. The rotations are real: `c(k)` and `s(k)` hold the
+//! cosine and sine of the `k`-th rotation `R(k)`, and `P` is formed as
+//! `R(z-1)*...*R(2)*R(1)` ([`Direct::Forward`]) or `R(1)*R(2)*...*R(z-1)`
+//! ([`Direct::Backward`]), with `z = m` (left) or `n` (right).
+//!
+//! The plane each `R(k)` acts in depends on [`Pivot`]: `(k, k+1)` for
+//! `Variable`, `(1, k+1)` for `Top`, `(k, z)` for `Bottom`.
+//!
+//! # Arguments
+//! - `side`: Apply from the left or the right.
+//! - `pivot`: The plane of each rotation.
+//! - `direct`: Whether `P` is the forward or backward product.
+//! - `m`, `n`: The dimensions of `A`.
+//! - `c`, `s`: The cosines and sines, dimension `z - 1`.
+//! - `a`: `[in,out]` - the matrix; on exit the transformed matrix.
+//! - `lda`: The leading dimension of `A`, `>= max(1, m)`.
+//!
+//! # Errors
+//! Returns [`LapackError`] for `m < 0` (argument 4), `n < 0` (5) or
+//! `lda < max(1, m)` (9). The reference's `SIDE`, `PIVOT` and `DIRECT`
+//! checks (1-3) cannot occur: those are enums here.
+//!
+//! # Note
+//! A rotation with `c == 1` and `s == 0` is skipped exactly as in the
+//! reference. All twelve loop nests are folded into one by describing each
+//! rotation as a pair of lines (rows for `Left`, columns for `Right`) and the
+//! order they are visited in; the arithmetic per element is unchanged. This
+//! function is part of the LAPACK library.
+
+use fortran_array::prelude::*;
+
+use crate::error::{LapackError, Result};
+use crate::options::{Direct, Pivot, Side};
+
+macro_rules! lasr_wrapper {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty) => {
+        $(#[$doc])*
+        ///
+        /// # Errors
+        ///
+        /// This function validates its arguments.
+        pub fn $name(
+            side: Side,
+            pivot: Pivot,
+            direct: Direct,
+            m: i32,
+            n: i32,
+            c: &FortranArray<$r>,
+            s: &FortranArray<$r>,
+            a: &mut FortranArray<$t>,
+            lda: i32,
+        ) -> Result<()> {
+            lasr(side, pivot, direct, m, n, c, s, a, lda)
+        }
+    };
+}
+
+lasr_wrapper!(
+    /// Real Single Precision implementation of lasr
+    slasr, f32, f32
+);
+lasr_wrapper!(
+    /// Real Double Precision implementation of lasr
+    dlasr, f64, f64
+);
+lasr_wrapper!(
+    /// Complex Single Precision implementation of lasr
+    clasr, num::complex::Complex<f32>, f32
+);
+lasr_wrapper!(
+    /// Complex Double Precision implementation of lasr
+    zlasr, num::complex::Complex<f64>, f64
+);
+
+fn lasr<T, R>(
+    side: Side,
+    pivot: Pivot,
+    direct: Direct,
+    m: i32,
+    n: i32,
+    c: &FortranArray<R>,
+    s: &FortranArray<R>,
+    a: &mut FortranArray<T>,
+    lda: i32,
+) -> Result<()>
+where
+    T: Scalar<Real = R> + Number,
+    R: RealScalar,
+{
+    if m < 0 {
+        return Err(LapackError::invalid_argument(4, "M must be non-negative"));
+    }
+    if n < 0 {
+        return Err(LapackError::invalid_argument(5, "N must be non-negative"));
+    }
+    if lda < 1.max(m) {
+        return Err(LapackError::invalid_argument(
+            9,
+            "LDA must be at least max(1, M)",
+        ));
+    }
+    lasr_at(side, pivot, direct, m, n, |k| c[k], |k| s[k], a, 1, 1);
+    Ok(())
+}
+
+/// The rotation kernel, on the `m x n` block of `a` whose top-left corner is
+/// `a(row0, col0)`, with the rotations supplied by `c_at`/`s_at` (1-based).
+///
+/// This is how the reference's callers pass a sub-block as `A(LL, 1)` and
+/// slices of a work array as `C`/`S` - the public [`lasr`] validates and
+/// calls it with a corner of `(1, 1)`.
+#[allow(clippy::float_cmp)]
+pub(crate) fn lasr_at<T, R>(
+    side: Side,
+    pivot: Pivot,
+    direct: Direct,
+    m: i32,
+    n: i32,
+    c_at: impl Fn(i32) -> R,
+    s_at: impl Fn(i32) -> R,
+    a: &mut FortranArray<T>,
+    row0: i32,
+    col0: i32,
+) where
+    T: Scalar<Real = R> + Number,
+    R: RealScalar,
+{
+    if m == 0 || n == 0 {
+        return;
+    }
+
+    // `z` lines of length `len`; line `l`, position `i` lives at `at(l, i)`.
+    let (z, len) = match side {
+        Side::Left => (m, n),
+        Side::Right => (n, m),
+    };
+    let at = move |l: i32, i: i32| match side {
+        Side::Left => (row0 + l - 1, col0 + i - 1),
+        Side::Right => (row0 + i - 1, col0 + l - 1),
+    };
+
+    // (p, q, k): rotation k acts on lines p and q, in forward order.
+    let mut planes: Vec<(i32, i32, i32)> = match pivot {
+        Pivot::Variable => (1..z).map(|j| (j, j + 1, j)).collect(),
+        Pivot::Top => (2..=z).map(|j| (1, j, j - 1)).collect(),
+        Pivot::Bottom => (1..z).map(|j| (j, z, j)).collect(),
+    };
+    if direct == Direct::Backward {
+        planes.reverse();
+    }
+
+    let one = R::one();
+    let zero = R::zero();
+    for (p, q, k) in planes {
+        let (ct, st) = (c_at(k), s_at(k));
+        if ct == one && st == zero {
+            continue;
+        }
+        // Mixed-mode real*complex in the reference promotes the real
+        // operand to complex, so these are full complex multiplies.
+        let (cc, ss) = (T::from_real(ct), T::from_real(st));
+        for i in 1..=len {
+            let (ip, iq) = (at(p, i), at(q, i));
+            match pivot {
+                Pivot::Variable | Pivot::Top => {
+                    let temp = a[iq];
+                    a[iq] = cc * temp - ss * a[ip];
+                    a[ip] = ss * temp + cc * a[ip];
+                }
+                Pivot::Bottom => {
+                    let temp = a[ip];
+                    a[ip] = ss * a[iq] + cc * temp;
+                    a[iq] = cc * a[iq] - ss * temp;
+                }
+            }
+        }
+    }
+}

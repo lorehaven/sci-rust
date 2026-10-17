@@ -58,6 +58,16 @@ pub trait Scalar: Number {
     #[must_use]
     fn from_real(re: Self::Real) -> Self;
 
+    /// Multiplies by a real factor, component by component.
+    ///
+    /// This is what the reference does when a complex array meets a real
+    /// scalar (`ZDSCAL`, `ZDROT`, the real rotations in `ZLASR`, ...). It is
+    /// *not* the same as multiplying by `from_real(r)`: that computes
+    /// `re*r - im*0` and `re*0 + im*r`, which differs in the sign of a zero
+    /// result and turns an infinite component into NaN.
+    #[must_use]
+    fn scale_real(self, r: Self::Real) -> Self;
+
     /// Division matching the reference Fortran complex divide.
     ///
     /// For real types this is ordinary IEEE division. For complex types the
@@ -101,6 +111,9 @@ macro_rules! impl_real_scalar {
             fn from_real(re: Self::Real) -> Self {
                 re
             }
+            fn scale_real(self, r: Self::Real) -> Self {
+                self * r
+            }
             fn fortran_div(self, rhs: Self) -> Self {
                 self / rhs
             }
@@ -133,6 +146,9 @@ macro_rules! impl_complex_scalar {
             }
             fn from_real(re: Self::Real) -> Self {
                 Self::new(re, 0.0)
+            }
+            fn scale_real(self, r: Self::Real) -> Self {
+                Self::new(self.re * r, self.im * r)
             }
             // The separate multiplies and adds are deliberate: libgcc does not
             // fuse these, so contracting them into an FMA (what `mul_add` would
@@ -175,6 +191,18 @@ mod tests {
             Complex::new(1.5_f64, 2.5).conjugate(),
             Complex::new(1.5, -2.5)
         );
+    }
+
+    /// Real scaling is componentwise: a zero imaginary part keeps its sign
+    /// handling (`0 * -1 = -0`) and infinities do not turn into NaN.
+    #[test]
+    fn scale_real_is_componentwise() {
+        let z = Complex::new(2.0_f64, 0.0).scale_real(-1.0);
+        assert_eq!(z.re, -2.0);
+        assert!(z.im == 0.0 && z.im.is_sign_negative());
+        let w = Complex::new(f64::INFINITY, 1.0).scale_real(2.0);
+        assert_eq!(w, Complex::new(f64::INFINITY, 2.0));
+        assert_eq!((3.0_f32).scale_real(2.0), 6.0);
     }
 
     /// The two magnitudes differ, and the difference matters: for 3-4i the

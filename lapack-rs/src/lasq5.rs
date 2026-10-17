@@ -16,7 +16,9 @@
 //! - `z`: The qd array, dimension `4*n`. `EMIN` is stored in `z(4*n0)` to
 //!   avoid an extra argument, matching the reference.
 //! - `pp`: `0` for ping, `1` for pong.
-//! - `tau`: The shift.
+//! - `tau`: `[in,out]` - the shift. Set to exactly zero on return if it was
+//!   below `eps*(sigma+tau)/2` (the reference modifies its `TAU` argument
+//!   the same way, and [`crate::lasq3`] relies on seeing that).
 //! - `sigma`: The accumulated shift up to this step.
 //! - `dmin`, `dmin1`, `dmin2`, `dn`, `dnm1`, `dnm2`: Outputs - see the
 //!   reference's own per-argument documentation. Left untouched on every
@@ -27,7 +29,8 @@
 //!   note.
 //! - `ieee`: Selects IEEE-safe division-based arithmetic, matching the
 //!   reference's `IEEE` flag.
-//! - `eps`: The rounding unit.
+//! - `eps`: The rounding unit. [`crate::lasq3`] passes `lamch('Precision')`
+//!   (`eps * base`) here, *not* `lamch('Eps')`.
 //!
 //! # Note
 //! The reference is two near-duplicate copies of the same sweep - one
@@ -44,8 +47,6 @@
 
 use fortran_array::prelude::*;
 
-use crate::lamch::{MachineParam, dlamch, slamch};
-
 /// Real Single Precision implementation of `lasq5`
 #[allow(clippy::too_many_arguments)]
 pub fn slasq5(
@@ -53,7 +54,7 @@ pub fn slasq5(
     n0: i32,
     z: &mut FortranArray<f32>,
     pp: i32,
-    tau: f32,
+    tau: &mut f32,
     sigma: f32,
     dmin: &mut f32,
     dmin1: &mut f32,
@@ -62,22 +63,10 @@ pub fn slasq5(
     dnm1: &mut f32,
     dnm2: &mut f32,
     ieee: bool,
+    eps: f32,
 ) {
     lasq5(
-        i0,
-        n0,
-        z,
-        pp,
-        tau,
-        sigma,
-        dmin,
-        dmin1,
-        dmin2,
-        dn,
-        dnm1,
-        dnm2,
-        ieee,
-        slamch(MachineParam::Eps),
+        i0, n0, z, pp, tau, sigma, dmin, dmin1, dmin2, dn, dnm1, dnm2, ieee, eps,
     );
 }
 
@@ -88,7 +77,7 @@ pub fn dlasq5(
     n0: i32,
     z: &mut FortranArray<f64>,
     pp: i32,
-    tau: f64,
+    tau: &mut f64,
     sigma: f64,
     dmin: &mut f64,
     dmin1: &mut f64,
@@ -97,22 +86,10 @@ pub fn dlasq5(
     dnm1: &mut f64,
     dnm2: &mut f64,
     ieee: bool,
+    eps: f64,
 ) {
     lasq5(
-        i0,
-        n0,
-        z,
-        pp,
-        tau,
-        sigma,
-        dmin,
-        dmin1,
-        dmin2,
-        dn,
-        dnm1,
-        dnm2,
-        ieee,
-        dlamch(MachineParam::Eps),
+        i0, n0, z, pp, tau, sigma, dmin, dmin1, dmin2, dn, dnm1, dnm2, ieee, eps,
     );
 }
 
@@ -122,7 +99,7 @@ fn lasq5<T: Number + num::traits::Float>(
     n0: i32,
     z: &mut FortranArray<T>,
     pp: i32,
-    tau: T,
+    tau_io: &mut T,
     sigma: T,
     dmin: &mut T,
     dmin1: &mut T,
@@ -140,11 +117,14 @@ fn lasq5<T: Number + num::traits::Float>(
         return;
     }
 
+    let mut tau = *tau_io;
     let dthresh = eps * (sigma + tau);
-    let mut tau = tau;
     if tau < dthresh * half {
         tau = zero;
     }
+    // TAU is an in/out argument in the reference: the thresholded value is
+    // what the caller sees (and what lasq3 adds into sigma/desig).
+    *tau_io = tau;
     let flush = tau == zero;
 
     let mut j4 = 4 * i0 + pp - 3;

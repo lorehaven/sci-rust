@@ -19,6 +19,9 @@ mod tests {
 
     use fortran_array::prelude::*;
     use lapack_rs::lasq5::dlasq5;
+
+    /// `lamch('Precision')` for f64, as `lasq3` passes it.
+    const EPS: f64 = f64::EPSILON;
     use lapack_rs::lasq6::dlasq6;
 
     #[allow(clippy::type_complexity)]
@@ -39,8 +42,8 @@ mod tests {
         );
         let (mut dmin, mut dmin1, mut dmin2, mut dn, mut dnm1, mut dnm2) = outputs();
         dlasq5(
-            1, 3, &mut z, 0, 2.0, 0.0, &mut dmin, &mut dmin1, &mut dmin2, &mut dn, &mut dnm1,
-            &mut dnm2, true,
+            1, 3, &mut z, 0, &mut 2.0, 0.0, &mut dmin, &mut dmin1, &mut dmin2, &mut dn, &mut dnm1,
+            &mut dnm2, true, EPS,
         );
 
         // d = Z(1)-tau = 10-2 = 8; dnm2 = 8; dmin2 = 8.
@@ -88,7 +91,7 @@ mod tests {
             3,
             &mut z_ieee,
             0,
-            2.0,
+            &mut 2.0,
             0.0,
             &mut dmin_a,
             &mut dmin1_a,
@@ -97,13 +100,14 @@ mod tests {
             &mut dnm1_a,
             &mut dnm2_a,
             true,
+            EPS,
         );
         dlasq5(
             1,
             3,
             &mut z_non_ieee,
             0,
-            2.0,
+            &mut 2.0,
             0.0,
             &mut dmin_b,
             &mut dmin1_b,
@@ -112,6 +116,7 @@ mod tests {
             &mut dnm1_b,
             &mut dnm2_b,
             false,
+            EPS,
         );
 
         assert_eq!(dmin_a, dmin_b);
@@ -151,7 +156,7 @@ mod tests {
             4,
             &mut z5,
             0,
-            0.0,
+            &mut 0.0,
             0.0,
             &mut dmin5,
             &mut dmin1_5,
@@ -160,6 +165,7 @@ mod tests {
             &mut dnm1_5,
             &mut dnm2_5,
             true,
+            EPS,
         );
         dlasq6(
             1,
@@ -204,7 +210,7 @@ mod tests {
             4,
             &mut z_tiny_tau,
             0,
-            1e-10,
+            &mut 1e-10,
             1e10,
             &mut dmin_a,
             &mut dmin1_a,
@@ -213,13 +219,14 @@ mod tests {
             &mut dnm1_a,
             &mut dnm2_a,
             true,
+            EPS,
         );
         dlasq5(
             1,
             4,
             &mut z_zero_tau,
             0,
-            0.0,
+            &mut 0.0,
             1e10,
             &mut dmin_b,
             &mut dmin1_b,
@@ -228,6 +235,7 @@ mod tests {
             &mut dnm1_b,
             &mut dnm2_b,
             true,
+            EPS,
         );
 
         assert_eq!(dmin_a, dmin_b);

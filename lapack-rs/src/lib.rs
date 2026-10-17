@@ -382,3 +382,36 @@ pub mod lasq5;
 
 /// lasq6 implementation
 pub mod lasq6;
+
+/// lasrt implementation
+pub mod lasrt;
+
+/// lasq2 implementation
+pub mod lasq2;
+
+/// lascl implementation
+pub mod lascl;
+
+/// lasq1 implementation
+pub mod lasq1;
+
+/// lasr implementation
+pub mod lasr;
+
+/// bdsqr implementation
+pub mod bdsqr;
+
+/// gebd2 implementation
+pub mod gebd2;
+
+/// orgbr implementation
+pub mod orgbr;
+
+/// ormbr implementation
+pub mod ormbr;
+
+/// labrd implementation
+pub mod labrd;
+
+/// gebrd implementation
+pub mod gebrd;

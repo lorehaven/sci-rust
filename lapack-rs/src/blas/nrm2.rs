@@ -61,7 +61,7 @@ pub fn dznrm2(n: i32, x: &FortranArray<num::complex::Complex<f64>>, incx: i32) -
     nrm2_complex(n, x, incx)
 }
 
-fn nrm2_real<T>(n: i32, x: &FortranArray<T>, incx: i32) -> T
+pub(crate) fn nrm2_real<T>(n: i32, x: &FortranArray<T>, incx: i32) -> T
 where
     T: Number + SumSqScale,
 {
@@ -84,7 +84,7 @@ where
     scale * sumsq.sqrt()
 }
 
-fn nrm2_complex<T>(n: i32, x: &FortranArray<num::complex::Complex<T>>, incx: i32) -> T
+pub(crate) fn nrm2_complex<T>(n: i32, x: &FortranArray<num::complex::Complex<T>>, incx: i32) -> T
 where
     T: Number + SumSqScale,
     num::complex::Complex<T>: Number,

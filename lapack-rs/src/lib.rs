@@ -206,6 +206,464 @@ pub mod getf2;
 /// potf2 implementation
 pub mod potf2;
 
+/// potrf2 (recursive Cholesky) implementation
+pub mod potrf2;
+
+/// potrf (blocked Cholesky) implementation
+pub mod potrf;
+
+/// sygs2 / hegs2 (unblocked generalized-to-standard reduction)
+pub mod sygs2;
+
+/// sygst / hegst (blocked generalized-to-standard reduction)
+pub mod sygst;
+
+/// sygv / hegv (generalized symmetric-definite eigenproblem driver)
+pub mod sygv;
+
+/// trsyl (Sylvester equation for quasi-triangular matrices)
+pub mod trsyl;
+
+/// laqtr (quasi-triangular solve with scaling)
+pub mod laqtr;
+
+/// trsna (condition numbers of eigenvalues and eigenvectors)
+pub mod trsna;
+
+/// trsen (reorder Schur form with condition numbers)
+pub mod trsen;
+
+/// gees / geesx (Schur factorization with ordering)
+pub mod gees;
+
+/// Jacobi SVD pre-processor: block Jacobi rotations on `A·diag(D)`.
+pub mod gsvj0;
+
+/// Jacobi SVD pre-processor for two column blocks.
+pub mod gsvj1;
+
+/// gesvj (SVD by one-sided Jacobi rotations)
+pub mod gesvj;
+
+/// laqp2 (unblocked pivoted QR kernel)
+pub mod laqp2;
+
+/// laqps (blocked pivoted QR kernel)
+pub mod laqps;
+
+/// getrf2 (recursive LU factorization)
+pub mod getrf2;
+
+/// getrf (blocked LU factorization)
+pub mod getrf;
+
+/// getrs (solve with LU factors)
+pub mod getrs;
+
+/// gesv (LU driver)
+pub mod gesv;
+
+/// trti2 (unblocked triangular inverse)
+pub mod trti2;
+
+/// trtri (triangular inverse)
+pub mod trtri;
+
+/// trtrs (triangular solve)
+pub mod trtrs;
+
+/// lauu2 (unblocked U*U^H)
+pub mod lauu2;
+
+/// lauum (blocked U*U^H)
+pub mod lauum;
+
+/// potrs (solve with Cholesky factor)
+pub mod potrs;
+
+/// potri (inverse from Cholesky factor)
+pub mod potri;
+
+/// posv (Cholesky driver)
+pub mod posv;
+
+/// getri (inverse from LU factors)
+pub mod getri;
+
+/// gecon (condition estimate from LU factors)
+pub mod gecon;
+
+/// trcon (condition estimate, triangular)
+pub mod trcon;
+
+/// gels (least squares via QR/LQ)
+pub mod gels;
+
+/// geequ / geequb (equilibration scalings)
+pub mod geequ;
+
+/// gerfs (iterative refinement for general systems)
+pub mod gerfs;
+
+/// porfs (iterative refinement for positive definite systems)
+pub mod porfs;
+
+/// trrfs (error bounds for triangular systems)
+pub mod trrfs;
+
+/// gesvx (expert driver for general systems)
+pub mod gesvx;
+
+/// posvx (expert driver for positive definite systems)
+pub mod posvx;
+
+/// gttrf (tridiagonal LU)
+pub mod gttrf;
+
+/// gttrs (tridiagonal solve with LU factors)
+pub mod gttrs;
+
+/// gtsv (tridiagonal driver)
+pub mod gtsv;
+
+/// gtcon (tridiagonal condition estimate)
+pub mod gtcon;
+
+/// gtrfs (tridiagonal iterative refinement)
+pub mod gtrfs;
+
+/// gtsvx (tridiagonal expert driver)
+pub mod gtsvx;
+
+/// pttrf (positive definite tridiagonal factorization)
+pub mod pttrf;
+
+/// pttrs (positive definite tridiagonal solve)
+pub mod pttrs;
+
+/// ptsv (positive definite tridiagonal driver)
+pub mod ptsv;
+
+/// lanht (Hermitian tridiagonal norm)
+pub mod lanht;
+
+/// ptcon (positive definite tridiagonal condition estimate)
+pub mod ptcon;
+
+/// ptrfs (positive definite tridiagonal refinement)
+pub mod ptrfs;
+
+/// ptsvx (positive definite tridiagonal expert driver)
+pub mod ptsvx;
+
+/// gbtf2 (unblocked band LU)
+pub mod gbtf2;
+
+/// gbtrf (blocked band LU)
+pub mod gbtrf;
+
+/// gbtrs (band solve with LU factors)
+pub mod gbtrs;
+
+/// gbsv (band driver)
+pub mod gbsv;
+
+/// latbs (scaled triangular band solve)
+pub mod latbs;
+
+/// gbcon (band condition estimate)
+pub mod gbcon;
+
+/// gbrfs (band iterative refinement)
+pub mod gbrfs;
+
+/// gbequ (band equilibration factors)
+pub mod gbequ;
+
+/// laqgb (band equilibration)
+pub mod laqgb;
+
+/// lantb (triangular band norm)
+pub mod lantb;
+
+/// gbsvx (band expert driver)
+pub mod gbsvx;
+
+/// pbtf2 (unblocked band Cholesky)
+pub mod pbtf2;
+
+/// pbtrf (blocked band Cholesky)
+pub mod pbtrf;
+
+/// pbtrs (band Cholesky solve)
+pub mod pbtrs;
+
+/// pbsv (band Cholesky driver)
+pub mod pbsv;
+
+/// pbequ (band Cholesky equilibration)
+pub mod pbequ;
+
+/// laqsb (symmetric band equilibration)
+pub mod laqsb;
+
+/// pbcon (band Cholesky condition estimate)
+pub mod pbcon;
+
+/// pbrfs (band Cholesky refinement)
+pub mod pbrfs;
+
+/// pbsvx (band Cholesky expert driver)
+pub mod pbsvx;
+
+/// sytf2 (unblocked Bunch-Kaufman)
+pub mod sytf2;
+
+/// lasyf (panel Bunch-Kaufman)
+pub mod lasyf;
+
+/// sytrf (blocked Bunch-Kaufman)
+pub mod sytrf;
+
+/// sytrs (Bunch-Kaufman solve)
+pub mod sytrs;
+
+/// sytri (Bunch-Kaufman inverse)
+pub mod sytri;
+
+/// sytrs2 and syconv (Bunch-Kaufman solve via converted factors)
+pub mod sytrs2;
+
+/// sycon (Bunch-Kaufman condition estimate)
+pub mod sycon;
+
+/// syrfs (Bunch-Kaufman refinement)
+pub mod syrfs;
+
+/// sysv (Bunch-Kaufman driver)
+pub mod sysv;
+
+/// sysvx (Bunch-Kaufman expert driver)
+pub mod sysvx;
+
+/// geql2 (unblocked QL)
+pub mod geql2;
+
+/// gerq2 (unblocked RQ)
+pub mod gerq2;
+
+/// geqlf and gerqf (blocked QL and RQ)
+pub mod geqlf;
+
+/// ormrq and ormr2 (apply the Q of an RQ factorization)
+pub mod ormrq;
+
+/// orgr2 (generate Q of an RQ factorization, unblocked)
+pub mod orgr2;
+
+/// orgrq (generate Q of an RQ factorization)
+pub mod orgrq;
+
+/// larfgp (reflector with non-negative beta)
+pub mod larfgp;
+
+/// geqr2p (unblocked QR with non-negative diagonal)
+pub mod geqr2p;
+
+/// geqrfp (blocked QR with non-negative diagonal)
+pub mod geqrfp;
+
+/// geqrt, geqrt2 and geqrt3 (compact WY QR)
+pub mod geqrt;
+
+/// gemqrt (apply the Q of a compact WY QR)
+pub mod gemqrt;
+
+/// gelqt and gelqt3 (compact WY LQ)
+pub mod gelqt;
+
+/// gemlqt (apply the Q of a compact WY LQ)
+pub mod gemlqt;
+
+/// tprfb (triangular-pentagonal block reflector)
+pub mod tprfb;
+
+/// tpqrt, tpqrt2 and tpmqrt (triangular-pentagonal QR)
+pub mod tpqrt;
+
+/// latsqr and lamtsqr (tall-skinny QR)
+pub mod latsqr;
+
+/// laswlq and lamswlq (short-wide LQ)
+pub mod laswlq;
+
+/// geqr, gemqr, gelq and gemlq (QR/LQ with automatic blocking)
+pub mod geqr;
+
+/// getsls (least squares via tall-skinny QR / short-wide LQ)
+pub mod getsls;
+
+/// ggbal (balance a matrix pair)
+pub mod ggbal;
+
+/// ggbak (back-transform eigenvectors of a balanced pair)
+pub mod ggbak;
+
+/// gghd3 (blocked Hessenberg-triangular reduction)
+pub mod gghd3;
+/// gghrd (generalized Hessenberg reduction)
+pub mod gghrd;
+
+/// hgeqz (QZ iteration)
+pub mod hgeqz;
+
+/// tgevc (generalized eigenvectors)
+pub mod tgevc;
+
+/// ggev (generalized eigenvalue driver)
+pub mod ggev;
+/// ggevx (generalized eigenvalue driver with balancing and condition numbers)
+pub mod ggevx;
+
+/// gges (generalized Schur factorization with optional ordering)
+pub mod gges;
+/// ggesx (generalized Schur factorization with ordering and condition numbers)
+pub mod ggesx;
+
+/// orhr_col / unhr_col (Householder reconstruction) and the modified LU helpers
+pub mod orhr_col;
+
+/// larfb_gett (block reflector on a triangular-pentagonal pair)
+pub mod larfb_gett;
+/// orm22 / unm22 (multiply by a banded orthogonal matrix)
+pub mod orm22;
+
+/// orgtsqr, orgtsqr_row and getsqrhrt
+pub mod orgtsqr;
+
+/// tgsna (condition numbers of generalized eigenvalues / eigenvectors)
+pub mod tgsna;
+
+/// latdf (Dif estimate contribution)
+pub mod latdf;
+
+/// tgsy2 (small generalized Sylvester solver)
+pub mod tgsy2;
+
+/// tgsyl (generalized Sylvester equation, blocked)
+pub mod tgsyl;
+
+/// tgex2 (swap adjacent diagonal blocks of a generalized Schur pair)
+pub mod tgex2;
+
+/// tgexc (reorder the generalized Schur decomposition)
+pub mod tgexc;
+
+/// tgsen (reorder the generalized Schur form around selected eigenvalues)
+pub mod tgsen;
+
+/// tplqt, tplqt2 and tpmlqt (triangular-pentagonal LQ)
+pub mod tplqt;
+
+/// larz, larzt and larzb (RZ reflectors)
+pub mod larz;
+
+/// latrz (RZ factorization of a trapezoidal matrix)
+pub mod latrz;
+
+/// tzrzf (blocked RZ factorization)
+pub mod tzrzf;
+
+/// ormrz and ormr3 (apply the Q of an RZ factorization)
+pub mod ormrz;
+
+/// poequ / poequb (equilibration for positive definite matrices)
+pub mod poequ;
+
+/// laqge (apply geequ scalings)
+pub mod laqge;
+
+/// laqsy / laqhe (apply poequ scalings)
+pub mod laqsy;
+
+/// gejsv (preconditioned Jacobi SVD)
+pub mod gejsv;
+
+/// pocon (condition estimate from a Cholesky factor)
+pub mod pocon;
+
+/// geqp3 (QR with column pivoting)
+pub mod geqp3;
+
+/// geevx (expert eigenvalue driver)
+pub mod geevx;
+
+/// orm2l / ormql (apply Q from a QL factorization)
+pub mod ormql;
+
+/// ormtr / unmtr (apply Q from sytrd / hetrd)
+pub mod ormtr;
+
+/// lagtf (LU of a shifted tridiagonal matrix)
+pub mod lagtf;
+
+/// lagts (solve with the lagtf factorization)
+pub mod lagts;
+
+/// laebz (bisection kernel)
+pub mod laebz;
+
+/// stebz (eigenvalues of a symmetric tridiagonal matrix by bisection)
+pub mod stebz;
+
+/// stein (eigenvectors by inverse iteration)
+pub mod stein;
+
+/// syevx / heevx (selected eigenvalues and eigenvectors)
+pub mod syevx;
+
+/// syevd / heevd (divide and conquer eigensolver)
+pub mod syevd;
+
+/// stevx (selected eigenpairs of a symmetric tridiagonal matrix)
+pub mod stevx;
+
+/// bdsvdx (selected singular values/vectors of a bidiagonal matrix)
+pub mod bdsvdx;
+
+/// gesvdx (selected singular triplets)
+pub mod gesvdx;
+
+/// laed4 (secular equation root)
+pub mod laed4;
+
+/// laed2 (merge and deflate for divide and conquer)
+pub mod laed2;
+
+/// laed3 (secular equation roots and eigenvector update)
+pub mod laed3;
+
+/// laed1 (rank-one update of a diagonal eigensystem)
+pub mod laed1;
+
+/// laeda (Z vector for the divide-and-conquer merge)
+pub mod laeda;
+
+/// laed9 (secular equation roots, eigenvectors)
+pub mod laed9;
+
+/// laed8 (merge and deflate, with rotation history)
+pub mod laed8;
+
+/// laed7 (rank-one update with eigenvector history)
+pub mod laed7;
+
+/// laed0 (divide and conquer driver)
+pub mod laed0;
+
+/// stedc (divide and conquer tridiagonal eigensolver)
+pub mod stedc;
+
 /// lamrg implementation
 pub mod lamrg;
 

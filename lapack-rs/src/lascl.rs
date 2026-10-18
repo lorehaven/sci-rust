@@ -162,7 +162,7 @@ pub fn zlascl(
 }
 
 #[allow(clippy::float_cmp)]
-fn lascl<T, R>(
+pub(crate) fn lascl<T, R>(
     kind: MatrixType,
     kl: i32,
     ku: i32,

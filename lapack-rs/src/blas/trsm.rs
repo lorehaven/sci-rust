@@ -126,7 +126,7 @@ pub fn ztrsm(
     trsm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
 }
 
-fn trsm<N: Number + Scalar>(
+pub(crate) fn trsm<N: Number + Scalar>(
     side: Side,
     uplo: Uplo,
     transa: Trans,

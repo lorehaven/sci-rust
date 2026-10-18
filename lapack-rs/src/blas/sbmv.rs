@@ -121,7 +121,7 @@ pub fn zhbmv(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn sbmv<N: Number + Scalar>(
+pub(crate) fn sbmv<N: Number + Scalar>(
     hermitian: bool,
     uplo: Uplo,
     n: i32,

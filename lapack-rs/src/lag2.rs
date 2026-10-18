@@ -82,7 +82,7 @@ pub fn dlag2(
     clippy::many_single_char_names,
     clippy::too_many_lines
 )]
-fn lag2<T: Number + num::traits::Float>(
+pub(crate) fn lag2<T: Number + num::traits::Float>(
     a: &FortranArray<T>,
     _lda: i32,
     b: &FortranArray<T>,

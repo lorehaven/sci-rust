@@ -75,7 +75,7 @@ pub fn zlassq(
 
 /// `parts` yields the absolute components of one element and `used` says how
 /// many of them are meaningful: one for a real element, two for a complex one.
-fn lassq<N, T, F>(
+pub(crate) fn lassq<N, T, F>(
     n: i32,
     x: &FortranArray<N>,
     incx: i32,
@@ -153,4 +153,19 @@ fn lassq<N, T, F>(
     let (s, q) = bins.finish();
     *scale = s;
     *sumsq = q;
+}
+
+/// `lassq` on a dense real slice, for the Jacobi routines.
+#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
+pub(crate) fn lassq_slice<R: Number + SumSqScale>(x: &[R], scale: &mut R, sumsq: &mut R) {
+    let v = crate::helpers::blocks::vector(x);
+    lassq(
+        x.len() as i32,
+        &v,
+        1,
+        scale,
+        sumsq,
+        |v| [v.abs(), R::zero()],
+        1,
+    );
 }

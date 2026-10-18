@@ -137,7 +137,7 @@ pub fn zpotf2(
 /// The `usize -> i32` casts below are lossless: every index/length here is
 /// bounded by `nu`, which is `n.unsigned_abs()` of the original `i32 n`.
 #[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
-fn potf2<T: Scalar<Real = R> + Number + core::ops::MulAssign<R>, R: RealScalar>(
+pub(crate) fn potf2<T: Scalar<Real = R> + Number + core::ops::MulAssign<R>, R: RealScalar>(
     uplo: Uplo,
     n: i32,
     a: &mut FortranArray<T>,

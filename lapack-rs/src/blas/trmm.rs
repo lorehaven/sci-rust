@@ -124,7 +124,7 @@ pub fn ztrmm(
     trmm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
 }
 
-fn trmm<N: Number + Scalar>(
+pub(crate) fn trmm<N: Number + Scalar>(
     side: Side,
     uplo: Uplo,
     transa: Trans,

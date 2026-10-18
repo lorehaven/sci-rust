@@ -58,7 +58,13 @@ pub fn zcopy(
     copy(n, cx, incx, cy, incy);
 }
 
-fn copy<N: Number>(n: i32, sx: &FortranArray<N>, incx: i32, sy: &mut FortranArray<N>, incy: i32) {
+pub(crate) fn copy<N: Number>(
+    n: i32,
+    sx: &FortranArray<N>,
+    incx: i32,
+    sy: &mut FortranArray<N>,
+    incy: i32,
+) {
     if n <= 0 {
         return;
     }

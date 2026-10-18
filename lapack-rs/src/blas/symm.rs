@@ -239,7 +239,7 @@ fn left_element<N: Number + Scalar>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn symm<N: Number + Scalar>(
+pub(crate) fn symm<N: Number + Scalar>(
     hermitian: bool,
     side: Side,
     uplo: Uplo,

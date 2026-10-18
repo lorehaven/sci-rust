@@ -21,3 +21,19 @@ pub mod sum_squares;
 
 /// Calls into the BLAS kernels on sub-blocks addressed by offset.
 pub mod blocks;
+
+/// Real/Hermitian-agnostic wrappers over the BLAS kernels that differ
+/// between the real and complex reference routines.
+pub mod ops;
+
+pub(crate) mod jacobi;
+
+pub(crate) mod jacobi_c;
+
+pub(crate) mod qp3;
+
+pub(crate) mod jsv;
+
+pub(crate) mod lu;
+
+pub(crate) mod rfs;

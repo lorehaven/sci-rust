@@ -38,7 +38,7 @@ pub fn dlapy3(x: f64, y: f64, z: f64) -> f64 {
     lapy3(x, y, z)
 }
 
-fn lapy3<T: num::traits::Float>(x: T, y: T, z: T) -> T {
+pub(crate) fn lapy3<T: num::traits::Float>(x: T, y: T, z: T) -> T {
     let xabs = x.abs();
     let yabs = y.abs();
     let zabs = z.abs();

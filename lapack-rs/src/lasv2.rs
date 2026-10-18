@@ -90,7 +90,7 @@ pub fn dlasv2(
 
 /// Returns `(ssmin, ssmax, snr, csr, snl, csl)`.
 #[allow(clippy::suboptimal_flops)]
-fn lasv2<T: num::traits::Float>(f: T, g: T, h: T) -> (T, T, T, T, T, T) {
+pub(crate) fn lasv2<T: num::traits::Float>(f: T, g: T, h: T) -> (T, T, T, T, T, T) {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

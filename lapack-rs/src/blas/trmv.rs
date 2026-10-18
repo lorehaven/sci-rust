@@ -110,7 +110,7 @@ pub fn ztrmv(
     trmv(uplo, trans, diag, n, a, lda, x, incx)
 }
 
-fn trmv<N: Number + Scalar>(
+pub(crate) fn trmv<N: Number + Scalar>(
     uplo: Uplo,
     trans: Trans,
     diag: Diag,

@@ -107,7 +107,7 @@ pub fn ztrsv(
     trsv(uplo, trans, diag, n, a, lda, x, incx)
 }
 
-fn trsv<N: Number + Scalar>(
+pub(crate) fn trsv<N: Number + Scalar>(
     uplo: Uplo,
     trans: Trans,
     diag: Diag,

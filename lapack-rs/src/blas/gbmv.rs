@@ -134,7 +134,7 @@ pub fn zgbmv(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn gbmv<N: Number + Scalar>(
+pub(crate) fn gbmv<N: Number + Scalar>(
     trans: Trans,
     m: i32,
     n: i32,

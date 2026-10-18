@@ -42,6 +42,104 @@ pub enum Trans {
     ConjugateTranspose,
 }
 
+/// What the Jacobi SVD driver does with the left singular vectors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JacobiU {
+    /// Compute `U`, overwriting `A` (`'U'`).
+    Compute,
+    /// Compute `U` with a caller-supplied threshold `ctol` in `WORK(1)` (`'C'`).
+    Control,
+    /// Do not compute `U` (`'N'`).
+    NoVectors,
+}
+
+/// Accuracy and pivoting strategy of `gejsv` (`JOBA`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JsvAccuracy {
+    /// Conservative: highest accuracy, rank decisions by a safe tolerance (`'C'`).
+    Conservative,
+    /// Like `Conservative`, plus an estimate of the scaled condition number (`'E'`).
+    Estimate,
+    /// Row pivoting in the preconditioning QR factorization (`'F'`).
+    RowPivot,
+    /// `Estimate` and `RowPivot` together (`'G'`).
+    EstimatePivot,
+    /// Aggressive: rank is decided with a looser tolerance (`'A'`).
+    Aggressive,
+    /// Rank revealing: small diagonal entries of `R` are treated as zero (`'R'`).
+    RankRevealing,
+}
+
+/// What `gejsv` does with the left singular vectors (`JOBU`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JsvLeft {
+    /// Compute the `m`-by-`n` matrix `U` (`'U'`).
+    Thin,
+    /// Compute the full `m`-by-`m` matrix `U` (`'F'`).
+    Full,
+    /// Do not compute `U`, but let its array serve as workspace (`'W'`).
+    Workspace,
+    /// Do not compute `U` (`'N'`).
+    None,
+}
+
+/// What `gejsv` does with the right singular vectors (`JOBV`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JsvRight {
+    /// Compute `V` (`'V'`).
+    Vectors,
+    /// Compute `V` with Jacobi rotations on the triangular factor (`'J'`).
+    Jacobi,
+    /// Do not compute `V`, but let its array serve as workspace (`'W'`).
+    Workspace,
+    /// Do not compute `V` (`'N'`).
+    None,
+}
+
+/// Whether `gejsv` deflates tiny columns (`JOBR`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JsvRange {
+    /// Keep all columns whose norm is not negligible (`'N'`).
+    Keep,
+    /// Treat columns with norm below `sqrt(sfmin)` as zero (`'R'`).
+    Kill,
+}
+
+/// Which scalings an equilibration routine applied (`EQUED`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Equed {
+    /// No equilibration (`'N'`).
+    None,
+    /// Row equilibration, `diag(R)·A` (`'R'`).
+    Row,
+    /// Column equilibration, `A·diag(C)` (`'C'`).
+    Column,
+    /// Both row and column equilibration, `diag(R)·A·diag(C)` (`'B'`).
+    Both,
+}
+
+/// Whether an expert driver factors (and equilibrates) the matrix (`FACT`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Fact {
+    /// The factors are supplied in `af` (`'F'`).
+    Factored,
+    /// Factor `A` without equilibrating (`'N'`).
+    NotFactored,
+    /// Equilibrate if needed, then factor (`'E'`).
+    Equilibrate,
+}
+
+/// How the right singular vectors are handled by the Jacobi SVD routines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JacobiV {
+    /// Accumulate the rotations into an `n`-by-`n` matrix `V` (`'V'`).
+    Accumulate,
+    /// Apply the rotations to the `mv`-by-`n` matrix `V` supplied (`'A'`).
+    Apply,
+    /// Do not compute or apply `V` (`'N'`).
+    NoVectors,
+}
+
 /// Whether a triangular matrix is assumed to have a unit diagonal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Diag {
@@ -201,6 +299,51 @@ pub enum Howmny {
     Selected,
 }
 
+/// Which condition numbers `trsna`, `trsen` and `geevx` compute (the
+/// reference's `JOB` / `SENSE`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Sense {
+    /// None (`'N'`); not valid for `trsna`.
+    None,
+    /// For eigenvalues (reciprocal condition numbers `s`) only (`'E'`).
+    Eigenvalues,
+    /// For the invariant subspace / eigenvectors (`sep`) only (`'V'`).
+    Subspace,
+    /// For both (`'B'`).
+    Both,
+}
+
+/// Whether `gees` / `geesx` orders the eigenvalues on the Schur form (the
+/// reference's `SORT`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SortEig {
+    /// Eigenvalues are not ordered (`'N'`).
+    NotSorted,
+    /// Eigenvalues are ordered by the selection function (`'S'`).
+    Sorted,
+}
+
+/// Which eigenvalues a selective eigensolver computes (`stebz`, `syevx`,
+/// ...; the reference's `RANGE`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EigRange {
+    /// All eigenvalues (`'A'`).
+    All,
+    /// The eigenvalues in the half-open interval `(vl, vu]` (`'V'`).
+    Value,
+    /// The `il`-th through `iu`-th eigenvalues (`'I'`).
+    Index,
+}
+
+/// How `stebz` orders the eigenvalues it returns (the reference's `ORDER`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EigOrder {
+    /// Grouped by the split-off block of the matrix they belong to (`'B'`).
+    Block,
+    /// Sorted over the entire matrix (`'E'`).
+    Entire,
+}
+
 /// What a balancing routine (`gebal`, `gebak`) does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BalanceJob {
@@ -291,6 +434,33 @@ macro_rules! option_enum {
 }
 
 option_enum!(
+    EigRange,
+    "eigenvalue range",
+    Self::All => 'A',
+    Self::Value => 'V',
+    Self::Index => 'I',
+);
+option_enum!(
+    EigOrder,
+    "eigenvalue order",
+    Self::Block => 'B',
+    Self::Entire => 'E',
+);
+option_enum!(
+    Sense,
+    "condition-number job",
+    Self::None => 'N',
+    Self::Eigenvalues => 'E',
+    Self::Subspace => 'V',
+    Self::Both => 'B',
+);
+option_enum!(
+    SortEig,
+    "eigenvalue ordering",
+    Self::NotSorted => 'N',
+    Self::Sorted => 'S',
+);
+option_enum!(
     BalanceJob,
     "balancing job",
     Self::None => 'N',
@@ -357,6 +527,56 @@ option_enum!(
     Self::NoVectors => 'N',
     Self::Update => 'V',
     Self::Identity => 'I',
+);
+option_enum!(
+    JsvAccuracy,
+    "gejsv accuracy",
+    Self::Conservative => 'C',
+    Self::Estimate => 'E',
+    Self::RowPivot => 'F',
+    Self::EstimatePivot => 'G',
+    Self::Aggressive => 'A',
+    Self::RankRevealing => 'R',
+);
+option_enum!(
+    JsvLeft,
+    "gejsv left vectors job",
+    Self::Thin => 'U',
+    Self::Full => 'F',
+    Self::Workspace => 'W',
+    Self::None => 'N',
+);
+option_enum!(
+    JsvRight,
+    "gejsv right vectors job",
+    Self::Vectors => 'V',
+    Self::Jacobi => 'J',
+    Self::Workspace => 'W',
+    Self::None => 'N',
+);
+option_enum!(JsvRange, "gejsv range job", Self::Keep => 'N', Self::Kill => 'R');
+option_enum!(Fact, "factorization", Self::Factored => 'F', Self::NotFactored => 'N', Self::Equilibrate => 'E');
+option_enum!(
+    Equed,
+    "equilibration",
+    Self::None => 'N',
+    Self::Row => 'R',
+    Self::Column => 'C',
+    Self::Both => 'B',
+);
+option_enum!(
+    JacobiU,
+    "Jacobi left vectors job",
+    Self::Compute => 'U',
+    Self::Control => 'C',
+    Self::NoVectors => 'N',
+);
+option_enum!(
+    JacobiV,
+    "Jacobi right vectors job",
+    Self::Accumulate => 'V',
+    Self::Apply => 'A',
+    Self::NoVectors => 'N',
 );
 option_enum!(EigJob, "eigenvector job", Self::NoVectors => 'N', Self::Vectors => 'V');
 option_enum!(Storev, "reflector storage", Self::Columnwise => 'C', Self::Rowwise => 'R');

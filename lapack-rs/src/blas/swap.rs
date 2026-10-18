@@ -56,7 +56,7 @@ pub fn zswap(
     swap(n, cx, incx, cy, incy);
 }
 
-fn swap<N: Number>(
+pub(crate) fn swap<N: Number>(
     n: i32,
     sx: &mut FortranArray<N>,
     incx: i32,

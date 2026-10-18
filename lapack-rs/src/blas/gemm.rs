@@ -137,7 +137,7 @@ pub fn zgemm(
     gemm(transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc)
 }
 
-fn gemm<N: Number + Scalar>(
+pub(crate) fn gemm<N: Number + Scalar>(
     transa: Trans,
     transb: Trans,
     m: i32,

@@ -176,7 +176,7 @@ pub fn zsyrk(
     )
 }
 
-fn syrk<N: Number + Scalar>(
+pub(crate) fn syrk<N: Number + Scalar>(
     nota: bool,
     upper: bool,
     n: i32,

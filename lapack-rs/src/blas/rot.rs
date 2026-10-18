@@ -132,7 +132,7 @@ pub fn zdrot(
     rot(n, x, incx, y, incy, c, num::complex::Complex::new(s, 0.0));
 }
 
-fn rot<N: Number + Scalar>(
+pub(crate) fn rot<N: Number + Scalar>(
     n: i32,
     x: &mut FortranArray<N>,
     incx: i32,

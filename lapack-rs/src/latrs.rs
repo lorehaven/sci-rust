@@ -676,3 +676,480 @@ fn latrs<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
     }
     Ok(scale)
 }
+
+// ---------------------------------------------------------------------------
+// Real single and double precision (`slatrs`, `dlatrs`)
+// ---------------------------------------------------------------------------
+
+mod real {
+    //! The real `latrs`, on flat slices with 1-based Fortran indexing helpers.
+
+    use fortran_array::prelude::*;
+
+    use crate::blas::trsv::trsv;
+    use crate::error::{LapackError, Result};
+    use crate::helpers::blocks::{block, vector};
+    use crate::helpers::jacobi::Ops;
+    use crate::options::{Diag, Trans, Uplo};
+
+    fn asum<R: RealScalar>(x: &[R]) -> R {
+        let mut t = R::zero();
+        for v in x {
+            t = t + v.abs();
+        }
+        t
+    }
+
+    fn idamax<R: Ops>(x: &[R]) -> usize {
+        let v = vector(x);
+        crate::blas::iamax::iamax_real(x.len() as i32, &v, 1) as usize
+    }
+
+    fn scal<R: RealScalar>(sa: R, x: &mut [R]) {
+        if sa == R::one() {
+            return;
+        }
+        for v in x {
+            *v = *v * sa;
+        }
+    }
+
+    /// `DLANGE('M', ...)` of a vector: the largest magnitude, NaN-propagating.
+    fn lange_max<R: RealScalar>(x: &[R]) -> R {
+        let mut value = R::zero();
+        for v in x {
+            let t = v.abs();
+            if value < t || t.is_nan() {
+                value = t;
+            }
+        }
+        value
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        clippy::float_cmp,
+        clippy::cognitive_complexity
+    )]
+    pub(super) fn latrs<R: Ops>(
+        uplo: Uplo,
+        trans: Trans,
+        diag: Diag,
+        normin: bool,
+        n: i32,
+        a: &[R],
+        lda: i32,
+        x: &mut [R],
+        cnorm: &mut [R],
+    ) -> Result<R> {
+        if n < 0 {
+            return Err(LapackError::invalid_argument(5, "N must be non-negative"));
+        }
+        if lda < 1.max(n) {
+            return Err(LapackError::invalid_argument(
+                7,
+                "LDA must be at least max(1, N)",
+            ));
+        }
+        let (zero, half, one) = (R::zero(), R::from(0.5).unwrap(), R::one());
+        let upper = uplo == Uplo::Upper;
+        let notran = trans == Trans::NoTranspose;
+        let nounit = diag == Diag::NonUnit;
+        let mut scale = one;
+        if n == 0 {
+            return Ok(scale);
+        }
+        let (nu, ld) = (n as usize, lda as usize);
+        let at = |i: usize, j: usize| a[(i - 1) + (j - 1) * ld];
+        let col = |j: usize, from: usize, len: usize| {
+            &a[(from - 1) + (j - 1) * ld..(from - 1) + (j - 1) * ld + len]
+        };
+        let smlnum = R::safe_min() / <R as Ops>::eps().mul(R::from(2).unwrap());
+        let bignum = one / smlnum;
+        if !normin {
+            if upper {
+                for j in 1..=nu {
+                    cnorm[j - 1] = asum(col(j, 1, j - 1));
+                }
+            } else {
+                for j in 1..nu {
+                    cnorm[j - 1] = asum(col(j, j + 1, nu - j));
+                }
+                cnorm[nu - 1] = zero;
+            }
+        }
+        let imax = idamax(&cnorm[..nu]);
+        let mut tmax = cnorm[imax - 1];
+        let tscal;
+        if tmax <= bignum {
+            tscal = one;
+        } else if tmax <= R::overflow() {
+            tscal = one / (smlnum * tmax);
+            scal(tscal, &mut cnorm[..nu]);
+        } else {
+            tmax = zero;
+            if upper {
+                for j in 2..=nu {
+                    tmax = lange_max(col(j, 1, j - 1)).max(tmax);
+                }
+            } else {
+                for j in 1..nu {
+                    tmax = lange_max(col(j, j + 1, nu - j)).max(tmax);
+                }
+            }
+            if tmax <= R::overflow() {
+                tscal = one / (smlnum * tmax);
+                for j in 1..=nu {
+                    if cnorm[j - 1] <= R::overflow() {
+                        cnorm[j - 1] = cnorm[j - 1] * tscal;
+                    } else {
+                        cnorm[j - 1] = zero;
+                        if upper {
+                            for i in 1..j {
+                                cnorm[j - 1] = cnorm[j - 1] + tscal * at(i, j).abs();
+                            }
+                        } else {
+                            for i in (j + 1)..=nu {
+                                cnorm[j - 1] = cnorm[j - 1] + tscal * at(i, j).abs();
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Overflow is unavoidable: let the Level 2 BLAS try.
+                call_trsv(uplo, trans, diag, nu, a, ld, x);
+                return Ok(scale);
+            }
+        }
+        let jx = idamax(&x[..nu]);
+        let mut xmax = x[jx - 1].abs();
+        let mut xbnd = xmax;
+        let (jfirst, jlast, jinc): (i64, i64, i64);
+        let mut grow;
+        let range = |first: i64, last: i64, inc: i64| -> Vec<usize> {
+            let mut v = Vec::new();
+            let mut j = first;
+            while (inc > 0 && j <= last) || (inc < 0 && j >= last) {
+                v.push(j as usize);
+                j += inc;
+            }
+            v
+        };
+        if notran {
+            if upper {
+                (jfirst, jlast, jinc) = (nu as i64, 1, -1);
+            } else {
+                (jfirst, jlast, jinc) = (1, nu as i64, 1);
+            }
+            if tscal != one {
+                grow = zero;
+            } else if nounit {
+                grow = one / xbnd.max(smlnum);
+                xbnd = grow;
+                let mut completed = true;
+                for j in range(jfirst, jlast, jinc) {
+                    if grow <= smlnum {
+                        completed = false;
+                        break;
+                    }
+                    let tjj = at(j, j).abs();
+                    xbnd = xbnd.min(one.min(tjj) * grow);
+                    if tjj + cnorm[j - 1] >= smlnum {
+                        grow = grow * (tjj / (tjj + cnorm[j - 1]));
+                    } else {
+                        grow = zero;
+                    }
+                }
+                if completed {
+                    grow = xbnd;
+                }
+            } else {
+                grow = one.min(one / xbnd.max(smlnum));
+                for j in range(jfirst, jlast, jinc) {
+                    if grow <= smlnum {
+                        break;
+                    }
+                    grow = grow * (one / (one + cnorm[j - 1]));
+                }
+            }
+        } else {
+            if upper {
+                (jfirst, jlast, jinc) = (1, nu as i64, 1);
+            } else {
+                (jfirst, jlast, jinc) = (nu as i64, 1, -1);
+            }
+            if tscal != one {
+                grow = zero;
+            } else if nounit {
+                grow = one / xbnd.max(smlnum);
+                xbnd = grow;
+                let mut completed = true;
+                for j in range(jfirst, jlast, jinc) {
+                    if grow <= smlnum {
+                        completed = false;
+                        break;
+                    }
+                    let xj = one + cnorm[j - 1];
+                    grow = grow.min(xbnd / xj);
+                    let tjj = at(j, j).abs();
+                    if xj > tjj {
+                        xbnd = xbnd * (tjj / xj);
+                    }
+                }
+                if completed {
+                    grow = grow.min(xbnd);
+                }
+            } else {
+                grow = one.min(one / xbnd.max(smlnum));
+                for j in range(jfirst, jlast, jinc) {
+                    if grow <= smlnum {
+                        break;
+                    }
+                    let xj = one + cnorm[j - 1];
+                    grow = grow / xj;
+                }
+            }
+        }
+        if grow * tscal > smlnum {
+            call_trsv(uplo, trans, diag, nu, a, ld, x);
+        } else {
+            if xmax > bignum {
+                scale = bignum / xmax;
+                scal(scale, &mut x[..nu]);
+                xmax = bignum;
+            }
+            if notran {
+                for j in range(jfirst, jlast, jinc) {
+                    let mut xj = x[j - 1].abs();
+                    let tjjs;
+                    let mut skip = false;
+                    if nounit {
+                        tjjs = at(j, j) * tscal;
+                    } else {
+                        tjjs = tscal;
+                        if tscal == one {
+                            skip = true;
+                        }
+                    }
+                    if !skip {
+                        let tjj = tjjs.abs();
+                        if tjj > smlnum {
+                            if tjj < one && xj > tjj * bignum {
+                                let rec = one / xj;
+                                scal(rec, &mut x[..nu]);
+                                scale = scale * rec;
+                                xmax = xmax * rec;
+                            }
+                            x[j - 1] = x[j - 1] / tjjs;
+                            xj = x[j - 1].abs();
+                        } else if tjj > zero {
+                            if xj > tjj * bignum {
+                                let mut rec = (tjj * bignum) / xj;
+                                if cnorm[j - 1] > one {
+                                    rec = rec / cnorm[j - 1];
+                                }
+                                scal(rec, &mut x[..nu]);
+                                scale = scale * rec;
+                                xmax = xmax * rec;
+                            }
+                            x[j - 1] = x[j - 1] / tjjs;
+                            xj = x[j - 1].abs();
+                        } else {
+                            for v in &mut x[..nu] {
+                                *v = zero;
+                            }
+                            x[j - 1] = one;
+                            xj = one;
+                            scale = zero;
+                            xmax = zero;
+                        }
+                    }
+                    if xj > one {
+                        let mut rec = one / xj;
+                        if cnorm[j - 1] > (bignum - xmax) * rec {
+                            rec = rec * half;
+                            scal(rec, &mut x[..nu]);
+                            scale = scale * rec;
+                        }
+                    } else if xj * cnorm[j - 1] > (bignum - xmax) {
+                        scal(half, &mut x[..nu]);
+                        scale = scale * half;
+                    }
+                    if upper {
+                        if j > 1 {
+                            let alpha = -x[j - 1] * tscal;
+                            if alpha != zero {
+                                for i in 1..j {
+                                    x[i - 1] = x[i - 1] + alpha * at(i, j);
+                                }
+                            }
+                            let i = idamax(&x[..j - 1]);
+                            xmax = x[i - 1].abs();
+                        }
+                    } else if j < nu {
+                        let alpha = -x[j - 1] * tscal;
+                        if alpha != zero {
+                            for i in (j + 1)..=nu {
+                                x[i - 1] = x[i - 1] + alpha * at(i, j);
+                            }
+                        }
+                        let i = j + idamax(&x[j..nu]);
+                        xmax = x[i - 1].abs();
+                    }
+                }
+            } else {
+                for j in range(jfirst, jlast, jinc) {
+                    let mut xj = x[j - 1].abs();
+                    let mut uscal = tscal;
+                    let mut rec = one / xmax.max(one);
+                    let mut tjjs = zero;
+                    if cnorm[j - 1] > (bignum - xj) * rec {
+                        rec = rec * half;
+                        if nounit {
+                            tjjs = at(j, j) * tscal;
+                        } else {
+                            tjjs = tscal;
+                        }
+                        let tjj = tjjs.abs();
+                        if tjj > one {
+                            rec = one.min(rec * tjj);
+                            uscal = uscal / tjjs;
+                        }
+                        if rec < one {
+                            scal(rec, &mut x[..nu]);
+                            scale = scale * rec;
+                            xmax = xmax * rec;
+                        }
+                    }
+                    let mut sumj = zero;
+                    if uscal == one {
+                        if upper {
+                            for i in 1..j {
+                                sumj = sumj + at(i, j) * x[i - 1];
+                            }
+                        } else if j < nu {
+                            for i in (j + 1)..=nu {
+                                sumj = sumj + at(i, j) * x[i - 1];
+                            }
+                        }
+                    } else if upper {
+                        for i in 1..j {
+                            sumj = sumj + (at(i, j) * uscal) * x[i - 1];
+                        }
+                    } else if j < nu {
+                        for i in (j + 1)..=nu {
+                            sumj = sumj + (at(i, j) * uscal) * x[i - 1];
+                        }
+                    }
+                    if uscal == tscal {
+                        x[j - 1] = x[j - 1] - sumj;
+                        xj = x[j - 1].abs();
+                        let mut skip = false;
+                        if nounit {
+                            tjjs = at(j, j) * tscal;
+                        } else {
+                            tjjs = tscal;
+                            if tscal == one {
+                                skip = true;
+                            }
+                        }
+                        if !skip {
+                            let tjj = tjjs.abs();
+                            if tjj > smlnum {
+                                if tjj < one && xj > tjj * bignum {
+                                    let rec = one / xj;
+                                    scal(rec, &mut x[..nu]);
+                                    scale = scale * rec;
+                                    xmax = xmax * rec;
+                                }
+                                x[j - 1] = x[j - 1] / tjjs;
+                            } else if tjj > zero {
+                                if xj > tjj * bignum {
+                                    let rec = (tjj * bignum) / xj;
+                                    scal(rec, &mut x[..nu]);
+                                    scale = scale * rec;
+                                    xmax = xmax * rec;
+                                }
+                                x[j - 1] = x[j - 1] / tjjs;
+                            } else {
+                                for v in &mut x[..nu] {
+                                    *v = zero;
+                                }
+                                x[j - 1] = one;
+                                scale = zero;
+                                xmax = zero;
+                            }
+                        }
+                    } else {
+                        x[j - 1] = x[j - 1] / tjjs - sumj;
+                    }
+                    xmax = xmax.max(x[j - 1].abs());
+                }
+            }
+            scale = scale / tscal;
+        }
+        if tscal != one {
+            scal(one / tscal, &mut cnorm[..nu]);
+        }
+        Ok(scale)
+    }
+
+    fn call_trsv<R: Ops>(
+        uplo: Uplo,
+        trans: Trans,
+        diag: Diag,
+        n: usize,
+        a: &[R],
+        ld: usize,
+        x: &mut [R],
+    ) {
+        let am = block(a, 0, ld, n, n);
+        let mut xv = vector(&x[..n]);
+        let _ = trsv(
+            uplo,
+            trans,
+            diag,
+            n as i32,
+            &am,
+            n.max(1) as i32,
+            &mut xv,
+            1,
+        );
+        x[..n].copy_from_slice(&xv.get_data()[..n]);
+    }
+}
+
+macro_rules! latrs_real_api {
+    ($(#[$doc:meta])* $name:ident, $r:ty) => {
+        $(#[$doc])*
+        ///
+        /// # Errors
+        ///
+        /// See the module docs.
+        pub fn $name(
+            uplo: Uplo,
+            trans: Trans,
+            diag: Diag,
+            normin: bool,
+            n: i32,
+            a: &FortranArray<$r>,
+            lda: i32,
+            x: &mut FortranArray<$r>,
+            cnorm: &mut FortranArray<$r>,
+        ) -> Result<$r> {
+            real::latrs(
+                uplo, trans, diag, normin, n, a.get_data(), lda, x.get_data_mut(),
+                cnorm.get_data_mut(),
+            )
+        }
+    };
+}
+
+latrs_real_api!(
+    /// Real Single Precision implementation of latrs
+    slatrs, f32
+);
+latrs_real_api!(
+    /// Real Double Precision implementation of latrs
+    dlatrs, f64
+);

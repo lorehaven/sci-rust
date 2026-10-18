@@ -39,7 +39,7 @@ pub fn slamrg(
     dtrd2: i32,
     index: &mut FortranArray<i32>,
 ) {
-    lamrg(n1, n2, a, dtrd1, dtrd2, index);
+    lamrg_slices(n1, n2, a.get_data(), dtrd1, dtrd2, index.get_data_mut());
 }
 
 /// Real Double Precision implementation of lamrg
@@ -51,18 +51,20 @@ pub fn dlamrg(
     dtrd2: i32,
     index: &mut FortranArray<i32>,
 ) {
-    lamrg(n1, n2, a, dtrd1, dtrd2, index);
+    lamrg_slices(n1, n2, a.get_data(), dtrd1, dtrd2, index.get_data_mut());
 }
 
 /// Generic kernel, shared by both precisions.
-fn lamrg<T: RealScalar>(
+#[allow(clippy::cast_sign_loss)]
+pub(crate) fn lamrg_slices<T: RealScalar>(
     n1: i32,
     n2: i32,
-    a: &FortranArray<T>,
+    a: &[T],
     dtrd1: i32,
     dtrd2: i32,
-    index: &mut FortranArray<i32>,
+    index: &mut [i32],
 ) {
+    let at = |k: i32| a[(k - 1) as usize];
     let mut n1sv = n1;
     let mut n2sv = n2;
     let mut ind1 = if dtrd1 > 0 { 1 } else { n1 };
@@ -70,13 +72,13 @@ fn lamrg<T: RealScalar>(
     let mut i = 1;
 
     while n1sv > 0 && n2sv > 0 {
-        if a[ind1] <= a[ind2] {
-            index[i] = ind1;
+        if at(ind1) <= at(ind2) {
+            index[(i - 1) as usize] = ind1;
             i += 1;
             ind1 += dtrd1;
             n1sv -= 1;
         } else {
-            index[i] = ind2;
+            index[(i - 1) as usize] = ind2;
             i += 1;
             ind2 += dtrd2;
             n2sv -= 1;
@@ -85,13 +87,13 @@ fn lamrg<T: RealScalar>(
 
     if n1sv == 0 {
         for _ in 1..=n2sv {
-            index[i] = ind2;
+            index[(i - 1) as usize] = ind2;
             i += 1;
             ind2 += dtrd2;
         }
     } else {
         for _ in 1..=n1sv {
-            index[i] = ind1;
+            index[(i - 1) as usize] = ind1;
             i += 1;
             ind1 += dtrd1;
         }

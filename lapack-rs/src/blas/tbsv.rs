@@ -114,7 +114,7 @@ pub fn ztbsv(
     tbsv(uplo, trans, diag, n, k, a, lda, x, incx)
 }
 
-fn tbsv<N: Number + Scalar>(
+pub(crate) fn tbsv<N: Number + Scalar>(
     uplo: Uplo,
     trans: Trans,
     diag: Diag,

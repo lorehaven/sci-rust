@@ -63,7 +63,7 @@ pub fn izamax(n: i32, cx: &FortranArray<num::complex::Complex<f64>>, incx: i32) 
     iamax_complex(n, cx, incx, f64::MAX)
 }
 
-fn iamax_real<N>(n: i32, sx: &FortranArray<N>, incx: i32) -> i32
+pub(crate) fn iamax_real<N>(n: i32, sx: &FortranArray<N>, incx: i32) -> i32
 where
     N: Number + Scalar,
 {
@@ -107,7 +107,7 @@ where
     index
 }
 
-fn iamax_complex<N>(n: i32, cx: &FortranArray<N>, incx: i32, huge: N::Real) -> i32
+pub(crate) fn iamax_complex<N>(n: i32, cx: &FortranArray<N>, incx: i32, huge: N::Real) -> i32
 where
     N: Number + Scalar,
 {

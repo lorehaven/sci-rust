@@ -117,7 +117,7 @@ fn real_diag<N: Scalar>(v: N) -> N {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn herk<N: Number + Scalar>(
+pub(crate) fn herk<N: Number + Scalar>(
     nota: bool,
     upper: bool,
     n: i32,

@@ -242,3 +242,41 @@ fn ormbr<T: Scalar<Real = R> + Number, R: RealScalar>(
     }
     Ok(())
 }
+
+/// The reference's optimal `LWORK` (`NW*NB`) for `ormbr`/`unmbr`; `name` is
+/// the inner routine's LAPACK name (`"DORMQR"`, `"ZUNMLQ"`, ...).
+fn ormbr_size(vect: Vect, side: Side, trans: Trans, m: i32, n: i32, qr: &str, lq: &str) -> i32 {
+    let (left, nw) = match side {
+        Side::Left => (true, 1.max(n)),
+        Side::Right => (false, 1.max(m)),
+    };
+    let name = if vect == Vect::Q { qr } else { lq };
+    let opts = format!("{}{}", side.to_char(), trans.to_char());
+    let nb = if left {
+        crate::ilaenv::ilaenv(1, name, &opts, m - 1, n, m - 1, -1)
+    } else {
+        crate::ilaenv::ilaenv(1, name, &opts, m, n - 1, n - 1, -1)
+    };
+    nw * nb
+}
+
+/// The workspace length `sormbr` performs best with.
+#[must_use]
+pub fn sormbr_work_size(vect: Vect, side: Side, trans: Trans, m: i32, n: i32) -> i32 {
+    ormbr_size(vect, side, trans, m, n, "SORMQR", "SORMLQ")
+}
+/// The workspace length `dormbr` performs best with.
+#[must_use]
+pub fn dormbr_work_size(vect: Vect, side: Side, trans: Trans, m: i32, n: i32) -> i32 {
+    ormbr_size(vect, side, trans, m, n, "DORMQR", "DORMLQ")
+}
+/// The workspace length `cunmbr` performs best with.
+#[must_use]
+pub fn cunmbr_work_size(vect: Vect, side: Side, trans: Trans, m: i32, n: i32) -> i32 {
+    ormbr_size(vect, side, trans, m, n, "CUNMQR", "CUNMLQ")
+}
+/// The workspace length `zunmbr` performs best with.
+#[must_use]
+pub fn zunmbr_work_size(vect: Vect, side: Side, trans: Trans, m: i32, n: i32) -> i32 {
+    ormbr_size(vect, side, trans, m, n, "ZUNMQR", "ZUNMLQ")
+}

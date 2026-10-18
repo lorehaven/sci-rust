@@ -87,7 +87,7 @@ pub fn zaxpy(
     axpy(n, ca, cx, incx, cy, incy);
 }
 
-fn axpy<N: Number>(
+pub(crate) fn axpy<N: Number>(
     n: i32,
     sa: N,
     sx: &FortranArray<N>,
@@ -118,5 +118,16 @@ fn axpy<N: Number>(
             ix += incx;
             iy += incy;
         }
+    }
+}
+
+/// `y := y + alpha*x` over dense slices, with the reference's early return
+/// for a zero `alpha` (`DAXPY` tests `DA == 0`, `ZAXPY` tests `CABS1(ZA) == 0`).
+pub(crate) fn axpy_loop<N: Number + Scalar>(alpha: N, x: &[N], y: &mut [N]) {
+    if alpha.abs1() == <N::Real as num::Zero>::zero() {
+        return;
+    }
+    for (yi, xi) in y.iter_mut().zip(x) {
+        *yi += alpha * *xi;
     }
 }

@@ -75,7 +75,7 @@ pub fn zdscal(n: i32, sa: f64, cx: &mut FortranArray<num::complex::Complex<f64>>
 
 /// The scalar has its own type `S`: `csscal`/`zdscal` scale a complex vector
 /// by a real scalar, so `S` is not always `N`.
-fn scal<N, S>(n: i32, sa: S, sx: &mut FortranArray<N>, incx: i32)
+pub(crate) fn scal<N, S>(n: i32, sa: S, sx: &mut FortranArray<N>, incx: i32)
 where
     N: Number + core::ops::MulAssign<S>,
     S: Number + Copy,

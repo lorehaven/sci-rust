@@ -93,7 +93,7 @@ pub fn zdotu(
     dot(n, cx, incx, cy, incy, false)
 }
 
-fn dot<N: Number + Scalar>(
+pub(crate) fn dot<N: Number + Scalar>(
     n: i32,
     sx: &FortranArray<N>,
     incx: i32,

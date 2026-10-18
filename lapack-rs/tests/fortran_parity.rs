@@ -17697,3 +17697,10365 @@ fn parity_slasdt() {
 fn parity_dlasdt() {
     check_lasdt(lapack_rs::lasdt::dlasdt, ffi_k::dlasdt_);
 }
+
+// ===========================================================================
+// gesvd: the SVD driver
+// ===========================================================================
+
+#[allow(non_snake_case)]
+mod ffi_svd {
+    use num::complex::Complex;
+    use std::os::raw::c_char;
+
+    unsafe extern "C" {
+        pub fn sgesvd_(
+            jobu: *const c_char,
+            jobvt: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            s: *mut f32,
+            u: *mut f32,
+            ldu: *const i32,
+            vt: *mut f32,
+            ldvt: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dgesvd_(
+            jobu: *const c_char,
+            jobvt: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            s: *mut f64,
+            u: *mut f64,
+            ldu: *const i32,
+            vt: *mut f64,
+            ldvt: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cgesvd_(
+            jobu: *const c_char,
+            jobvt: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            s: *mut f32,
+            u: *mut Complex<f32>,
+            ldu: *const i32,
+            vt: *mut Complex<f32>,
+            ldvt: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zgesvd_(
+            jobu: *const c_char,
+            jobvt: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            s: *mut f64,
+            u: *mut Complex<f64>,
+            ldu: *const i32,
+            vt: *mut Complex<f64>,
+            ldvt: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+    }
+}
+
+type RSvd<T, R> = Box<
+    dyn Fn(
+        lapack_rs::options::SvdJob,
+        lapack_rs::options::SvdJob,
+        i32,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<R>,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<T>,
+    ) -> lapack_rs::error::Result<i32>,
+>;
+type FSvd<T, R> = Box<
+    dyn Fn(
+        i8,
+        i8,
+        i32,
+        i32,
+        &mut [T],
+        i32,
+        &mut [R],
+        &mut [T],
+        i32,
+        &mut [T],
+        i32,
+        &mut [T],
+        i32,
+    ) -> i32,
+>;
+
+fn check_gesvd<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: &RSvd<T, R>,
+    fortran: &FSvd<T, R>,
+    ws: fn(lapack_rs::options::SvdJob, lapack_rs::options::SvdJob, i32, i32) -> i32,
+    tiny: f64,
+    huge: f64,
+    seed: u64,
+) {
+    let small: &[(i32, i32)] = &[
+        (1, 1),
+        (2, 2),
+        (5, 5),
+        (6, 4),
+        (4, 6),
+        (10, 3),
+        (3, 10),
+        (20, 5),
+        (5, 20),
+        (30, 10),
+        (10, 30),
+        (8, 8),
+        (15, 9),
+        (9, 15),
+        (40, 12),
+        (12, 40),
+        (1, 5),
+        (5, 1),
+        (7, 2),
+        (2, 7),
+    ];
+    // Shapes straddle the QR/LQ crossover (m >= 1.6 n and the transpose).
+    check_gesvd_on(rust, fortran, ws, tiny, huge, seed, small, None, 6, 1000);
+}
+
+/// Larger shapes, past the blocking crossovers of the building blocks (so the
+/// `lwork` handed to them steers real block-size decisions), for a spread of
+/// job pairs.
+fn check_gesvd_big<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: &RSvd<T, R>,
+    fortran: &FSvd<T, R>,
+    ws: fn(lapack_rs::options::SvdJob, lapack_rs::options::SvdJob, i32, i32) -> i32,
+    seed: u64,
+) {
+    use lapack_rs::options::SvdJob as J;
+    let big: &[(i32, i32)] = &[
+        (150, 140),
+        (140, 150),
+        (300, 100),
+        (100, 300),
+        (200, 200),
+        (260, 130),
+        (130, 260),
+    ];
+    let pairs = [
+        (J::All, J::All),
+        (J::Overwrite, J::NoVectors),
+        (J::NoVectors, J::Overwrite),
+        (J::Leading, J::Leading),
+        (J::Leading, J::Overwrite),
+    ];
+    check_gesvd_on(
+        &rust,
+        &fortran,
+        ws,
+        1.0,
+        1.0,
+        seed,
+        big,
+        Some(&pairs),
+        1,
+        50,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn check_gesvd_on<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: &RSvd<T, R>,
+    fortran: &FSvd<T, R>,
+    ws: fn(lapack_rs::options::SvdJob, lapack_rs::options::SvdJob, i32, i32) -> i32,
+    tiny: f64,
+    huge: f64,
+    seed: u64,
+    shapes: &[(i32, i32)],
+    pairs: Option<&[(lapack_rs::options::SvdJob, lapack_rs::options::SvdJob)]>,
+    kinds: usize,
+    min_runs: usize,
+) {
+    use lapack_rs::options::SvdJob as J;
+    let jobs = [J::All, J::Leading, J::Overwrite, J::NoVectors];
+    let all_pairs: Vec<(J, J)> = jobs
+        .iter()
+        .flat_map(|&a| jobs.iter().map(move |&b| (a, b)))
+        .collect();
+    let pairs_is_big = pairs.is_some();
+    let pairs: Vec<(J, J)> = pairs.map_or(all_pairs, <[_]>::to_vec);
+    let mut ran = 0usize;
+    for &(m, n) in shapes {
+        let minmn = m.min(n);
+        for &(jobu, jobvt) in &pairs {
+            {
+                if jobu == J::Overwrite && jobvt == J::Overwrite {
+                    continue;
+                }
+                let opt = ws(jobu, jobvt, m, n);
+                let mut lworks = vec![
+                    m + n,
+                    2 * (m + n),
+                    3 * (m + n),
+                    5 * (m + n),
+                    opt / 2,
+                    opt * 3 / 4,
+                    opt - 1,
+                    opt,
+                    opt * 2,
+                    opt * 10,
+                ];
+                if pairs_is_big {
+                    // Keep the values that steer the paths: optimal, just under,
+                    // and the thresholds around 5-6 x max(m, n).
+                    let big = m.max(n);
+                    lworks = vec![opt, opt - 1, (f64::from(opt) * 0.6) as i32, 6 * big, m + n];
+                }
+                lworks.sort_unstable();
+                lworks.dedup();
+                for kind in 0..kinds {
+                    let mut rng = Rng::new(seed + (m * 131 + n * 17) as u64 + kind as u64);
+                    let lda = m + (kind as i32 % 2) * 2;
+                    let ldu = m.max(1) + (kind as i32 % 3);
+                    let ldvt = (n.max(1)).max(minmn) + (kind as i32 % 2);
+                    let mut a0 = rand_mat::<T>(&mut rng, lda as usize, n as usize);
+                    let scale = match kind {
+                        1 => tiny,
+                        2 => huge,
+                        _ => 1.0,
+                    };
+                    for x in a0.iter_mut() {
+                        *x = *x * T::from_f64(scale);
+                    }
+                    match kind {
+                        3 => {
+                            // rank deficient: copy column 0 into the others
+                            for jx in 1..n as usize {
+                                for ix in 0..m as usize {
+                                    a0[jx * lda as usize + ix] = a0[ix];
+                                }
+                            }
+                        }
+                        4 => {
+                            for x in a0.iter_mut() {
+                                *x = zero();
+                            }
+                        }
+                        5 => {
+                            // zero column in the middle
+                            let jx = n as usize / 2;
+                            for ix in 0..m as usize {
+                                a0[jx * lda as usize + ix] = zero();
+                            }
+                        }
+                        _ => {}
+                    }
+                    for &lwork in &lworks {
+                        let u0 = rand_mat::<T>(&mut rng, ldu as usize, m.max(1) as usize);
+                        let vt0 = rand_mat::<T>(&mut rng, ldvt as usize, n.max(1) as usize);
+                        let w0: Vec<T> = (0..lwork.max(1) as usize)
+                            .map(|i| T::from_f64(0.5 + i as f64 * 1e-3))
+                            .collect();
+                        let s0 = vec![R::from_f64(-3.0); minmn.max(1) as usize];
+
+                        let mut a_r = fa(&a0, &[lda as usize, n as usize]);
+                        let mut s_r = fa(&s0, &[s0.len()]);
+                        let mut u_r = fa(&u0, &[ldu as usize, m.max(1) as usize]);
+                        let mut vt_r = fa(&vt0, &[ldvt as usize, n.max(1) as usize]);
+                        let mut w_r = fa(&w0, &[w0.len()]);
+                        let res = rust(
+                            jobu, jobvt, m, n, &mut a_r, lda, &mut s_r, &mut u_r, ldu, &mut vt_r,
+                            ldvt, &mut w_r,
+                        );
+                        let info_r = match res {
+                            Ok(i) => i,
+                            Err(e) => {
+                                // Too little workspace (reference: INFO = -13); skip, never call Fortran.
+                                assert_eq!(
+                                    e.info(),
+                                    -12,
+                                    "unexpected error for {jobu:?}/{jobvt:?} {m}x{n} lwork={lwork}: {e}"
+                                );
+                                continue;
+                            }
+                        };
+                        let (mut a_f, mut s_f, mut u_f, mut vt_f, mut w_f) =
+                            (a0.clone(), s0.clone(), u0.clone(), vt0.clone(), w0.clone());
+                        let info_f = fortran(
+                            jobu.to_char() as i8,
+                            jobvt.to_char() as i8,
+                            m,
+                            n,
+                            &mut a_f,
+                            lda,
+                            &mut s_f,
+                            &mut u_f,
+                            ldu,
+                            &mut vt_f,
+                            ldvt,
+                            &mut w_f,
+                            lwork,
+                        );
+                        let case = format!(
+                            "{jobu:?}/{jobvt:?} {m}x{n} lwork={lwork} kind={kind} lda={lda} ldu={ldu} ldvt={ldvt}"
+                        );
+                        assert_eq!(info_r, info_f, "gesvd info for {case}");
+                        assert_bit_exact(s_r.get_data(), &s_f, "gesvd (s)", &case);
+                        assert_bit_exact(a_r.get_data(), &a_f, "gesvd (a)", &case);
+                        assert_bit_exact(u_r.get_data(), &u_f, "gesvd (u)", &case);
+                        assert_bit_exact(vt_r.get_data(), &vt_f, "gesvd (vt)", &case);
+                        assert_bit_exact(&w_r.get_data()[..1], &w_f[..1], "gesvd (work(1))", &case);
+                        if info_f > 0 {
+                            let k = (minmn - 1).max(0) as usize;
+                            assert_bit_exact(
+                                &w_r.get_data()[1..1 + k],
+                                &w_f[1..1 + k],
+                                "gesvd (work superdiagonal)",
+                                &case,
+                            );
+                        }
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > min_runs, "only {ran} configurations were exercised");
+}
+
+fn cc(c: char) -> i8 {
+    c as i8
+}
+
+#[test]
+fn parity_sgesvd() {
+    let rust: RSvd<f32, f32> = Box::new(|ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w| {
+        lapack_rs::gesvd::sgesvd(ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w)
+    });
+    let fortran: FSvd<f32, f32> = Box::new(|ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w, lw| {
+        let (ju, jv, mut info) = (ju, jv, 0);
+        unsafe {
+            ffi_svd::sgesvd_(
+                &ju,
+                &jv,
+                &m,
+                &n,
+                a.as_mut_ptr(),
+                &lda,
+                s.as_mut_ptr(),
+                u.as_mut_ptr(),
+                &ldu,
+                vt.as_mut_ptr(),
+                &ldvt,
+                w.as_mut_ptr(),
+                &lw,
+                &mut info,
+                1,
+                1,
+            )
+        };
+        info
+    });
+    let _ = cc;
+    check_gesvd::<f32, f32>(
+        &rust,
+        &fortran,
+        lapack_rs::gesvd::sgesvd_work_size,
+        1e-25,
+        1e25,
+        3800,
+    );
+    check_gesvd_big::<f32, f32>(&rust, &fortran, lapack_rs::gesvd::sgesvd_work_size, 3850);
+}
+#[test]
+fn parity_dgesvd() {
+    let rust: RSvd<f64, f64> = Box::new(|ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w| {
+        lapack_rs::gesvd::dgesvd(ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w)
+    });
+    let fortran: FSvd<f64, f64> = Box::new(|ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w, lw| {
+        let mut info = 0;
+        unsafe {
+            ffi_svd::dgesvd_(
+                &ju,
+                &jv,
+                &m,
+                &n,
+                a.as_mut_ptr(),
+                &lda,
+                s.as_mut_ptr(),
+                u.as_mut_ptr(),
+                &ldu,
+                vt.as_mut_ptr(),
+                &ldvt,
+                w.as_mut_ptr(),
+                &lw,
+                &mut info,
+                1,
+                1,
+            )
+        };
+        info
+    });
+    check_gesvd::<f64, f64>(
+        &rust,
+        &fortran,
+        lapack_rs::gesvd::dgesvd_work_size,
+        1e-200,
+        1e200,
+        3801,
+    );
+    check_gesvd_big::<f64, f64>(&rust, &fortran, lapack_rs::gesvd::dgesvd_work_size, 3851);
+}
+#[test]
+fn parity_cgesvd() {
+    let rust: RSvd<Complex<f32>, f32> = Box::new(|ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w| {
+        let mut rw = FortranArray::new(
+            &vec![0.0_f32; 5 * m.min(n).max(1) as usize],
+            &[5 * m.min(n).max(1) as usize],
+        );
+        lapack_rs::gesvd::cgesvd(ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w, &mut rw)
+    });
+    let fortran: FSvd<Complex<f32>, f32> =
+        Box::new(|ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w, lw| {
+            let mut info = 0;
+            let mut rw = vec![0.0_f32; 5 * m.min(n).max(1) as usize];
+            unsafe {
+                ffi_svd::cgesvd_(
+                    &ju,
+                    &jv,
+                    &m,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    s.as_mut_ptr(),
+                    u.as_mut_ptr(),
+                    &ldu,
+                    vt.as_mut_ptr(),
+                    &ldvt,
+                    w.as_mut_ptr(),
+                    &lw,
+                    rw.as_mut_ptr(),
+                    &mut info,
+                    1,
+                    1,
+                )
+            };
+            info
+        });
+    check_gesvd::<Complex<f32>, f32>(
+        &rust,
+        &fortran,
+        lapack_rs::gesvd::cgesvd_work_size,
+        1e-25,
+        1e25,
+        3802,
+    );
+    check_gesvd_big::<Complex<f32>, f32>(&rust, &fortran, lapack_rs::gesvd::cgesvd_work_size, 3852);
+}
+#[test]
+fn parity_zgesvd() {
+    let rust: RSvd<Complex<f64>, f64> = Box::new(|ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w| {
+        let mut rw = FortranArray::new(
+            &vec![0.0_f64; 5 * m.min(n).max(1) as usize],
+            &[5 * m.min(n).max(1) as usize],
+        );
+        lapack_rs::gesvd::zgesvd(ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w, &mut rw)
+    });
+    let fortran: FSvd<Complex<f64>, f64> =
+        Box::new(|ju, jv, m, n, a, lda, s, u, ldu, vt, ldvt, w, lw| {
+            let mut info = 0;
+            let mut rw = vec![0.0_f64; 5 * m.min(n).max(1) as usize];
+            unsafe {
+                ffi_svd::zgesvd_(
+                    &ju,
+                    &jv,
+                    &m,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    s.as_mut_ptr(),
+                    u.as_mut_ptr(),
+                    &ldu,
+                    vt.as_mut_ptr(),
+                    &ldvt,
+                    w.as_mut_ptr(),
+                    &lw,
+                    rw.as_mut_ptr(),
+                    &mut info,
+                    1,
+                    1,
+                )
+            };
+            info
+        });
+    check_gesvd::<Complex<f64>, f64>(
+        &rust,
+        &fortran,
+        lapack_rs::gesvd::zgesvd_work_size,
+        1e-200,
+        1e200,
+        3803,
+    );
+    check_gesvd_big::<Complex<f64>, f64>(&rust, &fortran, lapack_rs::gesvd::zgesvd_work_size, 3853);
+}
+
+// ===========================================================================
+// Symmetric / Hermitian eigenproblem: sterf, steqr, ...
+// ===========================================================================
+
+#[allow(non_snake_case)]
+mod ffi_eig {
+    use num::complex::Complex;
+    use std::os::raw::c_char;
+
+    unsafe extern "C" {
+        pub fn clarcm_(
+            m: *const i32,
+            n: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            rwork: *mut f32,
+        );
+        pub fn zlarcm_(
+            m: *const i32,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            rwork: *mut f64,
+        );
+        pub fn sbdsdc_(
+            uplo: *const c_char,
+            compq: *const c_char,
+            n: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            u: *mut f32,
+            ldu: *const i32,
+            vt: *mut f32,
+            ldvt: *const i32,
+            q: *mut f32,
+            iq: *mut i32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dbdsdc_(
+            uplo: *const c_char,
+            compq: *const c_char,
+            n: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            u: *mut f64,
+            ldu: *const i32,
+            vt: *mut f64,
+            ldvt: *const i32,
+            q: *mut f64,
+            iq: *mut i32,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn slasda_(
+            icompq: *const i32,
+            smlsiz: *const i32,
+            n: *const i32,
+            sqre: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            u: *mut f32,
+            ldu: *const i32,
+            vt: *mut f32,
+            k: *mut i32,
+            difl: *mut f32,
+            difr: *mut f32,
+            z: *mut f32,
+            poles: *mut f32,
+            givptr: *mut i32,
+            givcol: *mut i32,
+            ldgcol: *const i32,
+            perm: *mut i32,
+            givnum: *mut f32,
+            c: *mut f32,
+            s: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn dlasda_(
+            icompq: *const i32,
+            smlsiz: *const i32,
+            n: *const i32,
+            sqre: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            u: *mut f64,
+            ldu: *const i32,
+            vt: *mut f64,
+            k: *mut i32,
+            difl: *mut f64,
+            difr: *mut f64,
+            z: *mut f64,
+            poles: *mut f64,
+            givptr: *mut i32,
+            givcol: *mut i32,
+            ldgcol: *const i32,
+            perm: *mut i32,
+            givnum: *mut f64,
+            c: *mut f64,
+            s: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn slasd0_(
+            n: *const i32,
+            sqre: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            u: *mut f32,
+            ldu: *const i32,
+            vt: *mut f32,
+            ldvt: *const i32,
+            smlsiz: *const i32,
+            iwork: *mut i32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dlasd0_(
+            n: *const i32,
+            sqre: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            u: *mut f64,
+            ldu: *const i32,
+            vt: *mut f64,
+            ldvt: *const i32,
+            smlsiz: *const i32,
+            iwork: *mut i32,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn slasdq_(
+            uplo: *const c_char,
+            sqre: *const i32,
+            n: *const i32,
+            ncvt: *const i32,
+            nru: *const i32,
+            ncc: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            vt: *mut f32,
+            ldvt: *const i32,
+            u: *mut f32,
+            ldu: *const i32,
+            c: *mut f32,
+            ldc: *const i32,
+            work: *mut f32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dlasdq_(
+            uplo: *const c_char,
+            sqre: *const i32,
+            n: *const i32,
+            ncvt: *const i32,
+            nru: *const i32,
+            ncc: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            vt: *mut f64,
+            ldvt: *const i32,
+            u: *mut f64,
+            ldu: *const i32,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn slasd1_(
+            nl: *const i32,
+            nr: *const i32,
+            sqre: *const i32,
+            d: *mut f32,
+            alpha: *mut f32,
+            beta: *mut f32,
+            u: *mut f32,
+            ldu: *const i32,
+            vt: *mut f32,
+            ldvt: *const i32,
+            idxq: *mut i32,
+            iwork: *mut i32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dlasd1_(
+            nl: *const i32,
+            nr: *const i32,
+            sqre: *const i32,
+            d: *mut f64,
+            alpha: *mut f64,
+            beta: *mut f64,
+            u: *mut f64,
+            ldu: *const i32,
+            vt: *mut f64,
+            ldvt: *const i32,
+            idxq: *mut i32,
+            iwork: *mut i32,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn slasd6_(
+            icompq: *const i32,
+            nl: *const i32,
+            nr: *const i32,
+            sqre: *const i32,
+            d: *mut f32,
+            vf: *mut f32,
+            vl: *mut f32,
+            alpha: *mut f32,
+            beta: *mut f32,
+            idxq: *mut i32,
+            perm: *mut i32,
+            givptr: *mut i32,
+            givcol: *mut i32,
+            ldgcol: *const i32,
+            givnum: *mut f32,
+            ldgnum: *const i32,
+            poles: *mut f32,
+            difl: *mut f32,
+            difr: *mut f32,
+            z: *mut f32,
+            k: *mut i32,
+            c: *mut f32,
+            s: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn dlasd6_(
+            icompq: *const i32,
+            nl: *const i32,
+            nr: *const i32,
+            sqre: *const i32,
+            d: *mut f64,
+            vf: *mut f64,
+            vl: *mut f64,
+            alpha: *mut f64,
+            beta: *mut f64,
+            idxq: *mut i32,
+            perm: *mut i32,
+            givptr: *mut i32,
+            givcol: *mut i32,
+            ldgcol: *const i32,
+            givnum: *mut f64,
+            ldgnum: *const i32,
+            poles: *mut f64,
+            difl: *mut f64,
+            difr: *mut f64,
+            z: *mut f64,
+            k: *mut i32,
+            c: *mut f64,
+            s: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn slasd3_(
+            nl: *const i32,
+            nr: *const i32,
+            sqre: *const i32,
+            k: *const i32,
+            d: *mut f32,
+            q: *mut f32,
+            ldq: *const i32,
+            dsigma: *mut f32,
+            u: *mut f32,
+            ldu: *const i32,
+            u2: *mut f32,
+            ldu2: *const i32,
+            vt: *mut f32,
+            ldvt: *const i32,
+            vt2: *mut f32,
+            ldvt2: *const i32,
+            idxc: *mut i32,
+            ctot: *mut i32,
+            z: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dlasd3_(
+            nl: *const i32,
+            nr: *const i32,
+            sqre: *const i32,
+            k: *const i32,
+            d: *mut f64,
+            q: *mut f64,
+            ldq: *const i32,
+            dsigma: *mut f64,
+            u: *mut f64,
+            ldu: *const i32,
+            u2: *mut f64,
+            ldu2: *const i32,
+            vt: *mut f64,
+            ldvt: *const i32,
+            vt2: *mut f64,
+            ldvt2: *const i32,
+            idxc: *mut i32,
+            ctot: *mut i32,
+            z: *mut f64,
+            info: *mut i32,
+        );
+        pub fn slasd2_(
+            nl: *const i32,
+            nr: *const i32,
+            sqre: *const i32,
+            k: *mut i32,
+            d: *mut f32,
+            z: *mut f32,
+            alpha: *const f32,
+            beta: *const f32,
+            u: *mut f32,
+            ldu: *const i32,
+            vt: *mut f32,
+            ldvt: *const i32,
+            dsigma: *mut f32,
+            u2: *mut f32,
+            ldu2: *const i32,
+            vt2: *mut f32,
+            ldvt2: *const i32,
+            idxp: *mut i32,
+            idx: *mut i32,
+            idxc: *mut i32,
+            idxq: *mut i32,
+            coltyp: *mut i32,
+            info: *mut i32,
+        );
+        pub fn dlasd2_(
+            nl: *const i32,
+            nr: *const i32,
+            sqre: *const i32,
+            k: *mut i32,
+            d: *mut f64,
+            z: *mut f64,
+            alpha: *const f64,
+            beta: *const f64,
+            u: *mut f64,
+            ldu: *const i32,
+            vt: *mut f64,
+            ldvt: *const i32,
+            dsigma: *mut f64,
+            u2: *mut f64,
+            ldu2: *const i32,
+            vt2: *mut f64,
+            ldvt2: *const i32,
+            idxp: *mut i32,
+            idx: *mut i32,
+            idxc: *mut i32,
+            idxq: *mut i32,
+            coltyp: *mut i32,
+            info: *mut i32,
+        );
+        pub fn slasd7_(
+            icompq: *const i32,
+            nl: *const i32,
+            nr: *const i32,
+            sqre: *const i32,
+            k: *mut i32,
+            d: *mut f32,
+            z: *mut f32,
+            zw: *mut f32,
+            vf: *mut f32,
+            vfw: *mut f32,
+            vl: *mut f32,
+            vlw: *mut f32,
+            alpha: *const f32,
+            beta: *const f32,
+            dsigma: *mut f32,
+            idx: *mut i32,
+            idxp: *mut i32,
+            idxq: *mut i32,
+            perm: *mut i32,
+            givptr: *mut i32,
+            givcol: *mut i32,
+            ldgcol: *const i32,
+            givnum: *mut f32,
+            ldgnum: *const i32,
+            c: *mut f32,
+            s: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dlasd7_(
+            icompq: *const i32,
+            nl: *const i32,
+            nr: *const i32,
+            sqre: *const i32,
+            k: *mut i32,
+            d: *mut f64,
+            z: *mut f64,
+            zw: *mut f64,
+            vf: *mut f64,
+            vfw: *mut f64,
+            vl: *mut f64,
+            vlw: *mut f64,
+            alpha: *const f64,
+            beta: *const f64,
+            dsigma: *mut f64,
+            idx: *mut i32,
+            idxp: *mut i32,
+            idxq: *mut i32,
+            perm: *mut i32,
+            givptr: *mut i32,
+            givcol: *mut i32,
+            ldgcol: *const i32,
+            givnum: *mut f64,
+            ldgnum: *const i32,
+            c: *mut f64,
+            s: *mut f64,
+            info: *mut i32,
+        );
+        pub fn slasd8_(
+            icompq: *const i32,
+            k: *const i32,
+            d: *mut f32,
+            z: *mut f32,
+            vf: *mut f32,
+            vl: *mut f32,
+            difl: *mut f32,
+            difr: *mut f32,
+            lddifr: *const i32,
+            dsigma: *mut f32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dlasd8_(
+            icompq: *const i32,
+            k: *const i32,
+            d: *mut f64,
+            z: *mut f64,
+            vf: *mut f64,
+            vl: *mut f64,
+            difl: *mut f64,
+            difr: *mut f64,
+            lddifr: *const i32,
+            dsigma: *mut f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn slasd4_(
+            n: *const i32,
+            i: *const i32,
+            d: *const f32,
+            z: *const f32,
+            delta: *mut f32,
+            rho: *const f32,
+            sigma: *mut f32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dlasd4_(
+            n: *const i32,
+            i: *const i32,
+            d: *const f64,
+            z: *const f64,
+            delta: *mut f64,
+            rho: *const f64,
+            sigma: *mut f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn ssyev_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            w: *mut f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dsyev_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            w: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cheev_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            w: *mut f32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zheev_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            w: *mut f64,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn sorg2l_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *const f32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn sorgql_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *const f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn sorgtr_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *const f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dorg2l_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn dorgql_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dorgtr_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn cung2l_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+        );
+        pub fn cungql_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn cungtr_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zung2l_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+        );
+        pub fn zungql_(
+            m: *const i32,
+            n: *const i32,
+            k: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn zungtr_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssytd2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            tau: *mut f32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn slatrd_(
+            uplo: *const c_char,
+            n: *const i32,
+            nb: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            e: *mut f32,
+            tau: *mut f32,
+            w: *mut f32,
+            ldw: *const i32,
+            l1: usize,
+        );
+        pub fn ssytrd_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            tau: *mut f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytd2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            tau: *mut f64,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dlatrd_(
+            uplo: *const c_char,
+            n: *const i32,
+            nb: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            e: *mut f64,
+            tau: *mut f64,
+            w: *mut f64,
+            ldw: *const i32,
+            l1: usize,
+        );
+        pub fn dsytrd_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            tau: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetd2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            tau: *mut Complex<f32>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn clatrd_(
+            uplo: *const c_char,
+            n: *const i32,
+            nb: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            e: *mut f32,
+            tau: *mut Complex<f32>,
+            w: *mut Complex<f32>,
+            ldw: *const i32,
+            l1: usize,
+        );
+        pub fn chetrd_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            tau: *mut Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetd2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            tau: *mut Complex<f64>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zlatrd_(
+            uplo: *const c_char,
+            n: *const i32,
+            nb: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            e: *mut f64,
+            tau: *mut Complex<f64>,
+            w: *mut Complex<f64>,
+            ldw: *const i32,
+            l1: usize,
+        );
+        pub fn zhetrd_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            tau: *mut Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssterf_(n: *const i32, d: *mut f32, e: *mut f32, info: *mut i32);
+        pub fn dsterf_(n: *const i32, d: *mut f64, e: *mut f64, info: *mut i32);
+        pub fn ssteqr_(
+            compz: *const c_char,
+            n: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            z: *mut f32,
+            ldz: *const i32,
+            work: *mut f32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsteqr_(
+            compz: *const c_char,
+            n: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            z: *mut f64,
+            ldz: *const i32,
+            work: *mut f64,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csteqr_(
+            compz: *const c_char,
+            n: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            work: *mut f32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsteqr_(
+            compz: *const c_char,
+            n: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            work: *mut f64,
+            info: *mut i32,
+            l1: usize,
+        );
+    }
+}
+
+/// Symmetric tridiagonal test cases `(name, d, e)` of order `n`.
+fn tridiagonal_cases<R: Elem + RealScalar>(
+    rng: &mut Rng,
+    n: usize,
+    tiny: f64,
+    huge: f64,
+) -> Vec<(&'static str, Vec<R>, Vec<R>)> {
+    let nm = n.saturating_sub(1).max(1);
+    let c = |v: f64| R::from_f64(v);
+    let rd: Vec<f64> = (0..n.max(1)).map(|_| rng.unit()).collect();
+    let re: Vec<f64> = (0..nm).map(|_| rng.unit()).collect();
+    let mut out: Vec<(&'static str, Vec<R>, Vec<R>)> = Vec::new();
+    let mk = |d: &[f64], e: &[f64], sd: f64, se: f64| -> (Vec<R>, Vec<R>) {
+        (
+            d.iter().map(|&x| c(x * sd)).collect(),
+            e.iter().map(|&x| c(x * se)).collect(),
+        )
+    };
+    let (d, e) = mk(&rd, &re, 1.0, 1.0);
+    out.push(("random", d, e));
+    let (d, e) = mk(&rd, &re, tiny, tiny);
+    out.push(("tiny", d, e));
+    let (d, e) = mk(&rd, &re, huge, huge);
+    out.push(("huge", d, e));
+    let (d, e) = mk(&rd, &vec![0.0; nm], 1.0, 1.0);
+    out.push(("diagonal", d, e));
+    let split: Vec<f64> = re
+        .iter()
+        .enumerate()
+        .map(|(i, &x)| if i % 3 == 1 { 0.0 } else { x })
+        .collect();
+    let (d, e) = mk(&rd, &split, 1.0, 1.0);
+    out.push(("split", d, e));
+    let gd: Vec<f64> = (0..n.max(1))
+        .map(|i| 10f64.powi(-(i as i32 % 10)) * rng.nonzero())
+        .collect();
+    let ge: Vec<f64> = (0..nm)
+        .map(|i| 0.4 * 10f64.powi(-(i as i32 % 10)) * rng.nonzero())
+        .collect();
+    let (d, e) = mk(&gd, &ge, 1.0, 1.0);
+    out.push(("graded", d, e));
+    let (d, e) = mk(&vec![0.0; n.max(1)], &vec![1.0; nm], 1.0, 1.0);
+    out.push(("zero-diag", d, e));
+    let (d, e) = mk(&vec![2.0; n.max(1)], &vec![-1.0; nm], 1.0, 1.0);
+    out.push(("laplacian", d, e));
+    // Large and small scales mixed so only part of the matrix is rescaled.
+    let md: Vec<f64> = rd
+        .iter()
+        .enumerate()
+        .map(|(i, &x)| if i < n / 2 { x * huge } else { x })
+        .collect();
+    let me: Vec<f64> = re
+        .iter()
+        .enumerate()
+        .map(|(i, &x)| if i < n / 2 { x * huge } else { x })
+        .collect();
+    let (d, e) = mk(&md, &me, 1.0, 1.0);
+    out.push(("mixed-scale", d, e));
+    out
+}
+
+fn check_sterf<R: Elem + RealScalar>(
+    rust: fn(i32, &mut FortranArray<R>, &mut FortranArray<R>) -> lapack_rs::error::Result<i32>,
+    fortran: unsafe extern "C" fn(*const i32, *mut R, *mut R, *mut i32),
+    tiny: f64,
+    huge: f64,
+    seed: u64,
+) {
+    for &n in &[0i32, 1, 2, 3, 4, 5, 8, 13, 30, 64, 100] {
+        let mut rng = Rng::new(seed + n as u64);
+        for (name, d0, e0) in tridiagonal_cases::<R>(&mut rng, n as usize, tiny, huge) {
+            let len = n.max(1) as usize;
+            let mut e_buf = e0.clone();
+            e_buf.truncate(len.saturating_sub(1).max(1));
+            let (mut d_r, mut e_r) = (fa(&d0, &[len]), fa(&e_buf, &[e_buf.len()]));
+            let info_r = rust(n, &mut d_r, &mut e_r).unwrap();
+            let (mut d_f, mut e_f, mut info_f) = (d0.clone(), e_buf.clone(), 0);
+            unsafe { fortran(&n, d_f.as_mut_ptr(), e_f.as_mut_ptr(), &mut info_f) };
+            let case = format!("n={n} {name}");
+            assert_eq!(info_r, info_f, "sterf info for {case}");
+            assert_bit_exact(d_r.get_data(), &d_f, "sterf (d)", &case);
+            assert_bit_exact(e_r.get_data(), &e_f, "sterf (e)", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_ssterf() {
+    check_sterf::<f32>(
+        lapack_rs::sterf::ssterf,
+        ffi_eig::ssterf_,
+        1e-25,
+        1e25,
+        3900,
+    );
+}
+#[test]
+fn parity_dsterf() {
+    check_sterf::<f64>(
+        lapack_rs::sterf::dsterf,
+        ffi_eig::dsterf_,
+        1e-200,
+        1e200,
+        3901,
+    );
+}
+
+type FSteqr<T, R> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut T,
+    *const i32,
+    *mut R,
+    *mut i32,
+    usize,
+);
+type RSteqr<T, R> = fn(
+    lapack_rs::options::Compz,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_steqr<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: RSteqr<T, R>,
+    fortran: FSteqr<T, R>,
+    tiny: f64,
+    huge: f64,
+    seed: u64,
+) {
+    use lapack_rs::options::Compz;
+    for &n in &[0i32, 1, 2, 3, 4, 5, 8, 13, 30, 64] {
+        for compz in [Compz::NoVectors, Compz::Update, Compz::Identity] {
+            let mut rng = Rng::new(seed + n as u64 * 3 + compz as u64);
+            for (name, d0, e0) in tridiagonal_cases::<R>(&mut rng, n as usize, tiny, huge) {
+                let len = n.max(1) as usize;
+                let ldz = n.max(1) + 1;
+                let mut e_buf = e0.clone();
+                e_buf.truncate(len.saturating_sub(1).max(1));
+                let z0 = rand_mat::<T>(&mut rng, ldz as usize, len);
+                let wl = (2 * n as usize).saturating_sub(2).max(1);
+                let w0 = vec![R::from_f64(0.25); wl];
+                let (mut d_r, mut e_r) = (fa(&d0, &[len]), fa(&e_buf, &[e_buf.len()]));
+                let mut z_r = fa(&z0, &[ldz as usize, len]);
+                let mut w_r = fa(&w0, &[wl]);
+                let info_r = rust(compz, n, &mut d_r, &mut e_r, &mut z_r, ldz, &mut w_r).unwrap();
+                let (mut d_f, mut e_f, mut z_f, mut w_f, mut info_f) =
+                    (d0.clone(), e_buf.clone(), z0.clone(), w0.clone(), 0);
+                let cc = compz.to_char() as i8;
+                unsafe {
+                    fortran(
+                        &cc,
+                        &n,
+                        d_f.as_mut_ptr(),
+                        e_f.as_mut_ptr(),
+                        z_f.as_mut_ptr(),
+                        &ldz,
+                        w_f.as_mut_ptr(),
+                        &mut info_f,
+                        1,
+                    )
+                };
+                let case = format!("{compz:?} n={n} {name}");
+                assert_eq!(info_r, info_f, "steqr info for {case}");
+                assert_bit_exact(d_r.get_data(), &d_f, "steqr (d)", &case);
+                assert_bit_exact(e_r.get_data(), &e_f, "steqr (e)", &case);
+                assert_bit_exact(z_r.get_data(), &z_f, "steqr (z)", &case);
+                assert_bit_exact(w_r.get_data(), &w_f, "steqr (work)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_ssteqr() {
+    check_steqr::<f32, f32>(
+        lapack_rs::steqr::ssteqr,
+        ffi_eig::ssteqr_,
+        1e-25,
+        1e25,
+        3910,
+    );
+}
+#[test]
+fn parity_dsteqr() {
+    check_steqr::<f64, f64>(
+        lapack_rs::steqr::dsteqr,
+        ffi_eig::dsteqr_,
+        1e-200,
+        1e200,
+        3911,
+    );
+}
+#[test]
+fn parity_csteqr() {
+    check_steqr::<Complex<f32>, f32>(
+        lapack_rs::steqr::csteqr,
+        ffi_eig::csteqr_,
+        1e-25,
+        1e25,
+        3912,
+    );
+}
+#[test]
+fn parity_zsteqr() {
+    check_steqr::<Complex<f64>, f64>(
+        lapack_rs::steqr::zsteqr,
+        ffi_eig::zsteqr_,
+        1e-200,
+        1e200,
+        3913,
+    );
+}
+
+// ----------------------------------------------- sytd2 / latrd / sytrd ---
+
+type FSytd2<T, R> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut T,
+    *mut i32,
+    usize,
+);
+type RSytd2<T, R> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+
+fn check_sytd2<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: RSytd2<T, R>,
+    fortran: FSytd2<T, R>,
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    for &n in &[0i32, 1, 2, 3, 4, 5, 8, 12, 30] {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for lda_extra in [0, 3] {
+                for kind in 0..3 {
+                    let mut rng = Rng::new(seed + (n * 11 + lda_extra + kind) as u64);
+                    let lda = n.max(1) + lda_extra;
+                    let mut a0 = rand_mat::<T>(&mut rng, lda as usize, n.max(1) as usize);
+                    if kind == 1 {
+                        // zero sub-/super-diagonal vectors: tau = 0 paths
+                        for j in 0..n.max(1) as usize {
+                            for i in 0..n.max(1) as usize {
+                                if i != j && (i + 1 != j) && (j + 1 != i) {
+                                    a0[j * lda as usize + i] = zero();
+                                }
+                            }
+                        }
+                    }
+                    let k = n.max(1) as usize;
+                    let (mut a_r, mut d_r, mut e_r, mut t_r) = (
+                        fa(&a0, &[lda as usize, k]),
+                        fa(&vec![R::zero(); k], &[k]),
+                        fa(&vec![R::zero(); k], &[k]),
+                        fa(&vec![zero::<T>(); k], &[k]),
+                    );
+                    rust(uplo, n, &mut a_r, lda, &mut d_r, &mut e_r, &mut t_r).unwrap();
+                    let (mut a_f, mut d_f, mut e_f, mut t_f, mut info) = (
+                        a0.clone(),
+                        vec![R::zero(); k],
+                        vec![R::zero(); k],
+                        vec![zero::<T>(); k],
+                        0,
+                    );
+                    let uc = uplo.to_char() as i8;
+                    unsafe {
+                        fortran(
+                            &uc,
+                            &n,
+                            a_f.as_mut_ptr(),
+                            &lda,
+                            d_f.as_mut_ptr(),
+                            e_f.as_mut_ptr(),
+                            t_f.as_mut_ptr(),
+                            &mut info,
+                            1,
+                        )
+                    };
+                    let case = format!("{uplo:?} n={n} lda={lda} kind={kind}");
+                    assert_bit_exact(a_r.get_data(), &a_f, "sytd2 (a)", &case);
+                    assert_bit_exact(d_r.get_data(), &d_f, "sytd2 (d)", &case);
+                    assert_bit_exact(e_r.get_data(), &e_f, "sytd2 (e)", &case);
+                    assert_bit_exact(t_r.get_data(), &t_f, "sytd2 (tau)", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_ssytd2() {
+    check_sytd2::<f32, f32>(lapack_rs::sytd2::ssytd2, ffi_eig::ssytd2_, 4000);
+}
+#[test]
+fn parity_dsytd2() {
+    check_sytd2::<f64, f64>(lapack_rs::sytd2::dsytd2, ffi_eig::dsytd2_, 4001);
+}
+#[test]
+fn parity_chetd2() {
+    check_sytd2::<Complex<f32>, f32>(lapack_rs::sytd2::chetd2, ffi_eig::chetd2_, 4002);
+}
+#[test]
+fn parity_zhetd2() {
+    check_sytd2::<Complex<f64>, f64>(lapack_rs::sytd2::zhetd2, ffi_eig::zhetd2_, 4003);
+}
+
+type FLatrd<T, R> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut R,
+    *mut T,
+    *mut T,
+    *const i32,
+    usize,
+);
+type RLatrd<T, R> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+
+fn check_latrd<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: RLatrd<T, R>,
+    fortran: FLatrd<T, R>,
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    for &(n, nb) in &[
+        (1i32, 1i32),
+        (4, 2),
+        (6, 3),
+        (8, 3),
+        (10, 4),
+        (7, 7),
+        (12, 5),
+        (20, 6),
+    ] {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for lda_extra in [0, 2] {
+                let mut rng = Rng::new(seed + (n * 11 + nb) as u64);
+                let lda = n + lda_extra;
+                let ldw = n + 1;
+                let a0 = rand_mat::<T>(&mut rng, lda as usize, n as usize);
+                let k = n as usize;
+                let w0: Vec<T> = (0..ldw as usize * nb as usize)
+                    .map(|_| T::from_f64(7.0))
+                    .collect();
+                let (mut a_r, mut e_r, mut t_r, mut w_r) = (
+                    fa(&a0, &[lda as usize, k]),
+                    fa(&vec![R::from_f64(-5.0); k], &[k]),
+                    fa(&vec![T::from_f64(-6.0); k], &[k]),
+                    fa(&w0, &[ldw as usize, nb as usize]),
+                );
+                rust(
+                    uplo, n, nb, &mut a_r, lda, &mut e_r, &mut t_r, &mut w_r, ldw,
+                )
+                .unwrap();
+                let (mut a_f, mut e_f, mut t_f, mut w_f) = (
+                    a0.clone(),
+                    vec![R::from_f64(-5.0); k],
+                    vec![T::from_f64(-6.0); k],
+                    w0.clone(),
+                );
+                let uc = uplo.to_char() as i8;
+                unsafe {
+                    fortran(
+                        &uc,
+                        &n,
+                        &nb,
+                        a_f.as_mut_ptr(),
+                        &lda,
+                        e_f.as_mut_ptr(),
+                        t_f.as_mut_ptr(),
+                        w_f.as_mut_ptr(),
+                        &ldw,
+                        1,
+                    )
+                };
+                let case = format!("{uplo:?} n={n} nb={nb} lda={lda}");
+                assert_bit_exact(a_r.get_data(), &a_f, "latrd (a)", &case);
+                assert_bit_exact(e_r.get_data(), &e_f, "latrd (e)", &case);
+                assert_bit_exact(t_r.get_data(), &t_f, "latrd (tau)", &case);
+                assert_bit_exact(w_r.get_data(), &w_f, "latrd (w)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slatrd() {
+    check_latrd::<f32, f32>(lapack_rs::latrd::slatrd, ffi_eig::slatrd_, 4010);
+}
+#[test]
+fn parity_dlatrd() {
+    check_latrd::<f64, f64>(lapack_rs::latrd::dlatrd, ffi_eig::dlatrd_, 4011);
+}
+#[test]
+fn parity_clatrd() {
+    check_latrd::<Complex<f32>, f32>(lapack_rs::latrd::clatrd, ffi_eig::clatrd_, 4012);
+}
+#[test]
+fn parity_zlatrd() {
+    check_latrd::<Complex<f64>, f64>(lapack_rs::latrd::zlatrd, ffi_eig::zlatrd_, 4013);
+}
+
+type FSytrd<T, R> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut T,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+);
+type RSytrd<T, R> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+
+fn check_sytrd<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: RSytrd<T, R>,
+    fortran: FSytrd<T, R>,
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    // (n, lwork): straddling NB = 32 / NX = 128, plus short workspaces.
+    let cases: &[(i32, i32)] = &[
+        (1, 1),
+        (5, 5),
+        (31, 31 * 32),
+        (40, 40 * 32),
+        (64, 64 * 32),
+        (130, 130 * 32),
+        (150, 150 * 32),
+        (200, 200 * 32),
+        (200, 200 * 8),
+        (200, 200 * 2),
+        (200, 200),
+        (200, 1),
+        (150, 150 * 5),
+    ];
+    for &(n, lwork) in cases {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            let mut rng = Rng::new(seed + n as u64);
+            let lda = n + 1;
+            let a0 = rand_mat::<T>(&mut rng, lda as usize, n as usize);
+            let k = n as usize;
+            let wl = lwork.max(1) as usize;
+            let (mut a_r, mut d_r, mut e_r, mut t_r, mut w_r) = (
+                fa(&a0, &[lda as usize, k]),
+                fa(&vec![R::zero(); k], &[k]),
+                fa(&vec![R::zero(); k], &[k]),
+                fa(&vec![zero::<T>(); k], &[k]),
+                fa(&vec![zero::<T>(); wl], &[wl]),
+            );
+            rust(
+                uplo, n, &mut a_r, lda, &mut d_r, &mut e_r, &mut t_r, &mut w_r,
+            )
+            .unwrap();
+            let (mut a_f, mut d_f, mut e_f, mut t_f, mut w_f, mut info) = (
+                a0.clone(),
+                vec![R::zero(); k],
+                vec![R::zero(); k],
+                vec![zero::<T>(); k],
+                vec![zero::<T>(); wl],
+                0,
+            );
+            let uc = uplo.to_char() as i8;
+            unsafe {
+                fortran(
+                    &uc,
+                    &n,
+                    a_f.as_mut_ptr(),
+                    &lda,
+                    d_f.as_mut_ptr(),
+                    e_f.as_mut_ptr(),
+                    t_f.as_mut_ptr(),
+                    w_f.as_mut_ptr(),
+                    &lwork.max(1),
+                    &mut info,
+                    1,
+                )
+            };
+            let case = format!("{uplo:?} n={n} lwork={lwork}");
+            assert_eq!(info, 0);
+            assert_bit_exact(a_r.get_data(), &a_f, "sytrd (a)", &case);
+            assert_bit_exact(d_r.get_data(), &d_f, "sytrd (d)", &case);
+            assert_bit_exact(e_r.get_data(), &e_f, "sytrd (e)", &case);
+            assert_bit_exact(t_r.get_data(), &t_f, "sytrd (tau)", &case);
+            assert_bit_exact(&w_r.get_data()[..1], &w_f[..1], "sytrd (work(1))", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_ssytrd() {
+    check_sytrd::<f32, f32>(lapack_rs::sytrd::ssytrd, ffi_eig::ssytrd_, 4020);
+}
+#[test]
+fn parity_dsytrd() {
+    check_sytrd::<f64, f64>(lapack_rs::sytrd::dsytrd, ffi_eig::dsytrd_, 4021);
+}
+#[test]
+fn parity_chetrd() {
+    check_sytrd::<Complex<f32>, f32>(lapack_rs::sytrd::chetrd, ffi_eig::chetrd_, 4022);
+}
+#[test]
+fn parity_zhetrd() {
+    check_sytrd::<Complex<f64>, f64>(lapack_rs::sytrd::zhetrd, ffi_eig::zhetrd_, 4023);
+}
+
+// ----------------------------------------------- org2l / orgql / orgtr ---
+
+/// `tau = 2 / (v**H v)` for the Householder vector whose stored part is
+/// `stored` (its implicit entry is 1), so the reflector is genuinely
+/// unitary and the generators stay well conditioned.
+fn householder_tau<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(stored: &[T]) -> T {
+    let mut nrm = 1.0_f64;
+    for x in stored {
+        let (re, im) = (x.real_part(), x.imag_part());
+        nrm += (re * re + im * im).to_f64().unwrap_or(0.0);
+    }
+    T::from_f64(2.0 / nrm)
+}
+
+/// QL-type reflector data: column `n-k+i` of `A` holds `v(1:m-k+i-1)`.
+fn ql_reflectors<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rng: &mut Rng,
+    m: i32,
+    n: i32,
+    k: i32,
+    lda: i32,
+) -> (Vec<T>, Vec<T>) {
+    let mut a = rand_mat::<T>(rng, lda as usize, n.max(1) as usize);
+    for x in a.iter_mut() {
+        *x = *x * T::from_f64(0.3);
+    }
+    let mut tau = vec![zero::<T>(); k.max(1) as usize];
+    for i in 1..=k {
+        let col = (n - k + i - 1) as usize;
+        let len = (m - k + i - 1).max(0) as usize;
+        let stored = a[col * lda as usize..col * lda as usize + len].to_vec();
+        tau[(i - 1) as usize] = householder_tau::<T, R>(&stored);
+    }
+    (a, tau)
+}
+
+type FOrg2l<T> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const T,
+    *mut T,
+    *mut i32,
+);
+type ROrg2l<T> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+
+fn check_org2l<T: Elem>(rust: ROrg2l<T>, fortran: FOrg2l<T>, seed: u64) {
+    for &(m, n, k) in &[
+        (1i32, 1i32, 1i32),
+        (3, 3, 3),
+        (5, 3, 2),
+        (6, 6, 4),
+        (7, 4, 0),
+        (8, 8, 8),
+        (10, 6, 6),
+        (9, 5, 3),
+        (4, 0, 0),
+    ] {
+        for lda_extra in [0, 2] {
+            let mut rng = Rng::new(seed + (m * 13 + n * 3 + k) as u64);
+            let lda = m.max(1) + lda_extra;
+            let a0 = rand_mat::<T>(&mut rng, lda as usize, n.max(1) as usize);
+            // tau: moderate values, with an exact zero in the mix.
+            let tau: Vec<T> = (0..k.max(1))
+                .map(|i| {
+                    if i == 1 {
+                        T::from_f64(0.0)
+                    } else {
+                        T::sample(&mut rng)
+                    }
+                })
+                .collect();
+            let wl = n.max(1) as usize;
+            let (mut a_r, mut w_r) = (
+                fa(&a0, &[lda as usize, n.max(1) as usize]),
+                fa(&vec![zero::<T>(); wl], &[wl]),
+            );
+            rust(m, n, k, &mut a_r, lda, &fa(&tau, &[tau.len()]), &mut w_r).unwrap();
+            let (mut a_f, mut w_f, mut info) = (a0.clone(), vec![zero::<T>(); wl], 0);
+            unsafe {
+                fortran(
+                    &m,
+                    &n,
+                    &k,
+                    a_f.as_mut_ptr(),
+                    &lda,
+                    tau.as_ptr(),
+                    w_f.as_mut_ptr(),
+                    &mut info,
+                )
+            };
+            let case = format!("m={m} n={n} k={k} lda={lda}");
+            assert_bit_exact(a_r.get_data(), &a_f, "org2l (a)", &case);
+            assert_bit_exact(w_r.get_data(), &w_f, "org2l (work)", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_sorg2l() {
+    check_org2l::<f32>(lapack_rs::org2l::sorg2l, ffi_eig::sorg2l_, 4100);
+}
+#[test]
+fn parity_dorg2l() {
+    check_org2l::<f64>(lapack_rs::org2l::dorg2l, ffi_eig::dorg2l_, 4101);
+}
+#[test]
+fn parity_cung2l() {
+    check_org2l::<Complex<f32>>(lapack_rs::org2l::cung2l, ffi_eig::cung2l_, 4102);
+}
+#[test]
+fn parity_zung2l() {
+    check_org2l::<Complex<f64>>(lapack_rs::org2l::zung2l, ffi_eig::zung2l_, 4103);
+}
+
+type FOrgql<T> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *mut i32,
+);
+
+fn check_orgql<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: ROrg2l<T>,
+    fortran: FOrgql<T>,
+    seed: u64,
+) {
+    // (m, n, k, lwork): small (unblocked), blocked, and short workspaces.
+    let cases: &[(i32, i32, i32, i32)] = &[
+        (1, 1, 1, 1),
+        (5, 3, 2, 3),
+        (20, 12, 12, 12 * 32),
+        (60, 40, 40, 40 * 32),
+        (150, 140, 140, 140 * 32),
+        (200, 150, 100, 150 * 32),
+        (200, 200, 200, 200 * 32),
+        (200, 200, 200, 200 * 4),
+        (200, 200, 200, 200),
+        (180, 130, 130, 130 * 8),
+        (100, 100, 70, 100 * 32),
+        (6, 6, 0, 6),
+    ];
+    for &(m, n, k, lwork) in cases {
+        let mut rng = Rng::new(seed + (m * 13 + n * 3 + k) as u64);
+        let lda = m.max(1) + 1;
+        let (a0, tau) = ql_reflectors::<T, R>(&mut rng, m, n, k, lda);
+        let wl = lwork.max(1) as usize;
+        let (mut a_r, mut w_r) = (
+            fa(&a0, &[lda as usize, n.max(1) as usize]),
+            fa(&vec![zero::<T>(); wl], &[wl]),
+        );
+        rust(m, n, k, &mut a_r, lda, &fa(&tau, &[tau.len()]), &mut w_r).unwrap();
+        let (mut a_f, mut w_f, mut info) = (a0.clone(), vec![zero::<T>(); wl], 0);
+        unsafe {
+            fortran(
+                &m,
+                &n,
+                &k,
+                a_f.as_mut_ptr(),
+                &lda,
+                tau.as_ptr(),
+                w_f.as_mut_ptr(),
+                &lwork,
+                &mut info,
+            )
+        };
+        let case = format!("m={m} n={n} k={k} lwork={lwork}");
+        assert_eq!(info, 0);
+        assert_bit_exact(a_r.get_data(), &a_f, "orgql (a)", &case);
+        assert_bit_exact(&w_r.get_data()[..1], &w_f[..1], "orgql (work(1))", &case);
+    }
+}
+
+#[test]
+fn parity_sorgql() {
+    check_orgql::<f32, f32>(lapack_rs::orgql::sorgql, ffi_eig::sorgql_, 4110);
+}
+#[test]
+fn parity_dorgql() {
+    check_orgql::<f64, f64>(lapack_rs::orgql::dorgql, ffi_eig::dorgql_, 4111);
+}
+#[test]
+fn parity_cungql() {
+    check_orgql::<Complex<f32>, f32>(lapack_rs::orgql::cungql, ffi_eig::cungql_, 4112);
+}
+#[test]
+fn parity_zungql() {
+    check_orgql::<Complex<f64>, f64>(lapack_rs::orgql::zungql, ffi_eig::zungql_, 4113);
+}
+
+type FOrgtr<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+);
+type ROrgtr<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+
+fn check_orgtr<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: ROrgtr<T>,
+    fortran: FOrgtr<T>,
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    for &(n, lwork) in &[
+        (0i32, 1i32),
+        (1, 1),
+        (2, 1),
+        (3, 2),
+        (5, 4),
+        (9, 8 * 32),
+        (40, 39 * 32),
+        (150, 149 * 32),
+        (150, 149),
+        (150, 149 * 4),
+    ] {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            let mut rng = Rng::new(seed + n as u64);
+            let lda = n.max(1) + 2;
+            let mut a0 = rand_mat::<T>(&mut rng, lda as usize, n.max(1) as usize);
+            for x in a0.iter_mut() {
+                *x = *x * T::from_f64(0.3);
+            }
+            // Reflector i of a sytrd result: Upper stores v(1:i-1) in A(1:i-1,i+1);
+            // Lower stores v(i+2:n) in A(i+2:n,i).
+            let mut tau = vec![zero::<T>(); (n - 1).max(1) as usize];
+            for i in 1..n {
+                let stored: Vec<T> = if uplo == Uplo::Upper {
+                    (1..i)
+                        .map(|r| a0[(i as usize) * lda as usize + (r - 1) as usize])
+                        .collect()
+                } else {
+                    ((i + 2)..=n)
+                        .map(|r| a0[(i - 1) as usize * lda as usize + (r - 1) as usize])
+                        .collect()
+                };
+                tau[(i - 1) as usize] = householder_tau::<T, R>(&stored);
+            }
+            let wl = lwork.max(1) as usize;
+            let (mut a_r, mut w_r) = (
+                fa(&a0, &[lda as usize, n.max(1) as usize]),
+                fa(&vec![zero::<T>(); wl], &[wl]),
+            );
+            rust(uplo, n, &mut a_r, lda, &fa(&tau, &[tau.len()]), &mut w_r).unwrap();
+            let (mut a_f, mut w_f, mut info) = (a0.clone(), vec![zero::<T>(); wl], 0);
+            let uc = uplo.to_char() as i8;
+            unsafe {
+                fortran(
+                    &uc,
+                    &n,
+                    a_f.as_mut_ptr(),
+                    &lda,
+                    tau.as_ptr(),
+                    w_f.as_mut_ptr(),
+                    &lwork.max(1),
+                    &mut info,
+                    1,
+                )
+            };
+            let case = format!("{uplo:?} n={n} lwork={lwork}");
+            assert_eq!(info, 0);
+            assert_bit_exact(a_r.get_data(), &a_f, "orgtr (a)", &case);
+            assert_bit_exact(&w_r.get_data()[..1], &w_f[..1], "orgtr (work(1))", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_sorgtr() {
+    check_orgtr::<f32, f32>(lapack_rs::orgtr::sorgtr, ffi_eig::sorgtr_, 4120);
+}
+#[test]
+fn parity_dorgtr() {
+    check_orgtr::<f64, f64>(lapack_rs::orgtr::dorgtr, ffi_eig::dorgtr_, 4121);
+}
+#[test]
+fn parity_cungtr() {
+    check_orgtr::<Complex<f32>, f32>(lapack_rs::orgtr::cungtr, ffi_eig::cungtr_, 4122);
+}
+#[test]
+fn parity_zungtr() {
+    check_orgtr::<Complex<f64>, f64>(lapack_rs::orgtr::zungtr, ffi_eig::zungtr_, 4123);
+}
+
+// larft with exact zeros in V and zero tau: the reference scans V for leading/
+// trailing zeros (`LASTV`) and skips zero reflectors, which random dense data
+// never exercises.
+type FLarft<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    usize,
+    usize,
+);
+type RLarft<T> = fn(
+    lapack_rs::options::Direct,
+    lapack_rs::options::Storev,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+
+fn check_larft_zeros<T: Elem>(rust: RLarft<T>, fortran: FLarft<T>, seed: u64) {
+    use lapack_rs::options::{Direct, Storev};
+    for direct in [Direct::Forward, Direct::Backward] {
+        for storev in [Storev::Columnwise, Storev::Rowwise] {
+            for &(n, k) in &[
+                (10i32, 4i32),
+                (40, 8),
+                (136, 32),
+                (50, 32),
+                (200, 130),
+                (8, 8),
+            ] {
+                for zero_every in [0usize, 2, 3, 5, 11] {
+                    for tau_pattern in 0..3 {
+                        let mut rng = Rng::new(seed + (n * 7 + k) as u64);
+                        let (ldv, vcols) = if storev == Storev::Columnwise {
+                            (n, k)
+                        } else {
+                            (k, n)
+                        };
+                        let mut v = rand_mat::<T>(&mut rng, ldv as usize, vcols as usize);
+                        if zero_every > 0 {
+                            for (q, x) in v.iter_mut().enumerate() {
+                                if q % zero_every == 1 {
+                                    *x = zero();
+                                }
+                            }
+                        }
+                        let tau: Vec<T> = (0..k)
+                            .map(|q| match tau_pattern {
+                                0 => T::from_f64(0.6),
+                                1 => {
+                                    if q % 4 == 3 {
+                                        zero()
+                                    } else {
+                                        T::from_f64(0.6)
+                                    }
+                                }
+                                _ => {
+                                    if q == 0 || q == k - 1 {
+                                        zero()
+                                    } else {
+                                        T::sample(&mut rng)
+                                    }
+                                }
+                            })
+                            .collect();
+                        let ldt = k + 3;
+                        let mut t_r = fa(
+                            &vec![zero::<T>(); (ldt * k) as usize],
+                            &[ldt as usize, k as usize],
+                        );
+                        rust(
+                            direct,
+                            storev,
+                            n,
+                            k,
+                            &fa(&v, &[ldv as usize, vcols as usize]),
+                            ldv,
+                            &fa(&tau, &[k as usize]),
+                            &mut t_r,
+                            ldt,
+                        )
+                        .unwrap();
+                        let mut t_f = vec![zero::<T>(); (ldt * k) as usize];
+                        let (d, sv) = (direct.to_char() as i8, storev.to_char() as i8);
+                        unsafe {
+                            fortran(
+                                &d,
+                                &sv,
+                                &n,
+                                &k,
+                                v.as_ptr(),
+                                &ldv,
+                                tau.as_ptr(),
+                                t_f.as_mut_ptr(),
+                                &ldt,
+                                1,
+                                1,
+                            )
+                        };
+                        let case = format!(
+                            "{direct:?} {storev:?} n={n} k={k} zero_every={zero_every} tau_pattern={tau_pattern}"
+                        );
+                        assert_bit_exact(t_r.get_data(), &t_f, "larft (t)", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slarft_with_zeros() {
+    check_larft_zeros::<f32>(lapack_rs::larft::slarft, ffi::slarft_, 4200);
+}
+#[test]
+fn parity_dlarft_with_zeros() {
+    check_larft_zeros::<f64>(lapack_rs::larft::dlarft, ffi::dlarft_, 4201);
+}
+#[test]
+fn parity_clarft_with_zeros() {
+    check_larft_zeros::<Complex<f32>>(lapack_rs::larft::clarft, ffi::clarft_, 4202);
+}
+#[test]
+fn parity_zlarft_with_zeros() {
+    check_larft_zeros::<Complex<f64>>(lapack_rs::larft::zlarft, ffi::zlarft_, 4203);
+}
+
+// ------------------------------------------------------------ syev / heev ---
+
+type RSyev<T, R> = Box<
+    dyn Fn(
+        lapack_rs::options::EigJob,
+        lapack_rs::options::Uplo,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<R>,
+        &mut FortranArray<T>,
+    ) -> lapack_rs::error::Result<i32>,
+>;
+type FSyev<T, R> = Box<dyn Fn(i8, i8, i32, &mut [T], i32, &mut [R], &mut [T], i32) -> i32>;
+
+fn check_syev<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: RSyev<T, R>,
+    fortran: FSyev<T, R>,
+    size: fn(lapack_rs::options::Uplo, i32) -> i32,
+    complex: bool,
+    tiny: f64,
+    huge: f64,
+    seed: u64,
+) {
+    use lapack_rs::options::{EigJob, Uplo};
+    for &n in &[0i32, 1, 2, 3, 4, 5, 8, 12, 30, 64, 150] {
+        for jobz in [EigJob::NoVectors, EigJob::Vectors] {
+            for uplo in [Uplo::Upper, Uplo::Lower] {
+                let minw = if complex {
+                    1.max(2 * n - 1)
+                } else {
+                    1.max(3 * n - 1)
+                };
+                let opt = size(uplo, n);
+                let mut lworks = vec![minw, minw + n, 2 * minw, opt - 1, opt, opt * 2];
+                lworks.retain(|&l| l >= minw);
+                lworks.sort_unstable();
+                lworks.dedup();
+                for kind in 0..5 {
+                    for &lwork in &lworks {
+                        if n >= 100 && (kind > 1 || lwork != opt && lwork != minw) {
+                            continue;
+                        }
+                        let mut rng = Rng::new(seed + (n * 13 + kind) as u64);
+                        let lda = n.max(1) + (kind as i32 % 2) * 2;
+                        let mut a0 = rand_mat::<T>(&mut rng, lda as usize, n.max(1) as usize);
+                        let scale = match kind {
+                            1 => tiny,
+                            2 => huge,
+                            _ => 1.0,
+                        };
+                        for x in a0.iter_mut() {
+                            *x = *x * T::from_f64(scale);
+                        }
+                        if kind == 3 {
+                            // diagonal matrix
+                            for j in 0..n as usize {
+                                for i in 0..n as usize {
+                                    if i != j {
+                                        a0[j * lda as usize + i] = zero();
+                                    }
+                                }
+                            }
+                        }
+                        if kind == 4 {
+                            for x in a0.iter_mut() {
+                                *x = zero();
+                            }
+                        }
+                        let k = n.max(1) as usize;
+                        let w0 = vec![R::from_f64(-1.0); k];
+                        let work0: Vec<T> = (0..lwork as usize)
+                            .map(|i| T::from_f64(0.25 + i as f64 * 1e-3))
+                            .collect();
+                        let mut a_r = fa(&a0, &[lda as usize, k]);
+                        let mut w_r = fa(&w0, &[k]);
+                        let mut work_r = fa(&work0, &[work0.len()]);
+                        let info_r =
+                            rust(jobz, uplo, n, &mut a_r, lda, &mut w_r, &mut work_r).unwrap();
+                        let (mut a_f, mut w_f, mut work_f) =
+                            (a0.clone(), w0.clone(), work0.clone());
+                        let info_f = fortran(
+                            jobz.to_char() as i8,
+                            uplo.to_char() as i8,
+                            n,
+                            &mut a_f,
+                            lda,
+                            &mut w_f,
+                            &mut work_f,
+                            lwork,
+                        );
+                        let case = format!("{jobz:?} {uplo:?} n={n} lwork={lwork} kind={kind}");
+                        assert_eq!(info_r, info_f, "syev info for {case}");
+                        assert_bit_exact(w_r.get_data(), &w_f, "syev (w)", &case);
+                        assert_bit_exact(a_r.get_data(), &a_f, "syev (a)", &case);
+                        assert_bit_exact(
+                            &work_r.get_data()[..1],
+                            &work_f[..1],
+                            "syev (work(1))",
+                            &case,
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_ssyev() {
+    let rust: RSyev<f32, f32> =
+        Box::new(|j, u, n, a, lda, w, work| lapack_rs::syev::ssyev(j, u, n, a, lda, w, work));
+    let fortran: FSyev<f32, f32> = Box::new(|j, u, n, a, lda, w, work, lw| {
+        let mut info = 0;
+        unsafe {
+            ffi_eig::ssyev_(
+                &j,
+                &u,
+                &n,
+                a.as_mut_ptr(),
+                &lda,
+                w.as_mut_ptr(),
+                work.as_mut_ptr(),
+                &lw,
+                &mut info,
+                1,
+                1,
+            )
+        };
+        info
+    });
+    check_syev::<f32, f32>(
+        rust,
+        fortran,
+        lapack_rs::syev::ssyev_work_size,
+        false,
+        1e-25,
+        1e25,
+        4300,
+    );
+}
+#[test]
+fn parity_dsyev() {
+    let rust: RSyev<f64, f64> =
+        Box::new(|j, u, n, a, lda, w, work| lapack_rs::syev::dsyev(j, u, n, a, lda, w, work));
+    let fortran: FSyev<f64, f64> = Box::new(|j, u, n, a, lda, w, work, lw| {
+        let mut info = 0;
+        unsafe {
+            ffi_eig::dsyev_(
+                &j,
+                &u,
+                &n,
+                a.as_mut_ptr(),
+                &lda,
+                w.as_mut_ptr(),
+                work.as_mut_ptr(),
+                &lw,
+                &mut info,
+                1,
+                1,
+            )
+        };
+        info
+    });
+    check_syev::<f64, f64>(
+        rust,
+        fortran,
+        lapack_rs::syev::dsyev_work_size,
+        false,
+        1e-200,
+        1e200,
+        4301,
+    );
+}
+#[test]
+fn parity_cheev() {
+    let rust: RSyev<Complex<f32>, f32> = Box::new(|j, u, n, a, lda, w, work| {
+        let mut rw = FortranArray::new(
+            &vec![0.0_f32; (3 * n as usize).max(1)],
+            &[(3 * n as usize).max(1)],
+        );
+        lapack_rs::syev::cheev(j, u, n, a, lda, w, work, &mut rw)
+    });
+    let fortran: FSyev<Complex<f32>, f32> = Box::new(|j, u, n, a, lda, w, work, lw| {
+        let mut info = 0;
+        let mut rw = vec![0.0_f32; (3 * n as usize).max(1)];
+        unsafe {
+            ffi_eig::cheev_(
+                &j,
+                &u,
+                &n,
+                a.as_mut_ptr(),
+                &lda,
+                w.as_mut_ptr(),
+                work.as_mut_ptr(),
+                &lw,
+                rw.as_mut_ptr(),
+                &mut info,
+                1,
+                1,
+            )
+        };
+        info
+    });
+    check_syev::<Complex<f32>, f32>(
+        rust,
+        fortran,
+        lapack_rs::syev::cheev_work_size,
+        true,
+        1e-25,
+        1e25,
+        4302,
+    );
+}
+#[test]
+fn parity_zheev() {
+    let rust: RSyev<Complex<f64>, f64> = Box::new(|j, u, n, a, lda, w, work| {
+        let mut rw = FortranArray::new(
+            &vec![0.0_f64; (3 * n as usize).max(1)],
+            &[(3 * n as usize).max(1)],
+        );
+        lapack_rs::syev::zheev(j, u, n, a, lda, w, work, &mut rw)
+    });
+    let fortran: FSyev<Complex<f64>, f64> = Box::new(|j, u, n, a, lda, w, work, lw| {
+        let mut info = 0;
+        let mut rw = vec![0.0_f64; (3 * n as usize).max(1)];
+        unsafe {
+            ffi_eig::zheev_(
+                &j,
+                &u,
+                &n,
+                a.as_mut_ptr(),
+                &lda,
+                w.as_mut_ptr(),
+                work.as_mut_ptr(),
+                &lw,
+                rw.as_mut_ptr(),
+                &mut info,
+                1,
+                1,
+            )
+        };
+        info
+    });
+    check_syev::<Complex<f64>, f64>(
+        rust,
+        fortran,
+        lapack_rs::syev::zheev_work_size,
+        true,
+        1e-200,
+        1e200,
+        4303,
+    );
+}
+
+// ------------------------------------------------------------------ lasd4 ---
+
+type RLasd4<R> = fn(
+    i32,
+    i32,
+    &FortranArray<R>,
+    &FortranArray<R>,
+    &mut FortranArray<R>,
+    R,
+    &mut FortranArray<R>,
+) -> (R, i32);
+type FLasd4<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const R,
+    *const R,
+    *mut R,
+    *const R,
+    *mut R,
+    *mut R,
+    *mut i32,
+);
+
+fn check_lasd4<R: Elem + RealScalar>(rust: RLasd4<R>, fortran: FLasd4<R>, seed: u64) {
+    let c = |v: f64| R::from_f64(v);
+    for &n in &[1i32, 2, 3, 4, 5, 6, 8, 12, 25, 40] {
+        for trial in 0..24 {
+            let mut rng = Rng::new(seed + (n * 100 + trial) as u64);
+            // 0 <= d(1) < d(2) < ... with several spacing regimes.
+            let spread = match trial % 6 {
+                0 => 1.0,
+                1 => 1e-3,
+                2 => 50.0,
+                3 => 1e-6,
+                4 => 5.0,
+                _ => 0.2,
+            };
+            let mut dv = Vec::new();
+            let mut cur = if trial % 5 == 0 {
+                0.0
+            } else {
+                rng.unit().abs() * spread
+            };
+            for _ in 0..n {
+                dv.push(cur);
+                cur += (rng.unit().abs() + 0.05) * spread;
+            }
+            let mut zv: Vec<f64> = (0..n).map(|_| rng.nonzero()).collect();
+            if trial % 7 == 3 && n > 2 {
+                zv[(n / 2) as usize] *= 1e-9; // a nearly-deflated component
+            }
+            let nrm: f64 = zv.iter().map(|x| x * x).sum::<f64>().sqrt();
+            for x in zv.iter_mut() {
+                *x /= nrm;
+            }
+            let rho = (rng.unit().abs() + 0.05)
+                * match trial % 4 {
+                    0 => 1.0,
+                    1 => 100.0,
+                    2 => 1e-3,
+                    _ => 7.0,
+                };
+            let (dr, zr): (Vec<R>, Vec<R>) = (
+                dv.iter().map(|&x| c(x)).collect(),
+                zv.iter().map(|&x| c(x)).collect(),
+            );
+            for i in 1..=n {
+                let len = n as usize;
+                let (mut dl_r, mut w_r) = (
+                    fa(&vec![c(-9.0); len], &[len]),
+                    fa(&vec![c(-9.0); len], &[len]),
+                );
+                let (sig_r, info_r) = rust(
+                    n,
+                    i,
+                    &fa(&dr, &[len]),
+                    &fa(&zr, &[len]),
+                    &mut dl_r,
+                    c(rho),
+                    &mut w_r,
+                );
+                let (mut dl_f, mut w_f) = (vec![c(-9.0); len], vec![c(-9.0); len]);
+                let (mut sig_f, mut info_f) = (c(0.0), 0);
+                unsafe {
+                    fortran(
+                        &n,
+                        &i,
+                        dr.as_ptr(),
+                        zr.as_ptr(),
+                        dl_f.as_mut_ptr(),
+                        &c(rho),
+                        &mut sig_f,
+                        w_f.as_mut_ptr(),
+                        &mut info_f,
+                    )
+                };
+                let case = format!("n={n} i={i} trial={trial} rho={rho}");
+                assert_eq!(info_r, info_f, "lasd4 info for {case}");
+                assert_bit_exact(&[sig_r], &[sig_f], "lasd4 (sigma)", &case);
+                assert_bit_exact(dl_r.get_data(), &dl_f, "lasd4 (delta)", &case);
+                assert_bit_exact(w_r.get_data(), &w_f, "lasd4 (work)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slasd4() {
+    check_lasd4::<f32>(lapack_rs::lasd4::slasd4, ffi_eig::slasd4_, 4400);
+}
+#[test]
+fn parity_dlasd4() {
+    check_lasd4::<f64>(lapack_rs::lasd4::dlasd4, ffi_eig::dlasd4_, 4401);
+}
+
+// ------------------------------------------------------------------ lasd8 ---
+
+type RLasd8<R> = fn(
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    &FortranArray<R>,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+type FLasd8<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut i32,
+);
+
+fn check_lasd8<R: Elem + RealScalar>(rust: RLasd8<R>, fortran: FLasd8<R>, seed: u64) {
+    let c = |v: f64| R::from_f64(v);
+    for &k in &[1i32, 2, 3, 4, 5, 8, 13, 30] {
+        for icompq in [0i32, 1] {
+            for trial in 0..10 {
+                let mut rng = Rng::new(seed + (k * 100 + icompq * 10 + trial) as u64);
+                let kk = k as usize;
+                let spread = match trial % 4 {
+                    0 => 1.0,
+                    1 => 1e-3,
+                    2 => 30.0,
+                    _ => 0.1,
+                };
+                // dsigma(1) = 0 as in the caller (lasd3), then increasing.
+                let mut dsig = vec![0.0; kk];
+                let mut cur = 0.0;
+                for q in 1..kk {
+                    cur += (rng.unit().abs() + 0.05) * spread;
+                    dsig[q] = cur;
+                }
+                let z0: Vec<f64> = (0..kk).map(|_| rng.nonzero()).collect();
+                let vf0: Vec<f64> = (0..kk).map(|_| rng.unit()).collect();
+                let vl0: Vec<f64> = (0..kk).map(|_| rng.unit()).collect();
+                let lddifr = k + (trial % 3) as i32;
+                let mkr = |v: &[f64]| -> Vec<R> { v.iter().map(|&x| c(x)).collect() };
+                let (z0, vf0, vl0, ds0) = (mkr(&z0), mkr(&vf0), mkr(&vl0), mkr(&dsig));
+                let init = |len: usize| vec![c(-7.0); len];
+                let difr_len = lddifr as usize * 2;
+                let (mut d_r, mut z_r, mut vf_r, mut vl_r) = (
+                    fa(&init(kk.max(2)), &[kk.max(2)]),
+                    fa(&z0, &[kk]),
+                    fa(&vf0, &[kk]),
+                    fa(&vl0, &[kk]),
+                );
+                let (mut difl_r, mut difr_r, mut w_r) = (
+                    fa(&init(kk.max(2)), &[kk.max(2)]),
+                    fa(&init(difr_len), &[lddifr as usize, 2]),
+                    fa(&init(3 * kk), &[3 * kk]),
+                );
+                let info_r = rust(
+                    icompq,
+                    k,
+                    &mut d_r,
+                    &mut z_r,
+                    &mut vf_r,
+                    &mut vl_r,
+                    &mut difl_r,
+                    &mut difr_r,
+                    lddifr,
+                    &fa(&ds0, &[kk]),
+                    &mut w_r,
+                )
+                .unwrap();
+                let (mut d_f, mut z_f, mut vf_f, mut vl_f) =
+                    (init(kk.max(2)), z0.clone(), vf0.clone(), vl0.clone());
+                let (mut difl_f, mut difr_f, mut w_f, mut ds_f, mut info_f) = (
+                    init(kk.max(2)),
+                    init(difr_len),
+                    init(3 * kk),
+                    ds0.clone(),
+                    0,
+                );
+                unsafe {
+                    fortran(
+                        &icompq,
+                        &k,
+                        d_f.as_mut_ptr(),
+                        z_f.as_mut_ptr(),
+                        vf_f.as_mut_ptr(),
+                        vl_f.as_mut_ptr(),
+                        difl_f.as_mut_ptr(),
+                        difr_f.as_mut_ptr(),
+                        &lddifr,
+                        ds_f.as_mut_ptr(),
+                        w_f.as_mut_ptr(),
+                        &mut info_f,
+                    );
+                }
+                let case = format!("k={k} icompq={icompq} trial={trial}");
+                assert_eq!(info_r, info_f, "lasd8 info for {case}");
+                assert_bit_exact(d_r.get_data(), &d_f, "lasd8 (d)", &case);
+                assert_bit_exact(z_r.get_data(), &z_f, "lasd8 (z)", &case);
+                assert_bit_exact(vf_r.get_data(), &vf_f, "lasd8 (vf)", &case);
+                assert_bit_exact(vl_r.get_data(), &vl_f, "lasd8 (vl)", &case);
+                assert_bit_exact(difl_r.get_data(), &difl_f, "lasd8 (difl)", &case);
+                assert_bit_exact(difr_r.get_data(), &difr_f, "lasd8 (difr)", &case);
+                assert_bit_exact(w_r.get_data(), &w_f, "lasd8 (work)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slasd8() {
+    check_lasd8::<f32>(lapack_rs::lasd8::slasd8, ffi_eig::slasd8_, 4410);
+}
+#[test]
+fn parity_dlasd8() {
+    check_lasd8::<f64>(lapack_rs::lasd8::dlasd8, ffi_eig::dlasd8_, 4411);
+}
+
+// ------------------------------------------------------------------ lasd7 ---
+
+type RLasd7<R> = fn(
+    i32,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    R,
+    R,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+) -> lapack_rs::error::Result<lapack_rs::lasd7::Lasd7Out<R>>;
+type FLasd7<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const R,
+    *const R,
+    *mut R,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut i32,
+);
+
+fn check_lasd7<R: Elem + RealScalar>(rust: RLasd7<R>, fortran: FLasd7<R>, seed: u64) {
+    let c = |v: f64| R::from_f64(v);
+    for &(nl, nr) in &[
+        (1i32, 1i32),
+        (1, 3),
+        (2, 2),
+        (3, 1),
+        (4, 5),
+        (7, 6),
+        (12, 9),
+    ] {
+        for sqre in [0i32, 1] {
+            for icompq in [0i32, 1] {
+                for trial in 0..14 {
+                    let mut rng = Rng::new(
+                        seed + (nl * 1000 + nr * 100 + sqre * 10 + icompq) as u64 * 31
+                            + trial as u64,
+                    );
+                    let n = nl + nr + 1;
+                    let m = n + sqre;
+                    let (nu, mu) = (n as usize, m as usize);
+                    // Each half is sorted increasing; some values repeated or
+                    // nearly so, to trigger deflation.
+                    let mut d0 = vec![0.0f64; mu.max(nu) + 1];
+                    let mut idxq0 = vec![0i32; nu];
+                    let fill = |off: usize,
+                                len: usize,
+                                d: &mut Vec<f64>,
+                                q: &mut Vec<i32>,
+                                qoff: usize,
+                                rng: &mut Rng| {
+                        let mut vals: Vec<f64> = (0..len)
+                            .map(|_| match trial % 3 {
+                                0 => rng.unit().abs() * 3.0,
+                                1 => (f64::from((rng.unit().abs() * 4.0) as i32)) * 0.5,
+                                _ => 1.0 + rng.unit() * 1e-9,
+                            })
+                            .collect();
+                        for (i, v) in vals.iter().enumerate() {
+                            d[off + i] = *v;
+                        }
+                        // idxq = stable argsort (1-based).
+                        let mut ord: Vec<usize> = (0..len).collect();
+                        ord.sort_by(|&a, &b| vals[a].partial_cmp(&vals[b]).unwrap());
+                        for (i, o) in ord.iter().enumerate() {
+                            q[qoff + i] = *o as i32 + 1;
+                        }
+                        vals.clear();
+                    };
+                    // d is 0-based storage of D(1..): first half D(1..nl), second D(nl+2..n).
+                    fill(0, nl as usize, &mut d0, &mut idxq0, 0, &mut rng);
+                    fill(
+                        nl as usize + 1,
+                        nr as usize,
+                        &mut d0,
+                        &mut idxq0,
+                        nl as usize + 1,
+                        &mut rng,
+                    );
+                    let tiny = trial % 4 == 1;
+                    let mkvec = |rng: &mut Rng| -> Vec<f64> {
+                        (0..mu)
+                            .map(|_| {
+                                let r = rng.unit();
+                                if tiny && r.abs() < 0.3 { 0.0 } else { r }
+                            })
+                            .collect()
+                    };
+                    let vf0 = mkvec(&mut rng);
+                    let vl0 = mkvec(&mut rng);
+                    let alpha = c(rng.nonzero());
+                    let beta = if trial % 5 == 2 {
+                        c(1e-30)
+                    } else {
+                        c(rng.nonzero())
+                    };
+                    let ld = n + (trial % 3);
+                    let ldu = ld as usize;
+                    let conv = |v: &[f64]| -> Vec<R> { v.iter().map(|&x| c(x)).collect() };
+                    let init = |len: usize| vec![c(-7.0); len];
+                    let iinit = |len: usize| vec![-9i32; len];
+                    let d_in = conv(&d0[..mu.max(nu)]);
+                    let (vf_in, vl_in) = (conv(&vf0), conv(&vl0));
+                    // Rust
+                    let mut d_r = fa(&d_in, &[d_in.len()]);
+                    let mut z_r = fa(&init(mu), &[mu]);
+                    let mut zw_r = fa(&init(nu), &[nu]);
+                    let mut vf_r = fa(&vf_in, &[mu]);
+                    let mut vfw_r = fa(&init(nu), &[nu]);
+                    let mut vl_r = fa(&vl_in, &[mu]);
+                    let mut vlw_r = fa(&init(nu), &[nu]);
+                    let mut ds_r = fa(&init(nu), &[nu]);
+                    let mut idx_r = FortranArray::new(&iinit(nu), &[nu]);
+                    let mut idxp_r = FortranArray::new(&iinit(nu), &[nu]);
+                    let mut idxq_r = FortranArray::new(&idxq0, &[nu]);
+                    let mut perm_r = FortranArray::new(&iinit(nu), &[nu]);
+                    let mut gc_r = FortranArray::new(&iinit(ldu * 2), &[ldu, 2]);
+                    let mut gn_r = fa(&init(ldu * 2), &[ldu, 2]);
+                    let out = rust(
+                        icompq,
+                        nl,
+                        nr,
+                        sqre,
+                        &mut d_r,
+                        &mut z_r,
+                        &mut zw_r,
+                        &mut vf_r,
+                        &mut vfw_r,
+                        &mut vl_r,
+                        &mut vlw_r,
+                        alpha,
+                        beta,
+                        &mut ds_r,
+                        &mut idx_r,
+                        &mut idxp_r,
+                        &mut idxq_r,
+                        &mut perm_r,
+                        &mut gc_r,
+                        ld,
+                        &mut gn_r,
+                        ld,
+                    )
+                    .unwrap();
+                    // Fortran
+                    let mut d_f = d_in.clone();
+                    let (mut z_f, mut zw_f) = (init(mu), init(nu));
+                    let mut vf_f = vf_in.clone();
+                    let mut vfw_f = init(nu);
+                    let mut vl_f = vl_in.clone();
+                    let (mut vlw_f, mut ds_f) = (init(nu), init(nu));
+                    let (mut idx_f, mut idxp_f, mut idxq_f, mut perm_f) =
+                        (iinit(nu), iinit(nu), idxq0.clone(), iinit(nu));
+                    let mut gc_f = iinit(ldu * 2);
+                    let mut gn_f = init(ldu * 2);
+                    let (mut k_f, mut gp_f, mut info_f) = (0, 0, 0);
+                    let (mut c_f, mut s_f) = (c(-3.0), c(-3.0));
+                    unsafe {
+                        fortran(
+                            &icompq,
+                            &nl,
+                            &nr,
+                            &sqre,
+                            &mut k_f,
+                            d_f.as_mut_ptr(),
+                            z_f.as_mut_ptr(),
+                            zw_f.as_mut_ptr(),
+                            vf_f.as_mut_ptr(),
+                            vfw_f.as_mut_ptr(),
+                            vl_f.as_mut_ptr(),
+                            vlw_f.as_mut_ptr(),
+                            &alpha,
+                            &beta,
+                            ds_f.as_mut_ptr(),
+                            idx_f.as_mut_ptr(),
+                            idxp_f.as_mut_ptr(),
+                            idxq_f.as_mut_ptr(),
+                            perm_f.as_mut_ptr(),
+                            &mut gp_f,
+                            gc_f.as_mut_ptr(),
+                            &ld,
+                            gn_f.as_mut_ptr(),
+                            &ld,
+                            &mut c_f,
+                            &mut s_f,
+                            &mut info_f,
+                        );
+                    }
+                    let case = format!("nl={nl} nr={nr} sqre={sqre} icompq={icompq} trial={trial}");
+                    assert_eq!(info_f, 0);
+                    assert_eq!(out.k, k_f, "lasd7 k for {case}");
+                    if icompq == 1 {
+                        assert_eq!(out.givptr, gp_f, "lasd7 givptr for {case}");
+                    }
+                    // C and S are only defined when a rotation was applied.
+                    if c_f != c(-3.0) || s_f != c(-3.0) {
+                        assert_bit_exact(&[out.c], &[c_f], "lasd7 (c)", &case);
+                        assert_bit_exact(&[out.s], &[s_f], "lasd7 (s)", &case);
+                    }
+                    assert_bit_exact(d_r.get_data(), &d_f, "lasd7 (d)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "lasd7 (z)", &case);
+                    assert_bit_exact(zw_r.get_data(), &zw_f, "lasd7 (zw)", &case);
+                    assert_bit_exact(vf_r.get_data(), &vf_f, "lasd7 (vf)", &case);
+                    assert_bit_exact(vfw_r.get_data(), &vfw_f, "lasd7 (vfw)", &case);
+                    assert_bit_exact(vl_r.get_data(), &vl_f, "lasd7 (vl)", &case);
+                    assert_bit_exact(vlw_r.get_data(), &vlw_f, "lasd7 (vlw)", &case);
+                    assert_bit_exact(ds_r.get_data(), &ds_f, "lasd7 (dsigma)", &case);
+                    assert_eq!(idx_r.get_data(), &idx_f[..], "lasd7 idx for {case}");
+                    assert_eq!(idxp_r.get_data(), &idxp_f[..], "lasd7 idxp for {case}");
+                    assert_eq!(idxq_r.get_data(), &idxq_f[..], "lasd7 idxq for {case}");
+                    assert_eq!(perm_r.get_data(), &perm_f[..], "lasd7 perm for {case}");
+                    assert_eq!(gc_r.get_data(), &gc_f[..], "lasd7 givcol for {case}");
+                    assert_bit_exact(gn_r.get_data(), &gn_f, "lasd7 (givnum)", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slasd7() {
+    check_lasd7::<f32>(lapack_rs::lasd7::slasd7, ffi_eig::slasd7_, 5510);
+}
+#[test]
+fn parity_dlasd7() {
+    check_lasd7::<f64>(lapack_rs::lasd7::dlasd7, ffi_eig::dlasd7_, 5511);
+}
+
+// ------------------------------------------------------------------ lasd2 ---
+
+type RLasd2<R> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    R,
+    R,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+) -> lapack_rs::error::Result<i32>;
+type FLasd2<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut i32,
+    *mut R,
+    *mut R,
+    *const R,
+    *const R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+);
+
+fn check_lasd2<R: Elem + RealScalar>(rust: RLasd2<R>, fortran: FLasd2<R>, seed: u64) {
+    let c = |v: f64| R::from_f64(v);
+    let mut deflated_cases = 0;
+    for &(nl, nr) in &[
+        (1i32, 1i32),
+        (1, 3),
+        (2, 2),
+        (3, 1),
+        (4, 5),
+        (7, 6),
+        (12, 9),
+    ] {
+        for sqre in [0i32, 1] {
+            for trial in 0..24 {
+                let mut rng =
+                    Rng::new(seed + (nl * 1000 + nr * 100 + sqre * 10) as u64 * 37 + trial as u64);
+                let n = nl + nr + 1;
+                let m = n + sqre;
+                let (nu, mu) = (n as usize, m as usize);
+                let mut d0 = vec![0.0f64; nu];
+                let mut idxq0 = vec![0i32; nu];
+                for (off, len) in [(0usize, nl as usize), (nl as usize + 1, nr as usize)] {
+                    let vals: Vec<f64> = (0..len)
+                        .map(|_| match trial % 3 {
+                            0 => rng.unit().abs() * 3.0,
+                            1 => f64::from((rng.unit().abs() * 4.0) as i32) * 0.5,
+                            _ => 1.0 + rng.unit() * 1e-9,
+                        })
+                        .collect();
+                    let mut ord: Vec<usize> = (0..len).collect();
+                    ord.sort_by(|&a, &b| vals[a].partial_cmp(&vals[b]).unwrap());
+                    for (i, v) in vals.iter().enumerate() {
+                        d0[off + i] = *v;
+                    }
+                    for (i, o) in ord.iter().enumerate() {
+                        idxq0[off + i] = *o as i32 + 1;
+                    }
+                }
+                let tiny = trial % 4 == 1;
+                let ld = |extra: i32, base: i32| (base + extra) as usize;
+                let (ldu, ldvt, ldu2, ldvt2) = (
+                    n + trial % 2,
+                    m + trial % 3,
+                    n + (trial + 1) % 2,
+                    m + (trial + 2) % 3,
+                );
+                let u0: Vec<f64> = (0..ldu as usize * nu).map(|_| rng.unit()).collect();
+                let vt0: Vec<f64> = (0..ldvt as usize * mu)
+                    .map(|_| {
+                        let r = rng.unit();
+                        if tiny && r.abs() < 0.4 { 0.0 } else { r }
+                    })
+                    .collect();
+                let alpha = c(rng.nonzero());
+                let beta = if trial % 5 == 2 {
+                    c(1e-30)
+                } else {
+                    c(rng.nonzero())
+                };
+                let conv = |v: &[f64]| -> Vec<R> { v.iter().map(|&x| c(x)).collect() };
+                let init = |len: usize| vec![c(-7.0); len];
+                let iinit = |len: usize| vec![-9i32; len];
+                let _ = ld;
+                let (d_in, u_in, vt_in) = (conv(&d0), conv(&u0), conv(&vt0));
+                let (lu2, lv2) = (ldu2 as usize, ldvt2 as usize);
+                // Rust
+                let mut d_r = fa(&d_in, &[nu]);
+                let mut z_r = fa(&init(mu), &[mu]);
+                let mut u_r = fa(&u_in, &[ldu as usize, nu]);
+                let mut vt_r = fa(&vt_in, &[ldvt as usize, mu]);
+                let mut ds_r = fa(&init(nu), &[nu]);
+                let mut u2_r = fa(&init(lu2 * nu), &[lu2, nu]);
+                let mut vt2_r = fa(&init(lv2 * mu), &[lv2, mu]);
+                let mut idxp_r = FortranArray::new(&iinit(nu), &[nu]);
+                let mut idx_r = FortranArray::new(&iinit(nu), &[nu]);
+                let mut idxc_r = FortranArray::new(&iinit(nu), &[nu]);
+                let mut idxq_r = FortranArray::new(&idxq0, &[nu]);
+                let nct = nu.max(4);
+                let mut ct_r = FortranArray::new(&iinit(nct), &[nct]);
+                let k_r = rust(
+                    nl,
+                    nr,
+                    sqre,
+                    &mut d_r,
+                    &mut z_r,
+                    alpha,
+                    beta,
+                    &mut u_r,
+                    ldu,
+                    &mut vt_r,
+                    ldvt,
+                    &mut ds_r,
+                    &mut u2_r,
+                    ldu2,
+                    &mut vt2_r,
+                    ldvt2,
+                    &mut idxp_r,
+                    &mut idx_r,
+                    &mut idxc_r,
+                    &mut idxq_r,
+                    &mut ct_r,
+                )
+                .unwrap();
+                // Fortran
+                let (mut d_f, mut z_f, mut u_f, mut vt_f) =
+                    (d_in.clone(), init(mu), u_in.clone(), vt_in.clone());
+                let (mut ds_f, mut u2_f, mut vt2_f) = (init(nu), init(lu2 * nu), init(lv2 * mu));
+                let (mut idxp_f, mut idx_f, mut idxc_f, mut idxq_f, mut ct_f) =
+                    (iinit(nu), iinit(nu), iinit(nu), idxq0.clone(), iinit(nct));
+                let (mut k_f, mut info_f) = (0, 0);
+                unsafe {
+                    fortran(
+                        &nl,
+                        &nr,
+                        &sqre,
+                        &mut k_f,
+                        d_f.as_mut_ptr(),
+                        z_f.as_mut_ptr(),
+                        &alpha,
+                        &beta,
+                        u_f.as_mut_ptr(),
+                        &ldu,
+                        vt_f.as_mut_ptr(),
+                        &ldvt,
+                        ds_f.as_mut_ptr(),
+                        u2_f.as_mut_ptr(),
+                        &ldu2,
+                        vt2_f.as_mut_ptr(),
+                        &ldvt2,
+                        idxp_f.as_mut_ptr(),
+                        idx_f.as_mut_ptr(),
+                        idxc_f.as_mut_ptr(),
+                        idxq_f.as_mut_ptr(),
+                        ct_f.as_mut_ptr(),
+                        &mut info_f,
+                    );
+                }
+                let case = format!("nl={nl} nr={nr} sqre={sqre} trial={trial}");
+                assert_eq!(info_f, 0);
+                assert_eq!(k_r, k_f, "lasd2 k for {case}");
+                if k_r < n {
+                    deflated_cases += 1;
+                }
+                assert_bit_exact(d_r.get_data(), &d_f, "lasd2 (d)", &case);
+                assert_bit_exact(z_r.get_data(), &z_f, "lasd2 (z)", &case);
+                assert_bit_exact(u_r.get_data(), &u_f, "lasd2 (u)", &case);
+                assert_bit_exact(vt_r.get_data(), &vt_f, "lasd2 (vt)", &case);
+                assert_bit_exact(ds_r.get_data(), &ds_f, "lasd2 (dsigma)", &case);
+                assert_bit_exact(u2_r.get_data(), &u2_f, "lasd2 (u2)", &case);
+                assert_bit_exact(vt2_r.get_data(), &vt2_f, "lasd2 (vt2)", &case);
+                assert_eq!(idxp_r.get_data(), &idxp_f[..], "lasd2 idxp for {case}");
+                assert_eq!(idx_r.get_data(), &idx_f[..], "lasd2 idx for {case}");
+                assert_eq!(idxc_r.get_data(), &idxc_f[..], "lasd2 idxc for {case}");
+                assert_eq!(idxq_r.get_data(), &idxq_f[..], "lasd2 idxq for {case}");
+                assert_eq!(ct_r.get_data(), &ct_f[..], "lasd2 coltyp for {case}");
+            }
+        }
+    }
+    assert!(
+        deflated_cases > 20,
+        "too few deflation cases: {deflated_cases}"
+    );
+}
+
+#[test]
+fn parity_slasd2() {
+    check_lasd2::<f32>(lapack_rs::lasd2::slasd2, ffi_eig::slasd2_, 6610);
+}
+#[test]
+fn parity_dlasd2() {
+    check_lasd2::<f64>(lapack_rs::lasd2::dlasd2, ffi_eig::dlasd2_, 6611);
+}
+
+// ------------------------------------------------------------------ lasd3 ---
+
+type RLasd3<R> = fn(
+    i32,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    &FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    &FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &FortranArray<i32>,
+    &FortranArray<i32>,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+type FLasd3<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+    *mut i32,
+    *mut R,
+    *mut i32,
+);
+
+fn check_lasd3<R: Elem + RealScalar>(
+    rust: RLasd3<R>,
+    fortran: FLasd3<R>,
+    lasd2: FLasd2<R>,
+    seed: u64,
+) {
+    let c = |v: f64| R::from_f64(v);
+    let (mut k1_cases, mut big_k_cases) = (0, 0);
+    for &(nl, nr) in &[
+        (1i32, 1i32),
+        (1, 3),
+        (2, 2),
+        (3, 1),
+        (4, 5),
+        (7, 6),
+        (12, 9),
+        (20, 17),
+    ] {
+        for sqre in [0i32, 1] {
+            for trial in 0..21 {
+                let mut rng =
+                    Rng::new(seed + (nl * 1000 + nr * 100 + sqre * 10) as u64 * 41 + trial as u64);
+                let n = nl + nr + 1;
+                let m = n + sqre;
+                let (nu, mu) = (n as usize, m as usize);
+                let mut d0 = vec![0.0f64; nu];
+                let mut idxq0 = vec![0i32; nu];
+                for (off, len) in [(0usize, nl as usize), (nl as usize + 1, nr as usize)] {
+                    let vals: Vec<f64> = (0..len)
+                        .map(|_| match trial % 3 {
+                            0 => rng.unit().abs() * 3.0,
+                            1 => f64::from((rng.unit().abs() * 6.0) as i32) * 0.5,
+                            _ => 1.0 + rng.unit() * 1e-9,
+                        })
+                        .collect();
+                    let mut ord: Vec<usize> = (0..len).collect();
+                    ord.sort_by(|&a, &b| vals[a].partial_cmp(&vals[b]).unwrap());
+                    for (i, v) in vals.iter().enumerate() {
+                        d0[off + i] = *v;
+                    }
+                    for (i, o) in ord.iter().enumerate() {
+                        idxq0[off + i] = *o as i32 + 1;
+                    }
+                }
+                let kind = trial % 7;
+                let (ldu, ldvt, ldu2, ldvt2) = (
+                    n + trial % 2,
+                    m + trial % 3,
+                    n + (trial + 1) % 2,
+                    m + (trial + 2) % 3,
+                );
+                let u0: Vec<R> = (0..ldu as usize * nu).map(|_| c(rng.unit())).collect();
+                let vt0: Vec<R> = (0..ldvt as usize * mu)
+                    .map(|_| {
+                        let r = rng.unit();
+                        c(match kind {
+                            3 => 0.0,
+                            1 if r.abs() < 0.4 => 0.0,
+                            _ => r,
+                        })
+                    })
+                    .collect();
+                let alpha = c(rng.nonzero());
+                let beta = c(rng.nonzero());
+                let init = |len: usize| vec![c(-7.0); len];
+                let iinit = |len: usize| vec![-9i32; len];
+                let (lu2, lv2) = (ldu2 as usize, ldvt2 as usize);
+                // Use the reference lasd2 to build consistent inputs.
+                let mut d = d0.iter().map(|&x| c(x)).collect::<Vec<R>>();
+                let (mut z, mut u, mut vt) = (init(mu), u0, vt0);
+                let (mut ds, mut u2, mut vt2) = (init(nu), init(lu2 * nu), init(lv2 * mu));
+                let nct = nu.max(4);
+                let (mut idxp, mut idx, mut idxc, mut idxq, mut ct) =
+                    (iinit(nu), iinit(nu), iinit(nu), idxq0, iinit(nct));
+                let (mut k, mut info) = (0, 0);
+                unsafe {
+                    lasd2(
+                        &nl,
+                        &nr,
+                        &sqre,
+                        &mut k,
+                        d.as_mut_ptr(),
+                        z.as_mut_ptr(),
+                        &alpha,
+                        &beta,
+                        u.as_mut_ptr(),
+                        &ldu,
+                        vt.as_mut_ptr(),
+                        &ldvt,
+                        ds.as_mut_ptr(),
+                        u2.as_mut_ptr(),
+                        &ldu2,
+                        vt2.as_mut_ptr(),
+                        &ldvt2,
+                        idxp.as_mut_ptr(),
+                        idx.as_mut_ptr(),
+                        idxc.as_mut_ptr(),
+                        idxq.as_mut_ptr(),
+                        ct.as_mut_ptr(),
+                        &mut info,
+                    );
+                }
+                assert_eq!(info, 0);
+                if k == 1 {
+                    k1_cases += 1;
+                }
+                if k > 3 {
+                    big_k_cases += 1;
+                }
+                let ldq = k + trial % 2;
+                let qlen = ldq as usize * k as usize;
+                // Rust
+                let mut d_r = fa(&d, &[nu]);
+                let mut q_r = fa(&init(qlen), &[ldq as usize, k as usize]);
+                let mut u_r = fa(&u, &[ldu as usize, nu]);
+                let mut vt_r = fa(&vt, &[ldvt as usize, mu]);
+                let mut vt2_r = fa(&vt2, &[lv2, mu]);
+                let mut z_r = fa(&z, &[mu]);
+                let r_info = rust(
+                    nl,
+                    nr,
+                    sqre,
+                    k,
+                    &mut d_r,
+                    &mut q_r,
+                    ldq,
+                    &fa(&ds, &[nu]),
+                    &mut u_r,
+                    ldu,
+                    &fa(&u2, &[lu2, nu]),
+                    ldu2,
+                    &mut vt_r,
+                    ldvt,
+                    &mut vt2_r,
+                    ldvt2,
+                    &FortranArray::new(&idxc, &[nu]),
+                    &FortranArray::new(&ct, &[nct]),
+                    &mut z_r,
+                )
+                .unwrap();
+                // Fortran
+                let (mut d_f, mut q_f, mut u_f, mut vt_f, mut vt2_f, mut z_f) = (
+                    d.clone(),
+                    init(qlen),
+                    u.clone(),
+                    vt.clone(),
+                    vt2.clone(),
+                    z.clone(),
+                );
+                let mut f_info = 0;
+                unsafe {
+                    fortran(
+                        &nl,
+                        &nr,
+                        &sqre,
+                        &k,
+                        d_f.as_mut_ptr(),
+                        q_f.as_mut_ptr(),
+                        &ldq,
+                        ds.as_mut_ptr(),
+                        u_f.as_mut_ptr(),
+                        &ldu,
+                        u2.as_mut_ptr(),
+                        &ldu2,
+                        vt_f.as_mut_ptr(),
+                        &ldvt,
+                        vt2_f.as_mut_ptr(),
+                        &ldvt2,
+                        idxc.as_mut_ptr(),
+                        ct.as_mut_ptr(),
+                        z_f.as_mut_ptr(),
+                        &mut f_info,
+                    );
+                }
+                let case = format!("nl={nl} nr={nr} sqre={sqre} k={k} trial={trial}");
+                assert_eq!(r_info, f_info, "lasd3 info for {case}");
+                assert_bit_exact(d_r.get_data(), &d_f, "lasd3 (d)", &case);
+                assert_bit_exact(q_r.get_data(), &q_f, "lasd3 (q)", &case);
+                assert_bit_exact(u_r.get_data(), &u_f, "lasd3 (u)", &case);
+                assert_bit_exact(vt_r.get_data(), &vt_f, "lasd3 (vt)", &case);
+                assert_bit_exact(vt2_r.get_data(), &vt2_f, "lasd3 (vt2)", &case);
+                assert_bit_exact(z_r.get_data(), &z_f, "lasd3 (z)", &case);
+            }
+        }
+    }
+    assert!(k1_cases > 0 && big_k_cases > 20, "{k1_cases} {big_k_cases}");
+}
+
+#[test]
+fn parity_slasd3() {
+    check_lasd3::<f32>(
+        lapack_rs::lasd3::slasd3,
+        ffi_eig::slasd3_,
+        ffi_eig::slasd2_,
+        7710,
+    );
+}
+#[test]
+fn parity_dlasd3() {
+    check_lasd3::<f64>(
+        lapack_rs::lasd3::dlasd3,
+        ffi_eig::dlasd3_,
+        ffi_eig::dlasd2_,
+        7711,
+    );
+}
+
+// ------------------------------------------------------------------ lasd6 ---
+
+type RLasd6<R> = fn(
+    i32,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut R,
+    &mut R,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+) -> lapack_rs::error::Result<lapack_rs::lasd6::Lasd6Out<R>>;
+type FLasd6<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut i32,
+    *mut i32,
+);
+
+fn check_lasd6<R: Elem + RealScalar>(rust: RLasd6<R>, fortran: FLasd6<R>, seed: u64) {
+    let c = |v: f64| R::from_f64(v);
+    let mut deflated = 0;
+    for &(nl, nr) in &[
+        (1i32, 1i32),
+        (1, 3),
+        (2, 2),
+        (3, 1),
+        (4, 5),
+        (7, 6),
+        (12, 9),
+    ] {
+        for sqre in [0i32, 1] {
+            for icompq in [0i32, 1] {
+                for trial in 0..14 {
+                    let mut rng = Rng::new(
+                        seed + (nl * 1000 + nr * 100 + sqre * 10 + icompq) as u64 * 53
+                            + trial as u64,
+                    );
+                    let n = nl + nr + 1;
+                    let m = n + sqre;
+                    let (nu, mu) = (n as usize, m as usize);
+                    let scale = match trial % 5 {
+                        3 => 1e6,
+                        4 => 1e-6,
+                        _ => 1.0,
+                    };
+                    let mut d0 = vec![0.0f64; nu];
+                    let mut idxq0 = vec![0i32; nu];
+                    for (off, len) in [(0usize, nl as usize), (nl as usize + 1, nr as usize)] {
+                        let vals: Vec<f64> = (0..len)
+                            .map(|_| {
+                                scale
+                                    * match trial % 3 {
+                                        0 => rng.unit().abs() * 3.0,
+                                        1 => f64::from((rng.unit().abs() * 4.0) as i32) * 0.5,
+                                        _ => 1.0 + rng.unit() * 1e-9,
+                                    }
+                            })
+                            .collect();
+                        let mut ord: Vec<usize> = (0..len).collect();
+                        ord.sort_by(|&a, &b| vals[a].partial_cmp(&vals[b]).unwrap());
+                        for (i, v) in vals.iter().enumerate() {
+                            d0[off + i] = *v;
+                        }
+                        for (i, o) in ord.iter().enumerate() {
+                            idxq0[off + i] = *o as i32 + 1;
+                        }
+                    }
+                    let tiny = trial % 4 == 1;
+                    let vec_in = |rng: &mut Rng| -> Vec<R> {
+                        (0..mu)
+                            .map(|_| {
+                                let r = rng.unit();
+                                c(if tiny && r.abs() < 0.3 { 0.0 } else { r })
+                            })
+                            .collect()
+                    };
+                    let (vf0, vl0) = (vec_in(&mut rng), vec_in(&mut rng));
+                    let alpha0 = c(rng.nonzero() * scale);
+                    let beta0 = c(rng.nonzero() * scale);
+                    let ld = n + trial % 3;
+                    let ldu = ld as usize;
+                    let init = |len: usize| vec![c(-7.0); len];
+                    let iinit = |len: usize| vec![-9i32; len];
+                    let d_in: Vec<R> = d0.iter().map(|&x| c(x)).collect();
+                    let wlen = 4 * mu + nu;
+                    // Rust
+                    let mut d_r = fa(&d_in, &[nu]);
+                    let (mut vf_r, mut vl_r) = (fa(&vf0, &[mu]), fa(&vl0, &[mu]));
+                    let (mut al_r, mut be_r) = (alpha0, beta0);
+                    let mut idxq_r = FortranArray::new(&idxq0, &[nu]);
+                    let mut perm_r = FortranArray::new(&iinit(nu), &[nu]);
+                    let mut gc_r = FortranArray::new(&iinit(ldu * 2), &[ldu, 2]);
+                    let mut gn_r = fa(&init(ldu * 2), &[ldu, 2]);
+                    let mut po_r = fa(&init(ldu * 2), &[ldu, 2]);
+                    let mut difl_r = fa(&init(nu), &[nu]);
+                    let mut difr_r = fa(&init(ldu * 2), &[ldu, 2]);
+                    let mut z_r = fa(&init(mu), &[mu]);
+                    let mut w_r = fa(&init(wlen), &[wlen]);
+                    let mut iw_r = FortranArray::new(&iinit(3 * nu), &[3 * nu]);
+                    let out = rust(
+                        icompq,
+                        nl,
+                        nr,
+                        sqre,
+                        &mut d_r,
+                        &mut vf_r,
+                        &mut vl_r,
+                        &mut al_r,
+                        &mut be_r,
+                        &mut idxq_r,
+                        &mut perm_r,
+                        &mut gc_r,
+                        ld,
+                        &mut gn_r,
+                        ld,
+                        &mut po_r,
+                        &mut difl_r,
+                        &mut difr_r,
+                        &mut z_r,
+                        &mut w_r,
+                        &mut iw_r,
+                    )
+                    .unwrap();
+                    // Fortran
+                    let mut d_f = d_in.clone();
+                    let (mut vf_f, mut vl_f) = (vf0.clone(), vl0.clone());
+                    let (mut al_f, mut be_f) = (alpha0, beta0);
+                    let (mut idxq_f, mut perm_f) = (idxq0.clone(), iinit(nu));
+                    let mut gc_f = iinit(ldu * 2);
+                    let (mut gn_f, mut po_f) = (init(ldu * 2), init(ldu * 2));
+                    let (mut difl_f, mut difr_f, mut z_f) = (init(nu), init(ldu * 2), init(mu));
+                    let (mut w_f, mut iw_f) = (init(wlen), iinit(3 * nu));
+                    let (mut gp_f, mut k_f, mut info_f) = (0, 0, 0);
+                    let (mut c_f, mut s_f) = (c(-3.0), c(-3.0));
+                    unsafe {
+                        fortran(
+                            &icompq,
+                            &nl,
+                            &nr,
+                            &sqre,
+                            d_f.as_mut_ptr(),
+                            vf_f.as_mut_ptr(),
+                            vl_f.as_mut_ptr(),
+                            &mut al_f,
+                            &mut be_f,
+                            idxq_f.as_mut_ptr(),
+                            perm_f.as_mut_ptr(),
+                            &mut gp_f,
+                            gc_f.as_mut_ptr(),
+                            &ld,
+                            gn_f.as_mut_ptr(),
+                            &ld,
+                            po_f.as_mut_ptr(),
+                            difl_f.as_mut_ptr(),
+                            difr_f.as_mut_ptr(),
+                            z_f.as_mut_ptr(),
+                            &mut k_f,
+                            &mut c_f,
+                            &mut s_f,
+                            w_f.as_mut_ptr(),
+                            iw_f.as_mut_ptr(),
+                            &mut info_f,
+                        );
+                    }
+                    let case = format!("nl={nl} nr={nr} sqre={sqre} icompq={icompq} trial={trial}");
+                    assert_eq!(out.info, info_f, "lasd6 info for {case}");
+                    assert_eq!(out.k, k_f, "lasd6 k for {case}");
+                    if k_f < n {
+                        deflated += 1;
+                    }
+                    if icompq == 1 {
+                        assert_eq!(out.givptr, gp_f, "lasd6 givptr for {case}");
+                    }
+                    if c_f != c(-3.0) || s_f != c(-3.0) {
+                        assert_bit_exact(&[out.c], &[c_f], "lasd6 (c)", &case);
+                        assert_bit_exact(&[out.s], &[s_f], "lasd6 (s)", &case);
+                    }
+                    assert_bit_exact(&[al_r], &[al_f], "lasd6 (alpha)", &case);
+                    assert_bit_exact(&[be_r], &[be_f], "lasd6 (beta)", &case);
+                    assert_bit_exact(d_r.get_data(), &d_f, "lasd6 (d)", &case);
+                    assert_bit_exact(vf_r.get_data(), &vf_f, "lasd6 (vf)", &case);
+                    assert_bit_exact(vl_r.get_data(), &vl_f, "lasd6 (vl)", &case);
+                    assert_eq!(idxq_r.get_data(), &idxq_f[..], "lasd6 idxq for {case}");
+                    assert_eq!(perm_r.get_data(), &perm_f[..], "lasd6 perm for {case}");
+                    assert_eq!(gc_r.get_data(), &gc_f[..], "lasd6 givcol for {case}");
+                    assert_bit_exact(gn_r.get_data(), &gn_f, "lasd6 (givnum)", &case);
+                    assert_bit_exact(po_r.get_data(), &po_f, "lasd6 (poles)", &case);
+                    assert_bit_exact(difl_r.get_data(), &difl_f, "lasd6 (difl)", &case);
+                    assert_bit_exact(difr_r.get_data(), &difr_f, "lasd6 (difr)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "lasd6 (z)", &case);
+                    assert_bit_exact(w_r.get_data(), &w_f, "lasd6 (work)", &case);
+                    assert_eq!(iw_r.get_data(), &iw_f[..], "lasd6 iwork for {case}");
+                }
+            }
+        }
+    }
+    assert!(deflated > 20, "too few deflation cases: {deflated}");
+}
+
+#[test]
+fn parity_slasd6() {
+    check_lasd6::<f32>(lapack_rs::lasd6::slasd6, ffi_eig::slasd6_, 8810);
+}
+#[test]
+fn parity_dlasd6() {
+    check_lasd6::<f64>(lapack_rs::lasd6::dlasd6, ffi_eig::dlasd6_, 8811);
+}
+
+// ------------------------------------------------------------------ lasd1 ---
+
+type RLasd1<R> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut R,
+    &mut R,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+type FLasd1<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+    *mut i32,
+    *mut R,
+    *mut i32,
+);
+
+/// A `d` of two sorted halves and the matching `idxq` (1-based sort orders).
+fn sorted_halves(rng: &mut Rng, nl: i32, nr: i32, kind: i32, scale: f64) -> (Vec<f64>, Vec<i32>) {
+    let n = (nl + nr + 1) as usize;
+    let mut d0 = vec![0.0f64; n];
+    let mut idxq0 = vec![0i32; n];
+    for (off, len) in [(0usize, nl as usize), (nl as usize + 1, nr as usize)] {
+        let vals: Vec<f64> = (0..len)
+            .map(|_| {
+                scale
+                    * match kind % 3 {
+                        0 => rng.unit().abs() * 3.0,
+                        1 => f64::from((rng.unit().abs() * 4.0) as i32) * 0.5,
+                        _ => 1.0 + rng.unit() * 1e-9,
+                    }
+            })
+            .collect();
+        let mut ord: Vec<usize> = (0..len).collect();
+        ord.sort_by(|&a, &b| vals[a].partial_cmp(&vals[b]).unwrap());
+        for (i, v) in vals.iter().enumerate() {
+            d0[off + i] = *v;
+        }
+        for (i, o) in ord.iter().enumerate() {
+            idxq0[off + i] = *o as i32 + 1;
+        }
+    }
+    (d0, idxq0)
+}
+
+fn check_lasd1<R: Elem + RealScalar>(rust: RLasd1<R>, fortran: FLasd1<R>, seed: u64) {
+    let c = |v: f64| R::from_f64(v);
+    for &(nl, nr) in &[
+        (1i32, 1i32),
+        (1, 3),
+        (2, 2),
+        (3, 1),
+        (4, 5),
+        (7, 6),
+        (12, 9),
+    ] {
+        for sqre in [0i32, 1] {
+            for trial in 0..14 {
+                let mut rng =
+                    Rng::new(seed + (nl * 1000 + nr * 100 + sqre * 10) as u64 * 59 + trial as u64);
+                let n = nl + nr + 1;
+                let m = n + sqre;
+                let (nu, mu) = (n as usize, m as usize);
+                let scale = match trial % 5 {
+                    3 => 1e6,
+                    4 => 1e-6,
+                    _ => 1.0,
+                };
+                let (d0, idxq0) = sorted_halves(&mut rng, nl, nr, trial, scale);
+                let (ldu, ldvt) = (n + trial % 2, m + trial % 3);
+                let u0: Vec<R> = (0..ldu as usize * nu).map(|_| c(rng.unit())).collect();
+                let tiny = trial % 4 == 1;
+                let vt0: Vec<R> = (0..ldvt as usize * mu)
+                    .map(|_| {
+                        let r = rng.unit();
+                        c(if tiny && r.abs() < 0.3 { 0.0 } else { r })
+                    })
+                    .collect();
+                let alpha0 = c(rng.nonzero() * scale);
+                let beta0 = c(rng.nonzero() * scale);
+                let init = |len: usize| vec![c(-7.0); len];
+                let wlen = 3 * mu * mu + 2 * mu;
+                let d_in: Vec<R> = d0.iter().map(|&x| c(x)).collect();
+                // Rust
+                let mut d_r = fa(&d_in, &[nu]);
+                let (mut al_r, mut be_r) = (alpha0, beta0);
+                let mut u_r = fa(&u0, &[ldu as usize, nu]);
+                let mut vt_r = fa(&vt0, &[ldvt as usize, mu]);
+                let mut idxq_r = FortranArray::new(&idxq0, &[nu]);
+                let mut iw_r = FortranArray::new(&vec![-9i32; 4 * nu], &[4 * nu]);
+                let mut w_r = fa(&init(wlen), &[wlen]);
+                let info_r = rust(
+                    nl,
+                    nr,
+                    sqre,
+                    &mut d_r,
+                    &mut al_r,
+                    &mut be_r,
+                    &mut u_r,
+                    ldu,
+                    &mut vt_r,
+                    ldvt,
+                    &mut idxq_r,
+                    &mut iw_r,
+                    &mut w_r,
+                )
+                .unwrap();
+                // Fortran
+                let mut d_f = d_in.clone();
+                let (mut al_f, mut be_f) = (alpha0, beta0);
+                let (mut u_f, mut vt_f) = (u0.clone(), vt0.clone());
+                let mut idxq_f = idxq0.clone();
+                let (mut iw_f, mut w_f) = (vec![-9i32; 4 * nu], init(wlen));
+                let mut info_f = 0;
+                unsafe {
+                    fortran(
+                        &nl,
+                        &nr,
+                        &sqre,
+                        d_f.as_mut_ptr(),
+                        &mut al_f,
+                        &mut be_f,
+                        u_f.as_mut_ptr(),
+                        &ldu,
+                        vt_f.as_mut_ptr(),
+                        &ldvt,
+                        idxq_f.as_mut_ptr(),
+                        iw_f.as_mut_ptr(),
+                        w_f.as_mut_ptr(),
+                        &mut info_f,
+                    );
+                }
+                let case = format!("nl={nl} nr={nr} sqre={sqre} trial={trial}");
+                assert_eq!(info_r, info_f, "lasd1 info for {case}");
+                assert_bit_exact(&[al_r], &[al_f], "lasd1 (alpha)", &case);
+                assert_bit_exact(&[be_r], &[be_f], "lasd1 (beta)", &case);
+                assert_bit_exact(d_r.get_data(), &d_f, "lasd1 (d)", &case);
+                assert_bit_exact(u_r.get_data(), &u_f, "lasd1 (u)", &case);
+                assert_bit_exact(vt_r.get_data(), &vt_f, "lasd1 (vt)", &case);
+                assert_eq!(idxq_r.get_data(), &idxq_f[..], "lasd1 idxq for {case}");
+                assert_eq!(iw_r.get_data(), &iw_f[..], "lasd1 iwork for {case}");
+                assert_bit_exact(w_r.get_data(), &w_f, "lasd1 (work)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slasd1() {
+    check_lasd1::<f32>(lapack_rs::lasd1::slasd1, ffi_eig::slasd1_, 9910);
+}
+#[test]
+fn parity_dlasd1() {
+    check_lasd1::<f64>(lapack_rs::lasd1::dlasd1, ffi_eig::dlasd1_, 9911);
+}
+
+// ------------------------------------------------------------------ lasdq ---
+
+type RLasdq<R> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+type FLasdq<R> = unsafe extern "C" fn(
+    *const std::os::raw::c_char,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut i32,
+    usize,
+);
+
+fn check_lasdq<R: Elem + RealScalar>(rust: RLasdq<R>, fortran: FLasdq<R>, seed: u64) {
+    use lapack_rs::options::Uplo;
+    for &n in &[0i32, 1, 2, 3, 4, 6, 9, 17] {
+        let vec_cases: &[(i32, i32, i32)] = &[
+            (0, 0, 0),
+            (n + 1, n + 1, n + 1),
+            (n + 1, 0, 0),
+            (0, n + 2, 0),
+            (0, 0, 3),
+            (3, 5, 2),
+        ];
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for sqre in [0i32, 1] {
+                for &(ncvt, nru, ncc) in vec_cases {
+                    let mut rng =
+                        Rng::new(seed + (n * 17 + ncvt + nru * 3 + ncc * 5 + sqre) as u64);
+                    for (name, d0, e0) in bidiagonal_cases::<R>(&mut rng, n as usize) {
+                        let len = n.max(1) as usize;
+                        let mut e_buf = e0.clone();
+                        e_buf.resize(len.max(e_buf.len()) + 1, R::from_f64(0.75));
+                        let ldvt = n + 2;
+                        let ldu = nru.max(1) + 1;
+                        let ldc = n + 1;
+                        let vcols = ncvt.max(1) as usize;
+                        let ucols = (n + 1).max(1) as usize;
+                        let ccols = ncc.max(1) as usize;
+                        let vt0 = rand_mat::<R>(&mut rng, ldvt as usize, vcols);
+                        let u0 = rand_mat::<R>(&mut rng, ldu as usize, ucols);
+                        let c0 = rand_mat::<R>(&mut rng, ldc as usize, ccols);
+                        let w0 = vec![R::from_f64(-5.0); 4 * len + 2];
+                        let (mut d_r, mut e_r) = (fa(&d0, &[len]), fa(&e_buf, &[e_buf.len()]));
+                        let mut vt_r = fa(&vt0, &[ldvt as usize, vcols]);
+                        let mut u_r = fa(&u0, &[ldu as usize, ucols]);
+                        let mut c_r = fa(&c0, &[ldc as usize, ccols]);
+                        let mut w_r = fa(&w0, &[w0.len()]);
+                        let info_r = rust(
+                            uplo, sqre, n, ncvt, nru, ncc, &mut d_r, &mut e_r, &mut vt_r, ldvt,
+                            &mut u_r, ldu, &mut c_r, ldc, &mut w_r,
+                        )
+                        .unwrap();
+                        let (mut d_f, mut e_f, mut vt_f, mut u_f, mut c_f, mut w_f) = (
+                            d0.clone(),
+                            e_buf.clone(),
+                            vt0.clone(),
+                            u0.clone(),
+                            c0.clone(),
+                            w0.clone(),
+                        );
+                        let mut info_f = 0;
+                        let uc = uplo.to_char() as std::os::raw::c_char;
+                        unsafe {
+                            fortran(
+                                &uc,
+                                &sqre,
+                                &n,
+                                &ncvt,
+                                &nru,
+                                &ncc,
+                                d_f.as_mut_ptr(),
+                                e_f.as_mut_ptr(),
+                                vt_f.as_mut_ptr(),
+                                &ldvt,
+                                u_f.as_mut_ptr(),
+                                &ldu,
+                                c_f.as_mut_ptr(),
+                                &ldc,
+                                w_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                            );
+                        }
+                        let case = format!(
+                            "{name} n={n} {uplo:?} sqre={sqre} ncvt={ncvt} nru={nru} ncc={ncc}"
+                        );
+                        assert_eq!(info_r, info_f, "lasdq info for {case}");
+                        assert_bit_exact(d_r.get_data(), &d_f, "lasdq (d)", &case);
+                        assert_bit_exact(e_r.get_data(), &e_f, "lasdq (e)", &case);
+                        assert_bit_exact(vt_r.get_data(), &vt_f, "lasdq (vt)", &case);
+                        assert_bit_exact(u_r.get_data(), &u_f, "lasdq (u)", &case);
+                        assert_bit_exact(c_r.get_data(), &c_f, "lasdq (c)", &case);
+                        assert_bit_exact(w_r.get_data(), &w_f, "lasdq (work)", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slasdq() {
+    check_lasdq::<f32>(lapack_rs::lasdq::slasdq, ffi_eig::slasdq_, 3310);
+}
+#[test]
+fn parity_dlasdq() {
+    check_lasdq::<f64>(lapack_rs::lasdq::dlasdq, ffi_eig::dlasdq_, 3311);
+}
+
+// ------------------------------------------------------------------ lasd0 ---
+
+type RLasd0<R> = fn(
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    &mut FortranArray<i32>,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+type FLasd0<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *const i32,
+    *mut i32,
+    *mut R,
+    *mut i32,
+);
+
+/// An `rows x cols` column-major identity-like matrix (leading dimension `ld`)
+/// on a sentinel background, as `bdsdc` hands it to `lasd0`.
+fn identity_ld<R: Elem>(ld: usize, cols: usize) -> Vec<R> {
+    let mut v = vec![R::from_f64(-7.0); ld * cols];
+    for j in 0..cols {
+        for i in 0..ld {
+            v[i + j * ld] = if i == j {
+                R::from_f64(1.0)
+            } else {
+                R::from_f64(0.0)
+            };
+        }
+    }
+    v
+}
+
+fn check_lasd0<R: Elem + RealScalar>(rust: RLasd0<R>, fortran: FLasd0<R>, seed: u64) {
+    for &(n, smlsiz) in &[
+        (2i32, 3i32),
+        (3, 3),
+        (4, 3),
+        (7, 3),
+        (9, 3),
+        (13, 4),
+        (17, 5),
+        (24, 3),
+        (40, 6),
+        (45, 25),
+        (26, 25),
+        (33, 25),
+        (52, 25),
+        (70, 25),
+    ] {
+        for sqre in [0i32, 1] {
+            let mut rng = Rng::new(seed + (n * 31 + smlsiz * 7 + sqre) as u64);
+            let mut cases = bidiagonal_cases::<R>(&mut rng, n as usize);
+            // The same data as `bdsdc` hands over: scaled by the largest
+            // entry, with tiny diagonal entries flushed to +-eps.
+            let eps = R::from_f64(0.45) * R::epsilon();
+            let flushed: Vec<_> = cases
+                .iter()
+                .map(|(name, d, e)| {
+                    let org = d
+                        .iter()
+                        .chain(e.iter())
+                        .fold(R::zero(), |a, &x| if x.abs() > a { x.abs() } else { a });
+                    let fd: Vec<R> = d
+                        .iter()
+                        .map(|&x| {
+                            let y = x / org;
+                            if y.abs() < eps { eps.copysign(y) } else { y }
+                        })
+                        .collect();
+                    let fe: Vec<R> = e.iter().map(|&x| x / org).collect();
+                    (*name, fd, fe)
+                })
+                .collect();
+            cases.extend(flushed);
+            for (name, d0, e0) in cases {
+                let m = n + sqre;
+                let (nu, mu) = (n as usize, m as usize);
+                let mut e_buf = e0.clone();
+                e_buf.resize(nu.max(e_buf.len()), R::from_f64(0.5));
+                let (ldu, ldvt) = (n + 1, m + 2);
+                let u0 = identity_ld::<R>(ldu as usize, nu);
+                let vt0 = identity_ld::<R>(ldvt as usize, mu);
+                let wlen = 3 * mu * mu + 2 * mu;
+                let w0 = vec![R::from_f64(-5.0); wlen];
+                let iw0 = vec![-9i32; 8 * nu];
+                let (mut d_r, mut e_r) = (fa(&d0, &[nu]), fa(&e_buf, &[e_buf.len()]));
+                let mut u_r = fa(&u0, &[ldu as usize, nu]);
+                let mut vt_r = fa(&vt0, &[ldvt as usize, mu]);
+                let mut iw_r = FortranArray::new(&iw0, &[iw0.len()]);
+                let mut w_r = fa(&w0, &[wlen]);
+                let info_r = rust(
+                    n, sqre, &mut d_r, &mut e_r, &mut u_r, ldu, &mut vt_r, ldvt, smlsiz, &mut iw_r,
+                    &mut w_r,
+                )
+                .unwrap();
+                let (mut d_f, mut e_f, mut u_f, mut vt_f) =
+                    (d0.clone(), e_buf.clone(), u0.clone(), vt0.clone());
+                let (mut iw_f, mut w_f) = (iw0.clone(), w0.clone());
+                let mut info_f = 0;
+                unsafe {
+                    fortran(
+                        &n,
+                        &sqre,
+                        d_f.as_mut_ptr(),
+                        e_f.as_mut_ptr(),
+                        u_f.as_mut_ptr(),
+                        &ldu,
+                        vt_f.as_mut_ptr(),
+                        &ldvt,
+                        &smlsiz,
+                        iw_f.as_mut_ptr(),
+                        w_f.as_mut_ptr(),
+                        &mut info_f,
+                    );
+                }
+                let case = format!("{name} n={n} sqre={sqre} smlsiz={smlsiz}");
+                assert_eq!(info_r, info_f, "lasd0 info for {case}");
+                assert_bit_exact(d_r.get_data(), &d_f, "lasd0 (d)", &case);
+                assert_bit_exact(e_r.get_data(), &e_f, "lasd0 (e)", &case);
+                assert_bit_exact(u_r.get_data(), &u_f, "lasd0 (u)", &case);
+                assert_bit_exact(vt_r.get_data(), &vt_f, "lasd0 (vt)", &case);
+                assert_eq!(iw_r.get_data(), &iw_f[..], "lasd0 iwork for {case}");
+                assert_bit_exact(w_r.get_data(), &w_f, "lasd0 (work)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slasd0() {
+    check_lasd0::<f32>(lapack_rs::lasd0::slasd0, ffi_eig::slasd0_, 4430);
+}
+#[test]
+fn parity_dlasd0() {
+    check_lasd0::<f64>(lapack_rs::lasd0::dlasd0, ffi_eig::dlasd0_, 4431);
+}
+
+// ------------------------------------------------------------------ lasda ---
+
+type RLasda<R> = fn(
+    i32,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    i32,
+    &mut FortranArray<i32>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+) -> lapack_rs::error::Result<i32>;
+type FLasda<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut i32,
+    *mut i32,
+    *const i32,
+    *mut i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut i32,
+    *mut i32,
+);
+
+fn check_lasda<R: Elem + RealScalar>(rust: RLasda<R>, fortran: FLasda<R>, seed: u64) {
+    for &(n, smlsiz) in &[
+        (2i32, 3i32),
+        (4, 3),
+        (7, 3),
+        (9, 3),
+        (13, 4),
+        (17, 5),
+        (24, 3),
+        (40, 6),
+        (45, 25),
+    ] {
+        for sqre in [0i32, 1] {
+            for icompq in [0i32, 1] {
+                let mut rng = Rng::new(seed + (n * 31 + smlsiz * 7 + sqre * 2 + icompq) as u64);
+                for (name, d0, e0) in bidiagonal_cases::<R>(&mut rng, n as usize) {
+                    let m = n + sqre;
+                    let (nu, mu) = (n as usize, m as usize);
+                    let mut e_buf = e0.clone();
+                    e_buf.resize(nu.max(e_buf.len()), R::from_f64(0.5));
+                    let ldu = m + 1;
+                    let ldgcol = n + 1;
+                    let (lu, lg) = (ldu as usize, ldgcol as usize);
+                    let nlvl = (n as f64).log2().ceil() as usize + 3;
+                    let sm = (smlsiz + 1) as usize;
+                    let sent = R::from_f64(-7.0);
+                    let rv = |len: usize| vec![sent; len];
+                    let iv = |len: usize| vec![-9i32; len];
+                    let wlen = 10 * mu + sm * sm + 4 * nu + 64;
+                    let iwlen = 7 * nu + 16;
+                    // Rust
+                    let (mut d_r, mut e_r) = (fa(&d0, &[nu]), fa(&e_buf, &[e_buf.len()]));
+                    let mut u_r = fa(&rv(lu * sm), &[lu, sm]);
+                    let mut vt_r = fa(&rv(lu * sm), &[lu, sm]);
+                    let mut k_r = FortranArray::new(&iv(nu), &[nu]);
+                    let mut difl_r = fa(&rv(lu * nlvl), &[lu, nlvl]);
+                    let mut difr_r = fa(&rv(lu * 2 * nlvl), &[lu, 2 * nlvl]);
+                    let mut z_r = fa(&rv(lu * nlvl), &[lu, nlvl]);
+                    let mut poles_r = fa(&rv(lu * 2 * nlvl), &[lu, 2 * nlvl]);
+                    let mut gp_r = FortranArray::new(&iv(nu), &[nu]);
+                    let mut gc_r = FortranArray::new(&iv(lg * 2 * nlvl), &[lg, 2 * nlvl]);
+                    let mut perm_r = FortranArray::new(&iv(lg * nlvl), &[lg, nlvl]);
+                    let mut gn_r = fa(&rv(lu * 2 * nlvl), &[lu, 2 * nlvl]);
+                    let mut c_r = fa(&rv(nu), &[nu]);
+                    let mut s_r = fa(&rv(nu), &[nu]);
+                    let mut w_r = fa(&rv(wlen), &[wlen]);
+                    let mut iw_r = FortranArray::new(&iv(iwlen), &[iwlen]);
+                    let info_r = rust(
+                        icompq,
+                        smlsiz,
+                        n,
+                        sqre,
+                        &mut d_r,
+                        &mut e_r,
+                        &mut u_r,
+                        ldu,
+                        &mut vt_r,
+                        &mut k_r,
+                        &mut difl_r,
+                        &mut difr_r,
+                        &mut z_r,
+                        &mut poles_r,
+                        &mut gp_r,
+                        &mut gc_r,
+                        ldgcol,
+                        &mut perm_r,
+                        &mut gn_r,
+                        &mut c_r,
+                        &mut s_r,
+                        &mut w_r,
+                        &mut iw_r,
+                    )
+                    .unwrap();
+                    // Fortran
+                    let (mut d_f, mut e_f) = (d0.clone(), e_buf.clone());
+                    let (mut u_f, mut vt_f) = (rv(lu * sm), rv(lu * sm));
+                    let mut k_f = iv(nu);
+                    let (mut difl_f, mut difr_f, mut z_f, mut poles_f) = (
+                        rv(lu * nlvl),
+                        rv(lu * 2 * nlvl),
+                        rv(lu * nlvl),
+                        rv(lu * 2 * nlvl),
+                    );
+                    let (mut gp_f, mut gc_f, mut perm_f) =
+                        (iv(nu), iv(lg * 2 * nlvl), iv(lg * nlvl));
+                    let (mut gn_f, mut c_f, mut s_f) = (rv(lu * 2 * nlvl), rv(nu), rv(nu));
+                    let (mut w_f, mut iw_f) = (rv(wlen), iv(iwlen));
+                    let mut info_f = 0;
+                    unsafe {
+                        fortran(
+                            &icompq,
+                            &smlsiz,
+                            &n,
+                            &sqre,
+                            d_f.as_mut_ptr(),
+                            e_f.as_mut_ptr(),
+                            u_f.as_mut_ptr(),
+                            &ldu,
+                            vt_f.as_mut_ptr(),
+                            k_f.as_mut_ptr(),
+                            difl_f.as_mut_ptr(),
+                            difr_f.as_mut_ptr(),
+                            z_f.as_mut_ptr(),
+                            poles_f.as_mut_ptr(),
+                            gp_f.as_mut_ptr(),
+                            gc_f.as_mut_ptr(),
+                            &ldgcol,
+                            perm_f.as_mut_ptr(),
+                            gn_f.as_mut_ptr(),
+                            c_f.as_mut_ptr(),
+                            s_f.as_mut_ptr(),
+                            w_f.as_mut_ptr(),
+                            iw_f.as_mut_ptr(),
+                            &mut info_f,
+                        );
+                    }
+                    let case = format!("{name} n={n} sqre={sqre} icompq={icompq} smlsiz={smlsiz}");
+                    assert_eq!(info_r, info_f, "lasda info for {case}");
+                    assert_bit_exact(d_r.get_data(), &d_f, "lasda (d)", &case);
+                    assert_bit_exact(e_r.get_data(), &e_f, "lasda (e)", &case);
+                    assert_bit_exact(u_r.get_data(), &u_f, "lasda (u)", &case);
+                    assert_bit_exact(vt_r.get_data(), &vt_f, "lasda (vt)", &case);
+                    assert_eq!(k_r.get_data(), &k_f[..], "lasda k for {case}");
+                    assert_bit_exact(difl_r.get_data(), &difl_f, "lasda (difl)", &case);
+                    assert_bit_exact(difr_r.get_data(), &difr_f, "lasda (difr)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "lasda (z)", &case);
+                    assert_bit_exact(poles_r.get_data(), &poles_f, "lasda (poles)", &case);
+                    assert_eq!(gp_r.get_data(), &gp_f[..], "lasda givptr for {case}");
+                    assert_eq!(gc_r.get_data(), &gc_f[..], "lasda givcol for {case}");
+                    assert_eq!(perm_r.get_data(), &perm_f[..], "lasda perm for {case}");
+                    assert_bit_exact(gn_r.get_data(), &gn_f, "lasda (givnum)", &case);
+                    assert_bit_exact(c_r.get_data(), &c_f, "lasda (c)", &case);
+                    assert_bit_exact(s_r.get_data(), &s_f, "lasda (s)", &case);
+                    assert_bit_exact(w_r.get_data(), &w_f, "lasda (work)", &case);
+                    assert_eq!(iw_r.get_data(), &iw_f[..], "lasda iwork for {case}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slasda() {
+    check_lasda::<f32>(lapack_rs::lasda::slasda, ffi_eig::slasda_, 5530);
+}
+#[test]
+fn parity_dlasda() {
+    check_lasda::<f64>(lapack_rs::lasda::dlasda, ffi_eig::dlasda_, 5531);
+}
+
+// ------------------------------------------------------------------ bdsdc ---
+
+type RBdsdc<R> = fn(
+    lapack_rs::options::Uplo,
+    lapack_rs::options::Compz,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+) -> lapack_rs::error::Result<i32>;
+type FBdsdc<R> = unsafe extern "C" fn(
+    *const std::os::raw::c_char,
+    *const std::os::raw::c_char,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut i32,
+    *mut R,
+    *mut i32,
+    *mut i32,
+    usize,
+    usize,
+);
+
+fn check_bdsdc<R: Elem + RealScalar>(rust: RBdsdc<R>, fortran: FBdsdc<R>, seed: u64) {
+    use lapack_rs::options::{Compz, Uplo};
+    for &n in &[0i32, 1, 2, 3, 5, 10, 24, 25, 26, 33, 52, 70] {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for compq in [Compz::NoVectors, Compz::Identity] {
+                let mut rng = Rng::new(seed + (n * 13) as u64);
+                for (name, d0, e0) in bidiagonal_cases::<R>(&mut rng, n as usize) {
+                    let nu = n.max(1) as usize;
+                    let mut e_buf = e0.clone();
+                    e_buf.resize(nu.max(e_buf.len()), R::from_f64(0.5));
+                    let (ldu, ldvt) = (n.max(1) + 1, n.max(1) + 2);
+                    let sent = R::from_f64(-7.0);
+                    let wlen = match compq {
+                        Compz::Identity => 3 * nu * nu + 4 * nu + 8,
+                        _ => 4 * nu + 8,
+                    };
+                    let u0 = vec![sent; ldu as usize * nu];
+                    let vt0 = vec![sent; ldvt as usize * nu];
+                    let w0 = vec![R::from_f64(-5.0); wlen];
+                    let iw0 = vec![-9i32; 8 * nu];
+                    let (mut d_r, mut e_r) = (fa(&d0, &[nu]), fa(&e_buf, &[e_buf.len()]));
+                    let mut u_r = fa(&u0, &[ldu as usize, nu]);
+                    let mut vt_r = fa(&vt0, &[ldvt as usize, nu]);
+                    let mut w_r = fa(&w0, &[wlen]);
+                    let mut iw_r = FortranArray::new(&iw0, &[iw0.len()]);
+                    let info_r = rust(
+                        uplo, compq, n, &mut d_r, &mut e_r, &mut u_r, ldu, &mut vt_r, ldvt,
+                        &mut w_r, &mut iw_r,
+                    )
+                    .unwrap();
+                    let (mut d_f, mut e_f, mut u_f, mut vt_f) =
+                        (d0.clone(), e_buf.clone(), u0.clone(), vt0.clone());
+                    let (mut w_f, mut iw_f) = (w0.clone(), iw0.clone());
+                    let (mut q_f, mut iq_f) = (vec![sent; 1], vec![0i32; 1]);
+                    let mut info_f = 0;
+                    let uc = uplo.to_char() as std::os::raw::c_char;
+                    let cc = match compq {
+                        Compz::NoVectors => b'N',
+                        _ => b'I',
+                    } as std::os::raw::c_char;
+                    unsafe {
+                        fortran(
+                            &uc,
+                            &cc,
+                            &n,
+                            d_f.as_mut_ptr(),
+                            e_f.as_mut_ptr(),
+                            u_f.as_mut_ptr(),
+                            &ldu,
+                            vt_f.as_mut_ptr(),
+                            &ldvt,
+                            q_f.as_mut_ptr(),
+                            iq_f.as_mut_ptr(),
+                            w_f.as_mut_ptr(),
+                            iw_f.as_mut_ptr(),
+                            &mut info_f,
+                            1,
+                            1,
+                        );
+                    }
+                    let case = format!("{name} n={n} {uplo:?} {compq:?}");
+                    assert_eq!(info_r, info_f, "bdsdc info for {case}");
+                    assert_bit_exact(d_r.get_data(), &d_f, "bdsdc (d)", &case);
+                    assert_bit_exact(e_r.get_data(), &e_f, "bdsdc (e)", &case);
+                    assert_bit_exact(u_r.get_data(), &u_f, "bdsdc (u)", &case);
+                    assert_bit_exact(vt_r.get_data(), &vt_f, "bdsdc (vt)", &case);
+                    assert_bit_exact(w_r.get_data(), &w_f, "bdsdc (work)", &case);
+                    assert_eq!(iw_r.get_data(), &iw_f[..], "bdsdc iwork for {case}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_sbdsdc() {
+    check_bdsdc::<f32>(lapack_rs::bdsdc::sbdsdc, ffi_eig::sbdsdc_, 6630);
+}
+#[test]
+fn parity_dbdsdc() {
+    check_bdsdc::<f64>(lapack_rs::bdsdc::dbdsdc, ffi_eig::dbdsdc_, 6631);
+}
+
+// ------------------------------------------------------------------ larcm ---
+
+fn check_larcm<R: Elem + RealScalar>(
+    rust: fn(
+        i32,
+        i32,
+        &FortranArray<R>,
+        i32,
+        &FortranArray<Complex<R>>,
+        i32,
+        &mut FortranArray<Complex<R>>,
+        i32,
+        &mut FortranArray<R>,
+    ),
+    fortran: unsafe extern "C" fn(
+        *const i32,
+        *const i32,
+        *const R,
+        *const i32,
+        *const Complex<R>,
+        *const i32,
+        *mut Complex<R>,
+        *const i32,
+        *mut R,
+    ),
+    seed: u64,
+) where
+    Complex<R>: Elem,
+{
+    for &(m, n) in &[(1, 1), (3, 3), (5, 2), (2, 5), (8, 6)] {
+        let mut rng = Rng::new(seed + (m * 9 + n) as u64);
+        let (lda, ldb, ldc) = (m + 1, m + 2, m + 3);
+        let a = rand_mat::<R>(&mut rng, lda as usize, m as usize);
+        let b = rand_mat::<Complex<R>>(&mut rng, ldb as usize, n as usize);
+        let c0 = rand_mat::<Complex<R>>(&mut rng, ldc as usize, n as usize);
+        let rw = (2 * m * n) as usize;
+        let mut c_r = fa(&c0, &[ldc as usize, n as usize]);
+        let mut w_r = fa(&vec![R::zero(); rw], &[rw]);
+        rust(
+            m,
+            n,
+            &fa(&a, &[lda as usize, m as usize]),
+            lda,
+            &fa(&b, &[ldb as usize, n as usize]),
+            ldb,
+            &mut c_r,
+            ldc,
+            &mut w_r,
+        );
+        let (mut c_f, mut w_f) = (c0.clone(), vec![R::zero(); rw]);
+        unsafe {
+            fortran(
+                &m,
+                &n,
+                a.as_ptr(),
+                &lda,
+                b.as_ptr(),
+                &ldb,
+                c_f.as_mut_ptr(),
+                &ldc,
+                w_f.as_mut_ptr(),
+            )
+        };
+        let case = format!("m={m} n={n}");
+        assert_bit_exact(c_r.get_data(), &c_f, "larcm (c)", &case);
+        assert_bit_exact(w_r.get_data(), &w_f, "larcm (rwork)", &case);
+    }
+}
+
+#[test]
+fn parity_clarcm() {
+    check_larcm::<f32>(lapack_rs::larcm::clarcm, ffi_eig::clarcm_, 3430);
+}
+#[test]
+fn parity_zlarcm() {
+    check_larcm::<f64>(lapack_rs::larcm::zlarcm, ffi_eig::zlarcm_, 3431);
+}
+
+// ===========================================================================
+// gesdd: the divide-and-conquer SVD driver
+// ===========================================================================
+
+#[allow(non_snake_case)]
+mod ffi_sdd {
+    use num::complex::Complex;
+    use std::os::raw::c_char;
+
+    unsafe extern "C" {
+        pub fn sgesdd_(
+            jobz: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            s: *mut f32,
+            u: *mut f32,
+            ldu: *const i32,
+            vt: *mut f32,
+            ldvt: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dgesdd_(
+            jobz: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            s: *mut f64,
+            u: *mut f64,
+            ldu: *const i32,
+            vt: *mut f64,
+            ldvt: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn cgesdd_(
+            jobz: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            s: *mut f32,
+            u: *mut Complex<f32>,
+            ldu: *const i32,
+            vt: *mut Complex<f32>,
+            ldvt: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zgesdd_(
+            jobz: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            s: *mut f64,
+            u: *mut Complex<f64>,
+            ldu: *const i32,
+            vt: *mut Complex<f64>,
+            ldvt: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+    }
+}
+
+type RSdd<T, R> = Box<
+    dyn Fn(
+        lapack_rs::options::SvdJob,
+        i32,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<R>,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<T>,
+    ) -> lapack_rs::error::Result<i32>,
+>;
+type FSdd<T, R> = Box<
+    dyn Fn(
+        i8,
+        i32,
+        i32,
+        &mut [T],
+        i32,
+        &mut [R],
+        &mut [T],
+        i32,
+        &mut [T],
+        i32,
+        &mut [T],
+        i32,
+    ) -> i32,
+>;
+
+/// Generous `RWORK` length for the complex drivers (the documented bound).
+fn sdd_rwork_len(m: i32, n: i32) -> usize {
+    let (mn, mx) = (m.min(n).max(1) as usize, m.max(n).max(1) as usize);
+    (5 * mn * mn + 5 * mn).max(2 * mx * mn + 2 * mn * mn + mn) + 16
+}
+
+#[allow(clippy::too_many_arguments)]
+fn check_gesdd_on<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: &RSdd<T, R>,
+    fortran: &FSdd<T, R>,
+    ws: fn(lapack_rs::options::SvdJob, i32, i32) -> i32,
+    tiny: f64,
+    huge: f64,
+    seed: u64,
+    shapes: &[(i32, i32)],
+    kinds: usize,
+    fractions: &[i32],
+    min_runs: usize,
+) {
+    use lapack_rs::options::SvdJob as J;
+    let mut ran = 0usize;
+    for &(m, n) in shapes {
+        let minmn = m.min(n);
+        for jobz in [J::All, J::Leading, J::Overwrite, J::NoVectors] {
+            let opt = ws(jobz, m, n);
+            let mut lworks: Vec<i32> = fractions.iter().map(|f| opt * f / 100).collect();
+            lworks.extend([opt - 1, opt, opt + 7, 2 * opt, 3 * (m + n), 5 * (m + n)]);
+            lworks.sort_unstable();
+            lworks.dedup();
+            for kind in 0..kinds {
+                let mut rng = Rng::new(seed + (m * 131 + n * 17) as u64 + kind as u64);
+                let lda = m + (kind as i32 % 2) * 2;
+                let ldu = m.max(1) + (kind as i32 % 3);
+                let ldvt = (n.max(1)).max(minmn) + (kind as i32 % 2);
+                let mut a0 = rand_mat::<T>(&mut rng, lda as usize, n as usize);
+                let scale = match kind {
+                    1 => tiny,
+                    2 => huge,
+                    _ => 1.0,
+                };
+                for x in a0.iter_mut() {
+                    *x = *x * T::from_f64(scale);
+                }
+                match kind {
+                    3 => {
+                        for jx in 1..n as usize {
+                            for ix in 0..m as usize {
+                                a0[jx * lda as usize + ix] = a0[ix];
+                            }
+                        }
+                    }
+                    4 => {
+                        for x in a0.iter_mut() {
+                            *x = zero();
+                        }
+                    }
+                    5 => {
+                        let jx = n as usize / 2;
+                        for ix in 0..m as usize {
+                            a0[jx * lda as usize + ix] = zero();
+                        }
+                    }
+                    _ => {}
+                }
+                for &lwork in &lworks {
+                    let u0 = rand_mat::<T>(&mut rng, ldu as usize, m.max(1) as usize);
+                    let vt0 = rand_mat::<T>(&mut rng, ldvt as usize, n.max(1) as usize);
+                    let w0: Vec<T> = (0..lwork.max(1) as usize)
+                        .map(|i| T::from_f64(0.5 + i as f64 * 1e-3))
+                        .collect();
+                    let s0 = vec![R::from_f64(-3.0); minmn.max(1) as usize];
+
+                    let mut a_r = fa(&a0, &[lda as usize, n as usize]);
+                    let mut s_r = fa(&s0, &[s0.len()]);
+                    let mut u_r = fa(&u0, &[ldu as usize, m.max(1) as usize]);
+                    let mut vt_r = fa(&vt0, &[ldvt as usize, n.max(1) as usize]);
+                    let mut w_r = fa(&w0, &[w0.len()]);
+                    let res = rust(
+                        jobz, m, n, &mut a_r, lda, &mut s_r, &mut u_r, ldu, &mut vt_r, ldvt,
+                        &mut w_r,
+                    );
+                    let info_r = match res {
+                        Ok(i) => i,
+                        Err(e) => {
+                            // Too little workspace (reference: INFO = -12); skip.
+                            assert_eq!(
+                                e.info(),
+                                -11,
+                                "unexpected error for {jobz:?} {m}x{n} lwork={lwork}: {e}"
+                            );
+                            continue;
+                        }
+                    };
+                    let (mut a_f, mut s_f, mut u_f, mut vt_f, mut w_f) =
+                        (a0.clone(), s0.clone(), u0.clone(), vt0.clone(), w0.clone());
+                    let info_f = fortran(
+                        jobz.to_char() as i8,
+                        m,
+                        n,
+                        &mut a_f,
+                        lda,
+                        &mut s_f,
+                        &mut u_f,
+                        ldu,
+                        &mut vt_f,
+                        ldvt,
+                        &mut w_f,
+                        lwork,
+                    );
+                    let case = format!(
+                        "{jobz:?} {m}x{n} lwork={lwork} kind={kind} lda={lda} ldu={ldu} ldvt={ldvt}"
+                    );
+                    assert_eq!(info_r, info_f, "gesdd info for {case}");
+                    assert_bit_exact(s_r.get_data(), &s_f, "gesdd (s)", &case);
+                    assert_bit_exact(a_r.get_data(), &a_f, "gesdd (a)", &case);
+                    assert_bit_exact(u_r.get_data(), &u_f, "gesdd (u)", &case);
+                    assert_bit_exact(vt_r.get_data(), &vt_f, "gesdd (vt)", &case);
+                    assert_bit_exact(&w_r.get_data()[..1], &w_f[..1], "gesdd (work(1))", &case);
+                    ran += 1;
+                }
+            }
+        }
+    }
+    assert!(ran > min_runs, "only {ran} configurations were exercised");
+}
+
+/// Shapes around every threshold (`mnthr`, `mnthr1`, `mnthr2`), small and
+/// divide-and-conquer sized (`min(m, n)` above `SMLSIZ = 25`).
+fn check_gesdd<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: &RSdd<T, R>,
+    fortran: &FSdd<T, R>,
+    ws: fn(lapack_rs::options::SvdJob, i32, i32) -> i32,
+    tiny: f64,
+    huge: f64,
+    seed: u64,
+) {
+    let small: &[(i32, i32)] = &[
+        (1, 1),
+        (2, 2),
+        (5, 5),
+        (6, 4),
+        (4, 6),
+        (10, 3),
+        (3, 10),
+        (20, 5),
+        (5, 20),
+        (9, 9),
+        (15, 9),
+        (16, 9),
+        (17, 9),
+        (18, 9),
+        (9, 15),
+        (9, 16),
+        (9, 17),
+        (9, 18),
+        (1, 5),
+        (5, 1),
+        (7, 2),
+        (2, 7),
+    ];
+    check_gesdd_on(
+        rust,
+        fortran,
+        ws,
+        tiny,
+        huge,
+        seed,
+        small,
+        6,
+        &[50, 60, 70, 80, 90],
+        6,
+    );
+    let big: &[(i32, i32)] = &[
+        (30, 30),
+        (40, 27),
+        (27, 40),
+        (60, 30),
+        (30, 60),
+        (52, 28),
+        (28, 52),
+        (50, 28),
+        (28, 50),
+    ];
+    check_gesdd_on(
+        rust,
+        fortran,
+        ws,
+        tiny,
+        huge,
+        seed + 1,
+        big,
+        2,
+        &[55, 75, 90],
+        6,
+    );
+}
+
+macro_rules! gesdd_test {
+    ($test:ident, $t:ty, $r:ty, $rust:path, $ws:path, $ffi:path, $tiny:expr, $huge:expr, $seed:expr, real) => {
+        #[test]
+        fn $test() {
+            let rust: RSdd<$t, $r> = Box::new(|jz, m, n, a, lda, s, u, ldu, vt, ldvt, w| {
+                let k = (8 * m.min(n)).max(1) as usize;
+                let mut iw = FortranArray::new(&vec![0_i32; k], &[k]);
+                $rust(jz, m, n, a, lda, s, u, ldu, vt, ldvt, w, &mut iw)
+            });
+            let fortran: FSdd<$t, $r> = Box::new(|jz, m, n, a, lda, s, u, ldu, vt, ldvt, w, lw| {
+                let mut info = 0;
+                let mut iw = vec![0_i32; (8 * m.min(n)).max(1) as usize];
+                unsafe {
+                    $ffi(
+                        &jz,
+                        &m,
+                        &n,
+                        a.as_mut_ptr(),
+                        &lda,
+                        s.as_mut_ptr(),
+                        u.as_mut_ptr(),
+                        &ldu,
+                        vt.as_mut_ptr(),
+                        &ldvt,
+                        w.as_mut_ptr(),
+                        &lw,
+                        iw.as_mut_ptr(),
+                        &mut info,
+                        1,
+                    )
+                };
+                info
+            });
+            check_gesdd::<$t, $r>(&rust, &fortran, $ws, $tiny, $huge, $seed);
+        }
+    };
+    ($test:ident, $t:ty, $r:ty, $rust:path, $ws:path, $ffi:path, $tiny:expr, $huge:expr, $seed:expr, complex) => {
+        #[test]
+        fn $test() {
+            let rust: RSdd<$t, $r> = Box::new(|jz, m, n, a, lda, s, u, ldu, vt, ldvt, w| {
+                let k = (8 * m.min(n)).max(1) as usize;
+                let mut iw = FortranArray::new(&vec![0_i32; k], &[k]);
+                let rl = sdd_rwork_len(m, n);
+                let mut rw = FortranArray::new(&vec![0.0 as $r; rl], &[rl]);
+                $rust(jz, m, n, a, lda, s, u, ldu, vt, ldvt, w, &mut rw, &mut iw)
+            });
+            let fortran: FSdd<$t, $r> = Box::new(|jz, m, n, a, lda, s, u, ldu, vt, ldvt, w, lw| {
+                let mut info = 0;
+                let mut iw = vec![0_i32; (8 * m.min(n)).max(1) as usize];
+                let mut rw = vec![0.0 as $r; sdd_rwork_len(m, n)];
+                unsafe {
+                    $ffi(
+                        &jz,
+                        &m,
+                        &n,
+                        a.as_mut_ptr(),
+                        &lda,
+                        s.as_mut_ptr(),
+                        u.as_mut_ptr(),
+                        &ldu,
+                        vt.as_mut_ptr(),
+                        &ldvt,
+                        w.as_mut_ptr(),
+                        &lw,
+                        rw.as_mut_ptr(),
+                        iw.as_mut_ptr(),
+                        &mut info,
+                        1,
+                    )
+                };
+                info
+            });
+            check_gesdd::<$t, $r>(&rust, &fortran, $ws, $tiny, $huge, $seed);
+        }
+    };
+}
+
+gesdd_test!(
+    parity_sgesdd,
+    f32,
+    f32,
+    lapack_rs::gesdd::sgesdd,
+    lapack_rs::gesdd::sgesdd_work_size,
+    ffi_sdd::sgesdd_,
+    1e-25,
+    1e25,
+    4100,
+    real
+);
+gesdd_test!(
+    parity_dgesdd,
+    f64,
+    f64,
+    lapack_rs::gesdd::dgesdd,
+    lapack_rs::gesdd::dgesdd_work_size,
+    ffi_sdd::dgesdd_,
+    1e-200,
+    1e200,
+    4101,
+    real
+);
+gesdd_test!(
+    parity_cgesdd,
+    Complex<f32>,
+    f32,
+    lapack_rs::gesdd::cgesdd,
+    lapack_rs::gesdd::cgesdd_work_size,
+    ffi_sdd::cgesdd_,
+    1e-25,
+    1e25,
+    4102,
+    complex
+);
+gesdd_test!(
+    parity_zgesdd,
+    Complex<f64>,
+    f64,
+    lapack_rs::gesdd::zgesdd,
+    lapack_rs::gesdd::zgesdd_work_size,
+    ffi_sdd::zgesdd_,
+    1e-200,
+    1e200,
+    4103,
+    complex
+);
+
+#[test]
+fn gesdd_argument_errors() {
+    use lapack_rs::options::SvdJob as J;
+    let run = |jobz: J,
+               m: i32,
+               n: i32,
+               lda: i32,
+               ldu: i32,
+               ldvt: i32,
+               lwork: usize,
+               iw: usize,
+               nan: bool| {
+        let mut a = vec![1.0_f64; (lda.max(1) * n.max(1)) as usize];
+        if nan {
+            a[0] = f64::NAN;
+        }
+        let mut a = fa(&a, &[lda.max(1) as usize, n.max(1) as usize]);
+        let mut s = fa(&[0.0_f64; 16], &[16]);
+        let mut u = fa(&vec![0.0_f64; 64 * 64], &[64, 64]);
+        let mut vt = fa(&vec![0.0_f64; 64 * 64], &[64, 64]);
+        let mut w = fa(&vec![0.0_f64; lwork], &[lwork]);
+        let mut iwork = FortranArray::new(&vec![0_i32; iw], &[iw]);
+        lapack_rs::gesdd::dgesdd(
+            jobz, m, n, &mut a, lda, &mut s, &mut u, ldu, &mut vt, ldvt, &mut w, &mut iwork,
+        )
+        .map_err(|e| e.info())
+    };
+    assert_eq!(run(J::All, -1, 4, 4, 4, 4, 100, 32, false), Err(-2));
+    assert_eq!(run(J::All, 4, -1, 4, 4, 4, 100, 32, false), Err(-3));
+    assert_eq!(run(J::All, 4, 4, 3, 4, 4, 100, 32, false), Err(-5));
+    assert_eq!(run(J::All, 4, 4, 4, 3, 4, 100, 32, false), Err(-8));
+    assert_eq!(run(J::All, 4, 4, 4, 4, 3, 100, 32, false), Err(-10));
+    assert_eq!(run(J::All, 4, 4, 4, 4, 4, 2, 32, false), Err(-11));
+    assert_eq!(run(J::All, 4, 4, 4, 4, 4, 100, 3, false), Err(-12));
+    assert_eq!(run(J::All, 4, 4, 4, 4, 4, 100, 32, true), Err(-4));
+    assert_eq!(run(J::All, 4, 4, 4, 4, 4, 100, 32, false), Ok(0));
+    // Quick returns: nothing to do (and no iwork needed).
+    assert_eq!(run(J::All, 0, 4, 1, 1, 4, 1, 0, false), Ok(0));
+}
+
+// ===========================================================================
+// Hessenberg reduction and the QR algorithm (the geev building blocks)
+// ===========================================================================
+
+#[allow(non_snake_case)]
+mod ffi_hess {
+    use num::complex::Complex;
+    use std::os::raw::c_char;
+
+    unsafe extern "C" {
+        pub fn sgeev_(
+            jobvl: *const c_char,
+            jobvr: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            wr: *mut f32,
+            wi: *mut f32,
+            vl: *mut f32,
+            ldvl: *const i32,
+            vr: *mut f32,
+            ldvr: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dgeev_(
+            jobvl: *const c_char,
+            jobvr: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            wr: *mut f64,
+            wi: *mut f64,
+            vl: *mut f64,
+            ldvl: *const i32,
+            vr: *mut f64,
+            ldvr: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cgeev_(
+            jobvl: *const c_char,
+            jobvr: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            w: *mut Complex<f32>,
+            vl: *mut Complex<f32>,
+            ldvl: *const i32,
+            vr: *mut Complex<f32>,
+            ldvr: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zgeev_(
+            jobvl: *const c_char,
+            jobvr: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            w: *mut Complex<f64>,
+            vl: *mut Complex<f64>,
+            ldvl: *const i32,
+            vr: *mut Complex<f64>,
+            ldvr: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn ctrevc3_(
+            side: *const c_char,
+            howmny: *const c_char,
+            select: *mut i32,
+            n: *const i32,
+            t: *mut Complex<f32>,
+            ldt: *const i32,
+            vl: *mut Complex<f32>,
+            ldvl: *const i32,
+            vr: *mut Complex<f32>,
+            ldvr: *const i32,
+            mm: *const i32,
+            m: *mut i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            lrwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn ztrevc3_(
+            side: *const c_char,
+            howmny: *const c_char,
+            select: *mut i32,
+            n: *const i32,
+            t: *mut Complex<f64>,
+            ldt: *const i32,
+            vl: *mut Complex<f64>,
+            ldvl: *const i32,
+            vr: *mut Complex<f64>,
+            ldvr: *const i32,
+            mm: *const i32,
+            m: *mut i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            lrwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn clatrs_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            normin: *const c_char,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *mut Complex<f32>,
+            scale: *mut f32,
+            cnorm: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+            l4: usize,
+        );
+        pub fn zlatrs_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            normin: *const c_char,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *mut Complex<f64>,
+            scale: *mut f64,
+            cnorm: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+            l4: usize,
+        );
+        pub fn strevc3_(
+            side: *const c_char,
+            howmny: *const c_char,
+            select: *mut i32,
+            n: *const i32,
+            t: *const f32,
+            ldt: *const i32,
+            vl: *mut f32,
+            ldvl: *const i32,
+            vr: *mut f32,
+            ldvr: *const i32,
+            mm: *const i32,
+            m: *mut i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dtrevc3_(
+            side: *const c_char,
+            howmny: *const c_char,
+            select: *mut i32,
+            n: *const i32,
+            t: *const f64,
+            ldt: *const i32,
+            vl: *mut f64,
+            ldvl: *const i32,
+            vr: *mut f64,
+            ldvr: *const i32,
+            mm: *const i32,
+            m: *mut i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn shseqr_(
+            job: *const c_char,
+            compz: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut f32,
+            ldh: *const i32,
+            wr: *mut f32,
+            wi: *mut f32,
+            z: *mut f32,
+            ldz: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dhseqr_(
+            job: *const c_char,
+            compz: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut f64,
+            ldh: *const i32,
+            wr: *mut f64,
+            wi: *mut f64,
+            z: *mut f64,
+            ldz: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn chseqr_(
+            job: *const c_char,
+            compz: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut Complex<f32>,
+            ldh: *const i32,
+            w: *mut Complex<f32>,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zhseqr_(
+            job: *const c_char,
+            compz: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut Complex<f64>,
+            ldh: *const i32,
+            w: *mut Complex<f64>,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn claqr2_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nw: *const i32,
+            h: *mut Complex<f32>,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            ns: *mut i32,
+            nd: *mut i32,
+            sh: *mut Complex<f32>,
+            v: *mut Complex<f32>,
+            ldv: *const i32,
+            nh: *const i32,
+            t: *mut Complex<f32>,
+            ldt: *const i32,
+            nv: *const i32,
+            wv: *mut Complex<f32>,
+            ldwv: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+        );
+        pub fn claqr3_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nw: *const i32,
+            h: *mut Complex<f32>,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            ns: *mut i32,
+            nd: *mut i32,
+            sh: *mut Complex<f32>,
+            v: *mut Complex<f32>,
+            ldv: *const i32,
+            nh: *const i32,
+            t: *mut Complex<f32>,
+            ldt: *const i32,
+            nv: *const i32,
+            wv: *mut Complex<f32>,
+            ldwv: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+        );
+        pub fn claqr0_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut Complex<f32>,
+            ldh: *const i32,
+            w: *mut Complex<f32>,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn claqr4_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut Complex<f32>,
+            ldh: *const i32,
+            w: *mut Complex<f32>,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn zlaqr2_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nw: *const i32,
+            h: *mut Complex<f64>,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            ns: *mut i32,
+            nd: *mut i32,
+            sh: *mut Complex<f64>,
+            v: *mut Complex<f64>,
+            ldv: *const i32,
+            nh: *const i32,
+            t: *mut Complex<f64>,
+            ldt: *const i32,
+            nv: *const i32,
+            wv: *mut Complex<f64>,
+            ldwv: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+        );
+        pub fn zlaqr3_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nw: *const i32,
+            h: *mut Complex<f64>,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            ns: *mut i32,
+            nd: *mut i32,
+            sh: *mut Complex<f64>,
+            v: *mut Complex<f64>,
+            ldv: *const i32,
+            nh: *const i32,
+            t: *mut Complex<f64>,
+            ldt: *const i32,
+            nv: *const i32,
+            wv: *mut Complex<f64>,
+            ldwv: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+        );
+        pub fn zlaqr0_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut Complex<f64>,
+            ldh: *const i32,
+            w: *mut Complex<f64>,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn zlaqr4_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut Complex<f64>,
+            ldh: *const i32,
+            w: *mut Complex<f64>,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn slaqr2_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nw: *const i32,
+            h: *mut f32,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f32,
+            ldz: *const i32,
+            ns: *mut i32,
+            nd: *mut i32,
+            sr: *mut f32,
+            si: *mut f32,
+            v: *mut f32,
+            ldv: *const i32,
+            nh: *const i32,
+            t: *mut f32,
+            ldt: *const i32,
+            nv: *const i32,
+            wv: *mut f32,
+            ldwv: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+        );
+        pub fn slaqr3_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nw: *const i32,
+            h: *mut f32,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f32,
+            ldz: *const i32,
+            ns: *mut i32,
+            nd: *mut i32,
+            sr: *mut f32,
+            si: *mut f32,
+            v: *mut f32,
+            ldv: *const i32,
+            nh: *const i32,
+            t: *mut f32,
+            ldt: *const i32,
+            nv: *const i32,
+            wv: *mut f32,
+            ldwv: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+        );
+        pub fn slaqr0_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut f32,
+            ldh: *const i32,
+            wr: *mut f32,
+            wi: *mut f32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f32,
+            ldz: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn slaqr4_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut f32,
+            ldh: *const i32,
+            wr: *mut f32,
+            wi: *mut f32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f32,
+            ldz: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dlaqr2_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nw: *const i32,
+            h: *mut f64,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f64,
+            ldz: *const i32,
+            ns: *mut i32,
+            nd: *mut i32,
+            sr: *mut f64,
+            si: *mut f64,
+            v: *mut f64,
+            ldv: *const i32,
+            nh: *const i32,
+            t: *mut f64,
+            ldt: *const i32,
+            nv: *const i32,
+            wv: *mut f64,
+            ldwv: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+        );
+        pub fn dlaqr3_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nw: *const i32,
+            h: *mut f64,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f64,
+            ldz: *const i32,
+            ns: *mut i32,
+            nd: *mut i32,
+            sr: *mut f64,
+            si: *mut f64,
+            v: *mut f64,
+            ldv: *const i32,
+            nh: *const i32,
+            t: *mut f64,
+            ldt: *const i32,
+            nv: *const i32,
+            wv: *mut f64,
+            ldwv: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+        );
+        pub fn dlaqr0_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut f64,
+            ldh: *const i32,
+            wr: *mut f64,
+            wi: *mut f64,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f64,
+            ldz: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dlaqr4_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut f64,
+            ldh: *const i32,
+            wr: *mut f64,
+            wi: *mut f64,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f64,
+            ldz: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn claqr5_(
+            wantt: *const i32,
+            wantz: *const i32,
+            kacc22: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nshfts: *const i32,
+            s: *const Complex<f32>,
+            h: *mut Complex<f32>,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            v: *mut Complex<f32>,
+            ldv: *const i32,
+            u: *mut Complex<f32>,
+            ldu: *const i32,
+            nv: *const i32,
+            wv: *mut Complex<f32>,
+            ldwv: *const i32,
+            nh: *const i32,
+            wh: *mut Complex<f32>,
+            ldwh: *const i32,
+        );
+        pub fn zlaqr5_(
+            wantt: *const i32,
+            wantz: *const i32,
+            kacc22: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nshfts: *const i32,
+            s: *const Complex<f64>,
+            h: *mut Complex<f64>,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            v: *mut Complex<f64>,
+            ldv: *const i32,
+            u: *mut Complex<f64>,
+            ldu: *const i32,
+            nv: *const i32,
+            wv: *mut Complex<f64>,
+            ldwv: *const i32,
+            nh: *const i32,
+            wh: *mut Complex<f64>,
+            ldwh: *const i32,
+        );
+        pub fn slaqr5_(
+            wantt: *const i32,
+            wantz: *const i32,
+            kacc22: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nshfts: *const i32,
+            sr: *mut f32,
+            si: *mut f32,
+            h: *mut f32,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f32,
+            ldz: *const i32,
+            v: *mut f32,
+            ldv: *const i32,
+            u: *mut f32,
+            ldu: *const i32,
+            nv: *const i32,
+            wv: *mut f32,
+            ldwv: *const i32,
+            nh: *const i32,
+            wh: *mut f32,
+            ldwh: *const i32,
+        );
+        pub fn dlaqr5_(
+            wantt: *const i32,
+            wantz: *const i32,
+            kacc22: *const i32,
+            n: *const i32,
+            ktop: *const i32,
+            kbot: *const i32,
+            nshfts: *const i32,
+            sr: *mut f64,
+            si: *mut f64,
+            h: *mut f64,
+            ldh: *const i32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f64,
+            ldz: *const i32,
+            v: *mut f64,
+            ldv: *const i32,
+            u: *mut f64,
+            ldu: *const i32,
+            nv: *const i32,
+            wv: *mut f64,
+            ldwv: *const i32,
+            nh: *const i32,
+            wh: *mut f64,
+            ldwh: *const i32,
+        );
+        pub fn strexc_(
+            compq: *const c_char,
+            n: *const i32,
+            t: *mut f32,
+            ldt: *const i32,
+            q: *mut f32,
+            ldq: *const i32,
+            ifst: *mut i32,
+            ilst: *mut i32,
+            work: *mut f32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dtrexc_(
+            compq: *const c_char,
+            n: *const i32,
+            t: *mut f64,
+            ldt: *const i32,
+            q: *mut f64,
+            ldq: *const i32,
+            ifst: *mut i32,
+            ilst: *mut i32,
+            work: *mut f64,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ctrexc_(
+            compq: *const c_char,
+            n: *const i32,
+            t: *mut Complex<f32>,
+            ldt: *const i32,
+            q: *mut Complex<f32>,
+            ldq: *const i32,
+            ifst: *const i32,
+            ilst: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ztrexc_(
+            compq: *const c_char,
+            n: *const i32,
+            t: *mut Complex<f64>,
+            ldt: *const i32,
+            q: *mut Complex<f64>,
+            ldq: *const i32,
+            ifst: *const i32,
+            ilst: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn slaexc_(
+            wantq: *const i32,
+            n: *const i32,
+            t: *mut f32,
+            ldt: *const i32,
+            q: *mut f32,
+            ldq: *const i32,
+            j1: *const i32,
+            n1: *const i32,
+            n2: *const i32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dlaexc_(
+            wantq: *const i32,
+            n: *const i32,
+            t: *mut f64,
+            ldt: *const i32,
+            q: *mut f64,
+            ldq: *const i32,
+            j1: *const i32,
+            n1: *const i32,
+            n2: *const i32,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn clahqr_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut Complex<f32>,
+            ldh: *const i32,
+            w: *mut Complex<f32>,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            info: *mut i32,
+        );
+        pub fn zlahqr_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut Complex<f64>,
+            ldh: *const i32,
+            w: *mut Complex<f64>,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            info: *mut i32,
+        );
+        pub fn slahqr_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut f32,
+            ldh: *const i32,
+            wr: *mut f32,
+            wi: *mut f32,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f32,
+            ldz: *const i32,
+            info: *mut i32,
+        );
+        pub fn dlahqr_(
+            wantt: *const i32,
+            wantz: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            h: *mut f64,
+            ldh: *const i32,
+            wr: *mut f64,
+            wi: *mut f64,
+            iloz: *const i32,
+            ihiz: *const i32,
+            z: *mut f64,
+            ldz: *const i32,
+            info: *mut i32,
+        );
+        pub fn sgebal_(
+            job: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ilo: *mut i32,
+            ihi: *mut i32,
+            scale: *mut f32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn sgebak_(
+            job: *const c_char,
+            side: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            scale: *const f32,
+            m: *const i32,
+            v: *mut f32,
+            ldv: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dgebal_(
+            job: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ilo: *mut i32,
+            ihi: *mut i32,
+            scale: *mut f64,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dgebak_(
+            job: *const c_char,
+            side: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            scale: *const f64,
+            m: *const i32,
+            v: *mut f64,
+            ldv: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cgebal_(
+            job: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ilo: *mut i32,
+            ihi: *mut i32,
+            scale: *mut f32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn cgebak_(
+            job: *const c_char,
+            side: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            scale: *const f32,
+            m: *const i32,
+            v: *mut Complex<f32>,
+            ldv: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zgebal_(
+            job: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ilo: *mut i32,
+            ihi: *mut i32,
+            scale: *mut f64,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zgebak_(
+            job: *const c_char,
+            side: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            scale: *const f64,
+            m: *const i32,
+            v: *mut Complex<f64>,
+            ldv: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn sorghr_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *const f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn sormhr_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            tau: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dorghr_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *const f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dormhr_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            tau: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cunghr_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn cunmhr_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            tau: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zunghr_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn zunmhr_(
+            side: *const c_char,
+            trans: *const c_char,
+            m: *const i32,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            tau: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn sgehrd_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *mut f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn dgehrd_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn cgehrd_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *mut Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn zgehrd_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *mut Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+        );
+        pub fn sgehd2_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *mut f32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn dgehd2_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn cgehd2_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *mut Complex<f32>,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+        );
+        pub fn zgehd2_(
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *mut Complex<f64>,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+        );
+        pub fn slahr2_(
+            n: *const i32,
+            k: *const i32,
+            nb: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tau: *mut f32,
+            t: *mut f32,
+            ldt: *const i32,
+            y: *mut f32,
+            ldy: *const i32,
+        );
+        pub fn dlahr2_(
+            n: *const i32,
+            k: *const i32,
+            nb: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tau: *mut f64,
+            t: *mut f64,
+            ldt: *const i32,
+            y: *mut f64,
+            ldy: *const i32,
+        );
+        pub fn clahr2_(
+            n: *const i32,
+            k: *const i32,
+            nb: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tau: *mut Complex<f32>,
+            t: *mut Complex<f32>,
+            ldt: *const i32,
+            y: *mut Complex<f32>,
+            ldy: *const i32,
+        );
+        pub fn zlahr2_(
+            n: *const i32,
+            k: *const i32,
+            nb: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tau: *mut Complex<f64>,
+            t: *mut Complex<f64>,
+            ldt: *const i32,
+            y: *mut Complex<f64>,
+            ldy: *const i32,
+        );
+    }
+}
+
+/// `(n, ilo, ihi)` triples: full range, a deflated middle block, `ilo == ihi`.
+const HESS_CASES: &[(i32, i32, i32)] = &[
+    (0, 1, 0),
+    (1, 1, 1),
+    (2, 1, 2),
+    (5, 1, 5),
+    (6, 2, 5),
+    (6, 3, 3),
+    (8, 1, 8),
+    (9, 3, 7),
+    (12, 1, 12),
+    (20, 4, 17),
+    (33, 1, 33),
+];
+
+type FGehd2<T> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *mut T,
+    *mut i32,
+);
+type RGehd2<T> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+
+fn check_gehd2<T: Elem>(rust: RGehd2<T>, fortran: FGehd2<T>, seed: u64) {
+    for &(n, ilo, ihi) in HESS_CASES {
+        for lda_extra in [0, 3] {
+            let mut rng = Rng::new(seed + (n * 31 + ilo) as u64);
+            let lda = n.max(1) + lda_extra;
+            let nu = n.max(1) as usize;
+            let a0 = rand_mat::<T>(&mut rng, lda as usize, nu);
+            let sent = T::from_f64(-3.0);
+            let tau0 = vec![sent; nu];
+            let w0 = vec![T::from_f64(-5.0); nu];
+            let mut a_r = fa(&a0, &[lda as usize, nu]);
+            let mut tau_r = fa(&tau0, &[nu]);
+            let mut w_r = fa(&w0, &[nu]);
+            rust(n, ilo, ihi, &mut a_r, lda, &mut tau_r, &mut w_r).unwrap();
+            let (mut a_f, mut tau_f, mut w_f) = (a0.clone(), tau0.clone(), w0.clone());
+            let mut info = 0;
+            unsafe {
+                fortran(
+                    &n,
+                    &ilo,
+                    &ihi,
+                    a_f.as_mut_ptr(),
+                    &lda,
+                    tau_f.as_mut_ptr(),
+                    w_f.as_mut_ptr(),
+                    &mut info,
+                );
+            }
+            let case = format!("n={n} ilo={ilo} ihi={ihi} lda={lda}");
+            assert_eq!(info, 0);
+            assert_bit_exact(a_r.get_data(), &a_f, "gehd2 (a)", &case);
+            assert_bit_exact(tau_r.get_data(), &tau_f, "gehd2 (tau)", &case);
+            assert_bit_exact(w_r.get_data(), &w_f, "gehd2 (work)", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_sgehd2() {
+    check_gehd2::<f32>(lapack_rs::gehd2::sgehd2, ffi_hess::sgehd2_, 5000);
+}
+#[test]
+fn parity_dgehd2() {
+    check_gehd2::<f64>(lapack_rs::gehd2::dgehd2, ffi_hess::dgehd2_, 5001);
+}
+#[test]
+fn parity_cgehd2() {
+    check_gehd2::<Complex<f32>>(lapack_rs::gehd2::cgehd2, ffi_hess::cgehd2_, 5002);
+}
+#[test]
+fn parity_zgehd2() {
+    check_gehd2::<Complex<f64>>(lapack_rs::gehd2::zgehd2, ffi_hess::zgehd2_, 5003);
+}
+
+type FLahr2<T> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+);
+type RLahr2<T> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+
+fn check_lahr2<T: Elem>(rust: RLahr2<T>, fortran: FLahr2<T>, seed: u64) {
+    for &(n, k, nb) in &[
+        (2, 1, 1),
+        (5, 1, 2),
+        (5, 1, 4),
+        (8, 1, 1),
+        (9, 2, 3),
+        (10, 1, 4),
+        (9, 1, 8),
+        (12, 4, 6),
+        (20, 3, 5),
+        (33, 1, 8),
+        (40, 5, 16),
+    ] {
+        for extra in [0, 2] {
+            let mut rng = Rng::new(seed + (n * 31 + k * 7 + nb) as u64);
+            let (lda, ldt, ldy) = (n + extra, nb + extra, n + extra);
+            let cols = (n - k + 1) as usize;
+            let a0 = rand_mat::<T>(&mut rng, lda as usize, cols);
+            let sent = T::from_f64(-3.0);
+            let tau0 = vec![sent; nb as usize];
+            let t0 = vec![sent; ldt as usize * nb as usize];
+            let y0 = vec![T::from_f64(-4.0); ldy as usize * nb as usize];
+            let mut a_r = fa(&a0, &[lda as usize, cols]);
+            let mut tau_r = fa(&tau0, &[nb as usize]);
+            let mut t_r = fa(&t0, &[ldt as usize, nb as usize]);
+            let mut y_r = fa(&y0, &[ldy as usize, nb as usize]);
+            rust(
+                n, k, nb, &mut a_r, lda, &mut tau_r, &mut t_r, ldt, &mut y_r, ldy,
+            )
+            .unwrap();
+            let (mut a_f, mut tau_f, mut t_f, mut y_f) =
+                (a0.clone(), tau0.clone(), t0.clone(), y0.clone());
+            unsafe {
+                fortran(
+                    &n,
+                    &k,
+                    &nb,
+                    a_f.as_mut_ptr(),
+                    &lda,
+                    tau_f.as_mut_ptr(),
+                    t_f.as_mut_ptr(),
+                    &ldt,
+                    y_f.as_mut_ptr(),
+                    &ldy,
+                );
+            }
+            let case = format!("n={n} k={k} nb={nb} extra={extra}");
+            assert_bit_exact(a_r.get_data(), &a_f, "lahr2 (a)", &case);
+            assert_bit_exact(tau_r.get_data(), &tau_f, "lahr2 (tau)", &case);
+            assert_bit_exact(t_r.get_data(), &t_f, "lahr2 (t)", &case);
+            assert_bit_exact(y_r.get_data(), &y_f, "lahr2 (y)", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_slahr2() {
+    check_lahr2::<f32>(lapack_rs::lahr2::slahr2, ffi_hess::slahr2_, 5100);
+}
+#[test]
+fn parity_dlahr2() {
+    check_lahr2::<f64>(lapack_rs::lahr2::dlahr2, ffi_hess::dlahr2_, 5101);
+}
+#[test]
+fn parity_clahr2() {
+    check_lahr2::<Complex<f32>>(lapack_rs::lahr2::clahr2, ffi_hess::clahr2_, 5102);
+}
+#[test]
+fn parity_zlahr2() {
+    check_lahr2::<Complex<f64>>(lapack_rs::lahr2::zlahr2, ffi_hess::zlahr2_, 5103);
+}
+
+type FGehrd<T> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *mut T,
+    *const i32,
+    *mut i32,
+);
+
+fn check_gehrd<T: Elem>(
+    rust: RGehd2<T>,
+    fortran: FGehrd<T>,
+    ws: fn(i32, i32, i32) -> i32,
+    seed: u64,
+) {
+    for &(n, ilo, ihi) in &[
+        (0, 1, 0),
+        (1, 1, 1),
+        (5, 1, 5),
+        (20, 3, 18),
+        (40, 1, 40),
+        (140, 1, 140),
+        (160, 5, 150),
+        (200, 1, 200),
+    ] {
+        let opt = ws(n, ilo, ihi);
+        let mut lworks = vec![n.max(1), opt, opt - 1, n * 2 + 4200, n * 5 + 4200, 2 * opt];
+        lworks.sort_unstable();
+        lworks.dedup();
+        for lwork in lworks {
+            if lwork < n.max(1) {
+                continue;
+            }
+            let mut rng = Rng::new(seed + (n * 31 + lwork) as u64);
+            let lda = n.max(1) + 1;
+            let nu = n.max(1) as usize;
+            let a0 = rand_mat::<T>(&mut rng, lda as usize, nu);
+            let tau0 = vec![T::from_f64(-3.0); nu];
+            let w0 = vec![T::from_f64(-5.0); lwork as usize];
+            let mut a_r = fa(&a0, &[lda as usize, nu]);
+            let mut tau_r = fa(&tau0, &[nu]);
+            let mut w_r = fa(&w0, &[lwork as usize]);
+            rust(n, ilo, ihi, &mut a_r, lda, &mut tau_r, &mut w_r).unwrap();
+            let (mut a_f, mut tau_f, mut w_f) = (a0.clone(), tau0.clone(), w0.clone());
+            let mut info = 0;
+            unsafe {
+                fortran(
+                    &n,
+                    &ilo,
+                    &ihi,
+                    a_f.as_mut_ptr(),
+                    &lda,
+                    tau_f.as_mut_ptr(),
+                    w_f.as_mut_ptr(),
+                    &lwork,
+                    &mut info,
+                );
+            }
+            let case = format!("n={n} ilo={ilo} ihi={ihi} lwork={lwork}");
+            assert_eq!(info, 0);
+            assert_bit_exact(a_r.get_data(), &a_f, "gehrd (a)", &case);
+            assert_bit_exact(tau_r.get_data(), &tau_f, "gehrd (tau)", &case);
+            assert_bit_exact(w_r.get_data(), &w_f, "gehrd (work)", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_sgehrd() {
+    check_gehrd::<f32>(
+        lapack_rs::gehrd::sgehrd,
+        ffi_hess::sgehrd_,
+        lapack_rs::gehrd::sgehrd_work_size,
+        5200,
+    );
+}
+#[test]
+fn parity_dgehrd() {
+    check_gehrd::<f64>(
+        lapack_rs::gehrd::dgehrd,
+        ffi_hess::dgehrd_,
+        lapack_rs::gehrd::dgehrd_work_size,
+        5201,
+    );
+}
+#[test]
+fn parity_cgehrd() {
+    check_gehrd::<Complex<f32>>(
+        lapack_rs::gehrd::cgehrd,
+        ffi_hess::cgehrd_,
+        lapack_rs::gehrd::cgehrd_work_size,
+        5202,
+    );
+}
+#[test]
+fn parity_zgehrd() {
+    check_gehrd::<Complex<f64>>(
+        lapack_rs::gehrd::zgehrd,
+        ffi_hess::zgehrd_,
+        lapack_rs::gehrd::zgehrd_work_size,
+        5203,
+    );
+}
+
+type ROrghr<T> = fn(
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+
+fn check_orghr<T: Elem>(
+    rust: ROrghr<T>,
+    fortran: unsafe extern "C" fn(
+        *const i32,
+        *const i32,
+        *const i32,
+        *mut T,
+        *const i32,
+        *const T,
+        *mut T,
+        *const i32,
+        *mut i32,
+    ),
+    ws: fn(i32, i32) -> i32,
+    seed: u64,
+) {
+    for &(n, ilo, ihi) in HESS_CASES {
+        let nh = ihi - ilo;
+        let opt = ws(ilo, ihi);
+        let mut lworks = vec![nh.max(1), opt, opt + 5, 2 * opt, 3 * nh + 1];
+        lworks.sort_unstable();
+        lworks.dedup();
+        for lwork in lworks {
+            if lwork < nh.max(1) {
+                continue;
+            }
+            let mut rng = Rng::new(seed + (n * 31 + ilo * 7 + lwork) as u64);
+            let lda = n.max(1) + 2;
+            let nu = n.max(1) as usize;
+            let a0 = rand_mat::<T>(&mut rng, lda as usize, nu);
+            let tau0: Vec<T> = (0..nu).map(|_| T::sample(&mut rng)).collect();
+            let w0 = vec![T::from_f64(-5.0); lwork as usize];
+            let mut a_r = fa(&a0, &[lda as usize, nu]);
+            let tau_r = fa(&tau0, &[nu]);
+            let mut w_r = fa(&w0, &[lwork as usize]);
+            rust(n, ilo, ihi, &mut a_r, lda, &tau_r, &mut w_r).unwrap();
+            let (mut a_f, mut w_f) = (a0.clone(), w0.clone());
+            let mut info = 0;
+            unsafe {
+                fortran(
+                    &n,
+                    &ilo,
+                    &ihi,
+                    a_f.as_mut_ptr(),
+                    &lda,
+                    tau0.as_ptr(),
+                    w_f.as_mut_ptr(),
+                    &lwork,
+                    &mut info,
+                );
+            }
+            let case = format!("n={n} ilo={ilo} ihi={ihi} lwork={lwork}");
+            assert_eq!(info, 0);
+            assert_bit_exact(a_r.get_data(), &a_f, "orghr (a)", &case);
+            assert_bit_exact(w_r.get_data(), &w_f, "orghr (work)", &case);
+        }
+    }
+}
+
+#[test]
+fn parity_sorghr() {
+    check_orghr::<f32>(
+        lapack_rs::orghr::sorghr,
+        ffi_hess::sorghr_,
+        lapack_rs::orghr::sorghr_work_size,
+        5300,
+    );
+}
+#[test]
+fn parity_dorghr() {
+    check_orghr::<f64>(
+        lapack_rs::orghr::dorghr,
+        ffi_hess::dorghr_,
+        lapack_rs::orghr::dorghr_work_size,
+        5301,
+    );
+}
+#[test]
+fn parity_cunghr() {
+    check_orghr::<Complex<f32>>(
+        lapack_rs::orghr::cunghr,
+        ffi_hess::cunghr_,
+        lapack_rs::orghr::cunghr_work_size,
+        5302,
+    );
+}
+#[test]
+fn parity_zunghr() {
+    check_orghr::<Complex<f64>>(
+        lapack_rs::orghr::zunghr,
+        ffi_hess::zunghr_,
+        lapack_rs::orghr::zunghr_work_size,
+        5303,
+    );
+}
+
+type ROrmhr<T> = fn(
+    lapack_rs::options::Side,
+    lapack_rs::options::Trans,
+    i32,
+    i32,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FOrmhr<T> = unsafe extern "C" fn(
+    *const std::os::raw::c_char,
+    *const std::os::raw::c_char,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const T,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+);
+
+fn check_ormhr<T: Elem>(
+    rust: ROrmhr<T>,
+    fortran: FOrmhr<T>,
+    ws: fn(lapack_rs::options::Side, lapack_rs::options::Trans, i32, i32, i32, i32) -> i32,
+    complex: bool,
+    seed: u64,
+) {
+    use lapack_rs::options::{Side, Trans};
+    // (m, n, ilo, ihi): ilo/ihi refer to the order nq of Q (m for Left, n for Right).
+    for side in [Side::Left, Side::Right] {
+        for trans in [
+            Trans::NoTranspose,
+            if complex {
+                Trans::ConjugateTranspose
+            } else {
+                Trans::Transpose
+            },
+        ] {
+            for &(m, n, ilo, ihi) in &[
+                (5, 4, 1, 5),
+                (4, 5, 1, 4),
+                (7, 7, 2, 6),
+                (9, 6, 3, 3),
+                (6, 9, 1, 6),
+                (12, 10, 4, 11),
+                (3, 0, 1, 3),
+                (40, 33, 2, 39),
+                (33, 40, 2, 32),
+            ] {
+                let nq = if side == Side::Left { m } else { n };
+                if ihi > nq || ilo > nq.max(1) {
+                    continue;
+                }
+                let nw = if side == Side::Left {
+                    n.max(1)
+                } else {
+                    m.max(1)
+                };
+                let opt = ws(side, trans, m, n, ilo, ihi);
+                let mut lworks = vec![nw, opt, opt + 3, 2 * opt, 3 * nw];
+                lworks.sort_unstable();
+                lworks.dedup();
+                for lwork in lworks {
+                    if lwork < nw {
+                        continue;
+                    }
+                    let mut rng = Rng::new(seed + (m * 31 + n * 7 + ilo + lwork) as u64);
+                    let (lda, ldc) = (nq.max(1) + 1, m.max(1) + 2);
+                    let a0 = rand_mat::<T>(&mut rng, lda as usize, nq.max(1) as usize);
+                    let tau0: Vec<T> = (0..nq.max(1)).map(|_| T::sample(&mut rng)).collect();
+                    let c0 = rand_mat::<T>(&mut rng, ldc as usize, n.max(1) as usize);
+                    let w0 = vec![T::from_f64(-5.0); lwork as usize];
+                    let a_r = fa(&a0, &[lda as usize, nq.max(1) as usize]);
+                    let tau_r = fa(&tau0, &[tau0.len()]);
+                    let mut c_r = fa(&c0, &[ldc as usize, n.max(1) as usize]);
+                    let mut w_r = fa(&w0, &[lwork as usize]);
+                    rust(
+                        side, trans, m, n, ilo, ihi, &a_r, lda, &tau_r, &mut c_r, ldc, &mut w_r,
+                    )
+                    .unwrap();
+                    let (mut c_f, mut w_f) = (c0.clone(), w0.clone());
+                    let mut info = 0;
+                    let (sc, tc) = (
+                        side.to_char() as std::os::raw::c_char,
+                        trans.to_char() as std::os::raw::c_char,
+                    );
+                    unsafe {
+                        fortran(
+                            &sc,
+                            &tc,
+                            &m,
+                            &n,
+                            &ilo,
+                            &ihi,
+                            a0.as_ptr(),
+                            &lda,
+                            tau0.as_ptr(),
+                            c_f.as_mut_ptr(),
+                            &ldc,
+                            w_f.as_mut_ptr(),
+                            &lwork,
+                            &mut info,
+                            1,
+                            1,
+                        );
+                    }
+                    let case =
+                        format!("{side:?} {trans:?} m={m} n={n} ilo={ilo} ihi={ihi} lwork={lwork}");
+                    assert_eq!(info, 0, "{case}");
+                    assert_bit_exact(c_r.get_data(), &c_f, "ormhr (c)", &case);
+                    // Only WORK(1): the inner ormqr does not reproduce its scratch.
+                    assert_bit_exact(&w_r.get_data()[..1], &w_f[..1], "ormhr (work(1))", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_sormhr() {
+    check_ormhr::<f32>(
+        lapack_rs::ormhr::sormhr,
+        ffi_hess::sormhr_,
+        lapack_rs::ormhr::sormhr_work_size,
+        false,
+        5400,
+    );
+}
+#[test]
+fn parity_dormhr() {
+    check_ormhr::<f64>(
+        lapack_rs::ormhr::dormhr,
+        ffi_hess::dormhr_,
+        lapack_rs::ormhr::dormhr_work_size,
+        false,
+        5401,
+    );
+}
+#[test]
+fn parity_cunmhr() {
+    check_ormhr::<Complex<f32>>(
+        lapack_rs::ormhr::cunmhr,
+        ffi_hess::cunmhr_,
+        lapack_rs::ormhr::cunmhr_work_size,
+        true,
+        5402,
+    );
+}
+#[test]
+fn parity_zunmhr() {
+    check_ormhr::<Complex<f64>>(
+        lapack_rs::ormhr::zunmhr,
+        ffi_hess::zunmhr_,
+        lapack_rs::ormhr::zunmhr_work_size,
+        true,
+        5403,
+    );
+}
+
+// ---------------------------------------------------------------- gebal/gebak ---
+
+const BAL_JOBS: [lapack_rs::options::BalanceJob; 4] = [
+    lapack_rs::options::BalanceJob::None,
+    lapack_rs::options::BalanceJob::Permute,
+    lapack_rs::options::BalanceJob::Scale,
+    lapack_rs::options::BalanceJob::Both,
+];
+
+/// Matrices that exercise permutation, scaling, NaN and degenerate cases.
+fn balance_matrix<T: Elem>(rng: &mut Rng, n: usize, lda: usize, kind: usize) -> Vec<T> {
+    let mut a = rand_mat::<T>(rng, lda, n);
+    let at = |i: usize, j: usize| j * lda + i;
+    match kind {
+        1 => {
+            // Badly scaled: entries multiplied by powers of two.
+            for j in 0..n {
+                for i in 0..n {
+                    let e = (3 * (i as i32 - j as i32)).clamp(-30, 30);
+                    a[at(i, j)] = a[at(i, j)] * T::from_f64(2f64.powi(e));
+                }
+            }
+        }
+        2 => {
+            // Upper triangular: fully permutable.
+            for j in 0..n {
+                for i in j + 1..n {
+                    a[at(i, j)] = zero();
+                }
+            }
+        }
+        3 => {
+            // An isolated row and column in the middle, plus a zero leading column.
+            if n > 2 {
+                let k = n / 2;
+                for j in 0..n {
+                    if j != k {
+                        a[at(k, j)] = zero();
+                        a[at(j, k)] = zero();
+                    }
+                }
+                for i in 1..n {
+                    a[at(i, 0)] = zero();
+                }
+            }
+        }
+        4 => {
+            if n > 1 {
+                a[at(n - 1, 0)] = T::from_f64(f64::NAN);
+            }
+        }
+        5 => {
+            for x in a.iter_mut() {
+                *x = zero();
+            }
+        }
+        6 => {
+            // Tiny and huge entries to hit the scaling limits.
+            for j in 0..n {
+                for i in 0..n {
+                    let e = if (i + j) % 2 == 0 { -100 } else { 100 };
+                    a[at(i, j)] = a[at(i, j)]
+                        * T::from_f64(
+                            2f64.powi(e / if std::mem::size_of::<T>() <= 8 { 4 } else { 1 }),
+                        );
+                }
+            }
+        }
+        _ => {}
+    }
+    a
+}
+
+#[allow(clippy::type_complexity)]
+fn check_gebal<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: fn(
+        lapack_rs::options::BalanceJob,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<R>,
+    ) -> lapack_rs::error::Result<(i32, i32)>,
+    fortran: unsafe extern "C" fn(
+        *const std::os::raw::c_char,
+        *const i32,
+        *mut T,
+        *const i32,
+        *mut i32,
+        *mut i32,
+        *mut R,
+        *mut i32,
+        usize,
+    ),
+    seed: u64,
+) {
+    for &n in &[0i32, 1, 2, 3, 5, 8, 15, 30] {
+        for job in BAL_JOBS {
+            for kind in 0..7 {
+                let mut rng = Rng::new(seed + (n as usize * 13 + kind) as u64);
+                let lda = n.max(1) + 1;
+                let nu = n.max(1) as usize;
+                let a0 = balance_matrix::<T>(&mut rng, nu, lda as usize, kind);
+                let s0 = vec![R::from_f64(-7.0); nu];
+                let mut a_r = fa(&a0, &[lda as usize, nu]);
+                let mut s_r = fa(&s0, &[nu]);
+                let res = rust(job, n, &mut a_r, lda, &mut s_r);
+                if let Err(e) = &res {
+                    // The reference's XERBLA stops the process, so the NaN
+                    // case cannot be run against it.
+                    assert_eq!(e.info(), -3, "{job:?} n={n} kind={kind}");
+                    assert_eq!(kind, 4);
+                    continue;
+                }
+                let (mut a_f, mut s_f) = (a0.clone(), s0.clone());
+                let (mut ilo, mut ihi, mut info) = (-9, -9, 0);
+                let jc = job.to_char() as std::os::raw::c_char;
+                unsafe {
+                    fortran(
+                        &jc,
+                        &n,
+                        a_f.as_mut_ptr(),
+                        &lda,
+                        &mut ilo,
+                        &mut ihi,
+                        s_f.as_mut_ptr(),
+                        &mut info,
+                        1,
+                    );
+                }
+                let case = format!("{job:?} n={n} kind={kind}");
+                let (lo, hi) = res.unwrap();
+                assert_eq!(info, 0, "{case}");
+                assert_eq!((lo, hi), (ilo, ihi), "{case}");
+                assert_bit_exact(a_r.get_data(), &a_f, "gebal (a)", &case);
+                assert_bit_exact(s_r.get_data(), &s_f, "gebal (scale)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_sgebal() {
+    check_gebal::<f32, f32>(lapack_rs::gebal::sgebal, ffi_hess::sgebal_, 5500);
+}
+#[test]
+fn parity_dgebal() {
+    check_gebal::<f64, f64>(lapack_rs::gebal::dgebal, ffi_hess::dgebal_, 5501);
+}
+#[test]
+fn parity_cgebal() {
+    check_gebal::<Complex<f32>, f32>(lapack_rs::gebal::cgebal, ffi_hess::cgebal_, 5502);
+}
+#[test]
+fn parity_zgebal() {
+    check_gebal::<Complex<f64>, f64>(lapack_rs::gebal::zgebal, ffi_hess::zgebal_, 5503);
+}
+
+#[allow(clippy::type_complexity)]
+fn check_gebak<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    gebal: fn(
+        lapack_rs::options::BalanceJob,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<R>,
+    ) -> lapack_rs::error::Result<(i32, i32)>,
+    rust: fn(
+        lapack_rs::options::BalanceJob,
+        lapack_rs::options::Side,
+        i32,
+        i32,
+        i32,
+        &FortranArray<R>,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+    ) -> lapack_rs::error::Result<()>,
+    fortran: unsafe extern "C" fn(
+        *const std::os::raw::c_char,
+        *const std::os::raw::c_char,
+        *const i32,
+        *const i32,
+        *const i32,
+        *const R,
+        *const i32,
+        *mut T,
+        *const i32,
+        *mut i32,
+        usize,
+        usize,
+    ),
+    seed: u64,
+) {
+    use lapack_rs::options::Side;
+    for &n in &[0i32, 1, 2, 5, 9, 16] {
+        for job in BAL_JOBS {
+            for kind in [0usize, 1, 2, 3] {
+                for side in [Side::Left, Side::Right] {
+                    let mut rng = Rng::new(seed + (n as usize * 13 + kind) as u64);
+                    let nu = n.max(1) as usize;
+                    let lda = n.max(1);
+                    let mut a = fa(&balance_matrix::<T>(&mut rng, nu, nu, kind), &[nu, nu]);
+                    let mut scale = fa(&vec![R::from_f64(1.0); nu], &[nu]);
+                    let (ilo, ihi) = gebal(job, n, &mut a, lda, &mut scale).unwrap();
+                    let m = 4;
+                    let ldv = n.max(1) + 2;
+                    let v0 = rand_mat::<T>(&mut rng, ldv as usize, m as usize);
+                    let mut v_r = fa(&v0, &[ldv as usize, m as usize]);
+                    rust(job, side, n, ilo, ihi, &scale, m, &mut v_r, ldv).unwrap();
+                    let mut v_f = v0.clone();
+                    let mut info = 0;
+                    let (jc, sc) = (
+                        job.to_char() as std::os::raw::c_char,
+                        side.to_char() as std::os::raw::c_char,
+                    );
+                    unsafe {
+                        fortran(
+                            &jc,
+                            &sc,
+                            &n,
+                            &ilo,
+                            &ihi,
+                            scale.get_data().as_ptr(),
+                            &m,
+                            v_f.as_mut_ptr(),
+                            &ldv,
+                            &mut info,
+                            1,
+                            1,
+                        );
+                    }
+                    let case = format!("{job:?} {side:?} n={n} kind={kind} ilo={ilo} ihi={ihi}");
+                    assert_eq!(info, 0, "{case}");
+                    assert_bit_exact(v_r.get_data(), &v_f, "gebak (v)", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_sgebak() {
+    check_gebak::<f32, f32>(
+        lapack_rs::gebal::sgebal,
+        lapack_rs::gebak::sgebak,
+        ffi_hess::sgebak_,
+        5600,
+    );
+}
+#[test]
+fn parity_dgebak() {
+    check_gebak::<f64, f64>(
+        lapack_rs::gebal::dgebal,
+        lapack_rs::gebak::dgebak,
+        ffi_hess::dgebak_,
+        5601,
+    );
+}
+#[test]
+fn parity_cgebak() {
+    check_gebak::<Complex<f32>, f32>(
+        lapack_rs::gebal::cgebal,
+        lapack_rs::gebak::cgebak,
+        ffi_hess::cgebak_,
+        5602,
+    );
+}
+#[test]
+fn parity_zgebak() {
+    check_gebak::<Complex<f64>, f64>(
+        lapack_rs::gebal::zgebal,
+        lapack_rs::gebak::zgebak,
+        ffi_hess::zgebak_,
+        5603,
+    );
+}
+
+// ---------------------------------------------------------------- lahqr ---
+
+/// An upper Hessenberg matrix of various characters (`kind`).
+fn hessenberg_matrix<T: Elem>(rng: &mut Rng, n: usize, ld: usize, kind: usize) -> Vec<T> {
+    let mut h = rand_mat::<T>(rng, ld, n);
+    let at = |i: usize, j: usize| j * ld + i;
+    for j in 0..n {
+        for i in j + 2..n {
+            h[at(i, j)] = zero();
+        }
+    }
+    match kind {
+        1 => {
+            // Cyclic shift: zero diagonal, forces exceptional shifts.
+            for j in 0..n {
+                for i in 0..n {
+                    h[at(i, j)] = zero();
+                }
+            }
+            for j in 0..n.saturating_sub(1) {
+                h[at(j + 1, j)] = T::from_f64(1.0);
+            }
+            if n > 0 {
+                h[at(0, n - 1)] = T::from_f64(1.0);
+            }
+        }
+        2 => {
+            // Split in the middle and with a tiny subdiagonal entry.
+            if n > 3 {
+                h[at(n / 2, n / 2 - 1)] = T::from_f64(1e-30);
+            }
+        }
+        3 => {
+            // Real eigenvalues: symmetric-ish tridiagonal.
+            for j in 0..n {
+                for i in 0..n {
+                    if i + 1 < j {
+                        h[at(i, j)] = zero();
+                    } else if i == j + 1 {
+                        h[at(i, j)] = h[at(j, i)];
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    h
+}
+
+type FLahqr<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut R,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+);
+type RLahqr<R> = fn(
+    bool,
+    bool,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_lahqr<R: Elem + RealScalar>(rust: RLahqr<R>, fortran: FLahqr<R>, seed: u64) {
+    for &(n, ilo, ihi) in &[
+        (1, 1, 1),
+        (2, 1, 2),
+        (3, 1, 3),
+        (5, 1, 5),
+        (6, 2, 5),
+        (8, 3, 8),
+        (9, 1, 7),
+        (12, 1, 12),
+        (20, 1, 20),
+        (30, 4, 27),
+        (45, 1, 45),
+    ] {
+        for kind in 0..4 {
+            for (wantt, wantz) in [(true, true), (true, false), (false, true), (false, false)] {
+                let mut rng = Rng::new(seed + (n * 31 + kind as i32 * 7 + ilo) as u64);
+                let ldh = n + 1;
+                let nu = n as usize;
+                let mut h0 = hessenberg_matrix::<R>(&mut rng, nu, ldh as usize, kind);
+                // Make the matrix already (quasi-)triangular outside ilo:ihi.
+                for j in 0..nu {
+                    for i in 0..nu {
+                        let (ii, jj) = (i as i32 + 1, j as i32 + 1);
+                        if (jj < ilo || jj > ihi || ii < ilo || ii > ihi) && ii > jj {
+                            h0[j * ldh as usize + i] = R::zero();
+                        }
+                    }
+                }
+                let ldz = n + 2;
+                let z0 = rand_mat::<R>(&mut rng, ldz as usize, nu);
+                let sent = R::from_f64(-9.0);
+                let (wr0, wi0) = (vec![sent; nu], vec![sent; nu]);
+                let (iloz, ihiz) = if kind % 2 == 0 { (1, n) } else { (ilo, ihi) };
+                let mut h_r = fa(&h0, &[ldh as usize, nu]);
+                let mut z_r = fa(&z0, &[ldz as usize, nu]);
+                let (mut wr_r, mut wi_r) = (fa(&wr0, &[nu]), fa(&wi0, &[nu]));
+                let info_r = rust(
+                    wantt, wantz, n, ilo, ihi, &mut h_r, ldh, &mut wr_r, &mut wi_r, iloz, ihiz,
+                    &mut z_r, ldz,
+                )
+                .unwrap();
+                let (mut h_f, mut z_f, mut wr_f, mut wi_f) =
+                    (h0.clone(), z0.clone(), wr0.clone(), wi0.clone());
+                let mut info_f = 0;
+                let (wt, wz) = (i32::from(wantt), i32::from(wantz));
+                unsafe {
+                    fortran(
+                        &wt,
+                        &wz,
+                        &n,
+                        &ilo,
+                        &ihi,
+                        h_f.as_mut_ptr(),
+                        &ldh,
+                        wr_f.as_mut_ptr(),
+                        wi_f.as_mut_ptr(),
+                        &iloz,
+                        &ihiz,
+                        z_f.as_mut_ptr(),
+                        &ldz,
+                        &mut info_f,
+                    );
+                }
+                let case =
+                    format!("n={n} ilo={ilo} ihi={ihi} kind={kind} wantt={wantt} wantz={wantz}");
+                assert_eq!(info_r, info_f, "lahqr info {case}");
+                assert_bit_exact(h_r.get_data(), &h_f, "lahqr (h)", &case);
+                assert_bit_exact(z_r.get_data(), &z_f, "lahqr (z)", &case);
+                assert_bit_exact(wr_r.get_data(), &wr_f, "lahqr (wr)", &case);
+                assert_bit_exact(wi_r.get_data(), &wi_f, "lahqr (wi)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_slahqr() {
+    check_lahqr::<f32>(lapack_rs::lahqr::slahqr, ffi_hess::slahqr_, 5700);
+}
+#[test]
+fn parity_dlahqr() {
+    check_lahqr::<f64>(lapack_rs::lahqr::dlahqr, ffi_hess::dlahqr_, 5701);
+}
+
+type FClahqr<T> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+);
+type RClahqr<T> = fn(
+    bool,
+    bool,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_clahqr<T: Elem>(rust: RClahqr<T>, fortran: FClahqr<T>, seed: u64) {
+    for &(n, ilo, ihi) in &[
+        (1, 1, 1),
+        (2, 1, 2),
+        (3, 1, 3),
+        (5, 1, 5),
+        (6, 2, 5),
+        (8, 3, 8),
+        (9, 1, 7),
+        (12, 1, 12),
+        (20, 1, 20),
+        (30, 4, 27),
+        (45, 1, 45),
+    ] {
+        for kind in 0..4 {
+            for (wantt, wantz) in [(true, true), (true, false), (false, true), (false, false)] {
+                let mut rng = Rng::new(seed + (n * 31 + kind as i32 * 7 + ilo) as u64);
+                let ldh = n + 1;
+                let nu = n as usize;
+                let mut h0 = hessenberg_matrix::<T>(&mut rng, nu, ldh as usize, kind);
+                for j in 0..nu {
+                    for i in 0..nu {
+                        let (ii, jj) = (i as i32 + 1, j as i32 + 1);
+                        if (jj < ilo || jj > ihi || ii < ilo || ii > ihi) && ii > jj {
+                            h0[j * ldh as usize + i] = zero();
+                        }
+                    }
+                }
+                let ldz = n + 2;
+                let z0 = rand_mat::<T>(&mut rng, ldz as usize, nu);
+                let w0 = vec![T::from_f64(-9.0); nu];
+                let (iloz, ihiz) = if kind % 2 == 0 { (1, n) } else { (ilo, ihi) };
+                let mut h_r = fa(&h0, &[ldh as usize, nu]);
+                let mut z_r = fa(&z0, &[ldz as usize, nu]);
+                let mut w_r = fa(&w0, &[nu]);
+                let info_r = rust(
+                    wantt, wantz, n, ilo, ihi, &mut h_r, ldh, &mut w_r, iloz, ihiz, &mut z_r, ldz,
+                )
+                .unwrap();
+                let (mut h_f, mut z_f, mut w_f) = (h0.clone(), z0.clone(), w0.clone());
+                let mut info_f = 0;
+                let (wt, wz) = (i32::from(wantt), i32::from(wantz));
+                unsafe {
+                    fortran(
+                        &wt,
+                        &wz,
+                        &n,
+                        &ilo,
+                        &ihi,
+                        h_f.as_mut_ptr(),
+                        &ldh,
+                        w_f.as_mut_ptr(),
+                        &iloz,
+                        &ihiz,
+                        z_f.as_mut_ptr(),
+                        &ldz,
+                        &mut info_f,
+                    );
+                }
+                let case =
+                    format!("n={n} ilo={ilo} ihi={ihi} kind={kind} wantt={wantt} wantz={wantz}");
+                assert_eq!(info_r, info_f, "clahqr info {case}");
+                assert_bit_exact(h_r.get_data(), &h_f, "clahqr (h)", &case);
+                assert_bit_exact(z_r.get_data(), &z_f, "clahqr (z)", &case);
+                assert_bit_exact(w_r.get_data(), &w_f, "clahqr (w)", &case);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_clahqr() {
+    check_clahqr::<Complex<f32>>(lapack_rs::lahqr::clahqr, ffi_hess::clahqr_, 5710);
+}
+#[test]
+fn parity_zlahqr() {
+    check_clahqr::<Complex<f64>>(lapack_rs::lahqr::zlahqr, ffi_hess::zlahqr_, 5711);
+}
+
+// ------------------------------------------------------- laexc / trexc ---
+
+/// A real Schur form `T` (quasi-triangular) and its Schur vectors `Q`, from
+/// the Rust `lahqr` (already verified against the reference).
+fn schur_form<R: Elem + RealScalar>(
+    rng: &mut Rng,
+    n: usize,
+    ld: usize,
+    rust: RLahqr<R>,
+    kind: usize,
+) -> (Vec<R>, Vec<R>) {
+    let h = hessenberg_matrix::<R>(rng, n, ld, kind);
+    let mut z = vec![R::zero(); ld * n];
+    for i in 0..n {
+        z[i * ld + i] = R::one();
+    }
+    let mut h_a = fa(&h, &[ld, n]);
+    let mut z_a = fa(&z, &[ld, n]);
+    let (mut wr, mut wi) = (fa(&vec![R::zero(); n], &[n]), fa(&vec![R::zero(); n], &[n]));
+    let info = rust(
+        true, true, n as i32, 1, n as i32, &mut h_a, ld as i32, &mut wr, &mut wi, 1, n as i32,
+        &mut z_a, ld as i32,
+    )
+    .unwrap();
+    assert_eq!(info, 0);
+    (h_a.get_data().to_vec(), z_a.get_data().to_vec())
+}
+
+/// Sizes of the diagonal blocks of a quasi-triangular matrix: (start, size).
+fn schur_blocks<R: Elem + RealScalar>(t: &[R], n: usize, ld: usize) -> Vec<(i32, i32)> {
+    let mut blocks = vec![];
+    let mut j = 0;
+    while j < n {
+        if j + 1 < n && t[j * ld + j + 1] != R::zero() {
+            blocks.push((j as i32 + 1, 2));
+            j += 2;
+        } else {
+            blocks.push((j as i32 + 1, 1));
+            j += 1;
+        }
+    }
+    blocks
+}
+
+type FLaexc<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *mut i32,
+);
+type RLaexc<R> = fn(
+    bool,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_laexc<R: Elem + RealScalar>(
+    rust: RLaexc<R>,
+    fortran: FLaexc<R>,
+    lahqr: RLahqr<R>,
+    seed: u64,
+) {
+    let mut swaps = 0;
+    let mut rejected = 0;
+    for &n in &[3usize, 4, 5, 8, 12, 20] {
+        for kind in [0usize, 3] {
+            for rep in 0..6 {
+                let mut rng = Rng::new(seed + (n * 31 + kind * 7 + rep) as u64);
+                let ld = n + 2;
+                let (t0, q0) = schur_form::<R>(&mut rng, n, ld, lahqr, kind);
+                let blocks = schur_blocks(&t0, n, ld);
+                for w in blocks.windows(2) {
+                    let ((j1, n1), (_, n2)) = (w[0], w[1]);
+                    for wantq in [true, false] {
+                        let work0 = vec![R::from_f64(-6.0); n];
+                        let mut t_r = fa(&t0, &[ld, n]);
+                        let mut q_r = fa(&q0, &[ld, n]);
+                        let mut w_r = fa(&work0, &[n]);
+                        let info_r = rust(
+                            wantq, n as i32, &mut t_r, ld as i32, &mut q_r, ld as i32, j1, n1, n2,
+                            &mut w_r,
+                        )
+                        .unwrap();
+                        let (mut t_f, mut q_f, mut w_f) = (t0.clone(), q0.clone(), work0.clone());
+                        let mut info_f = 0;
+                        let wq = i32::from(wantq);
+                        let (nn, ldi) = (n as i32, ld as i32);
+                        unsafe {
+                            fortran(
+                                &wq,
+                                &nn,
+                                t_f.as_mut_ptr(),
+                                &ldi,
+                                q_f.as_mut_ptr(),
+                                &ldi,
+                                &j1,
+                                &n1,
+                                &n2,
+                                w_f.as_mut_ptr(),
+                                &mut info_f,
+                            );
+                        }
+                        let case = format!(
+                            "n={n} kind={kind} rep={rep} j1={j1} n1={n1} n2={n2} wantq={wantq}"
+                        );
+                        assert_eq!(info_r, info_f, "laexc info {case}");
+                        assert_bit_exact(t_r.get_data(), &t_f, "laexc (t)", &case);
+                        assert_bit_exact(q_r.get_data(), &q_f, "laexc (q)", &case);
+                        assert_bit_exact(w_r.get_data(), &w_f, "laexc (work)", &case);
+                        if info_f == 0 {
+                            swaps += 1;
+                        } else {
+                            rejected += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(swaps > 20, "only {swaps} swaps ({rejected} rejected)");
+}
+
+#[test]
+fn parity_slaexc() {
+    check_laexc::<f32>(
+        lapack_rs::laexc::slaexc,
+        ffi_hess::slaexc_,
+        lapack_rs::lahqr::slahqr,
+        5800,
+    );
+}
+#[test]
+fn parity_dlaexc() {
+    check_laexc::<f64>(
+        lapack_rs::laexc::dlaexc,
+        ffi_hess::dlaexc_,
+        lapack_rs::lahqr::dlahqr,
+        5801,
+    );
+}
+
+type FTrexc<R> = unsafe extern "C" fn(
+    *const std::os::raw::c_char,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+    *mut i32,
+    *mut R,
+    *mut i32,
+    usize,
+);
+type RTrexc<R> = fn(
+    lapack_rs::options::Compz,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut i32,
+    &mut i32,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_trexc<R: Elem + RealScalar>(
+    rust: RTrexc<R>,
+    fortran: FTrexc<R>,
+    lahqr: RLahqr<R>,
+    seed: u64,
+) {
+    use lapack_rs::options::Compz;
+    let mut ran = 0;
+    for &n in &[1usize, 2, 4, 6, 9, 14] {
+        for kind in [0usize, 3] {
+            let mut rng = Rng::new(seed + (n * 31 + kind) as u64);
+            let ld = n + 1;
+            let (t0, q0) = schur_form::<R>(&mut rng, n, ld, lahqr, kind);
+            for ifst in 1..=n as i32 {
+                for ilst in 1..=n as i32 {
+                    for compq in [Compz::Update, Compz::NoVectors] {
+                        let work0 = vec![R::from_f64(-6.0); n];
+                        let mut t_r = fa(&t0, &[ld, n]);
+                        let mut q_r = fa(&q0, &[ld, n]);
+                        let mut w_r = fa(&work0, &[n]);
+                        let (mut if_r, mut il_r) = (ifst, ilst);
+                        let info_r = rust(
+                            compq, n as i32, &mut t_r, ld as i32, &mut q_r, ld as i32, &mut if_r,
+                            &mut il_r, &mut w_r,
+                        )
+                        .unwrap();
+                        let (mut t_f, mut q_f, mut w_f) = (t0.clone(), q0.clone(), work0.clone());
+                        let (mut if_f, mut il_f, mut info_f) = (ifst, ilst, 0);
+                        let cq = compq.to_char() as std::os::raw::c_char;
+                        let cq = if compq == Compz::Update {
+                            b'V' as std::os::raw::c_char
+                        } else {
+                            cq
+                        };
+                        let (nn, ldi) = (n as i32, ld as i32);
+                        unsafe {
+                            fortran(
+                                &cq,
+                                &nn,
+                                t_f.as_mut_ptr(),
+                                &ldi,
+                                q_f.as_mut_ptr(),
+                                &ldi,
+                                &mut if_f,
+                                &mut il_f,
+                                w_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                            );
+                        }
+                        let case = format!("n={n} kind={kind} ifst={ifst} ilst={ilst} {compq:?}");
+                        assert_eq!(info_r, info_f, "trexc info {case}");
+                        assert_eq!((if_r, il_r), (if_f, il_f), "trexc ifst/ilst {case}");
+                        assert_bit_exact(t_r.get_data(), &t_f, "trexc (t)", &case);
+                        assert_bit_exact(q_r.get_data(), &q_f, "trexc (q)", &case);
+                        assert_bit_exact(w_r.get_data(), &w_f, "trexc (work)", &case);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 100);
+}
+
+#[test]
+fn parity_strexc() {
+    check_trexc::<f32>(
+        lapack_rs::trexc::strexc,
+        ffi_hess::strexc_,
+        lapack_rs::lahqr::slahqr,
+        5900,
+    );
+}
+#[test]
+fn parity_dtrexc() {
+    check_trexc::<f64>(
+        lapack_rs::trexc::dtrexc,
+        ffi_hess::dtrexc_,
+        lapack_rs::lahqr::dlahqr,
+        5901,
+    );
+}
+
+type FCtrexc<T> = unsafe extern "C" fn(
+    *const std::os::raw::c_char,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut i32,
+    usize,
+);
+type RCtrexc<T> = fn(
+    lapack_rs::options::Compz,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    i32,
+    i32,
+) -> lapack_rs::error::Result<()>;
+
+fn check_ctrexc<T: Elem>(rust: RCtrexc<T>, fortran: FCtrexc<T>, lahqr: RClahqr<T>, seed: u64) {
+    use lapack_rs::options::Compz;
+    for &n in &[1usize, 2, 4, 6, 9, 14] {
+        let mut rng = Rng::new(seed + n as u64);
+        let ld = n + 1;
+        let h = hessenberg_matrix::<T>(&mut rng, n, ld, 0);
+        let mut z = vec![zero::<T>(); ld * n];
+        for i in 0..n {
+            z[i * ld + i] = T::from_f64(1.0);
+        }
+        let mut h_a = fa(&h, &[ld, n]);
+        let mut z_a = fa(&z, &[ld, n]);
+        let mut w_a = fa(&vec![zero::<T>(); n], &[n]);
+        let info = lahqr(
+            true, true, n as i32, 1, n as i32, &mut h_a, ld as i32, &mut w_a, 1, n as i32,
+            &mut z_a, ld as i32,
+        )
+        .unwrap();
+        assert_eq!(info, 0);
+        let (t0, q0) = (h_a.get_data().to_vec(), z_a.get_data().to_vec());
+        for ifst in 1..=n as i32 {
+            for ilst in 1..=n as i32 {
+                for compq in [Compz::Update, Compz::NoVectors] {
+                    let mut t_r = fa(&t0, &[ld, n]);
+                    let mut q_r = fa(&q0, &[ld, n]);
+                    rust(
+                        compq, n as i32, &mut t_r, ld as i32, &mut q_r, ld as i32, ifst, ilst,
+                    )
+                    .unwrap();
+                    let (mut t_f, mut q_f) = (t0.clone(), q0.clone());
+                    let mut info_f = 0;
+                    let cq =
+                        if compq == Compz::Update { b'V' } else { b'N' } as std::os::raw::c_char;
+                    let (nn, ldi) = (n as i32, ld as i32);
+                    unsafe {
+                        fortran(
+                            &cq,
+                            &nn,
+                            t_f.as_mut_ptr(),
+                            &ldi,
+                            q_f.as_mut_ptr(),
+                            &ldi,
+                            &ifst,
+                            &ilst,
+                            &mut info_f,
+                            1,
+                        );
+                    }
+                    let case = format!("n={n} ifst={ifst} ilst={ilst} {compq:?}");
+                    assert_eq!(info_f, 0);
+                    assert_bit_exact(t_r.get_data(), &t_f, "ctrexc (t)", &case);
+                    assert_bit_exact(q_r.get_data(), &q_f, "ctrexc (q)", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_ctrexc() {
+    check_ctrexc::<Complex<f32>>(
+        lapack_rs::trexc::ctrexc,
+        ffi_hess::ctrexc_,
+        lapack_rs::lahqr::clahqr,
+        5910,
+    );
+}
+#[test]
+fn parity_ztrexc() {
+    check_ctrexc::<Complex<f64>>(
+        lapack_rs::trexc::ztrexc,
+        ffi_hess::ztrexc_,
+        lapack_rs::lahqr::zlahqr,
+        5911,
+    );
+}
+
+// ---------------------------------------------------------------- laqr5 ---
+
+type FLaqr5<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+);
+type RLaqr5<R> = fn(
+    bool,
+    bool,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+
+fn check_laqr5<R: Elem + RealScalar>(rust: RLaqr5<R>, fortran: FLaqr5<R>, seed: u64) {
+    let mut ran = 0;
+    for &(n, ktop, kbot) in &[
+        (6, 1, 6),
+        (8, 2, 7),
+        (10, 1, 10),
+        (12, 3, 12),
+        (16, 1, 16),
+        (20, 2, 19),
+        (30, 1, 30),
+        (34, 5, 30),
+    ] {
+        for nshfts in [2, 3, 4, 6, 8, 10] {
+            for kacc22 in 0..3 {
+                for (wantt, wantz) in [(true, true), (false, true), (true, false), (false, false)] {
+                    let mut rng = Rng::new(seed + (n * 31 + nshfts * 7 + kacc22 + ktop) as u64);
+                    let nu = n as usize;
+                    let ldh = n + 1;
+                    let h0 = hessenberg_matrix::<R>(&mut rng, nu, ldh as usize, 0);
+                    let ldz = n + 2;
+                    let z0 = rand_mat::<R>(&mut rng, ldz as usize, nu);
+                    let ns = nshfts as usize;
+                    // Shifts: a mix of real values and conjugate pairs.
+                    let mut sr0 = vec![R::zero(); ns];
+                    let mut si0 = vec![R::zero(); ns];
+                    let mut q = 0;
+                    while q < ns {
+                        let a = R::sample(&mut rng);
+                        if q + 1 < ns && (q / 2) % 2 == 0 {
+                            let b = R::sample(&mut rng) * R::from_f64(0.5);
+                            sr0[q] = a;
+                            si0[q] = b.abs() + R::from_f64(0.1);
+                            sr0[q + 1] = a;
+                            si0[q + 1] = -si0[q];
+                            q += 2;
+                        } else {
+                            sr0[q] = a;
+                            q += 1;
+                        }
+                    }
+                    let nbmps = ns.max(2) / 2;
+                    let kdu = (4 * nbmps) as i32;
+                    let (ldv, ldu) = (3, 3 * kdu);
+                    let nv = 4;
+                    let nh = 5;
+                    let (ldwv, ldwh) = (nv, kdu);
+                    let v0 = vec![R::from_f64(-1.5); 3 * nbmps];
+                    let u0 = vec![R::from_f64(-2.5); (ldu * ldu) as usize];
+                    let wv0 = vec![R::from_f64(-3.5); (ldwv * kdu) as usize];
+                    let wh0 = vec![R::from_f64(-4.5); (ldwh * nh) as usize];
+                    let (iloz, ihiz) = (1, n);
+                    let mut h_r = fa(&h0, &[ldh as usize, nu]);
+                    let mut z_r = fa(&z0, &[ldz as usize, nu]);
+                    let mut sr_r = fa(&sr0, &[ns]);
+                    let mut si_r = fa(&si0, &[ns]);
+                    let mut v_r = fa(&v0, &[3, nbmps]);
+                    let mut u_r = fa(&u0, &[ldu as usize, ldu as usize]);
+                    let mut wv_r = fa(&wv0, &[ldwv as usize, kdu as usize]);
+                    let mut wh_r = fa(&wh0, &[ldwh as usize, nh as usize]);
+                    rust(
+                        wantt, wantz, kacc22, n, ktop, kbot, nshfts, &mut sr_r, &mut si_r,
+                        &mut h_r, ldh, iloz, ihiz, &mut z_r, ldz, &mut v_r, ldv, &mut u_r, ldu, nv,
+                        &mut wv_r, ldwv, nh, &mut wh_r, ldwh,
+                    )
+                    .unwrap();
+                    let (mut h_f, mut z_f, mut sr_f, mut si_f) =
+                        (h0.clone(), z0.clone(), sr0.clone(), si0.clone());
+                    let (mut v_f, mut u_f, mut wv_f, mut wh_f) =
+                        (v0.clone(), u0.clone(), wv0.clone(), wh0.clone());
+                    let (wt, wz) = (i32::from(wantt), i32::from(wantz));
+                    unsafe {
+                        fortran(
+                            &wt,
+                            &wz,
+                            &kacc22,
+                            &n,
+                            &ktop,
+                            &kbot,
+                            &nshfts,
+                            sr_f.as_mut_ptr(),
+                            si_f.as_mut_ptr(),
+                            h_f.as_mut_ptr(),
+                            &ldh,
+                            &iloz,
+                            &ihiz,
+                            z_f.as_mut_ptr(),
+                            &ldz,
+                            v_f.as_mut_ptr(),
+                            &ldv,
+                            u_f.as_mut_ptr(),
+                            &ldu,
+                            &nv,
+                            wv_f.as_mut_ptr(),
+                            &ldwv,
+                            &nh,
+                            wh_f.as_mut_ptr(),
+                            &ldwh,
+                        );
+                    }
+                    let case = format!(
+                        "n={n} ktop={ktop} kbot={kbot} nshfts={nshfts} kacc22={kacc22} wantt={wantt} wantz={wantz}"
+                    );
+                    assert_bit_exact(h_r.get_data(), &h_f, "laqr5 (h)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "laqr5 (z)", &case);
+                    assert_bit_exact(sr_r.get_data(), &sr_f, "laqr5 (sr)", &case);
+                    assert_bit_exact(si_r.get_data(), &si_f, "laqr5 (si)", &case);
+                    assert_bit_exact(v_r.get_data(), &v_f, "laqr5 (v)", &case);
+                    assert_bit_exact(u_r.get_data(), &u_f, "laqr5 (u)", &case);
+                    assert_bit_exact(wv_r.get_data(), &wv_f, "laqr5 (wv)", &case);
+                    assert_bit_exact(wh_r.get_data(), &wh_f, "laqr5 (wh)", &case);
+                    ran += 1;
+                }
+            }
+        }
+    }
+    assert!(ran > 100);
+}
+
+#[test]
+fn parity_slaqr5() {
+    check_laqr5::<f32>(lapack_rs::laqr5::slaqr5, ffi_hess::slaqr5_, 6000);
+}
+#[test]
+fn parity_dlaqr5() {
+    check_laqr5::<f64>(lapack_rs::laqr5::dlaqr5, ffi_hess::dlaqr5_, 6001);
+}
+
+type FClaqr5<T> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const T,
+    *mut T,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+);
+type RClaqr5<T> = fn(
+    bool,
+    bool,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    &FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<()>;
+
+fn check_claqr5<T: Elem>(rust: RClaqr5<T>, fortran: FClaqr5<T>, seed: u64) {
+    let mut ran = 0;
+    for &(n, ktop, kbot) in &[
+        (6, 1, 6),
+        (8, 2, 7),
+        (10, 1, 10),
+        (12, 3, 12),
+        (16, 1, 16),
+        (20, 2, 19),
+        (30, 1, 30),
+        (34, 5, 30),
+    ] {
+        for nshfts in [2, 3, 4, 6, 8, 10] {
+            for kacc22 in 0..3 {
+                for (wantt, wantz) in [(true, true), (false, true), (true, false), (false, false)] {
+                    let mut rng = Rng::new(seed + (n * 31 + nshfts * 7 + kacc22 + ktop) as u64);
+                    let nu = n as usize;
+                    let ldh = n + 1;
+                    let h0 = hessenberg_matrix::<T>(&mut rng, nu, ldh as usize, 0);
+                    let ldz = n + 2;
+                    let z0 = rand_mat::<T>(&mut rng, ldz as usize, nu);
+                    let ns = nshfts as usize;
+                    let s0: Vec<T> = (0..ns).map(|_| T::sample(&mut rng)).collect();
+                    let nbmps = ns.max(2) / 2;
+                    let kdu = (4 * nbmps) as i32;
+                    let (ldv, ldu) = (3, 3 * kdu);
+                    let nv = 4;
+                    let nh = 5;
+                    let (ldwv, ldwh) = (nv, kdu);
+                    let v0 = vec![T::from_f64(-1.5); 3 * nbmps];
+                    let u0 = vec![T::from_f64(-2.5); (ldu * ldu) as usize];
+                    let wv0 = vec![T::from_f64(-3.5); (ldwv * kdu) as usize];
+                    let wh0 = vec![T::from_f64(-4.5); (ldwh * nh) as usize];
+                    let (iloz, ihiz) = (1, n);
+                    let mut h_r = fa(&h0, &[ldh as usize, nu]);
+                    let mut z_r = fa(&z0, &[ldz as usize, nu]);
+                    let s_r = fa(&s0, &[ns]);
+                    let mut v_r = fa(&v0, &[3, nbmps]);
+                    let mut u_r = fa(&u0, &[ldu as usize, ldu as usize]);
+                    let mut wv_r = fa(&wv0, &[ldwv as usize, kdu as usize]);
+                    let mut wh_r = fa(&wh0, &[ldwh as usize, nh as usize]);
+                    rust(
+                        wantt, wantz, kacc22, n, ktop, kbot, nshfts, &s_r, &mut h_r, ldh, iloz,
+                        ihiz, &mut z_r, ldz, &mut v_r, ldv, &mut u_r, ldu, nv, &mut wv_r, ldwv, nh,
+                        &mut wh_r, ldwh,
+                    )
+                    .unwrap();
+                    let (mut h_f, mut z_f) = (h0.clone(), z0.clone());
+                    let (mut v_f, mut u_f, mut wv_f, mut wh_f) =
+                        (v0.clone(), u0.clone(), wv0.clone(), wh0.clone());
+                    let (wt, wz) = (i32::from(wantt), i32::from(wantz));
+                    unsafe {
+                        fortran(
+                            &wt,
+                            &wz,
+                            &kacc22,
+                            &n,
+                            &ktop,
+                            &kbot,
+                            &nshfts,
+                            s0.as_ptr(),
+                            h_f.as_mut_ptr(),
+                            &ldh,
+                            &iloz,
+                            &ihiz,
+                            z_f.as_mut_ptr(),
+                            &ldz,
+                            v_f.as_mut_ptr(),
+                            &ldv,
+                            u_f.as_mut_ptr(),
+                            &ldu,
+                            &nv,
+                            wv_f.as_mut_ptr(),
+                            &ldwv,
+                            &nh,
+                            wh_f.as_mut_ptr(),
+                            &ldwh,
+                        );
+                    }
+                    let case = format!(
+                        "n={n} ktop={ktop} kbot={kbot} nshfts={nshfts} kacc22={kacc22} wantt={wantt} wantz={wantz}"
+                    );
+                    assert_bit_exact(h_r.get_data(), &h_f, "claqr5 (h)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "claqr5 (z)", &case);
+                    assert_bit_exact(v_r.get_data(), &v_f, "claqr5 (v)", &case);
+                    assert_bit_exact(u_r.get_data(), &u_f, "claqr5 (u)", &case);
+                    assert_bit_exact(wv_r.get_data(), &wv_f, "claqr5 (wv)", &case);
+                    assert_bit_exact(wh_r.get_data(), &wh_f, "claqr5 (wh)", &case);
+                    ran += 1;
+                }
+            }
+        }
+    }
+    assert!(ran > 100);
+}
+
+#[test]
+fn parity_claqr5() {
+    check_claqr5::<Complex<f32>>(lapack_rs::laqr5::claqr5, ffi_hess::claqr5_, 6010);
+}
+#[test]
+fn parity_zlaqr5() {
+    check_claqr5::<Complex<f64>>(lapack_rs::laqr5::zlaqr5, ffi_hess::zlaqr5_, 6011);
+}
+
+// ------------------------------------------------------------ laqr2 / laqr3 ---
+
+type FLaqr2<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+    *mut i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+);
+type RLaqr2<R> = fn(
+    bool,
+    bool,
+    i32,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut i32,
+    &mut i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<()>;
+
+fn check_laqr2<R: Elem + RealScalar>(
+    rust: RLaqr2<R>,
+    fortran: FLaqr2<R>,
+    ws: fn(i32, i32, i32) -> i32,
+    seed: u64,
+) {
+    let mut ran = 0;
+    let (mut deflated, mut partial) = (0, 0);
+    for &(n, ktop, kbot, nw) in &[
+        (10, 1, 10, 4),
+        (12, 3, 11, 5),
+        (20, 1, 20, 8),
+        (20, 2, 19, 3),
+        (25, 5, 25, 12),
+        (30, 1, 30, 2),
+        (30, 4, 20, 20),
+        (40, 1, 40, 15),
+        (6, 2, 2, 1),
+        (6, 3, 3, 2),
+    ] {
+        for kind in [0usize, 2, 3, 4, 5, 6] {
+            for (wantt, wantz) in [(true, true), (false, true), (true, false), (false, false)] {
+                let opt = ws(ktop, kbot, nw);
+                let mut lworks = vec![opt, opt + 7, 2 * opt];
+                lworks.dedup();
+                for lwork in lworks {
+                    let mut rng = Rng::new(seed + (n * 31 + kind as i32 * 7 + nw + lwork) as u64);
+                    let nu = n as usize;
+                    let ldh = n + 1;
+                    let mut h0 = hessenberg_matrix::<R>(&mut rng, nu, ldh as usize, kind);
+                    // Make the matrix already (quasi-)triangular below the active block.
+                    for j in 0..nu {
+                        for i in j + 1..nu {
+                            let (ii, jj) = (i as i32 + 1, j as i32 + 1);
+                            if (jj < ktop || jj > kbot) && ii > jj + 1 {
+                                h0[j * ldh as usize + i] = R::zero();
+                            }
+                        }
+                    }
+                    // Kinds 4..6 make the spike small so that deflation happens.
+                    let jw_ = nw.min(kbot - ktop + 1);
+                    let kwtop_ = kbot - jw_ + 1;
+                    if kind >= 4 && kwtop_ > ktop && kwtop_ >= 2 {
+                        let scale = match kind {
+                            4 => 1e-3,
+                            5 => 1e-12,
+                            _ => 1e-6,
+                        };
+                        let idx = (kwtop_ as usize - 2) * ldh as usize + (kwtop_ as usize - 1);
+                        h0[idx] = h0[idx] * R::from_f64(scale);
+                    }
+                    let ldz = n + 2;
+                    let z0 = rand_mat::<R>(&mut rng, ldz as usize, nu);
+                    let sent = R::from_f64(-9.0);
+                    let (sr0, si0) = (vec![sent; nu], vec![sent; nu]);
+                    let nwu = nw.max(1) as usize;
+                    let (ldv, ldt, ldwv) = (nw.max(1) + 1, nw.max(1) + 2, n + 1);
+                    let nh = n;
+                    let nv = 7;
+                    let v0 = vec![R::from_f64(-1.5); ldv as usize * nwu];
+                    let t0 = vec![R::from_f64(-2.5); ldt as usize * nh as usize];
+                    let wv0 = vec![R::from_f64(-3.5); ldwv as usize * nwu];
+                    let w0 = vec![R::from_f64(-4.5); lwork as usize];
+                    let (iloz, ihiz) = (1, n);
+                    let mut h_r = fa(&h0, &[ldh as usize, nu]);
+                    let mut z_r = fa(&z0, &[ldz as usize, nu]);
+                    let (mut sr_r, mut si_r) = (fa(&sr0, &[nu]), fa(&si0, &[nu]));
+                    let mut v_r = fa(&v0, &[ldv as usize, nwu]);
+                    let mut t_r = fa(&t0, &[ldt as usize, nh as usize]);
+                    let mut wv_r = fa(&wv0, &[ldwv as usize, nwu]);
+                    let mut w_r = fa(&w0, &[lwork as usize]);
+                    let (mut ns_r, mut nd_r) = (-1, -1);
+                    rust(
+                        wantt, wantz, n, ktop, kbot, nw, &mut h_r, ldh, iloz, ihiz, &mut z_r, ldz,
+                        &mut ns_r, &mut nd_r, &mut sr_r, &mut si_r, &mut v_r, ldv, nh, &mut t_r,
+                        ldt, nv, &mut wv_r, ldwv, &mut w_r,
+                    )
+                    .unwrap();
+                    let (mut h_f, mut z_f, mut sr_f, mut si_f) =
+                        (h0.clone(), z0.clone(), sr0.clone(), si0.clone());
+                    let (mut v_f, mut t_f, mut wv_f, mut w_f) =
+                        (v0.clone(), t0.clone(), wv0.clone(), w0.clone());
+                    let (mut ns_f, mut nd_f) = (-1, -1);
+                    let (wt, wz) = (i32::from(wantt), i32::from(wantz));
+                    unsafe {
+                        fortran(
+                            &wt,
+                            &wz,
+                            &n,
+                            &ktop,
+                            &kbot,
+                            &nw,
+                            h_f.as_mut_ptr(),
+                            &ldh,
+                            &iloz,
+                            &ihiz,
+                            z_f.as_mut_ptr(),
+                            &ldz,
+                            &mut ns_f,
+                            &mut nd_f,
+                            sr_f.as_mut_ptr(),
+                            si_f.as_mut_ptr(),
+                            v_f.as_mut_ptr(),
+                            &ldv,
+                            &nh,
+                            t_f.as_mut_ptr(),
+                            &ldt,
+                            &nv,
+                            wv_f.as_mut_ptr(),
+                            &ldwv,
+                            w_f.as_mut_ptr(),
+                            &lwork,
+                        );
+                    }
+                    let case = format!(
+                        "n={n} ktop={ktop} kbot={kbot} nw={nw} kind={kind} wantt={wantt} wantz={wantz} lwork={lwork}"
+                    );
+                    assert_eq!((ns_r, nd_r), (ns_f, nd_f), "laqr2 ns/nd {case}");
+                    if nd_f > 0 {
+                        deflated += 1;
+                    }
+                    if ns_f > 0 && nd_f > 0 {
+                        partial += 1;
+                    }
+                    assert_bit_exact(h_r.get_data(), &h_f, "laqr2 (h)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "laqr2 (z)", &case);
+                    assert_bit_exact(sr_r.get_data(), &sr_f, "laqr2 (sr)", &case);
+                    assert_bit_exact(si_r.get_data(), &si_f, "laqr2 (si)", &case);
+                    assert_bit_exact(v_r.get_data(), &v_f, "laqr2 (v)", &case);
+                    assert_bit_exact(t_r.get_data(), &t_f, "laqr2 (t)", &case);
+                    assert_bit_exact(wv_r.get_data(), &wv_f, "laqr2 (wv)", &case);
+                    assert_bit_exact(&w_r.get_data()[..1], &w_f[..1], "laqr2 (work(1))", &case);
+                    ran += 1;
+                }
+            }
+        }
+    }
+    assert!(ran > 50);
+    assert!(
+        deflated > 10 && partial > 3,
+        "deflated={deflated} partial={partial}"
+    );
+}
+
+#[test]
+fn parity_slaqr2() {
+    check_laqr2::<f32>(
+        lapack_rs::laqr2::slaqr2,
+        ffi_hess::slaqr2_,
+        lapack_rs::laqr2::slaqr2_work_size,
+        6100,
+    );
+}
+#[test]
+fn parity_dlaqr2() {
+    check_laqr2::<f64>(
+        lapack_rs::laqr2::dlaqr2,
+        ffi_hess::dlaqr2_,
+        lapack_rs::laqr2::dlaqr2_work_size,
+        6101,
+    );
+}
+#[test]
+fn parity_slaqr3() {
+    check_laqr2::<f32>(
+        lapack_rs::laqr2::slaqr3,
+        ffi_hess::slaqr3_,
+        lapack_rs::laqr2::slaqr3_work_size,
+        6102,
+    );
+}
+#[test]
+fn parity_dlaqr3() {
+    check_laqr2::<f64>(
+        lapack_rs::laqr2::dlaqr3,
+        ffi_hess::dlaqr3_,
+        lapack_rs::laqr2::dlaqr3_work_size,
+        6103,
+    );
+}
+
+// ------------------------------------------------------------ laqr0 / laqr4 ---
+
+type FLaqr0<R> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut R,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+);
+type RLaqr0<R> = fn(
+    bool,
+    bool,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_laqr0<R: Elem + RealScalar>(
+    rust: RLaqr0<R>,
+    fortran: FLaqr0<R>,
+    ws: fn(i32, i32, i32, bool, bool) -> i32,
+    cases: &[(i32, i32, i32)],
+    seed: u64,
+) {
+    for &(n, ilo, ihi) in cases {
+        for kind in [0usize, 3] {
+            for (wantt, wantz) in [(true, true), (false, true), (true, false), (false, false)] {
+                let opt = ws(n, ilo, ihi, wantt, wantz);
+                let mut lworks = vec![opt, opt + n, (opt / 2).max(n)];
+                lworks.sort_unstable();
+                lworks.dedup();
+                for lwork in lworks {
+                    let mut rng = Rng::new(seed + (n * 31 + kind as i32 * 7 + ilo + lwork) as u64);
+                    let nu = n as usize;
+                    let ldh = n + 1;
+                    let mut h0 = hessenberg_matrix::<R>(&mut rng, nu, ldh as usize, kind);
+                    for j in 0..nu {
+                        for i in 0..nu {
+                            let (ii, jj) = (i as i32 + 1, j as i32 + 1);
+                            if (jj < ilo || ii > ihi) && ii > jj {
+                                h0[j * ldh as usize + i] = R::zero();
+                            }
+                        }
+                    }
+                    let ldz = n + 2;
+                    let z0 = rand_mat::<R>(&mut rng, ldz as usize, nu);
+                    let sent = R::from_f64(-9.0);
+                    let (wr0, wi0) = (vec![sent; nu], vec![sent; nu]);
+                    let w0 = vec![R::from_f64(-4.5); lwork as usize];
+                    let (iloz, ihiz) = (1, n);
+                    let mut h_r = fa(&h0, &[ldh as usize, nu]);
+                    let mut z_r = fa(&z0, &[ldz as usize, nu]);
+                    let (mut wr_r, mut wi_r) = (fa(&wr0, &[nu]), fa(&wi0, &[nu]));
+                    let mut w_r = fa(&w0, &[lwork as usize]);
+                    let info_r = rust(
+                        wantt, wantz, n, ilo, ihi, &mut h_r, ldh, &mut wr_r, &mut wi_r, iloz, ihiz,
+                        &mut z_r, ldz, &mut w_r,
+                    )
+                    .unwrap();
+                    let (mut h_f, mut z_f, mut wr_f, mut wi_f, mut w_f) =
+                        (h0.clone(), z0.clone(), wr0.clone(), wi0.clone(), w0.clone());
+                    let mut info_f = 0;
+                    let (wt, wz) = (i32::from(wantt), i32::from(wantz));
+                    unsafe {
+                        fortran(
+                            &wt,
+                            &wz,
+                            &n,
+                            &ilo,
+                            &ihi,
+                            h_f.as_mut_ptr(),
+                            &ldh,
+                            wr_f.as_mut_ptr(),
+                            wi_f.as_mut_ptr(),
+                            &iloz,
+                            &ihiz,
+                            z_f.as_mut_ptr(),
+                            &ldz,
+                            w_f.as_mut_ptr(),
+                            &lwork,
+                            &mut info_f,
+                        );
+                    }
+                    let case = format!(
+                        "n={n} ilo={ilo} ihi={ihi} kind={kind} wantt={wantt} wantz={wantz} lwork={lwork}"
+                    );
+                    assert_eq!(info_r, info_f, "laqr0 info {case}");
+                    assert_bit_exact(h_r.get_data(), &h_f, "laqr0 (h)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "laqr0 (z)", &case);
+                    assert_bit_exact(wr_r.get_data(), &wr_f, "laqr0 (wr)", &case);
+                    assert_bit_exact(wi_r.get_data(), &wi_f, "laqr0 (wi)", &case);
+                    assert_bit_exact(w_r.get_data(), &w_f, "laqr0 (work)", &case);
+                }
+            }
+        }
+    }
+}
+
+const LAQR0_CASES: &[(i32, i32, i32)] = &[
+    (10, 1, 10),
+    (15, 1, 15),
+    (16, 1, 16),
+    (24, 1, 24),
+    (30, 3, 28),
+    (45, 1, 45),
+    (60, 5, 60),
+    (90, 1, 90),
+];
+
+#[test]
+fn parity_slaqr0() {
+    check_laqr0::<f32>(
+        lapack_rs::laqr0::slaqr0,
+        ffi_hess::slaqr0_,
+        lapack_rs::laqr0::slaqr0_work_size,
+        LAQR0_CASES,
+        6200,
+    );
+}
+#[test]
+fn parity_dlaqr0() {
+    check_laqr0::<f64>(
+        lapack_rs::laqr0::dlaqr0,
+        ffi_hess::dlaqr0_,
+        lapack_rs::laqr0::dlaqr0_work_size,
+        LAQR0_CASES,
+        6201,
+    );
+}
+#[test]
+fn parity_slaqr4() {
+    check_laqr0::<f32>(
+        lapack_rs::laqr0::slaqr4,
+        ffi_hess::slaqr4_,
+        lapack_rs::laqr0::slaqr4_work_size,
+        LAQR0_CASES,
+        6202,
+    );
+}
+#[test]
+fn parity_dlaqr4() {
+    check_laqr0::<f64>(
+        lapack_rs::laqr0::dlaqr4,
+        ffi_hess::dlaqr4_,
+        lapack_rs::laqr0::dlaqr4_work_size,
+        LAQR0_CASES,
+        6203,
+    );
+}
+
+#[test]
+fn parity_dlaqr0_large() {
+    check_laqr0::<f64>(
+        lapack_rs::laqr0::dlaqr0,
+        ffi_hess::dlaqr0_,
+        lapack_rs::laqr0::dlaqr0_work_size,
+        &[(150, 1, 150), (230, 1, 230), (300, 7, 295)],
+        6210,
+    );
+}
+
+type FClaqr2<T> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    *mut i32,
+    *mut T,
+    *mut T,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+);
+type RClaqr2<T> = fn(
+    bool,
+    bool,
+    i32,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut i32,
+    &mut i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+
+fn check_claqr2<T: Elem>(
+    rust: RClaqr2<T>,
+    fortran: FClaqr2<T>,
+    ws: fn(i32, i32, i32) -> i32,
+    seed: u64,
+) {
+    let mut ran = 0;
+    let (mut deflated, mut partial) = (0, 0);
+    for &(n, ktop, kbot, nw) in &[
+        (10, 1, 10, 4),
+        (12, 3, 11, 5),
+        (20, 1, 20, 8),
+        (20, 2, 19, 3),
+        (25, 5, 25, 12),
+        (30, 1, 30, 2),
+        (30, 4, 20, 20),
+        (40, 1, 40, 15),
+        (6, 2, 2, 1),
+        (6, 3, 3, 2),
+    ] {
+        for kind in [0usize, 2, 3, 4, 5, 6] {
+            for (wantt, wantz) in [(true, true), (false, true), (true, false), (false, false)] {
+                let opt = ws(ktop, kbot, nw);
+                let mut lworks = vec![opt, opt + 7, 2 * opt];
+                lworks.dedup();
+                for lwork in lworks {
+                    let mut rng = Rng::new(seed + (n * 31 + kind as i32 * 7 + nw + lwork) as u64);
+                    let nu = n as usize;
+                    let ldh = n + 1;
+                    let mut h0 = hessenberg_matrix::<T>(&mut rng, nu, ldh as usize, kind);
+                    // Make the matrix already (quasi-)triangular below the active block.
+                    for j in 0..nu {
+                        for i in j + 1..nu {
+                            let (ii, jj) = (i as i32 + 1, j as i32 + 1);
+                            if (jj < ktop || jj > kbot) && ii > jj + 1 {
+                                h0[j * ldh as usize + i] = zero::<T>();
+                            }
+                        }
+                    }
+                    // Kinds 4..6 make the spike small so that deflation happens.
+                    let jw_ = nw.min(kbot - ktop + 1);
+                    let kwtop_ = kbot - jw_ + 1;
+                    if kind >= 4 && kwtop_ > ktop && kwtop_ >= 2 {
+                        let scale = match kind {
+                            4 => 1e-3,
+                            5 => 1e-12,
+                            _ => 1e-6,
+                        };
+                        let idx = (kwtop_ as usize - 2) * ldh as usize + (kwtop_ as usize - 1);
+                        h0[idx] = h0[idx] * T::from_f64(scale);
+                    }
+                    let ldz = n + 2;
+                    let z0 = rand_mat::<T>(&mut rng, ldz as usize, nu);
+                    let sent = T::from_f64(-9.0);
+                    let sh0 = vec![sent; nu];
+                    let nwu = nw.max(1) as usize;
+                    let (ldv, ldt, ldwv) = (nw.max(1) + 1, nw.max(1) + 2, n + 1);
+                    let nh = n;
+                    let nv = 7;
+                    let v0 = vec![T::from_f64(-1.5); ldv as usize * nwu];
+                    let t0 = vec![T::from_f64(-2.5); ldt as usize * nh as usize];
+                    let wv0 = vec![T::from_f64(-3.5); ldwv as usize * nwu];
+                    let w0 = vec![T::from_f64(-4.5); lwork as usize];
+                    let (iloz, ihiz) = (1, n);
+                    let mut h_r = fa(&h0, &[ldh as usize, nu]);
+                    let mut z_r = fa(&z0, &[ldz as usize, nu]);
+                    let mut sh_r = fa(&sh0, &[nu]);
+                    let mut v_r = fa(&v0, &[ldv as usize, nwu]);
+                    let mut t_r = fa(&t0, &[ldt as usize, nh as usize]);
+                    let mut wv_r = fa(&wv0, &[ldwv as usize, nwu]);
+                    let mut w_r = fa(&w0, &[lwork as usize]);
+                    let (mut ns_r, mut nd_r) = (-1, -1);
+                    rust(
+                        wantt, wantz, n, ktop, kbot, nw, &mut h_r, ldh, iloz, ihiz, &mut z_r, ldz,
+                        &mut ns_r, &mut nd_r, &mut sh_r, &mut v_r, ldv, nh, &mut t_r, ldt, nv,
+                        &mut wv_r, ldwv, &mut w_r,
+                    )
+                    .unwrap();
+                    let (mut h_f, mut z_f, mut sh_f) = (h0.clone(), z0.clone(), sh0.clone());
+                    let (mut v_f, mut t_f, mut wv_f, mut w_f) =
+                        (v0.clone(), t0.clone(), wv0.clone(), w0.clone());
+                    let (mut ns_f, mut nd_f) = (-1, -1);
+                    let (wt, wz) = (i32::from(wantt), i32::from(wantz));
+                    unsafe {
+                        fortran(
+                            &wt,
+                            &wz,
+                            &n,
+                            &ktop,
+                            &kbot,
+                            &nw,
+                            h_f.as_mut_ptr(),
+                            &ldh,
+                            &iloz,
+                            &ihiz,
+                            z_f.as_mut_ptr(),
+                            &ldz,
+                            &mut ns_f,
+                            &mut nd_f,
+                            sh_f.as_mut_ptr(),
+                            v_f.as_mut_ptr(),
+                            &ldv,
+                            &nh,
+                            t_f.as_mut_ptr(),
+                            &ldt,
+                            &nv,
+                            wv_f.as_mut_ptr(),
+                            &ldwv,
+                            w_f.as_mut_ptr(),
+                            &lwork,
+                        );
+                    }
+                    let case = format!(
+                        "n={n} ktop={ktop} kbot={kbot} nw={nw} kind={kind} wantt={wantt} wantz={wantz} lwork={lwork}"
+                    );
+                    assert_eq!((ns_r, nd_r), (ns_f, nd_f), "claqr2 ns/nd {case}");
+                    if nd_f > 0 {
+                        deflated += 1;
+                    }
+                    if ns_f > 0 && nd_f > 0 {
+                        partial += 1;
+                    }
+                    assert_bit_exact(h_r.get_data(), &h_f, "claqr2 (h)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "claqr2 (z)", &case);
+                    assert_bit_exact(sh_r.get_data(), &sh_f, "claqr2 (sh)", &case);
+                    assert_bit_exact(v_r.get_data(), &v_f, "claqr2 (v)", &case);
+                    assert_bit_exact(t_r.get_data(), &t_f, "claqr2 (t)", &case);
+                    assert_bit_exact(wv_r.get_data(), &wv_f, "claqr2 (wv)", &case);
+                    assert_bit_exact(&w_r.get_data()[..1], &w_f[..1], "claqr2 (work(1))", &case);
+                    ran += 1;
+                }
+            }
+        }
+    }
+    assert!(ran > 50);
+    assert!(
+        deflated > 10 && partial > 3,
+        "deflated={deflated} partial={partial}"
+    );
+}
+
+#[test]
+fn parity_claqr2() {
+    check_claqr2::<Complex<f32>>(
+        lapack_rs::laqr2::claqr2,
+        ffi_hess::claqr2_,
+        lapack_rs::laqr2::claqr2_work_size,
+        6120,
+    );
+}
+#[test]
+fn parity_zlaqr2() {
+    check_claqr2::<Complex<f64>>(
+        lapack_rs::laqr2::zlaqr2,
+        ffi_hess::zlaqr2_,
+        lapack_rs::laqr2::zlaqr2_work_size,
+        6121,
+    );
+}
+#[test]
+fn parity_claqr3() {
+    check_claqr2::<Complex<f32>>(
+        lapack_rs::laqr2::claqr3,
+        ffi_hess::claqr3_,
+        lapack_rs::laqr2::claqr3_work_size,
+        6122,
+    );
+}
+#[test]
+fn parity_zlaqr3() {
+    check_claqr2::<Complex<f64>>(
+        lapack_rs::laqr2::zlaqr3,
+        ffi_hess::zlaqr3_,
+        lapack_rs::laqr2::zlaqr3_work_size,
+        6123,
+    );
+}
+
+type FClaqr0<T> = unsafe extern "C" fn(
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+);
+type RClaqr0<T> = fn(
+    bool,
+    bool,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_claqr0<T: Elem>(
+    rust: RClaqr0<T>,
+    fortran: FClaqr0<T>,
+    ws: fn(i32, i32, i32, bool, bool) -> i32,
+    cases: &[(i32, i32, i32)],
+    seed: u64,
+) {
+    for &(n, ilo, ihi) in cases {
+        for kind in [0usize, 3] {
+            for (wantt, wantz) in [(true, true), (false, true), (true, false), (false, false)] {
+                let opt = ws(n, ilo, ihi, wantt, wantz);
+                let mut lworks = vec![opt, opt + n, (opt / 2).max(n)];
+                lworks.sort_unstable();
+                lworks.dedup();
+                for lwork in lworks {
+                    let mut rng = Rng::new(seed + (n * 31 + kind as i32 * 7 + ilo + lwork) as u64);
+                    let nu = n as usize;
+                    let ldh = n + 1;
+                    let mut h0 = hessenberg_matrix::<T>(&mut rng, nu, ldh as usize, kind);
+                    for j in 0..nu {
+                        for i in 0..nu {
+                            let (ii, jj) = (i as i32 + 1, j as i32 + 1);
+                            if (jj < ilo || ii > ihi) && ii > jj {
+                                h0[j * ldh as usize + i] = zero::<T>();
+                            }
+                        }
+                    }
+                    let ldz = n + 2;
+                    let z0 = rand_mat::<T>(&mut rng, ldz as usize, nu);
+                    let sent = T::from_f64(-9.0);
+                    let w_0 = vec![sent; nu];
+                    let w0 = vec![T::from_f64(-4.5); lwork as usize];
+                    let (iloz, ihiz) = (1, n);
+                    let mut h_r = fa(&h0, &[ldh as usize, nu]);
+                    let mut z_r = fa(&z0, &[ldz as usize, nu]);
+                    let mut wq_r = fa(&w_0, &[nu]);
+                    let mut w_r = fa(&w0, &[lwork as usize]);
+                    let info_r = rust(
+                        wantt, wantz, n, ilo, ihi, &mut h_r, ldh, &mut wq_r, iloz, ihiz, &mut z_r,
+                        ldz, &mut w_r,
+                    )
+                    .unwrap();
+                    let (mut h_f, mut z_f, mut wq_f, mut w_f) =
+                        (h0.clone(), z0.clone(), w_0.clone(), w0.clone());
+                    let mut info_f = 0;
+                    let (wt, wz) = (i32::from(wantt), i32::from(wantz));
+                    unsafe {
+                        fortran(
+                            &wt,
+                            &wz,
+                            &n,
+                            &ilo,
+                            &ihi,
+                            h_f.as_mut_ptr(),
+                            &ldh,
+                            wq_f.as_mut_ptr(),
+                            &iloz,
+                            &ihiz,
+                            z_f.as_mut_ptr(),
+                            &ldz,
+                            w_f.as_mut_ptr(),
+                            &lwork,
+                            &mut info_f,
+                        );
+                    }
+                    let case = format!(
+                        "n={n} ilo={ilo} ihi={ihi} kind={kind} wantt={wantt} wantz={wantz} lwork={lwork}"
+                    );
+                    assert_eq!(info_r, info_f, "claqr0 info {case}");
+                    assert_bit_exact(h_r.get_data(), &h_f, "claqr0 (h)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "claqr0 (z)", &case);
+                    assert_bit_exact(wq_r.get_data(), &wq_f, "claqr0 (w)", &case);
+                    assert_bit_exact(w_r.get_data(), &w_f, "claqr0 (work)", &case);
+                }
+            }
+        }
+    }
+}
+
+const CLAQR0_CASES: &[(i32, i32, i32)] = &[
+    (10, 1, 10),
+    (15, 1, 15),
+    (16, 1, 16),
+    (24, 1, 24),
+    (30, 3, 28),
+    (45, 1, 45),
+    (60, 5, 60),
+    (90, 1, 90),
+];
+
+#[test]
+fn parity_claqr0() {
+    check_claqr0::<Complex<f32>>(
+        lapack_rs::laqr0::claqr0,
+        ffi_hess::claqr0_,
+        lapack_rs::laqr0::claqr0_work_size,
+        CLAQR0_CASES,
+        6220,
+    );
+}
+#[test]
+fn parity_zlaqr0() {
+    check_claqr0::<Complex<f64>>(
+        lapack_rs::laqr0::zlaqr0,
+        ffi_hess::zlaqr0_,
+        lapack_rs::laqr0::zlaqr0_work_size,
+        CLAQR0_CASES,
+        6221,
+    );
+}
+#[test]
+fn parity_claqr4() {
+    check_claqr0::<Complex<f32>>(
+        lapack_rs::laqr0::claqr4,
+        ffi_hess::claqr4_,
+        lapack_rs::laqr0::claqr4_work_size,
+        CLAQR0_CASES,
+        6222,
+    );
+}
+#[test]
+fn parity_zlaqr4() {
+    check_claqr0::<Complex<f64>>(
+        lapack_rs::laqr0::zlaqr4,
+        ffi_hess::zlaqr4_,
+        lapack_rs::laqr0::zlaqr4_work_size,
+        CLAQR0_CASES,
+        6223,
+    );
+}
+#[test]
+fn parity_zlaqr0_large() {
+    check_claqr0::<Complex<f64>>(
+        lapack_rs::laqr0::zlaqr0,
+        ffi_hess::zlaqr0_,
+        lapack_rs::laqr0::zlaqr0_work_size,
+        &[(150, 1, 150), (230, 1, 230), (300, 7, 295)],
+        6230,
+    );
+}
+
+// -------------------------------------------------------------------- hseqr ---
+
+const HSEQR_CASES: &[(i32, i32, i32)] = &[
+    (1, 1, 1),
+    (2, 1, 2),
+    (5, 1, 5),
+    (8, 2, 7),
+    (15, 1, 15),
+    (16, 1, 16),
+    (20, 3, 18),
+    (30, 1, 30),
+    (48, 1, 48),
+    (49, 1, 49),
+    (60, 4, 57),
+    (100, 1, 100),
+];
+
+fn hseqr_modes() -> Vec<(lapack_rs::options::SchurJob, lapack_rs::options::Compz)> {
+    use lapack_rs::options::{Compz, SchurJob};
+    let mut v = vec![];
+    for job in [SchurJob::Eigenvalues, SchurJob::Schur] {
+        for compz in [Compz::NoVectors, Compz::Update, Compz::Identity] {
+            v.push((job, compz));
+        }
+    }
+    v
+}
+
+fn hseqr_input<T: Elem>(
+    rng: &mut Rng,
+    n: i32,
+    ilo: i32,
+    ihi: i32,
+    ldh: i32,
+    kind: usize,
+) -> Vec<T> {
+    let nu = n as usize;
+    let mut h = hessenberg_matrix::<T>(rng, nu, ldh as usize, kind);
+    for j in 0..nu {
+        for i in 0..nu {
+            let (ii, jj) = (i as i32 + 1, j as i32 + 1);
+            if (jj < ilo || ii > ihi) && ii > jj {
+                h[j * ldh as usize + i] = zero();
+            }
+        }
+    }
+    h
+}
+
+type FHseqr<R> = unsafe extern "C" fn(
+    *const std::os::raw::c_char,
+    *const std::os::raw::c_char,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+);
+type RHseqr<R> = fn(
+    lapack_rs::options::SchurJob,
+    lapack_rs::options::Compz,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_hseqr<R: Elem + RealScalar>(
+    rust: RHseqr<R>,
+    fortran: FHseqr<R>,
+    ws: fn(lapack_rs::options::SchurJob, lapack_rs::options::Compz, i32, i32, i32) -> i32,
+    seed: u64,
+) {
+    for &(n, ilo, ihi) in HSEQR_CASES {
+        for (job, compz) in hseqr_modes() {
+            for kind in [0usize, 3] {
+                let opt = ws(job, compz, n, ilo, ihi);
+                let mut lworks = vec![n.max(1), opt, opt + 11];
+                lworks.sort_unstable();
+                lworks.dedup();
+                for lwork in lworks {
+                    let mut rng = Rng::new(seed + (n * 31 + kind as i32 * 7 + lwork) as u64);
+                    let nu = n as usize;
+                    let ldh = n + 1;
+                    let h0 = hseqr_input::<R>(&mut rng, n, ilo, ihi, ldh, kind);
+                    let ldz = n + 2;
+                    let z0 = rand_mat::<R>(&mut rng, ldz as usize, nu);
+                    let sent = R::from_f64(-9.0);
+                    let (wr0, wi0) = (vec![sent; nu], vec![sent; nu]);
+                    let w0 = vec![R::from_f64(-4.5); lwork as usize];
+                    let mut h_r = fa(&h0, &[ldh as usize, nu]);
+                    let mut z_r = fa(&z0, &[ldz as usize, nu]);
+                    let (mut wr_r, mut wi_r) = (fa(&wr0, &[nu]), fa(&wi0, &[nu]));
+                    let mut w_r = fa(&w0, &[lwork as usize]);
+                    let info_r = rust(
+                        job, compz, n, ilo, ihi, &mut h_r, ldh, &mut wr_r, &mut wi_r, &mut z_r,
+                        ldz, &mut w_r,
+                    )
+                    .unwrap();
+                    let (mut h_f, mut z_f, mut wr_f, mut wi_f, mut w_f) =
+                        (h0.clone(), z0.clone(), wr0.clone(), wi0.clone(), w0.clone());
+                    let mut info_f = 0;
+                    let (jc, cc) = (
+                        job.to_char() as std::os::raw::c_char,
+                        compz.to_char() as std::os::raw::c_char,
+                    );
+                    unsafe {
+                        fortran(
+                            &jc,
+                            &cc,
+                            &n,
+                            &ilo,
+                            &ihi,
+                            h_f.as_mut_ptr(),
+                            &ldh,
+                            wr_f.as_mut_ptr(),
+                            wi_f.as_mut_ptr(),
+                            z_f.as_mut_ptr(),
+                            &ldz,
+                            w_f.as_mut_ptr(),
+                            &lwork,
+                            &mut info_f,
+                            1,
+                            1,
+                        );
+                    }
+                    let case = format!(
+                        "{job:?} {compz:?} n={n} ilo={ilo} ihi={ihi} kind={kind} lwork={lwork}"
+                    );
+                    assert_eq!(info_r, info_f, "hseqr info {case}");
+                    assert_bit_exact(h_r.get_data(), &h_f, "hseqr (h)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "hseqr (z)", &case);
+                    assert_bit_exact(wr_r.get_data(), &wr_f, "hseqr (wr)", &case);
+                    assert_bit_exact(wi_r.get_data(), &wi_f, "hseqr (wi)", &case);
+                    assert_bit_exact(w_r.get_data(), &w_f, "hseqr (work)", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_shseqr() {
+    check_hseqr::<f32>(
+        lapack_rs::hseqr::shseqr,
+        ffi_hess::shseqr_,
+        lapack_rs::hseqr::shseqr_work_size,
+        6300,
+    );
+}
+#[test]
+fn parity_dhseqr() {
+    check_hseqr::<f64>(
+        lapack_rs::hseqr::dhseqr,
+        ffi_hess::dhseqr_,
+        lapack_rs::hseqr::dhseqr_work_size,
+        6301,
+    );
+}
+
+type FChseqr<T> = unsafe extern "C" fn(
+    *const std::os::raw::c_char,
+    *const std::os::raw::c_char,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+);
+type RChseqr<T> = fn(
+    lapack_rs::options::SchurJob,
+    lapack_rs::options::Compz,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_chseqr<T: Elem>(
+    rust: RChseqr<T>,
+    fortran: FChseqr<T>,
+    ws: fn(lapack_rs::options::SchurJob, lapack_rs::options::Compz, i32, i32, i32) -> i32,
+    seed: u64,
+) {
+    for &(n, ilo, ihi) in HSEQR_CASES {
+        for (job, compz) in hseqr_modes() {
+            for kind in [0usize, 3] {
+                let opt = ws(job, compz, n, ilo, ihi);
+                let mut lworks = vec![n.max(1), opt, opt + 11];
+                lworks.sort_unstable();
+                lworks.dedup();
+                for lwork in lworks {
+                    let mut rng = Rng::new(seed + (n * 31 + kind as i32 * 7 + lwork) as u64);
+                    let nu = n as usize;
+                    let ldh = n + 1;
+                    let h0 = hseqr_input::<T>(&mut rng, n, ilo, ihi, ldh, kind);
+                    let ldz = n + 2;
+                    let z0 = rand_mat::<T>(&mut rng, ldz as usize, nu);
+                    let w_0 = vec![T::from_f64(-9.0); nu];
+                    let work0 = vec![T::from_f64(-4.5); lwork as usize];
+                    let mut h_r = fa(&h0, &[ldh as usize, nu]);
+                    let mut z_r = fa(&z0, &[ldz as usize, nu]);
+                    let mut wq_r = fa(&w_0, &[nu]);
+                    let mut work_r = fa(&work0, &[lwork as usize]);
+                    let info_r = rust(
+                        job,
+                        compz,
+                        n,
+                        ilo,
+                        ihi,
+                        &mut h_r,
+                        ldh,
+                        &mut wq_r,
+                        &mut z_r,
+                        ldz,
+                        &mut work_r,
+                    )
+                    .unwrap();
+                    let (mut h_f, mut z_f, mut wq_f, mut work_f) =
+                        (h0.clone(), z0.clone(), w_0.clone(), work0.clone());
+                    let mut info_f = 0;
+                    let (jc, cc) = (
+                        job.to_char() as std::os::raw::c_char,
+                        compz.to_char() as std::os::raw::c_char,
+                    );
+                    unsafe {
+                        fortran(
+                            &jc,
+                            &cc,
+                            &n,
+                            &ilo,
+                            &ihi,
+                            h_f.as_mut_ptr(),
+                            &ldh,
+                            wq_f.as_mut_ptr(),
+                            z_f.as_mut_ptr(),
+                            &ldz,
+                            work_f.as_mut_ptr(),
+                            &lwork,
+                            &mut info_f,
+                            1,
+                            1,
+                        );
+                    }
+                    let case = format!(
+                        "{job:?} {compz:?} n={n} ilo={ilo} ihi={ihi} kind={kind} lwork={lwork}"
+                    );
+                    assert_eq!(info_r, info_f, "chseqr info {case}");
+                    assert_bit_exact(h_r.get_data(), &h_f, "chseqr (h)", &case);
+                    assert_bit_exact(z_r.get_data(), &z_f, "chseqr (z)", &case);
+                    assert_bit_exact(wq_r.get_data(), &wq_f, "chseqr (w)", &case);
+                    assert_bit_exact(work_r.get_data(), &work_f, "chseqr (work)", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_chseqr() {
+    check_chseqr::<Complex<f32>>(
+        lapack_rs::hseqr::chseqr,
+        ffi_hess::chseqr_,
+        lapack_rs::hseqr::chseqr_work_size,
+        6310,
+    );
+}
+#[test]
+fn parity_zhseqr() {
+    check_chseqr::<Complex<f64>>(
+        lapack_rs::hseqr::zhseqr,
+        ffi_hess::zhseqr_,
+        lapack_rs::hseqr::zhseqr_work_size,
+        6311,
+    );
+}
+
+// ------------------------------------------------------------------ trevc3 ---
+
+type FTrevc3<R> = unsafe extern "C" fn(
+    *const std::os::raw::c_char,
+    *const std::os::raw::c_char,
+    *mut i32,
+    *const i32,
+    *const R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut R,
+    *const i32,
+    *const i32,
+    *mut i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+);
+type RTrevc3<R> = fn(
+    lapack_rs::options::EigSide,
+    lapack_rs::options::Howmny,
+    &mut [bool],
+    i32,
+    &FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    &mut FortranArray<R>,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_trevc3<R: Elem + RealScalar>(
+    rust: RTrevc3<R>,
+    fortran: FTrevc3<R>,
+    ws: fn(lapack_rs::options::EigSide, lapack_rs::options::Howmny, i32) -> i32,
+    lahqr: RLahqr<R>,
+    seed: u64,
+) {
+    use lapack_rs::options::{EigSide, Howmny};
+    let mut ran = 0;
+    for &n in &[1usize, 2, 3, 5, 8, 12, 17, 20, 35] {
+        for kind in [0usize, 3, 10] {
+            let mut rng = Rng::new(seed + (n * 31 + kind) as u64);
+            let ld = n + 1;
+            let (mut t0, mut q0) = schur_form::<R>(&mut rng, n, ld, lahqr, kind);
+            if kind >= 10 {
+                // A plain random upper triangular matrix (many real eigenvalues).
+                t0 = rand_mat::<R>(&mut rng, ld, n);
+                for j in 0..n {
+                    for i in j + 1..ld {
+                        t0[j * ld + i] = R::zero();
+                    }
+                }
+                q0 = vec![R::zero(); ld * n];
+                for i in 0..n {
+                    q0[i * ld + i] = R::one();
+                }
+            }
+            for side in [EigSide::Right, EigSide::Left, EigSide::Both] {
+                for howmny in [Howmny::All, Howmny::Backtransform, Howmny::Selected] {
+                    let nn = n as i32;
+                    let opt = ws(side, howmny, nn);
+                    let mut lworks = vec![
+                        (3 * nn).max(1),
+                        opt,
+                        opt - 1,
+                        nn + 2 * nn * 7,
+                        nn + 2 * nn * 8,
+                        2 * opt,
+                    ];
+                    lworks.sort_unstable();
+                    lworks.dedup();
+                    for lwork in lworks {
+                        if lwork < (3 * nn).max(1) {
+                            continue;
+                        }
+                        // A selection: every other column, plus both of any pair
+                        // when its first row is selected.
+                        let sel0: Vec<bool> = (0..n).map(|i| (i + kind) % 2 == 0).collect();
+                        let ldv = n as i32 + 2;
+                        let mmv = if howmny == Howmny::Selected {
+                            // count as the reference does
+                            let mut sel = sel0.clone();
+                            let mut m = 0;
+                            let mut pair = false;
+                            for j in 0..n {
+                                if pair {
+                                    pair = false;
+                                    sel[j] = false;
+                                } else if j + 1 < n {
+                                    if t0[j * ld + j + 1] == R::zero() {
+                                        if sel[j] {
+                                            m += 1;
+                                        }
+                                    } else {
+                                        pair = true;
+                                        if sel[j] || sel[j + 1] {
+                                            sel[j] = true;
+                                            m += 2;
+                                        }
+                                    }
+                                } else if sel[n - 1] {
+                                    m += 1;
+                                }
+                            }
+                            m
+                        } else {
+                            n
+                        } as i32;
+                        let mm = mmv.max(1);
+                        let vl0 = if howmny == Howmny::Backtransform {
+                            q0.clone()
+                        } else {
+                            vec![R::from_f64(-7.0); ld * n]
+                        };
+                        let vr0 = if howmny == Howmny::Backtransform {
+                            q0.iter().map(|&x| x * R::from_f64(0.5)).collect()
+                        } else {
+                            vec![R::from_f64(-8.0); ld * n]
+                        };
+                        let (vl0, vr0) = {
+                            // The vector arrays need `ldv` rows; embed (ld == n + 1 <= ldv).
+                            let mut a = vec![R::from_f64(-7.0); ldv as usize * n];
+                            let mut b = vec![R::from_f64(-8.0); ldv as usize * n];
+                            for c in 0..n {
+                                for r in 0..ld {
+                                    a[c * ldv as usize + r] = vl0[c * ld + r];
+                                    b[c * ldv as usize + r] = vr0[c * ld + r];
+                                }
+                            }
+                            (a, b)
+                        };
+                        let w0 = vec![R::from_f64(-5.0); lwork as usize];
+                        let t_r = fa(&t0, &[ld, n]);
+                        let mut vl_r = fa(&vl0, &[ldv as usize, n]);
+                        let mut vr_r = fa(&vr0, &[ldv as usize, n]);
+                        let mut w_r = fa(&w0, &[lwork as usize]);
+                        let mut sel_r = sel0.clone();
+                        let m_r = rust(
+                            side, howmny, &mut sel_r, nn, &t_r, ld as i32, &mut vl_r, ldv,
+                            &mut vr_r, ldv, mm, &mut w_r,
+                        )
+                        .unwrap();
+                        let (mut vl_f, mut vr_f, mut w_f) = (vl0.clone(), vr0.clone(), w0.clone());
+                        let mut sel_f: Vec<i32> = sel0.iter().map(|&b| i32::from(b)).collect();
+                        let (mut m_f, mut info) = (0, 0);
+                        let (sc, hc) = (
+                            side.to_char() as std::os::raw::c_char,
+                            howmny.to_char() as std::os::raw::c_char,
+                        );
+                        let ldi = ld as i32;
+                        unsafe {
+                            fortran(
+                                &sc,
+                                &hc,
+                                sel_f.as_mut_ptr(),
+                                &nn,
+                                t0.as_ptr(),
+                                &ldi,
+                                vl_f.as_mut_ptr(),
+                                &ldv,
+                                vr_f.as_mut_ptr(),
+                                &ldv,
+                                &mm,
+                                &mut m_f,
+                                w_f.as_mut_ptr(),
+                                &lwork,
+                                &mut info,
+                                1,
+                                1,
+                            );
+                        }
+                        let case =
+                            format!("{side:?} {howmny:?} n={n} kind={kind} lwork={lwork} mm={mm}");
+                        assert_eq!(info, 0, "{case}");
+                        assert_eq!(m_r, m_f, "trevc3 m {case}");
+                        let sel_fb: Vec<bool> = sel_f.iter().map(|&x| x != 0).collect();
+                        assert_eq!(sel_r, sel_fb, "trevc3 select {case}");
+                        assert_bit_exact(vl_r.get_data(), &vl_f, "trevc3 (vl)", &case);
+                        assert_bit_exact(vr_r.get_data(), &vr_f, "trevc3 (vr)", &case);
+                        assert_bit_exact(w_r.get_data(), &w_f, "trevc3 (work)", &case);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 100);
+}
+
+#[test]
+fn parity_strevc3() {
+    check_trevc3::<f32>(
+        lapack_rs::trevc3::strevc3,
+        ffi_hess::strevc3_,
+        lapack_rs::trevc3::strevc3_work_size,
+        lapack_rs::lahqr::slahqr,
+        6400,
+    );
+}
+#[test]
+fn parity_dtrevc3() {
+    check_trevc3::<f64>(
+        lapack_rs::trevc3::dtrevc3,
+        ffi_hess::dtrevc3_,
+        lapack_rs::trevc3::dtrevc3_work_size,
+        lapack_rs::lahqr::dlahqr,
+        6401,
+    );
+}
+
+// ------------------------------------------------------------------- latrs ---
+
+type FLatrs<T, R> = unsafe extern "C" fn(
+    *const std::os::raw::c_char,
+    *const std::os::raw::c_char,
+    *const std::os::raw::c_char,
+    *const std::os::raw::c_char,
+    *const i32,
+    *const T,
+    *const i32,
+    *mut T,
+    *mut R,
+    *mut R,
+    *mut i32,
+    usize,
+    usize,
+    usize,
+    usize,
+);
+type RLatrs<T, R> = fn(
+    lapack_rs::options::Uplo,
+    lapack_rs::options::Trans,
+    lapack_rs::options::Diag,
+    bool,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<R>;
+
+fn check_latrs<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: RLatrs<T, R>,
+    fortran: FLatrs<T, R>,
+    big: f64,
+    huge: f64,
+    seed: u64,
+) {
+    use lapack_rs::options::{Diag, Trans, Uplo};
+    let mut ran = 0;
+    let mut scaled = 0;
+    for &n in &[1usize, 2, 3, 5, 9, 17] {
+        for kind in 0..8usize {
+            for uplo in [Uplo::Upper, Uplo::Lower] {
+                for trans in [
+                    Trans::NoTranspose,
+                    Trans::Transpose,
+                    Trans::ConjugateTranspose,
+                ] {
+                    for diag in [Diag::NonUnit, Diag::Unit] {
+                        for normin in [false, true] {
+                            let mut rng = Rng::new(seed + (n * 31 + kind * 7) as u64);
+                            let lda = n + 1;
+                            let mut a0 = rand_mat::<T>(&mut rng, lda, n);
+                            let at = |i: usize, j: usize| j * lda + i;
+                            match kind {
+                                1 => {
+                                    // Huge off-diagonals force scaling.
+                                    for j in 0..n {
+                                        for i in 0..n {
+                                            if i != j {
+                                                a0[at(i, j)] = a0[at(i, j)] * T::from_f64(big);
+                                            }
+                                        }
+                                    }
+                                }
+                                2 => {
+                                    // Tiny diagonal.
+                                    for j in 0..n {
+                                        a0[at(j, j)] = a0[at(j, j)] * T::from_f64(1.0 / big);
+                                    }
+                                }
+                                3 => {
+                                    // A singular diagonal element.
+                                    a0[at(n / 2, n / 2)] = zero();
+                                }
+                                4 => {
+                                    // Huge matrix entries: column norms above BIGNUM/2.
+                                    for x in a0.iter_mut() {
+                                        *x = *x * T::from_f64(big * big);
+                                    }
+                                }
+                                7 => {
+                                    // Entries so large that column sums overflow.
+                                    for x in a0.iter_mut() {
+                                        *x = T::from_f64(huge);
+                                    }
+                                }
+                                5 => {
+                                    // Huge x only.
+                                }
+                                6 => {
+                                    for j in 0..n {
+                                        for i in 0..n {
+                                            if i != j {
+                                                a0[at(i, j)] =
+                                                    a0[at(i, j)] * T::from_f64(big * 1e-3);
+                                            }
+                                        }
+                                    }
+                                }
+                                _ => {}
+                            }
+                            let mut x0 = rand_mat::<T>(&mut rng, n, 1);
+                            if kind == 5 {
+                                for x in x0.iter_mut() {
+                                    *x = *x * T::from_f64(big);
+                                }
+                            }
+                            // CNORM: when `normin` the caller supplies the true column norms.
+                            let mut cn0 = vec![R::from_f64(-1.0); n];
+                            if normin {
+                                for j in 0..n {
+                                    let mut sum = 0.0;
+                                    let rng_i: Vec<usize> = if uplo == Uplo::Upper {
+                                        (0..j).collect()
+                                    } else {
+                                        (j + 1..n).collect()
+                                    };
+                                    for i in rng_i {
+                                        sum += a0[at(i, j)].abs1().to_f64().unwrap();
+                                    }
+                                    cn0[j] = R::from_f64(sum);
+                                }
+                            }
+                            let a_r = fa(&a0, &[lda, n]);
+                            let mut x_r = fa(&x0, &[n]);
+                            let mut cn_r = fa(&cn0, &[n]);
+                            let sc_r = rust(
+                                uplo, trans, diag, normin, n as i32, &a_r, lda as i32, &mut x_r,
+                                &mut cn_r,
+                            )
+                            .unwrap();
+                            let (mut x_f, mut cn_f) = (x0.clone(), cn0.clone());
+                            let (mut sc_f, mut info) = (R::from_f64(0.0), 0);
+                            let ch = |c: char| c as std::os::raw::c_char;
+                            let (u, t, d, ni) = (
+                                ch(uplo.to_char()),
+                                ch(trans.to_char()),
+                                ch(diag.to_char()),
+                                ch(if normin { 'Y' } else { 'N' }),
+                            );
+                            let (nn, ldi) = (n as i32, lda as i32);
+                            unsafe {
+                                fortran(
+                                    &u,
+                                    &t,
+                                    &d,
+                                    &ni,
+                                    &nn,
+                                    a0.as_ptr(),
+                                    &ldi,
+                                    x_f.as_mut_ptr(),
+                                    &mut sc_f,
+                                    cn_f.as_mut_ptr(),
+                                    &mut info,
+                                    1,
+                                    1,
+                                    1,
+                                    1,
+                                );
+                            }
+                            let case = format!(
+                                "{uplo:?} {trans:?} {diag:?} normin={normin} n={n} kind={kind}"
+                            );
+                            assert_eq!(info, 0, "{case}");
+                            assert_bit_exact(&[sc_r], &[sc_f], "latrs (scale)", &case);
+                            assert_bit_exact(x_r.get_data(), &x_f, "latrs (x)", &case);
+                            assert_bit_exact(cn_r.get_data(), &cn_f, "latrs (cnorm)", &case);
+                            if sc_f != R::from_f64(1.0) {
+                                scaled += 1;
+                            }
+                            ran += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 100);
+    assert!(scaled > 5, "scaled={scaled}");
+}
+
+#[test]
+fn parity_clatrs() {
+    check_latrs::<Complex<f32>, f32>(
+        lapack_rs::latrs::clatrs,
+        ffi_hess::clatrs_,
+        1e18,
+        1.5e38,
+        6500,
+    );
+}
+#[test]
+fn parity_zlatrs() {
+    check_latrs::<Complex<f64>, f64>(
+        lapack_rs::latrs::zlatrs,
+        ffi_hess::zlatrs_,
+        1e150,
+        1.5e308,
+        6501,
+    );
+}
+
+type FCtrevc3<T, R> = unsafe extern "C" fn(
+    *const std::os::raw::c_char,
+    *const std::os::raw::c_char,
+    *mut i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const i32,
+    *mut i32,
+    *mut T,
+    *const i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+);
+type RCtrevc3<T, R> = fn(
+    lapack_rs::options::EigSide,
+    lapack_rs::options::Howmny,
+    &[bool],
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<R>,
+) -> lapack_rs::error::Result<i32>;
+
+fn check_ctrevc3<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: RCtrevc3<T, R>,
+    fortran: FCtrevc3<T, R>,
+    ws: fn(lapack_rs::options::EigSide, lapack_rs::options::Howmny, i32) -> i32,
+    lahqr: RClahqr<T>,
+    seed: u64,
+) {
+    use lapack_rs::options::{EigSide, Howmny};
+    let mut ran = 0;
+    for &n in &[1usize, 2, 3, 5, 8, 12, 20, 35] {
+        let mut rng = Rng::new(seed + n as u64);
+        let ld = n + 1;
+        let h = hessenberg_matrix::<T>(&mut rng, n, ld, 0);
+        let mut z = vec![zero::<T>(); ld * n];
+        for i in 0..n {
+            z[i * ld + i] = T::from_f64(1.0);
+        }
+        let mut h_a = fa(&h, &[ld, n]);
+        let mut z_a = fa(&z, &[ld, n]);
+        let mut w_a = fa(&vec![zero::<T>(); n], &[n]);
+        let info = lahqr(
+            true, true, n as i32, 1, n as i32, &mut h_a, ld as i32, &mut w_a, 1, n as i32,
+            &mut z_a, ld as i32,
+        )
+        .unwrap();
+        assert_eq!(info, 0);
+        let (t0, q0) = (h_a.get_data().to_vec(), z_a.get_data().to_vec());
+        for side in [EigSide::Right, EigSide::Left, EigSide::Both] {
+            for howmny in [Howmny::All, Howmny::Backtransform, Howmny::Selected] {
+                let nn = n as i32;
+                let opt = ws(side, howmny, nn);
+                let mut lworks = vec![
+                    (2 * nn).max(1),
+                    opt,
+                    nn + 2 * nn * 7,
+                    nn + 2 * nn * 8,
+                    2 * opt,
+                ];
+                lworks.sort_unstable();
+                lworks.dedup();
+                for lwork in lworks {
+                    if lwork < (2 * nn).max(1) {
+                        continue;
+                    }
+                    let sel0: Vec<bool> = (0..n).map(|i| i % 2 == 0).collect();
+                    let ldv = nn + 2;
+                    let mm = if howmny == Howmny::Selected {
+                        sel0.iter().filter(|&&b| b).count() as i32
+                    } else {
+                        nn
+                    }
+                    .max(1);
+                    let mk = |fill: f64, scale: f64| -> Vec<T> {
+                        let mut v = vec![T::from_f64(fill); ldv as usize * n];
+                        if howmny == Howmny::Backtransform {
+                            for c in 0..n {
+                                for r in 0..ld {
+                                    v[c * ldv as usize + r] = q0[c * ld + r] * T::from_f64(scale);
+                                }
+                            }
+                        }
+                        v
+                    };
+                    let (vl0, vr0) = (mk(-7.0, 1.0), mk(-8.0, 0.5));
+                    let w0 = vec![T::from_f64(-5.0); lwork as usize];
+                    let rw0 = vec![R::from_f64(-6.0); n.max(1)];
+                    let mut t_r = fa(&t0, &[ld, n]);
+                    let mut vl_r = fa(&vl0, &[ldv as usize, n]);
+                    let mut vr_r = fa(&vr0, &[ldv as usize, n]);
+                    let mut w_r = fa(&w0, &[lwork as usize]);
+                    let mut rw_r = fa(&rw0, &[rw0.len()]);
+                    let m_r = rust(
+                        side, howmny, &sel0, nn, &mut t_r, ld as i32, &mut vl_r, ldv, &mut vr_r,
+                        ldv, mm, &mut w_r, &mut rw_r,
+                    )
+                    .unwrap();
+                    let (mut t_f, mut vl_f, mut vr_f, mut w_f, mut rw_f) = (
+                        t0.clone(),
+                        vl0.clone(),
+                        vr0.clone(),
+                        w0.clone(),
+                        rw0.clone(),
+                    );
+                    let mut sel_f: Vec<i32> = sel0.iter().map(|&b| i32::from(b)).collect();
+                    let (mut m_f, mut info) = (0, 0);
+                    let (sc, hc) = (
+                        side.to_char() as std::os::raw::c_char,
+                        howmny.to_char() as std::os::raw::c_char,
+                    );
+                    let (ldi, lrw) = (ld as i32, rw0.len() as i32);
+                    unsafe {
+                        fortran(
+                            &sc,
+                            &hc,
+                            sel_f.as_mut_ptr(),
+                            &nn,
+                            t_f.as_mut_ptr(),
+                            &ldi,
+                            vl_f.as_mut_ptr(),
+                            &ldv,
+                            vr_f.as_mut_ptr(),
+                            &ldv,
+                            &mm,
+                            &mut m_f,
+                            w_f.as_mut_ptr(),
+                            &lwork,
+                            rw_f.as_mut_ptr(),
+                            &lrw,
+                            &mut info,
+                            1,
+                            1,
+                        );
+                    }
+                    let case = format!("{side:?} {howmny:?} n={n} lwork={lwork} mm={mm}");
+                    assert_eq!(info, 0, "{case}");
+                    assert_eq!(m_r, m_f, "ctrevc3 m {case}");
+                    assert_bit_exact(t_r.get_data(), &t_f, "ctrevc3 (t)", &case);
+                    assert_bit_exact(vl_r.get_data(), &vl_f, "ctrevc3 (vl)", &case);
+                    assert_bit_exact(vr_r.get_data(), &vr_f, "ctrevc3 (vr)", &case);
+                    assert_bit_exact(w_r.get_data(), &w_f, "ctrevc3 (work)", &case);
+                    assert_bit_exact(rw_r.get_data(), &rw_f, "ctrevc3 (rwork)", &case);
+                    ran += 1;
+                }
+            }
+        }
+    }
+    assert!(ran > 100);
+}
+
+#[test]
+fn parity_ctrevc3() {
+    check_ctrevc3::<Complex<f32>, f32>(
+        lapack_rs::trevc3::ctrevc3,
+        ffi_hess::ctrevc3_,
+        lapack_rs::trevc3::ctrevc3_work_size,
+        lapack_rs::lahqr::clahqr,
+        6410,
+    );
+}
+#[test]
+fn parity_ztrevc3() {
+    check_ctrevc3::<Complex<f64>, f64>(
+        lapack_rs::trevc3::ztrevc3,
+        ffi_hess::ztrevc3_,
+        lapack_rs::trevc3::ztrevc3_work_size,
+        lapack_rs::lahqr::zlahqr,
+        6411,
+    );
+}
+
+// -------------------------------------------------------------------- geev ---
+
+fn geev_matrix<T: Elem>(
+    rng: &mut Rng,
+    n: usize,
+    lda: usize,
+    kind: usize,
+    tiny: f64,
+    huge: f64,
+) -> Vec<T> {
+    let mut a = rand_mat::<T>(rng, lda, n);
+    let at = |i: usize, j: usize| j * lda + i;
+    match kind {
+        1 => {
+            for x in a.iter_mut() {
+                *x = *x * T::from_f64(tiny);
+            }
+        }
+        2 => {
+            for x in a.iter_mut() {
+                *x = *x * T::from_f64(huge);
+            }
+        }
+        3 => {
+            // upper triangular (fully permutable)
+            for j in 0..n {
+                for i in j + 1..n {
+                    a[at(i, j)] = zero();
+                }
+            }
+        }
+        4 => {
+            // symmetric-ish
+            for j in 0..n {
+                for i in 0..j {
+                    a[at(j, i)] = a[at(i, j)];
+                }
+            }
+        }
+        5 => {
+            // badly scaled rows/cols
+            for j in 0..n {
+                for i in 0..n {
+                    let e = (2 * (i as i32 - j as i32)).clamp(-20, 20);
+                    a[at(i, j)] = a[at(i, j)] * T::from_f64(2f64.powi(e));
+                }
+            }
+        }
+        _ => {}
+    }
+    a
+}
+
+const GEEV_SIZES: &[i32] = &[0, 1, 2, 3, 5, 8, 12, 17, 24, 33];
+
+#[allow(clippy::type_complexity)]
+fn check_geev_real<R: Elem + RealScalar>(
+    rust: fn(
+        lapack_rs::options::EigJob,
+        lapack_rs::options::EigJob,
+        i32,
+        &mut FortranArray<R>,
+        i32,
+        &mut FortranArray<R>,
+        &mut FortranArray<R>,
+        &mut FortranArray<R>,
+        i32,
+        &mut FortranArray<R>,
+        i32,
+        &mut FortranArray<R>,
+    ) -> lapack_rs::error::Result<i32>,
+    fortran: unsafe extern "C" fn(
+        *const std::os::raw::c_char,
+        *const std::os::raw::c_char,
+        *const i32,
+        *mut R,
+        *const i32,
+        *mut R,
+        *mut R,
+        *mut R,
+        *const i32,
+        *mut R,
+        *const i32,
+        *mut R,
+        *const i32,
+        *mut i32,
+        usize,
+        usize,
+    ),
+    ws: fn(lapack_rs::options::EigJob, lapack_rs::options::EigJob, i32) -> i32,
+    tiny: f64,
+    huge: f64,
+    seed: u64,
+) {
+    use lapack_rs::options::EigJob as J;
+    for &n in GEEV_SIZES {
+        for (jl, jr) in [
+            (J::NoVectors, J::NoVectors),
+            (J::Vectors, J::NoVectors),
+            (J::NoVectors, J::Vectors),
+            (J::Vectors, J::Vectors),
+        ] {
+            for kind in 0..6 {
+                let opt = ws(jl, jr, n);
+                let minwrk = if n == 0 {
+                    1
+                } else if jl == J::Vectors || jr == J::Vectors {
+                    4 * n
+                } else {
+                    3 * n
+                };
+                let mut lworks = vec![minwrk, opt, opt + 9, 2 * opt];
+                lworks.sort_unstable();
+                lworks.dedup();
+                for lwork in lworks {
+                    let mut rng = Rng::new(seed + (n * 31 + kind * 7 + lwork) as u64);
+                    let nu = n as usize;
+                    let lda = n.max(1) + 1;
+                    let a0 = geev_matrix::<R>(
+                        &mut rng,
+                        nu.max(1),
+                        lda as usize,
+                        kind as usize,
+                        tiny,
+                        huge,
+                    );
+                    let (ldvl, ldvr) = (n.max(1) + 2, n.max(1) + 1);
+                    let sent = R::from_f64(-9.0);
+                    let wr0 = vec![sent; nu.max(1)];
+                    let wi0 = vec![sent; nu.max(1)];
+                    let vl0 = vec![R::from_f64(-7.0); ldvl as usize * nu.max(1)];
+                    let vr0 = vec![R::from_f64(-8.0); ldvr as usize * nu.max(1)];
+                    let w0 = vec![R::from_f64(-4.5); lwork as usize];
+                    let mut a_r = fa(&a0, &[lda as usize, nu.max(1)]);
+                    let (mut wr_r, mut wi_r) = (fa(&wr0, &[wr0.len()]), fa(&wi0, &[wi0.len()]));
+                    let mut vl_r = fa(&vl0, &[ldvl as usize, nu.max(1)]);
+                    let mut vr_r = fa(&vr0, &[ldvr as usize, nu.max(1)]);
+                    let mut w_r = fa(&w0, &[lwork as usize]);
+                    let info_r = rust(
+                        jl, jr, n, &mut a_r, lda, &mut wr_r, &mut wi_r, &mut vl_r, ldvl, &mut vr_r,
+                        ldvr, &mut w_r,
+                    )
+                    .unwrap();
+                    let (mut a_f, mut wr_f, mut wi_f, mut vl_f, mut vr_f, mut w_f) = (
+                        a0.clone(),
+                        wr0.clone(),
+                        wi0.clone(),
+                        vl0.clone(),
+                        vr0.clone(),
+                        w0.clone(),
+                    );
+                    let mut info_f = 0;
+                    let (cl, cr) = (
+                        jl.to_char() as std::os::raw::c_char,
+                        jr.to_char() as std::os::raw::c_char,
+                    );
+                    unsafe {
+                        fortran(
+                            &cl,
+                            &cr,
+                            &n,
+                            a_f.as_mut_ptr(),
+                            &lda,
+                            wr_f.as_mut_ptr(),
+                            wi_f.as_mut_ptr(),
+                            vl_f.as_mut_ptr(),
+                            &ldvl,
+                            vr_f.as_mut_ptr(),
+                            &ldvr,
+                            w_f.as_mut_ptr(),
+                            &lwork,
+                            &mut info_f,
+                            1,
+                            1,
+                        );
+                    }
+                    let case = format!("{jl:?}/{jr:?} n={n} kind={kind} lwork={lwork}");
+                    assert_eq!(info_r, info_f, "geev info {case}");
+                    assert_bit_exact(a_r.get_data(), &a_f, "geev (a)", &case);
+                    assert_bit_exact(wr_r.get_data(), &wr_f, "geev (wr)", &case);
+                    assert_bit_exact(wi_r.get_data(), &wi_f, "geev (wi)", &case);
+                    assert_bit_exact(vl_r.get_data(), &vl_f, "geev (vl)", &case);
+                    assert_bit_exact(vr_r.get_data(), &vr_f, "geev (vr)", &case);
+                    assert_bit_exact(w_r.get_data(), &w_f, "geev (work)", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_sgeev() {
+    check_geev_real::<f32>(
+        lapack_rs::geev::sgeev,
+        ffi_hess::sgeev_,
+        lapack_rs::geev::sgeev_work_size,
+        1e-25,
+        1e25,
+        6600,
+    );
+}
+#[test]
+fn parity_dgeev() {
+    check_geev_real::<f64>(
+        lapack_rs::geev::dgeev,
+        ffi_hess::dgeev_,
+        lapack_rs::geev::dgeev_work_size,
+        1e-200,
+        1e200,
+        6601,
+    );
+}
+
+#[allow(clippy::type_complexity)]
+fn check_geev_complex<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: fn(
+        lapack_rs::options::EigJob,
+        lapack_rs::options::EigJob,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<T>,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<T>,
+        &mut FortranArray<R>,
+    ) -> lapack_rs::error::Result<i32>,
+    fortran: unsafe extern "C" fn(
+        *const std::os::raw::c_char,
+        *const std::os::raw::c_char,
+        *const i32,
+        *mut T,
+        *const i32,
+        *mut T,
+        *mut T,
+        *const i32,
+        *mut T,
+        *const i32,
+        *mut T,
+        *const i32,
+        *mut R,
+        *mut i32,
+        usize,
+        usize,
+    ),
+    ws: fn(lapack_rs::options::EigJob, lapack_rs::options::EigJob, i32) -> i32,
+    tiny: f64,
+    huge: f64,
+    seed: u64,
+) {
+    use lapack_rs::options::EigJob as J;
+    for &n in GEEV_SIZES {
+        for (jl, jr) in [
+            (J::NoVectors, J::NoVectors),
+            (J::Vectors, J::NoVectors),
+            (J::NoVectors, J::Vectors),
+            (J::Vectors, J::Vectors),
+        ] {
+            for kind in 0..6 {
+                let opt = ws(jl, jr, n);
+                let minwrk = (2 * n).max(1);
+                let mut lworks = vec![minwrk, opt, opt + 9, 2 * opt];
+                lworks.sort_unstable();
+                lworks.dedup();
+                for lwork in lworks {
+                    let mut rng = Rng::new(seed + (n * 31 + kind * 7 + lwork) as u64);
+                    let nu = n as usize;
+                    let lda = n.max(1) + 1;
+                    let a0 = geev_matrix::<T>(
+                        &mut rng,
+                        nu.max(1),
+                        lda as usize,
+                        kind as usize,
+                        tiny,
+                        huge,
+                    );
+                    let (ldvl, ldvr) = (n.max(1) + 2, n.max(1) + 1);
+                    let w_0 = vec![T::from_f64(-9.0); nu.max(1)];
+                    let vl0 = vec![T::from_f64(-7.0); ldvl as usize * nu.max(1)];
+                    let vr0 = vec![T::from_f64(-8.0); ldvr as usize * nu.max(1)];
+                    let work0 = vec![T::from_f64(-4.5); lwork as usize];
+                    let rw0 = vec![R::from_f64(-6.0); 2 * nu.max(1)];
+                    let mut a_r = fa(&a0, &[lda as usize, nu.max(1)]);
+                    let mut wq_r = fa(&w_0, &[w_0.len()]);
+                    let mut vl_r = fa(&vl0, &[ldvl as usize, nu.max(1)]);
+                    let mut vr_r = fa(&vr0, &[ldvr as usize, nu.max(1)]);
+                    let mut work_r = fa(&work0, &[lwork as usize]);
+                    let mut rw_r = fa(&rw0, &[rw0.len()]);
+                    let info_r = rust(
+                        jl,
+                        jr,
+                        n,
+                        &mut a_r,
+                        lda,
+                        &mut wq_r,
+                        &mut vl_r,
+                        ldvl,
+                        &mut vr_r,
+                        ldvr,
+                        &mut work_r,
+                        &mut rw_r,
+                    )
+                    .unwrap();
+                    let (mut a_f, mut wq_f, mut vl_f, mut vr_f, mut work_f, mut rw_f) = (
+                        a0.clone(),
+                        w_0.clone(),
+                        vl0.clone(),
+                        vr0.clone(),
+                        work0.clone(),
+                        rw0.clone(),
+                    );
+                    let mut info_f = 0;
+                    let (cl, cr) = (
+                        jl.to_char() as std::os::raw::c_char,
+                        jr.to_char() as std::os::raw::c_char,
+                    );
+                    unsafe {
+                        fortran(
+                            &cl,
+                            &cr,
+                            &n,
+                            a_f.as_mut_ptr(),
+                            &lda,
+                            wq_f.as_mut_ptr(),
+                            vl_f.as_mut_ptr(),
+                            &ldvl,
+                            vr_f.as_mut_ptr(),
+                            &ldvr,
+                            work_f.as_mut_ptr(),
+                            &lwork,
+                            rw_f.as_mut_ptr(),
+                            &mut info_f,
+                            1,
+                            1,
+                        );
+                    }
+                    let case = format!("{jl:?}/{jr:?} n={n} kind={kind} lwork={lwork}");
+                    assert_eq!(info_r, info_f, "cgeev info {case}");
+                    assert_bit_exact(a_r.get_data(), &a_f, "cgeev (a)", &case);
+                    assert_bit_exact(wq_r.get_data(), &wq_f, "cgeev (w)", &case);
+                    assert_bit_exact(vl_r.get_data(), &vl_f, "cgeev (vl)", &case);
+                    assert_bit_exact(vr_r.get_data(), &vr_f, "cgeev (vr)", &case);
+                    assert_bit_exact(work_r.get_data(), &work_f, "cgeev (work)", &case);
+                    assert_bit_exact(rw_r.get_data(), &rw_f, "cgeev (rwork)", &case);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_cgeev() {
+    check_geev_complex::<Complex<f32>, f32>(
+        lapack_rs::geev::cgeev,
+        ffi_hess::cgeev_,
+        lapack_rs::geev::cgeev_work_size,
+        1e-25,
+        1e25,
+        6610,
+    );
+}
+#[test]
+fn parity_zgeev() {
+    check_geev_complex::<Complex<f64>, f64>(
+        lapack_rs::geev::zgeev,
+        ffi_hess::zgeev_,
+        lapack_rs::geev::zgeev_work_size,
+        1e-200,
+        1e200,
+        6611,
+    );
+}

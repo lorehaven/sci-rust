@@ -47,7 +47,7 @@ pub fn dlartg(f: f64, g: f64, c: &mut f64, s: &mut f64, r: &mut f64) {
     lartg(f, g, c, s, r);
 }
 
-fn lartg<T: num::traits::Float>(f: T, g: T, c: &mut T, s: &mut T, r: &mut T) {
+pub(crate) fn lartg<T: num::traits::Float>(f: T, g: T, c: &mut T, s: &mut T, r: &mut T) {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

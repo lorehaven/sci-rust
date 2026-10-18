@@ -161,23 +161,23 @@ pub(crate) fn gemv<T: Scalar + Number>(
     }
 }
 
-fn get<T: Copy>(data: &[T], off: usize, inc: usize, len: usize) -> Vec<T> {
+pub(crate) fn get<T: Copy>(data: &[T], off: usize, inc: usize, len: usize) -> Vec<T> {
     (0..len).map(|k| data[off + k * inc]).collect()
 }
 
-fn put<T: Copy>(data: &mut [T], off: usize, inc: usize, v: &[T]) {
+pub(crate) fn put<T: Copy>(data: &mut [T], off: usize, inc: usize, v: &[T]) {
     for (k, &x) in v.iter().enumerate() {
         data[off + k * inc] = x;
     }
 }
 
-fn conj<T: Scalar + Number>(data: &mut [T], off: usize, inc: usize, len: usize) {
+pub(crate) fn conj<T: Scalar + Number>(data: &mut [T], off: usize, inc: usize, len: usize) {
     for k in 0..len {
         data[off + k * inc] = data[off + k * inc].conjugate();
     }
 }
 
-fn scal<T: Number>(data: &mut [T], off: usize, len: usize, alpha: T) {
+pub(crate) fn scal<T: Number>(data: &mut [T], off: usize, len: usize, alpha: T) {
     for v in &mut data[off..off + len] {
         *v *= alpha;
     }

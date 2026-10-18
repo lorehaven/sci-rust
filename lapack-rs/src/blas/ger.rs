@@ -156,7 +156,7 @@ pub fn zgerc(
     ger(true, m, n, alpha, x, incx, y, incy, a, lda)
 }
 
-fn ger<N: Number + Scalar>(
+pub(crate) fn ger<N: Number + Scalar>(
     conj_y: bool,
     m: i32,
     n: i32,

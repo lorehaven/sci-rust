@@ -131,6 +131,89 @@ pub enum Vect {
     P,
 }
 
+/// How `gesvd` returns one set of singular vectors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SvdJob {
+    /// All `m` columns of `U` (or all `n` rows of `Vᴴ`) are returned (`'A'`).
+    All,
+    /// Only the first `min(m, n)` singular vectors are returned (`'S'`).
+    Leading,
+    /// The first `min(m, n)` singular vectors overwrite `A` (`'O'`).
+    Overwrite,
+    /// No singular vectors are computed (`'N'`).
+    NoVectors,
+}
+
+/// Whether and how a tridiagonal eigensolver forms eigenvectors (`steqr`,
+/// `stedc`, ...).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Compz {
+    /// Compute eigenvalues only (`'N'`).
+    NoVectors,
+    /// Compute eigenvectors of the original matrix, updating the input
+    /// orthogonal matrix `Z` (`'V'`).
+    Update,
+    /// Compute eigenvectors of the tridiagonal matrix, starting from the
+    /// identity (`'I'`).
+    Identity,
+}
+
+/// Whether a symmetric/Hermitian eigensolver (`syev`, `heev`, ...) computes
+/// eigenvectors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EigJob {
+    /// Eigenvalues only (`'N'`).
+    NoVectors,
+    /// Eigenvalues and eigenvectors (`'V'`).
+    Vectors,
+}
+
+/// Whether a Hessenberg QR routine (`hseqr`, `trevc3`'s callers) computes
+/// the full Schur form or just the eigenvalues.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SchurJob {
+    /// Eigenvalues only (`'E'`).
+    Eigenvalues,
+    /// Eigenvalues and the Schur form `T` (`'S'`).
+    Schur,
+}
+
+/// Which eigenvectors of a (quasi-)triangular matrix `trevc3` computes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EigSide {
+    /// Right eigenvectors only (`'R'`).
+    Right,
+    /// Left eigenvectors only (`'L'`).
+    Left,
+    /// Both left and right eigenvectors (`'B'`).
+    Both,
+}
+
+/// Which of the computed eigenvectors `trevc3` returns / how.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Howmny {
+    /// All eigenvectors (`'A'`).
+    All,
+    /// All eigenvectors, backtransformed by the matrix in `VR` / `VL`
+    /// (`'B'`).
+    Backtransform,
+    /// The eigenvectors selected by `select` (`'S'`).
+    Selected,
+}
+
+/// What a balancing routine (`gebal`, `gebak`) does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BalanceJob {
+    /// Neither permute nor scale (`'N'`).
+    None,
+    /// Permute only (`'P'`).
+    Permute,
+    /// Scale only (`'S'`).
+    Scale,
+    /// Both permute and scale (`'B'`).
+    Both,
+}
+
 /// Which matrix (or vector) norm a `lan*` routine should compute.
 ///
 /// Unlike the other option enums, several variants accept more than one
@@ -207,6 +290,34 @@ macro_rules! option_enum {
     };
 }
 
+option_enum!(
+    BalanceJob,
+    "balancing job",
+    Self::None => 'N',
+    Self::Permute => 'P',
+    Self::Scale => 'S',
+    Self::Both => 'B',
+);
+option_enum!(
+    SchurJob,
+    "Schur job",
+    Self::Eigenvalues => 'E',
+    Self::Schur => 'S',
+);
+option_enum!(
+    EigSide,
+    "eigenvector side",
+    Self::Right => 'R',
+    Self::Left => 'L',
+    Self::Both => 'B',
+);
+option_enum!(
+    Howmny,
+    "eigenvector selection",
+    Self::All => 'A',
+    Self::Backtransform => 'B',
+    Self::Selected => 'S',
+);
 option_enum!(Uplo, "triangle", Self::Upper => 'U', Self::Lower => 'L');
 option_enum!(
     Trans,
@@ -232,6 +343,22 @@ option_enum!(
 );
 option_enum!(Pivot, "pivot", Self::Variable => 'V', Self::Top => 'T', Self::Bottom => 'B');
 option_enum!(Vect, "bidiagonal reduction matrix", Self::Q => 'Q', Self::P => 'P');
+option_enum!(
+    SvdJob,
+    "singular vector job",
+    Self::All => 'A',
+    Self::Leading => 'S',
+    Self::Overwrite => 'O',
+    Self::NoVectors => 'N',
+);
+option_enum!(
+    Compz,
+    "eigenvector mode",
+    Self::NoVectors => 'N',
+    Self::Update => 'V',
+    Self::Identity => 'I',
+);
+option_enum!(EigJob, "eigenvector job", Self::NoVectors => 'N', Self::Vectors => 'V');
 option_enum!(Storev, "reflector storage", Self::Columnwise => 'C', Self::Rowwise => 'R');
 
 #[cfg(test)]

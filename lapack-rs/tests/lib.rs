@@ -69,6 +69,7 @@ mod test_suite {
     mod geqr2;
     mod geqrf;
     mod gesc2;
+    mod gesvd;
     mod getc2;
     mod getf2;
     mod heswapr;
@@ -169,6 +170,7 @@ mod test_suite {
     mod potf2;
     mod rscl;
     mod sum1;
+    mod syev;
     mod syswapr;
 }
 pub mod shared {

@@ -401,6 +401,57 @@ pub mod lasr;
 /// bdsqr implementation
 pub mod bdsqr;
 
+/// lahr2 implementation
+pub mod lahr2;
+
+/// trexc implementation
+pub mod trexc;
+
+/// latrs implementation
+pub mod latrs;
+
+/// geev implementation
+pub mod geev;
+
+/// trevc3 implementation
+pub mod trevc3;
+
+/// hseqr implementation
+pub mod hseqr;
+
+/// laqr0 implementation (and laqr4)
+pub mod laqr0;
+
+/// laqr2 implementation (and laqr3)
+pub mod laqr2;
+
+/// laqr5 implementation
+pub mod laqr5;
+
+/// laexc implementation
+pub mod laexc;
+
+/// lahqr implementation
+pub mod lahqr;
+
+/// gebal implementation
+pub mod gebal;
+
+/// gebak implementation
+pub mod gebak;
+
+/// orghr implementation
+pub mod orghr;
+
+/// ormhr implementation
+pub mod ormhr;
+
+/// gehrd implementation
+pub mod gehrd;
+
+/// gehd2 implementation
+pub mod gehd2;
+
 /// gebd2 implementation
 pub mod gebd2;
 
@@ -415,3 +466,72 @@ pub mod labrd;
 
 /// gebrd implementation
 pub mod gebrd;
+
+/// gesvd implementation
+pub mod gesvd;
+
+/// sterf implementation
+pub mod sterf;
+
+/// steqr implementation
+pub mod steqr;
+
+/// sytd2 implementation
+pub mod sytd2;
+
+/// latrd implementation
+pub mod latrd;
+
+/// sytrd implementation
+pub mod sytrd;
+
+/// org2l implementation
+pub mod org2l;
+
+/// orgql implementation
+pub mod orgql;
+
+/// orgtr implementation
+pub mod orgtr;
+
+/// syev implementation
+pub mod syev;
+
+/// lasd4 implementation
+pub mod lasd4;
+
+/// lasd8 implementation
+pub mod lasd8;
+
+/// lasd7 implementation
+pub mod lasd7;
+
+/// lasd2 implementation
+pub mod lasd2;
+
+/// lasd3 implementation
+pub mod lasd3;
+
+/// lasd6 implementation
+pub mod lasd6;
+
+/// lasd1 implementation
+pub mod lasd1;
+
+/// lasdq implementation
+pub mod lasdq;
+
+/// lasd0 implementation
+pub mod lasd0;
+
+/// lasda implementation
+pub mod lasda;
+
+/// gesdd implementation
+pub mod gesdd;
+
+/// bdsdc implementation
+pub mod bdsdc;
+
+/// larcm implementation
+pub mod larcm;

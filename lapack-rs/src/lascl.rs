@@ -331,3 +331,44 @@ where
         }
     }
 }
+
+/// `LASCL( 'G', 0, 0, cfrom, cto, len, 1, X( first ), ... )` on a 1-D array:
+/// scales `len` entries starting at the 1-based position `first`.
+///
+/// The reference's tridiagonal eigenvalue iterations (`sterf`, `steqr`, ...)
+/// scale sub-ranges of `D` and `E` this way. `smlnum` is the safe minimum of
+/// the precision.
+pub(crate) fn scale_range<T, R>(
+    x: &mut FortranArray<T>,
+    first: i32,
+    len: i32,
+    cfrom: R,
+    cto: R,
+    smlnum: R,
+) where
+    T: Scalar<Real = R> + Number,
+    R: RealScalar,
+{
+    if len <= 0 {
+        return;
+    }
+    let (start, l) = (
+        usize::try_from(first - 1).unwrap_or(0),
+        usize::try_from(len).unwrap_or(0),
+    );
+    let mut v = FortranArray::new(&x.get_data()[start..start + l], &[l, 1]);
+    lascl(
+        MatrixType::General,
+        0,
+        0,
+        cfrom,
+        cto,
+        len,
+        1,
+        &mut v,
+        len,
+        smlnum,
+    )
+    .expect("a general scaling of a valid range cannot fail");
+    x.get_data_mut()[start..start + l].copy_from_slice(v.get_data());
+}

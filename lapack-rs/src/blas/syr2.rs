@@ -115,7 +115,7 @@ fn real_diagonal<N: Scalar>(v: N) -> N {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn syr2<N: Number + Scalar>(
+pub(crate) fn syr2<N: Number + Scalar>(
     hermitian: bool,
     uplo: Uplo,
     n: i32,

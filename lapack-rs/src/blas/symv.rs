@@ -164,7 +164,7 @@ pub fn zhemv(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn symv<N: Number + Scalar>(
+pub(crate) fn symv<N: Number + Scalar>(
     hermitian: bool,
     uplo: Uplo,
     n: i32,

@@ -293,7 +293,7 @@ fn validate(nota: bool, n: i32, k: i32, lda: i32, ldb: i32, ldc: i32) -> Result<
 }
 
 #[allow(clippy::too_many_arguments)]
-fn syr2k<N: Number + Scalar>(
+pub(crate) fn syr2k<N: Number + Scalar>(
     nota: bool,
     upper: bool,
     n: i32,
@@ -400,7 +400,7 @@ fn syr2k<N: Number + Scalar>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn her2k<N: Number + Scalar>(
+pub(crate) fn her2k<N: Number + Scalar>(
     nota: bool,
     upper: bool,
     n: i32,

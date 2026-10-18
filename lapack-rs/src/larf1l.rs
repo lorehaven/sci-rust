@@ -312,7 +312,7 @@ type Ger<T> = fn(
     clippy::cast_possible_wrap,
     clippy::cast_sign_loss
 )]
-fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
+fn larf1l<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar>(
     side: Side,
     m: i32,
     n: i32,
@@ -416,7 +416,7 @@ fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
 
             // C(firstv:lastv-1,1:lastc) -= tau * v(firstv:lastv-1) * w(1:lastc)^H
             with_slice_mut2d(c.get_data_mut(), (firstv - 1) as usize, ldcu, lastc, |a| {
-                ger(span, lastc, zero - tau, &v_i, incv, work, 1, a, ldc)
+                ger(span, lastc, -tau, &v_i, incv, work, 1, a, ldc)
             })?;
         }
     } else if lastv == firstv {
@@ -458,7 +458,7 @@ fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
             let c_data = c.get_data();
             let w_data = work.get_data_mut();
             for (w_j, c_j1) in w_data.iter_mut().zip(&c_data[lastv_off..]).take(lastcu) {
-                *w_j += *c_j1;
+                *w_j += one * *c_j1;
             }
         }
 
@@ -467,7 +467,7 @@ fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
             let w_data = work.get_data();
             let c_data = c.get_data_mut();
             for (c_j1, w_j) in c_data[lastv_off..].iter_mut().zip(w_data).take(lastcu) {
-                *c_j1 -= tau * *w_j;
+                *c_j1 += (-tau) * *w_j;
             }
         }
 
@@ -477,7 +477,7 @@ fn larf1l<T: Scalar<Real = R> + Number, R: RealScalar>(
             (firstv - 1) as usize * ldcu,
             ldcu,
             span,
-            |a| ger(lastc, span, zero - tau, work, 1, &v_i, incv, a, ldc),
+            |a| ger(lastc, span, -tau, work, 1, &v_i, incv, a, ldc),
         )?;
     }
     Ok(())

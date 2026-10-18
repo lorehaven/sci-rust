@@ -18,3 +18,6 @@ pub mod complex_math;
 
 /// Overflow-safe sum-of-squares accumulation, shared by nrm2 and lassq.
 pub mod sum_squares;
+
+/// Calls into the BLAS kernels on sub-blocks addressed by offset.
+pub mod blocks;

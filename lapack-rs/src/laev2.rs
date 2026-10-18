@@ -114,7 +114,7 @@ fn claev2_reduce<T: num::traits::Float>(
 }
 
 /// Returns `(rt1, rt2, cs1, sn1)` for the real symmetric problem.
-fn laev2<T: num::traits::Float>(a: T, b: T, c: T) -> (T, T, T, T) {
+pub(crate) fn laev2<T: num::traits::Float>(a: T, b: T, c: T) -> (T, T, T, T) {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

@@ -165,9 +165,10 @@ fn laln2<T: Number + num::traits::Float>(
         let mut csr = ca * a[(1_i32, 1_i32)] - wr * d1;
         if nw == 1 {
             // Real 1x1 system.
-            let cnorm = csr.abs();
+            let mut cnorm = csr.abs();
             if cnorm < smini {
                 csr = smini;
+                cnorm = smini;
                 info = 1;
             }
             let bnorm = b[(1_i32, 1_i32)].abs();
@@ -180,10 +181,11 @@ fn laln2<T: Number + num::traits::Float>(
         } else {
             // Complex 1x1 system (w is complex).
             let mut csi = -wi * d1;
-            let cnorm = csr.abs() + csi.abs();
+            let mut cnorm = csr.abs() + csi.abs();
             if cnorm < smini {
                 csr = smini;
                 csi = zero;
+                cnorm = smini;
                 info = 1;
             }
             let bnorm = b[(1_i32, 1_i32)].abs() + b[(1_i32, 2_i32)].abs();

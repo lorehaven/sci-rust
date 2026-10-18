@@ -237,7 +237,7 @@ type Ger<T> = fn(
 /// precision-specific BLAS routines (`ger` conjugating its `y` operand for
 /// the complex forms, i.e. `*GERC`).
 #[allow(clippy::too_many_arguments, clippy::if_not_else)]
-fn larf<T: Number + PartialEq>(
+fn larf<T: Number + PartialEq + std::ops::Neg<Output = T>>(
     side: Side,
     m: i32,
     n: i32,
@@ -294,7 +294,7 @@ fn larf<T: Number + PartialEq>(
         // w(1:lastc) := C(1:lastv,1:lastc)^H * v(1:lastv)
         gemv(trans, lastv, lastc, one, c, ldc, &v_i, incv, zero, work, 1)?;
         // C(1:lastv,1:lastc) -= tau * v(1:lastv) * w(1:lastc)^H
-        ger(lastv, lastc, zero - tau, &v_i, incv, work, 1, c, ldc)?;
+        ger(lastv, lastc, -tau, &v_i, incv, work, 1, c, ldc)?;
     } else {
         // w(1:lastc) := C(1:lastc,1:lastv) * v(1:lastv)
         gemv(
@@ -311,7 +311,7 @@ fn larf<T: Number + PartialEq>(
             1,
         )?;
         // C(1:lastc,1:lastv) -= tau * w(1:lastc) * v(1:lastv)^H
-        ger(lastc, lastv, zero - tau, work, 1, &v_i, incv, c, ldc)?;
+        ger(lastc, lastv, -tau, work, 1, &v_i, incv, c, ldc)?;
     }
     Ok(())
 }

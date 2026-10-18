@@ -393,6 +393,9 @@ type Gemm<T> = fn(
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap
 )]
+// In the reference `-TAU( I ) * V` is `-(TAU( I ) * V)` (unary minus binds
+// looser than `*`), and a complex negation flips both components - so a zero
+// part becomes `-0.0` - where `zero - tau` would give `+0.0`.
 fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
     direct: Direct,
     storev: Storev,
@@ -427,13 +430,13 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
     if direct == Direct::Forward {
         // ii is 0-based; the reference's 1-based I is ii + 1.
         let mut prevlastv = nu; // 1-based
-        // Persists across iterations, exactly like the reference's
-        // single-scope `LASTV`: when a later iteration's search range is
-        // empty (`I == N`), the reference's `DO` loop leaves `LASTV`
-        // untouched rather than resetting it, so a Rust-local `let lastv`
-        // re-declared fresh every iteration would silently diverge from
-        // that carried-over value.
-        let mut lastv = nu; // 1-based
+        // The reference's `LASTV` is the variable of a `DO LASTV = N, I+1, -1`
+        // search. A Fortran `DO` always assigns its variable the initial value
+        // first, so even a zero-trip search (`I == N`) leaves `LASTV = N`
+        // rather than whatever an earlier iteration found; every pass below
+        // therefore assigns it afresh (verified against the reference with
+        // zero-containing data, see `parity_*larft_with_zeros`).
+        let mut lastv: usize; // 1-based
         for ii in 0..ku {
             let i1 = ii + 1; // 1-based I
             prevlastv = prevlastv.max(i1);
@@ -449,7 +452,11 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
             // reassign `lastv` when that range is nonempty (I < N) — a
             // nonzero-trip search always lands on a real value (found, or
             // the I sentinel if not found), matching the reference exactly.
-            if i1 < nu {
+            // A zero-trip Fortran `DO` still sets its variable to the loop's
+            // initial value (here N), so `lastv` is reset on every pass.
+            if i1 >= nu {
+                lastv = nu;
+            } else {
                 lastv = i1; // 1-based sentinel, "none found"
                 match storev {
                     Storev::Columnwise => {
@@ -475,12 +482,14 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                 match storev {
                     Storev::Columnwise => {
                         for jj in 0..ii {
-                            t_data[tidx(jj, ii)] = (zero - taui) * v_data[vidx(ii, jj)].conjugate();
+                            t_data[tidx(jj, ii)] =
+                                (taui * v_data[vidx(ii, jj)].conjugate()).scale_real(-R::one());
                         }
                     }
                     Storev::Rowwise => {
                         for jj in 0..ii {
-                            t_data[tidx(jj, ii)] = (zero - taui) * v_data[vidx(jj, ii)];
+                            t_data[tidx(jj, ii)] =
+                                (taui * v_data[vidx(jj, ii)]).scale_real(-R::one());
                         }
                     }
                 }
@@ -493,7 +502,19 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                     let a = view2d(v_data, vidx(ii + 1, 0), ldvu, ii as i32);
                     let x = view(v_data, vidx(ii + 1, ii), strided_len(m, 1));
                     with_slice_mut(t.get_data_mut(), tidx(0, ii), ii, |y| {
-                        gemv(trans, m, ii as i32, zero - taui, &a, ldv, &x, 1, one, y, 1)
+                        gemv(
+                            trans,
+                            m,
+                            ii as i32,
+                            taui.scale_real(-R::one()),
+                            &a,
+                            ldv,
+                            &x,
+                            1,
+                            one,
+                            y,
+                            1,
+                        )
                     })?;
                 }
                 Storev::Rowwise => {
@@ -515,7 +536,7 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                                 ii as i32,
                                 1,
                                 nn,
-                                zero - taui,
+                                taui.scale_real(-R::one()),
                                 &a,
                                 ldv,
                                 &b,
@@ -532,7 +553,7 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                                 Trans::NoTranspose,
                                 ii as i32,
                                 nn,
-                                zero - taui,
+                                taui.scale_real(-R::one()),
                                 &a,
                                 ldv,
                                 &x,
@@ -564,11 +585,9 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
         }
     } else {
         let mut prevlastv = 1usize; // 1-based
-        // Persists across iterations for the same reason as the Forward
-        // branch's `lastv` above — the reference's `LASTV` is a single
-        // subroutine-scope variable, and a zero-trip search (`I == 1`) must
-        // inherit whatever an earlier iteration last found rather than reset.
-        let mut lastv = 1usize; // 1-based
+        // As in the Forward branch: the search is `DO LASTV = 1, I-1`, so a
+        // zero-trip search (`I == 1`) still leaves `LASTV = 1`.
+        let mut lastv: usize; // 1-based
         for ii in (0..ku).rev() {
             let i1 = ii + 1; // 1-based I
             if tau_data[ii] == zero {
@@ -582,7 +601,11 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
             if i1 < ku {
                 // Skip leading zeros: search V's row/column 1 upto I-1. Only
                 // reassign `lastv` when that range is nonempty (I > 1).
-                if i1 > 1 {
+                // A zero-trip Fortran `DO` still sets its variable to the loop's
+                // initial value (here 1), so `lastv` is reset on every pass.
+                if i1 <= 1 {
+                    lastv = 1;
+                } else {
                     lastv = i1; // 1-based sentinel, "none found"
                     match storev {
                         Storev::Columnwise => {
@@ -609,13 +632,15 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                     match storev {
                         Storev::Columnwise => {
                             for jj in (ii + 1)..ku {
-                                t_data[tidx(jj, ii)] =
-                                    (zero - taui) * v_data[vidx(fixed0, jj)].conjugate();
+                                t_data[tidx(jj, ii)] = (taui
+                                    * v_data[vidx(fixed0, jj)].conjugate())
+                                .scale_real(-R::one());
                             }
                         }
                         Storev::Rowwise => {
                             for jj in (ii + 1)..ku {
-                                t_data[tidx(jj, ii)] = (zero - taui) * v_data[vidx(jj, fixed0)];
+                                t_data[tidx(jj, ii)] =
+                                    (taui * v_data[vidx(jj, fixed0)]).scale_real(-R::one());
                             }
                         }
                     }
@@ -633,7 +658,7 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                                 trans,
                                 m,
                                 ylen as i32,
-                                zero - taui,
+                                taui.scale_real(-R::one()),
                                 &a,
                                 ldv,
                                 &x,
@@ -664,7 +689,7 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                                         ylen as i32,
                                         1,
                                         nn,
-                                        zero - taui,
+                                        taui.scale_real(-R::one()),
                                         &a,
                                         ldv,
                                         &b,
@@ -682,7 +707,7 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                                     Trans::NoTranspose,
                                     ylen as i32,
                                     nn,
-                                    zero - taui,
+                                    taui.scale_real(-R::one()),
                                     &a,
                                     ldv,
                                     &x,

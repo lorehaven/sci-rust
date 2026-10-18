@@ -129,7 +129,7 @@ pub fn zgemv(
     gemv(trans, m, n, alpha, a, lda, x, incx, beta, y, incy)
 }
 
-fn gemv<N: Number + Scalar>(
+pub(crate) fn gemv<N: Number + Scalar>(
     trans: Trans,
     m: i32,
     n: i32,

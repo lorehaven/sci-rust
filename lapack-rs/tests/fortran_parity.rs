@@ -28069,6 +28069,606 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn ssyev_2stage_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            w: *mut f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn ssyevd_2stage_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            w: *mut f32,
+            work: *mut f32,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn ssyevx_2stage_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f32,
+            m: *mut i32,
+            w: *mut f32,
+            z: *mut f32,
+            ldz: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            iwork: *mut i32,
+            ifail: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn ssyevr_2stage_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f32,
+            m: *mut i32,
+            w: *mut f32,
+            z: *mut f32,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut f32,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dsyev_2stage_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            w: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dsyevd_2stage_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            w: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dsyevx_2stage_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f64,
+            m: *mut i32,
+            w: *mut f64,
+            z: *mut f64,
+            ldz: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            iwork: *mut i32,
+            ifail: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dsyevr_2stage_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f64,
+            m: *mut i32,
+            w: *mut f64,
+            z: *mut f64,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut f64,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn cheev_2stage_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            w: *mut f32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cheevd_2stage_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            w: *mut f32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            lrwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cheevx_2stage_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f32,
+            m: *mut i32,
+            w: *mut f32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            iwork: *mut i32,
+            ifail: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn cheevr_2stage_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f32,
+            m: *mut i32,
+            w: *mut f32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            lrwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zheev_2stage_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            w: *mut f64,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zheevd_2stage_(
+            jobz: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            w: *mut f64,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            lrwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zheevx_2stage_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f64,
+            m: *mut i32,
+            w: *mut f64,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            iwork: *mut i32,
+            ifail: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zheevr_2stage_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f64,
+            m: *mut i32,
+            w: *mut f64,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            lrwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn ssytrd_2stage_(
+            vect: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            tau: *mut f32,
+            hous2: *mut f32,
+            lhous2: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dsytrd_2stage_(
+            vect: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            tau: *mut f64,
+            hous2: *mut f64,
+            lhous2: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn chetrd_2stage_(
+            vect: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            tau: *mut Complex<f32>,
+            hous2: *mut Complex<f32>,
+            lhous2: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zhetrd_2stage_(
+            vect: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            tau: *mut Complex<f64>,
+            hous2: *mut Complex<f64>,
+            lhous2: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn ssytrd_sb2st_(
+            stage1: *const c_char,
+            vect: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            kd: *const i32,
+            ab: *mut f32,
+            ldab: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            hous: *mut f32,
+            lhous: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dsytrd_sb2st_(
+            stage1: *const c_char,
+            vect: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            kd: *const i32,
+            ab: *mut f64,
+            ldab: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            hous: *mut f64,
+            lhous: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn chetrd_hb2st_(
+            stage1: *const c_char,
+            vect: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            kd: *const i32,
+            ab: *mut Complex<f32>,
+            ldab: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            hous: *mut Complex<f32>,
+            lhous: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zhetrd_hb2st_(
+            stage1: *const c_char,
+            vect: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            kd: *const i32,
+            ab: *mut Complex<f64>,
+            ldab: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            hous: *mut Complex<f64>,
+            lhous: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn ssytrd_sy2sb_(
+            uplo: *const c_char,
+            n: *const i32,
+            kd: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ab: *mut f32,
+            ldab: *const i32,
+            tau: *mut f32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytrd_sy2sb_(
+            uplo: *const c_char,
+            n: *const i32,
+            kd: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ab: *mut f64,
+            ldab: *const i32,
+            tau: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetrd_he2hb_(
+            uplo: *const c_char,
+            n: *const i32,
+            kd: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ab: *mut Complex<f32>,
+            ldab: *const i32,
+            tau: *mut Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetrd_he2hb_(
+            uplo: *const c_char,
+            n: *const i32,
+            kd: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ab: *mut Complex<f64>,
+            ldab: *const i32,
+            tau: *mut Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssb2st_kernels_(
+            uplo: *const c_char,
+            wantz: *const i32,
+            ttype: *const i32,
+            st: *const i32,
+            ed: *const i32,
+            sweep: *const i32,
+            n: *const i32,
+            nb: *const i32,
+            ib: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            v: *mut f32,
+            tau: *mut f32,
+            ldvt: *const i32,
+            work: *mut f32,
+            l1: usize,
+        );
+        pub fn dsb2st_kernels_(
+            uplo: *const c_char,
+            wantz: *const i32,
+            ttype: *const i32,
+            st: *const i32,
+            ed: *const i32,
+            sweep: *const i32,
+            n: *const i32,
+            nb: *const i32,
+            ib: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            v: *mut f64,
+            tau: *mut f64,
+            ldvt: *const i32,
+            work: *mut f64,
+            l1: usize,
+        );
+        pub fn chb2st_kernels_(
+            uplo: *const c_char,
+            wantz: *const i32,
+            ttype: *const i32,
+            st: *const i32,
+            ed: *const i32,
+            sweep: *const i32,
+            n: *const i32,
+            nb: *const i32,
+            ib: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            v: *mut Complex<f32>,
+            tau: *mut Complex<f32>,
+            ldvt: *const i32,
+            work: *mut Complex<f32>,
+            l1: usize,
+        );
+        pub fn zhb2st_kernels_(
+            uplo: *const c_char,
+            wantz: *const i32,
+            ttype: *const i32,
+            st: *const i32,
+            ed: *const i32,
+            sweep: *const i32,
+            n: *const i32,
+            nb: *const i32,
+            ib: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            v: *mut Complex<f64>,
+            tau: *mut Complex<f64>,
+            ldvt: *const i32,
+            work: *mut Complex<f64>,
+            l1: usize,
+        );
         pub fn ssyevr_(
             jobz: *const c_char,
             range: *const c_char,
@@ -79520,5 +80120,1978 @@ fn parity_syevr() {
         &s::zheevr_work_size,
         (1e-160, 1e90),
         75300,
+    );
+}
+
+// ------------------------------------------------------- sb2st_kernels ---
+
+type RSb2stK<T> = fn(
+    lapack_rs::options::Uplo,
+    bool,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+);
+type FSb2stK<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *mut T,
+    *const i32,
+    *mut T,
+    usize,
+);
+
+fn check_sb2st_kernels<T: Elem>(rust: RSb2stK<T>, fortran: FSb2stK<T>, seed: u64) {
+    use lapack_rs::options::Uplo;
+    let mut cases = 0;
+    for &n in &[6i32, 9, 14] {
+        for &nb in &[1i32, 2, 3, 4] {
+            if nb >= n {
+                continue;
+            }
+            for uplo in [Uplo::Upper, Uplo::Lower] {
+                for ttype in 1..=3 {
+                    for sweep in [1, 2, 3] {
+                        for st in 1..=n - 1 {
+                            let ed = (st + nb - 1).min(n);
+                            if ttype == 2 && ed + 1 > n {
+                                continue;
+                            }
+                            if uplo == Uplo::Lower && st < 2 && ttype == 1 {
+                                continue;
+                            }
+                            let lda = 3 * nb + 2;
+                            let ncol = (n + 2 * nb + 2) as usize;
+                            let mut rng =
+                                Rng::new(seed + (n * 97 + nb * 31 + sweep * 7 + st) as u64);
+                            let a0 = rand_mat::<T>(&mut rng, lda as usize, ncol);
+                            let v0: Vec<T> = (0..(2 * n + 2 * nb + 4) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
+                            let t0: Vec<T> = (0..(2 * n + 2 * nb + 4) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
+                            let w0: Vec<T> = (0..(2 * n + 8) as usize)
+                                .map(|_| T::sample(&mut rng))
+                                .collect();
+                            let case = format!(
+                                "n={n} nb={nb} {uplo:?} ttype={ttype} sweep={sweep} st={st} ed={ed}"
+                            );
+                            let mut a_r = fa(&a0, &[a0.len()]);
+                            let mut v_r = fa(&v0, &[v0.len()]);
+                            let mut t_r = fa(&t0, &[t0.len()]);
+                            let mut w_r = fa(&w0, &[w0.len()]);
+                            rust(
+                                uplo, false, ttype, st, ed, sweep, n, nb, 1, &mut a_r, lda,
+                                &mut v_r, &mut t_r, 1, &mut w_r,
+                            );
+                            let (mut a_f, mut v_f, mut t_f, mut w_f) =
+                                (a0.clone(), v0.clone(), t0.clone(), w0.clone());
+                            let uc = uplo.to_char() as i8;
+                            let wz = 0i32;
+                            let one = 1i32;
+                            unsafe {
+                                fortran(
+                                    &uc,
+                                    &wz,
+                                    &ttype,
+                                    &st,
+                                    &ed,
+                                    &sweep,
+                                    &n,
+                                    &nb,
+                                    &one,
+                                    a_f.as_mut_ptr(),
+                                    &lda,
+                                    v_f.as_mut_ptr(),
+                                    t_f.as_mut_ptr(),
+                                    &one,
+                                    w_f.as_mut_ptr(),
+                                    1,
+                                );
+                            }
+                            assert_bit_exact(a_r.get_data(), &a_f, "sb2st_kernels (a)", &case);
+                            assert_bit_exact(v_r.get_data(), &v_f, "sb2st_kernels (v)", &case);
+                            assert_bit_exact(t_r.get_data(), &t_f, "sb2st_kernels (tau)", &case);
+                            assert_bit_exact(w_r.get_data(), &w_f, "sb2st_kernels (work)", &case);
+                            cases += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(cases > 500, "{cases}");
+}
+
+#[test]
+fn parity_sb2st_kernels() {
+    use lapack_rs::sb2st_kernels as k;
+    check_sb2st_kernels::<f32>(k::ssb2st_kernels, ffi_gen::ssb2st_kernels_, 76000);
+    check_sb2st_kernels::<f64>(k::dsb2st_kernels, ffi_gen::dsb2st_kernels_, 76100);
+    check_sb2st_kernels::<Complex<f32>>(k::chb2st_kernels, ffi_gen::chb2st_kernels_, 76200);
+    check_sb2st_kernels::<Complex<f64>>(k::zhb2st_kernels, ffi_gen::zhb2st_kernels_, 76300);
+}
+
+// -------------------------------------------------------- sytrd_sy2sb ---
+
+type RSy2sb<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FSy2sb<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+);
+
+fn check_sy2sb<T: Elem + Scalar>(
+    rust: RSy2sb<T>,
+    size: fn(i32, i32) -> i32,
+    fortran: FSy2sb<T>,
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    let mut cases = 0;
+    for &n in &[0i32, 1, 2, 4, 7, 12, 20, 33, 50] {
+        for &kd in &[0i32, 1, 2, 3, 5, 8] {
+            if kd == 0 && n > 1 {
+                continue;
+            }
+            for uplo in [Uplo::Upper, Uplo::Lower] {
+                for extra in [0, 7] {
+                    let lwork = size(n, kd) + extra;
+                    let nu = n as usize;
+                    let lda = nu.max(1) + 1;
+                    let ldab = (kd as usize + 1) + 1;
+                    let mut rng = Rng::new(seed + (n * 101 + kd * 13) as u64);
+                    let a0 = rand_mat::<T>(&mut rng, lda, nu.max(1));
+                    let ab0 = vec![T::from_f64(0.5); ldab * nu.max(1)];
+                    let tau0 = vec![T::from_f64(0.25); nu.max(1)];
+                    let w0 = vec![T::from_f64(0.125); lwork.max(1) as usize];
+                    let case = format!("n={n} kd={kd} {uplo:?} lwork={lwork}");
+                    let mut a_r = fa(&a0, &[lda, nu.max(1)]);
+                    let mut ab_r = fa(&ab0, &[ldab, nu.max(1)]);
+                    let mut t_r = fa(&tau0, &[nu.max(1)]);
+                    let mut w_r = fa(&w0, &[w0.len()]);
+                    rust(
+                        uplo,
+                        n,
+                        kd,
+                        &mut a_r,
+                        lda as i32,
+                        &mut ab_r,
+                        ldab as i32,
+                        &mut t_r,
+                        &mut w_r,
+                    )
+                    .unwrap();
+                    let (mut a_f, mut ab_f, mut t_f, mut w_f) =
+                        (a0.clone(), ab0.clone(), tau0.clone(), w0.clone());
+                    let mut info = 0;
+                    unsafe {
+                        fortran(
+                            &(uplo.to_char() as i8),
+                            &n,
+                            &kd,
+                            a_f.as_mut_ptr(),
+                            &(lda as i32),
+                            ab_f.as_mut_ptr(),
+                            &(ldab as i32),
+                            t_f.as_mut_ptr(),
+                            w_f.as_mut_ptr(),
+                            &lwork,
+                            &mut info,
+                            1,
+                        );
+                    }
+                    assert_eq!(info, 0, "{case}");
+                    assert_bit_exact(a_r.get_data(), &a_f, "sy2sb (a)", &case);
+                    assert_bit_exact(ab_r.get_data(), &ab_f, "sy2sb (ab)", &case);
+                    assert_bit_exact(t_r.get_data(), &t_f, "sy2sb (tau)", &case);
+                    assert_bit_exact(&w_r.get_data()[..1], &w_f[..1], "sy2sb (work1)", &case);
+                    cases += 1;
+                }
+            }
+        }
+    }
+    assert!(cases > 100, "{cases}");
+}
+
+#[test]
+fn parity_sytrd_sy2sb() {
+    use lapack_rs::sytrd_sy2sb as s;
+    check_sy2sb::<f32>(
+        s::ssytrd_sy2sb,
+        s::ssytrd_sy2sb_work_size,
+        ffi_gen::ssytrd_sy2sb_,
+        77000,
+    );
+    check_sy2sb::<f64>(
+        s::dsytrd_sy2sb,
+        s::dsytrd_sy2sb_work_size,
+        ffi_gen::dsytrd_sy2sb_,
+        77100,
+    );
+    check_sy2sb::<Complex<f32>>(
+        s::chetrd_he2hb,
+        s::chetrd_he2hb_work_size,
+        ffi_gen::chetrd_he2hb_,
+        77200,
+    );
+    check_sy2sb::<Complex<f64>>(
+        s::zhetrd_he2hb,
+        s::zhetrd_he2hb_work_size,
+        ffi_gen::zhetrd_he2hb_,
+        77300,
+    );
+}
+
+// -------------------------------------------------------- sytrd_sb2st ---
+
+type RSb2st<T, R> = fn(
+    bool,
+    lapack_rs::options::EigJob,
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FSb2st<T, R> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i8,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+    usize,
+);
+
+fn check_sb2st<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    rust: RSb2st<T, R>,
+    size: fn(lapack_rs::options::EigJob, i32, i32) -> (i32, i32),
+    fortran: FSb2st<T, R>,
+    seed: u64,
+) {
+    use lapack_rs::options::{EigJob, Uplo};
+    let mut cases = 0;
+    for &n in &[0i32, 1, 2, 3, 5, 8, 13, 25, 40] {
+        for &kd in &[0i32, 1, 2, 3, 4, 7] {
+            for uplo in [Uplo::Upper, Uplo::Lower] {
+                for extra in [0, 5] {
+                    let (lh, lw) = size(EigJob::NoVectors, n, kd);
+                    let (lhous, lwork) = (lh + extra, lw + extra);
+                    let nu = n as usize;
+                    let ldab = kd as usize + 1 + (extra as usize);
+                    let mut rng = Rng::new(seed + (n * 101 + kd * 13) as u64);
+                    let ab0 = rand_mat::<T>(&mut rng, ldab, nu.max(1));
+                    let d0 = vec![R::from_f64(-1.0); nu.max(1)];
+                    let e0 = vec![R::from_f64(-2.0); nu.max(1)];
+                    let h0 = vec![T::from_f64(0.5); lhous as usize];
+                    let w0 = vec![T::from_f64(0.25); lwork as usize];
+                    let case = format!("n={n} kd={kd} {uplo:?} extra={extra}");
+                    let mut ab_r = fa(&ab0, &[ldab, nu.max(1)]);
+                    let mut d_r = fa(&d0, &[d0.len()]);
+                    let mut e_r = fa(&e0, &[e0.len()]);
+                    let mut h_r = fa(&h0, &[h0.len()]);
+                    let mut w_r = fa(&w0, &[w0.len()]);
+                    rust(
+                        true,
+                        EigJob::NoVectors,
+                        uplo,
+                        n,
+                        kd,
+                        &mut ab_r,
+                        ldab as i32,
+                        &mut d_r,
+                        &mut e_r,
+                        &mut h_r,
+                        &mut w_r,
+                    )
+                    .unwrap();
+                    let (mut ab_f, mut d_f, mut e_f, mut h_f, mut w_f) =
+                        (ab0.clone(), d0.clone(), e0.clone(), h0.clone(), w0.clone());
+                    let mut info = 0;
+                    unsafe {
+                        fortran(
+                            &(b'Y' as i8),
+                            &(b'N' as i8),
+                            &(uplo.to_char() as i8),
+                            &n,
+                            &kd,
+                            ab_f.as_mut_ptr(),
+                            &(ldab as i32),
+                            d_f.as_mut_ptr(),
+                            e_f.as_mut_ptr(),
+                            h_f.as_mut_ptr(),
+                            &lhous,
+                            w_f.as_mut_ptr(),
+                            &lwork,
+                            &mut info,
+                            1,
+                            1,
+                            1,
+                        );
+                    }
+                    assert_eq!(info, 0, "{case}");
+                    assert_bit_exact(ab_r.get_data(), &ab_f, "sb2st (ab)", &case);
+                    assert_bit_exact(d_r.get_data(), &d_f, "sb2st (d)", &case);
+                    assert_bit_exact(e_r.get_data(), &e_f, "sb2st (e)", &case);
+                    assert_bit_exact(h_r.get_data(), &h_f, "sb2st (hous)", &case);
+                    // The tail of WORK beyond the band copy is kernel scratch.
+                    let cmp = if kd > 1 && n > 0 {
+                        (((2 * kd + 1) * n) as usize).min(w_f.len())
+                    } else {
+                        w_f.len()
+                    };
+                    assert_bit_exact(&w_r.get_data()[..cmp], &w_f[..cmp], "sb2st (work)", &case);
+                    cases += 1;
+                }
+            }
+        }
+    }
+    assert!(cases > 100, "{cases}");
+}
+
+#[test]
+fn parity_sytrd_sb2st() {
+    use lapack_rs::sytrd_sb2st as s;
+    check_sb2st::<f32, f32>(
+        s::ssytrd_sb2st,
+        s::ssytrd_sb2st_work_size,
+        ffi_gen::ssytrd_sb2st_,
+        78000,
+    );
+    check_sb2st::<f64, f64>(
+        s::dsytrd_sb2st,
+        s::dsytrd_sb2st_work_size,
+        ffi_gen::dsytrd_sb2st_,
+        78100,
+    );
+    check_sb2st::<Complex<f32>, f32>(
+        s::chetrd_hb2st,
+        s::chetrd_hb2st_work_size,
+        ffi_gen::chetrd_hb2st_,
+        78200,
+    );
+    check_sb2st::<Complex<f64>, f64>(
+        s::zhetrd_hb2st,
+        s::zhetrd_hb2st_work_size,
+        ffi_gen::zhetrd_hb2st_,
+        78300,
+    );
+}
+
+// ------------------------------------------------------- sytrd_2stage ---
+
+type RT2s<T, R> = fn(
+    lapack_rs::options::EigJob,
+    lapack_rs::options::Uplo,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<()>;
+type FT2s<T, R> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut T,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+);
+
+fn check_t2s<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    name: &str,
+    rust: RT2s<T, R>,
+    size: fn(lapack_rs::options::EigJob, i32) -> (i32, i32),
+    fortran: FT2s<T, R>,
+    seed: u64,
+) {
+    use lapack_rs::options::{EigJob, Uplo};
+    let mut cases = 0;
+    for &n in &[0i32, 1, 2, 3, 5, 8, 13, 25, 40, 70, 130] {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for extra in [0, 9] {
+                let (lh, lw) = size(EigJob::NoVectors, n);
+                let (lhous, lwork) = (lh + extra, lw + extra);
+                let nu = n as usize;
+                let lda = nu.max(1) + 1;
+                let mut rng = Rng::new(seed + (n * 101) as u64);
+                let a0 = rand_mat::<T>(&mut rng, lda, nu.max(1));
+                let d0 = vec![R::from_f64(-1.0); nu.max(1)];
+                let e0 = vec![R::from_f64(-2.0); nu.max(1)];
+                let t0 = vec![T::from_f64(0.75); nu.max(1)];
+                let h0 = vec![T::from_f64(0.5); lhous as usize];
+                let w0 = vec![T::from_f64(0.25); lwork as usize];
+                let case = format!("n={n} {uplo:?} extra={extra}");
+                let mut a_r = fa(&a0, &[lda, nu.max(1)]);
+                let mut d_r = fa(&d0, &[d0.len()]);
+                let mut e_r = fa(&e0, &[e0.len()]);
+                let mut t_r = fa(&t0, &[t0.len()]);
+                let mut h_r = fa(&h0, &[h0.len()]);
+                let mut w_r = fa(&w0, &[w0.len()]);
+                rust(
+                    EigJob::NoVectors,
+                    uplo,
+                    n,
+                    &mut a_r,
+                    lda as i32,
+                    &mut d_r,
+                    &mut e_r,
+                    &mut t_r,
+                    &mut h_r,
+                    &mut w_r,
+                )
+                .unwrap();
+                let (mut a_f, mut d_f, mut e_f, mut t_f, mut h_f, mut w_f) = (
+                    a0.clone(),
+                    d0.clone(),
+                    e0.clone(),
+                    t0.clone(),
+                    h0.clone(),
+                    w0.clone(),
+                );
+                let mut info = 0;
+                unsafe {
+                    fortran(
+                        &(b'N' as i8),
+                        &(uplo.to_char() as i8),
+                        &n,
+                        a_f.as_mut_ptr(),
+                        &(lda as i32),
+                        d_f.as_mut_ptr(),
+                        e_f.as_mut_ptr(),
+                        t_f.as_mut_ptr(),
+                        h_f.as_mut_ptr(),
+                        &lhous,
+                        w_f.as_mut_ptr(),
+                        &lwork,
+                        &mut info,
+                        1,
+                        1,
+                    );
+                }
+                assert_eq!(info, 0, "{case}");
+                assert_bit_exact(a_r.get_data(), &a_f, "2stage (a)", &case);
+                assert_bit_exact(d_r.get_data(), &d_f, "2stage (d)", &case);
+                assert_bit_exact(e_r.get_data(), &e_f, "2stage (e)", &case);
+                assert_bit_exact(t_r.get_data(), &t_f, "2stage (tau)", &case);
+                assert_bit_exact(h_r.get_data(), &h_f, "2stage (hous2)", &case);
+                // WORK holds the band (LDAB x N) followed by scratch.
+                let kd = lapack_rs::ilaenv2stage::ilaenv2stage(1, name, "N", n, -1, -1, -1);
+                let cmp = (((kd + 1) * n) as usize + 1).min(w_f.len());
+                assert_bit_exact(&w_r.get_data()[..cmp], &w_f[..cmp], "2stage (work)", &case);
+                cases += 1;
+            }
+        }
+    }
+    assert!(cases > 30, "{cases}");
+}
+
+#[test]
+fn parity_sytrd_2stage() {
+    use lapack_rs::sytrd_2stage as s;
+    check_t2s::<f32, f32>(
+        "SSYTRD_2STAGE",
+        s::ssytrd_2stage,
+        s::ssytrd_2stage_work_size,
+        ffi_gen::ssytrd_2stage_,
+        79000,
+    );
+    check_t2s::<f64, f64>(
+        "DSYTRD_2STAGE",
+        s::dsytrd_2stage,
+        s::dsytrd_2stage_work_size,
+        ffi_gen::dsytrd_2stage_,
+        79100,
+    );
+    check_t2s::<Complex<f32>, f32>(
+        "CHETRD_2STAGE",
+        s::chetrd_2stage,
+        s::chetrd_2stage_work_size,
+        ffi_gen::chetrd_2stage_,
+        79200,
+    );
+    check_t2s::<Complex<f64>, f64>(
+        "ZHETRD_2STAGE",
+        s::zhetrd_2stage,
+        s::zhetrd_2stage_work_size,
+        ffi_gen::zhetrd_2stage_,
+        79300,
+    );
+}
+
+// ---------------------------------------------------- *ev*_2stage drivers ---
+
+/// One driver under test: `rust` and `fortran` take every argument any of the
+/// four drivers needs and ignore the ones that do not apply.
+struct Ev2 {
+    name: &'static str,
+    complex: bool,
+    ranged: bool,
+    with_rwork: bool,
+    with_iwork: bool,
+}
+
+fn check_ev2<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    d: &Ev2,
+    rust: &dyn Fn(
+        lapack_rs::options::EigJob,
+        lapack_rs::options::EigRange,
+        lapack_rs::options::Uplo,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        R,
+        R,
+        i32,
+        i32,
+        R,
+        &mut i32,
+        &mut FortranArray<R>,
+        &mut FortranArray<T>,
+        &mut FortranArray<R>,
+        &mut FortranArray<i32>,
+    ) -> lapack_rs::error::Result<i32>,
+    fortran: &dyn Fn(
+        i8,
+        i8,
+        i8,
+        i32,
+        &mut [T],
+        i32,
+        R,
+        R,
+        i32,
+        i32,
+        R,
+        &mut i32,
+        &mut [R],
+        &mut [T],
+        i32,
+        &mut [R],
+        i32,
+        &mut [i32],
+        i32,
+    ) -> i32,
+    size: &dyn Fn(i32) -> (i32, i32, i32),
+    (tiny, huge): (f64, f64),
+    seed: u64,
+) {
+    use lapack_rs::options::{EigJob, EigRange, Uplo};
+    let mut cases = 0;
+    let mut infos = std::collections::BTreeMap::new();
+    for &n in &[0i32, 1, 2, 3, 5, 8, 13, 25, 40, 70] {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for kind in 0..5usize {
+                let ranges: Vec<(EigRange, f64, f64, i32, i32)> = if d.ranged {
+                    vec![
+                        (EigRange::All, 0.0, 0.0, 1, n),
+                        (EigRange::Value, -0.5, 0.7, 1, n),
+                        (EigRange::Value, -100.0, 100.0, 1, n),
+                        (EigRange::Index, 0.0, 0.0, 1, n),
+                        (EigRange::Index, 0.0, 0.0, 1, (n / 2).max(1).min(n.max(1))),
+                        (EigRange::Index, 0.0, 0.0, (n / 2).max(1), n),
+                    ]
+                } else {
+                    vec![(EigRange::All, 0.0, 0.0, 1, n)]
+                };
+                for (range, vl, vu, il, iu) in ranges {
+                    if n == 0 && range == EigRange::Index {
+                        continue;
+                    }
+                    for abstol in [0.0, 1e-3] {
+                        for extra in [0, 11] {
+                            let (lw, lrw, liw) = size(n);
+                            let (lwork, lrwork, liwork) = (lw + extra, lrw + extra, liw + extra);
+                            let nu = n as usize;
+                            let k1 = nu.max(1);
+                            let ld = k1 + (kind % 2);
+                            let mut rng = Rng::new(seed + (n * 13 + kind as i32) as u64);
+                            let mut a0 = rand_mat::<T>(&mut rng, ld, k1);
+                            let sc = match kind {
+                                1 => tiny,
+                                2 => huge,
+                                _ => 1.0,
+                            };
+                            match kind {
+                                1 | 2 => a0.iter_mut().for_each(|x| *x = *x * T::from_f64(sc)),
+                                3 => {
+                                    for j in 0..nu {
+                                        for i in 0..nu {
+                                            if i != j {
+                                                a0[j * ld + i] = T::zero();
+                                            }
+                                        }
+                                    }
+                                }
+                                4 => a0.iter_mut().for_each(|x| *x = T::zero()),
+                                _ => {}
+                            }
+                            let w0 = vec![R::from_f64(-1.0); k1];
+                            let wk0: Vec<T> = (0..lwork as usize)
+                                .map(|i| T::from_f64(0.25 + i as f64 * 1e-3))
+                                .collect();
+                            let rw0: Vec<R> = (0..lrwork.max(1) as usize)
+                                .map(|i| R::from_f64(0.5 + i as f64 * 1e-3))
+                                .collect();
+                            let iw0 = vec![-3i32; liwork.max(1) as usize];
+                            let (vl_s, vu_s) = (vl * sc, vu * sc);
+                            let case = format!(
+                                "{} n={n} {range:?} {uplo:?} kind={kind} il={il} iu={iu} abstol={abstol} extra={extra}",
+                                d.name
+                            );
+                            let mut a_r = fa(&a0, &[ld, k1]);
+                            let mut w_r = fa(&w0, &[k1]);
+                            let mut wk_r = fa(&wk0, &[wk0.len()]);
+                            let mut rw_r = fa(&rw0, &[rw0.len()]);
+                            let mut iw_r = FortranArray::new(&iw0, &[iw0.len()]);
+                            let mut m_r = -1;
+                            let info_r = rust(
+                                EigJob::NoVectors,
+                                range,
+                                uplo,
+                                n,
+                                &mut a_r,
+                                ld as i32,
+                                R::from_f64(vl_s),
+                                R::from_f64(vu_s),
+                                il,
+                                iu,
+                                R::from_f64(abstol),
+                                &mut m_r,
+                                &mut w_r,
+                                &mut wk_r,
+                                &mut rw_r,
+                                &mut iw_r,
+                            )
+                            .unwrap();
+                            let (mut a_f, mut w_f, mut wk_f, mut rw_f, mut iw_f) = (
+                                a0.clone(),
+                                w0.clone(),
+                                wk0.clone(),
+                                rw0.clone(),
+                                iw0.clone(),
+                            );
+                            let mut m_f = -1;
+                            let info_f = fortran(
+                                b'N' as i8,
+                                range.to_char() as i8,
+                                uplo.to_char() as i8,
+                                n,
+                                &mut a_f,
+                                ld as i32,
+                                R::from_f64(vl_s),
+                                R::from_f64(vu_s),
+                                il,
+                                iu,
+                                R::from_f64(abstol),
+                                &mut m_f,
+                                &mut w_f,
+                                &mut wk_f,
+                                lwork,
+                                &mut rw_f,
+                                lrwork,
+                                &mut iw_f,
+                                liwork,
+                            );
+                            *infos.entry(info_f).or_insert(0) += 1;
+                            assert_eq!(info_r, info_f, "info {case}");
+                            if d.ranged {
+                                assert_eq!(m_r, m_f, "m {case}");
+                            }
+                            let mm = if d.ranged { m_f.max(0) as usize } else { nu };
+                            assert_bit_exact(&w_r.get_data()[..mm], &w_f[..mm], "w", &case);
+                            assert_bit_exact(a_r.get_data(), &a_f, "a", &case);
+                            assert_bit_exact(&wk_r.get_data()[..1], &wk_f[..1], "work1", &case);
+                            if d.complex && d.with_rwork {
+                                assert_bit_exact(
+                                    &rw_r.get_data()[..1],
+                                    &rw_f[..1],
+                                    "rwork1",
+                                    &case,
+                                );
+                            }
+                            if d.with_iwork {
+                                assert_eq!(iw_r.get_data()[0], iw_f[0], "iwork1 {case}");
+                            }
+                            cases += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    eprintln!("{} info histogram: {infos:?} cases={cases}", d.name);
+    assert!(cases > 300);
+}
+
+#[test]
+fn parity_ev_2stage() {
+    use lapack_rs::syev_2stage as s;
+    check_ev2::<f32, f32>(
+        &Ev2 {
+            name: "ssyev_2stage",
+            complex: false,
+            ranged: false,
+            with_rwork: false,
+            with_iwork: false,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            s::ssyev_2stage(j, u, n, a, lda, w, wk)
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<f32 as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::ssyev_2stage_(
+                    &jobz,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    w.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    &mut info,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| (s::ssyev_2stage_work_size(n), 0, 1),
+        (1e-22, 1e12),
+        80100,
+    );
+    check_ev2::<f32, f32>(
+        &Ev2 {
+            name: "ssyevd_2stage",
+            complex: false,
+            ranged: false,
+            with_rwork: false,
+            with_iwork: true,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            s::ssyevd_2stage(j, u, n, a, lda, w, wk, iw)
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<f32 as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::ssyevd_2stage_(
+                    &jobz,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    w.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    iw.as_mut_ptr(),
+                    &liwork,
+                    &mut info,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::ssyevd_2stage_work_size(n),
+        (1e-22, 1e12),
+        80200,
+    );
+    check_ev2::<f32, f32>(
+        &Ev2 {
+            name: "ssyevx_2stage",
+            complex: false,
+            ranged: true,
+            with_rwork: false,
+            with_iwork: false,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            {
+                let mut z = FortranArray::new(&[<f32 as Elem>::from_f64(0.0)], &[1]);
+                let mut ifail = FortranArray::new(&[0i32], &[1]);
+                s::ssyevx_2stage(
+                    j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, &mut z, lda, &mut ifail, wk, iw,
+                )
+            }
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<f32 as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::ssyevx_2stage_(
+                    &jobz,
+                    &range,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    &vl,
+                    &vu,
+                    &il,
+                    &iu,
+                    &at,
+                    m,
+                    w.as_mut_ptr(),
+                    z.as_mut_ptr(),
+                    &lda,
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    iw.as_mut_ptr(),
+                    ifail.as_mut_ptr(),
+                    &mut info,
+                    1,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::ssyevx_2stage_work_size(n),
+        (1e-22, 1e12),
+        80300,
+    );
+    check_ev2::<f32, f32>(
+        &Ev2 {
+            name: "ssyevr_2stage",
+            complex: false,
+            ranged: true,
+            with_rwork: false,
+            with_iwork: true,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            {
+                let mut z = FortranArray::new(&[<f32 as Elem>::from_f64(0.0)], &[1]);
+                let mut isuppz = FortranArray::new(&[0i32], &[1]);
+                s::ssyevr_2stage(
+                    j,
+                    r,
+                    u,
+                    n,
+                    a,
+                    lda,
+                    vl,
+                    vu,
+                    il,
+                    iu,
+                    at,
+                    m,
+                    w,
+                    &mut z,
+                    lda,
+                    &mut isuppz,
+                    wk,
+                    iw,
+                )
+            }
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<f32 as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::ssyevr_2stage_(
+                    &jobz,
+                    &range,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    &vl,
+                    &vu,
+                    &il,
+                    &iu,
+                    &at,
+                    m,
+                    w.as_mut_ptr(),
+                    z.as_mut_ptr(),
+                    &lda,
+                    isuppz.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    iw.as_mut_ptr(),
+                    &liwork,
+                    &mut info,
+                    1,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::ssyevr_2stage_work_size(n),
+        (1e-22, 1e12),
+        80400,
+    );
+    check_ev2::<f64, f64>(
+        &Ev2 {
+            name: "dsyev_2stage",
+            complex: false,
+            ranged: false,
+            with_rwork: false,
+            with_iwork: false,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            s::dsyev_2stage(j, u, n, a, lda, w, wk)
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<f64 as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::dsyev_2stage_(
+                    &jobz,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    w.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    &mut info,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| (s::dsyev_2stage_work_size(n), 0, 1),
+        (1e-160, 1e90),
+        80500,
+    );
+    check_ev2::<f64, f64>(
+        &Ev2 {
+            name: "dsyevd_2stage",
+            complex: false,
+            ranged: false,
+            with_rwork: false,
+            with_iwork: true,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            s::dsyevd_2stage(j, u, n, a, lda, w, wk, iw)
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<f64 as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::dsyevd_2stage_(
+                    &jobz,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    w.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    iw.as_mut_ptr(),
+                    &liwork,
+                    &mut info,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::dsyevd_2stage_work_size(n),
+        (1e-160, 1e90),
+        80600,
+    );
+    check_ev2::<f64, f64>(
+        &Ev2 {
+            name: "dsyevx_2stage",
+            complex: false,
+            ranged: true,
+            with_rwork: false,
+            with_iwork: false,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            {
+                let mut z = FortranArray::new(&[<f64 as Elem>::from_f64(0.0)], &[1]);
+                let mut ifail = FortranArray::new(&[0i32], &[1]);
+                s::dsyevx_2stage(
+                    j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, &mut z, lda, &mut ifail, wk, iw,
+                )
+            }
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<f64 as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::dsyevx_2stage_(
+                    &jobz,
+                    &range,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    &vl,
+                    &vu,
+                    &il,
+                    &iu,
+                    &at,
+                    m,
+                    w.as_mut_ptr(),
+                    z.as_mut_ptr(),
+                    &lda,
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    iw.as_mut_ptr(),
+                    ifail.as_mut_ptr(),
+                    &mut info,
+                    1,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::dsyevx_2stage_work_size(n),
+        (1e-160, 1e90),
+        80700,
+    );
+    check_ev2::<f64, f64>(
+        &Ev2 {
+            name: "dsyevr_2stage",
+            complex: false,
+            ranged: true,
+            with_rwork: false,
+            with_iwork: true,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            {
+                let mut z = FortranArray::new(&[<f64 as Elem>::from_f64(0.0)], &[1]);
+                let mut isuppz = FortranArray::new(&[0i32], &[1]);
+                s::dsyevr_2stage(
+                    j,
+                    r,
+                    u,
+                    n,
+                    a,
+                    lda,
+                    vl,
+                    vu,
+                    il,
+                    iu,
+                    at,
+                    m,
+                    w,
+                    &mut z,
+                    lda,
+                    &mut isuppz,
+                    wk,
+                    iw,
+                )
+            }
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<f64 as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::dsyevr_2stage_(
+                    &jobz,
+                    &range,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    &vl,
+                    &vu,
+                    &il,
+                    &iu,
+                    &at,
+                    m,
+                    w.as_mut_ptr(),
+                    z.as_mut_ptr(),
+                    &lda,
+                    isuppz.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    iw.as_mut_ptr(),
+                    &liwork,
+                    &mut info,
+                    1,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::dsyevr_2stage_work_size(n),
+        (1e-160, 1e90),
+        80800,
+    );
+    check_ev2::<Complex<f32>, f32>(
+        &Ev2 {
+            name: "cheev_2stage",
+            complex: true,
+            ranged: false,
+            with_rwork: false,
+            with_iwork: false,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            s::cheev_2stage(j, u, n, a, lda, w, wk, rw)
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<Complex<f32> as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::cheev_2stage_(
+                    &jobz,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    w.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    rw.as_mut_ptr(),
+                    &mut info,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| (s::cheev_2stage_work_size(n), 3 * n + 1, 1),
+        (1e-22, 1e12),
+        80900,
+    );
+    check_ev2::<Complex<f32>, f32>(
+        &Ev2 {
+            name: "cheevd_2stage",
+            complex: true,
+            ranged: false,
+            with_rwork: true,
+            with_iwork: true,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            s::cheevd_2stage(j, u, n, a, lda, w, wk, rw, iw)
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<Complex<f32> as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::cheevd_2stage_(
+                    &jobz,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    w.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    rw.as_mut_ptr(),
+                    &lrwork,
+                    iw.as_mut_ptr(),
+                    &liwork,
+                    &mut info,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::cheevd_2stage_work_size(n),
+        (1e-22, 1e12),
+        81000,
+    );
+    check_ev2::<Complex<f32>, f32>(
+        &Ev2 {
+            name: "cheevx_2stage",
+            complex: true,
+            ranged: true,
+            with_rwork: false,
+            with_iwork: false,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            {
+                let mut z = FortranArray::new(&[<Complex<f32> as Elem>::from_f64(0.0)], &[1]);
+                let mut ifail = FortranArray::new(&[0i32], &[1]);
+                s::cheevx_2stage(
+                    j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, &mut z, lda, &mut ifail, wk, rw,
+                    iw,
+                )
+            }
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<Complex<f32> as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::cheevx_2stage_(
+                    &jobz,
+                    &range,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    &vl,
+                    &vu,
+                    &il,
+                    &iu,
+                    &at,
+                    m,
+                    w.as_mut_ptr(),
+                    z.as_mut_ptr(),
+                    &lda,
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    rw.as_mut_ptr(),
+                    iw.as_mut_ptr(),
+                    ifail.as_mut_ptr(),
+                    &mut info,
+                    1,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::cheevx_2stage_work_size(n),
+        (1e-22, 1e12),
+        81100,
+    );
+    check_ev2::<Complex<f32>, f32>(
+        &Ev2 {
+            name: "cheevr_2stage",
+            complex: true,
+            ranged: true,
+            with_rwork: true,
+            with_iwork: true,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            {
+                let mut z = FortranArray::new(&[<Complex<f32> as Elem>::from_f64(0.0)], &[1]);
+                let mut isuppz = FortranArray::new(&[0i32], &[1]);
+                s::cheevr_2stage(
+                    j,
+                    r,
+                    u,
+                    n,
+                    a,
+                    lda,
+                    vl,
+                    vu,
+                    il,
+                    iu,
+                    at,
+                    m,
+                    w,
+                    &mut z,
+                    lda,
+                    &mut isuppz,
+                    wk,
+                    rw,
+                    iw,
+                )
+            }
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<Complex<f32> as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::cheevr_2stage_(
+                    &jobz,
+                    &range,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    &vl,
+                    &vu,
+                    &il,
+                    &iu,
+                    &at,
+                    m,
+                    w.as_mut_ptr(),
+                    z.as_mut_ptr(),
+                    &lda,
+                    isuppz.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    rw.as_mut_ptr(),
+                    &lrwork,
+                    iw.as_mut_ptr(),
+                    &liwork,
+                    &mut info,
+                    1,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::cheevr_2stage_work_size(n),
+        (1e-22, 1e12),
+        81200,
+    );
+    check_ev2::<Complex<f64>, f64>(
+        &Ev2 {
+            name: "zheev_2stage",
+            complex: true,
+            ranged: false,
+            with_rwork: false,
+            with_iwork: false,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            s::zheev_2stage(j, u, n, a, lda, w, wk, rw)
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<Complex<f64> as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::zheev_2stage_(
+                    &jobz,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    w.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    rw.as_mut_ptr(),
+                    &mut info,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| (s::zheev_2stage_work_size(n), 3 * n + 1, 1),
+        (1e-160, 1e90),
+        81300,
+    );
+    check_ev2::<Complex<f64>, f64>(
+        &Ev2 {
+            name: "zheevd_2stage",
+            complex: true,
+            ranged: false,
+            with_rwork: true,
+            with_iwork: true,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            s::zheevd_2stage(j, u, n, a, lda, w, wk, rw, iw)
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<Complex<f64> as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::zheevd_2stage_(
+                    &jobz,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    w.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    rw.as_mut_ptr(),
+                    &lrwork,
+                    iw.as_mut_ptr(),
+                    &liwork,
+                    &mut info,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::zheevd_2stage_work_size(n),
+        (1e-160, 1e90),
+        81400,
+    );
+    check_ev2::<Complex<f64>, f64>(
+        &Ev2 {
+            name: "zheevx_2stage",
+            complex: true,
+            ranged: true,
+            with_rwork: false,
+            with_iwork: false,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            {
+                let mut z = FortranArray::new(&[<Complex<f64> as Elem>::from_f64(0.0)], &[1]);
+                let mut ifail = FortranArray::new(&[0i32], &[1]);
+                s::zheevx_2stage(
+                    j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, &mut z, lda, &mut ifail, wk, rw,
+                    iw,
+                )
+            }
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<Complex<f64> as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::zheevx_2stage_(
+                    &jobz,
+                    &range,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    &vl,
+                    &vu,
+                    &il,
+                    &iu,
+                    &at,
+                    m,
+                    w.as_mut_ptr(),
+                    z.as_mut_ptr(),
+                    &lda,
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    rw.as_mut_ptr(),
+                    iw.as_mut_ptr(),
+                    ifail.as_mut_ptr(),
+                    &mut info,
+                    1,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::zheevx_2stage_work_size(n),
+        (1e-160, 1e90),
+        81500,
+    );
+    check_ev2::<Complex<f64>, f64>(
+        &Ev2 {
+            name: "zheevr_2stage",
+            complex: true,
+            ranged: true,
+            with_rwork: true,
+            with_iwork: true,
+        },
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, wk, rw, iw| {
+            let _ = (&r, &vl, &vu, &il, &iu, &at, &m, &rw, &iw);
+            {
+                let mut z = FortranArray::new(&[<Complex<f64> as Elem>::from_f64(0.0)], &[1]);
+                let mut isuppz = FortranArray::new(&[0i32], &[1]);
+                s::zheevr_2stage(
+                    j,
+                    r,
+                    u,
+                    n,
+                    a,
+                    lda,
+                    vl,
+                    vu,
+                    il,
+                    iu,
+                    at,
+                    m,
+                    w,
+                    &mut z,
+                    lda,
+                    &mut isuppz,
+                    wk,
+                    rw,
+                    iw,
+                )
+            }
+        },
+        &|jobz,
+          range,
+          uplo,
+          n,
+          a,
+          lda,
+          vl,
+          vu,
+          il,
+          iu,
+          at,
+          m,
+          w,
+          wk,
+          lwork,
+          rw,
+          lrwork,
+          iw,
+          liwork| {
+            let _ = (
+                &range, &vl, &vu, &il, &iu, &at, &rw, &lrwork, &iw, &liwork, &lwork,
+            );
+            let mut info = 0;
+            let mut z = vec![<Complex<f64> as Elem>::from_f64(0.0); 4];
+            let mut ifail = vec![0i32; (n as usize).max(1)];
+            let mut isuppz = vec![0i32; 2 * (n as usize).max(1)];
+            let _ = (&mut z, &mut ifail, &mut isuppz);
+            unsafe {
+                ffi_gen::zheevr_2stage_(
+                    &jobz,
+                    &range,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    &vl,
+                    &vu,
+                    &il,
+                    &iu,
+                    &at,
+                    m,
+                    w.as_mut_ptr(),
+                    z.as_mut_ptr(),
+                    &lda,
+                    isuppz.as_mut_ptr(),
+                    wk.as_mut_ptr(),
+                    &lwork,
+                    rw.as_mut_ptr(),
+                    &lrwork,
+                    iw.as_mut_ptr(),
+                    &liwork,
+                    &mut info,
+                    1,
+                    1,
+                    1,
+                );
+            }
+            info
+        },
+        &|n| s::zheevr_2stage_work_size(n),
+        (1e-160, 1e90),
+        81600,
     );
 }

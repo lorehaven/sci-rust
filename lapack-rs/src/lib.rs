@@ -289,14 +289,24 @@ pub mod ppcon;
 pub mod pptrf;
 /// pvgrw (reciprocal pivot growth factors)
 pub mod pvgrw;
+/// sb2st_kernels / hb2st_kernels (bulge-chasing kernels of the two-stage tridiagonalization)
+pub mod sb2st_kernels;
 /// sptrf and friends (packed symmetric / Hermitian indefinite)
 pub mod sptrf;
 /// stegr (MRRR tridiagonal eigensolver, LAPACK 3.0 interface)
 pub mod stegr;
 /// stemr (MRRR tridiagonal eigensolver)
 pub mod stemr;
+/// syev_2stage / syevd_2stage / syevx_2stage / syevr_2stage and the Hermitian forms
+pub mod syev_2stage;
 /// syevr / heevr (MRRR symmetric / Hermitian eigensolver)
 pub mod syevr;
+/// sytrd_2stage / hetrd_2stage (two-stage tridiagonalization)
+pub mod sytrd_2stage;
+/// sytrd_sb2st / hetrd_hb2st (second stage of the two-stage tridiagonalization)
+pub mod sytrd_sb2st;
+/// sytrd_sy2sb / hetrd_he2hb (first stage of the two-stage tridiagonalization)
+pub mod sytrd_sy2sb;
 /// tptri / tptrs (packed triangular inverse and solve)
 pub mod tptri;
 /// trtrs (triangular solve)

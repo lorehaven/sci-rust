@@ -291,6 +291,10 @@ pub mod pptrf;
 pub mod pvgrw;
 /// sptrf and friends (packed symmetric / Hermitian indefinite)
 pub mod sptrf;
+/// stegr (MRRR tridiagonal eigensolver, LAPACK 3.0 interface)
+pub mod stegr;
+/// stemr (MRRR tridiagonal eigensolver)
+pub mod stemr;
 /// tptri / tptrs (packed triangular inverse and solve)
 pub mod tptri;
 /// trtrs (triangular solve)

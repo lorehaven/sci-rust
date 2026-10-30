@@ -28069,6 +28069,202 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn sstemr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            n: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            m: *mut i32,
+            w: *mut f32,
+            z: *mut f32,
+            ldz: *const i32,
+            nzc: *const i32,
+            isuppz: *mut i32,
+            tryrac: *mut i32,
+            work: *mut f32,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn sstegr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            n: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f32,
+            m: *mut i32,
+            w: *mut f32,
+            z: *mut f32,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut f32,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dstemr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            n: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            m: *mut i32,
+            w: *mut f64,
+            z: *mut f64,
+            ldz: *const i32,
+            nzc: *const i32,
+            isuppz: *mut i32,
+            tryrac: *mut i32,
+            work: *mut f64,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dstegr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            n: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f64,
+            m: *mut i32,
+            w: *mut f64,
+            z: *mut f64,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut f64,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cstemr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            n: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            m: *mut i32,
+            w: *mut f32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            nzc: *const i32,
+            isuppz: *mut i32,
+            tryrac: *mut i32,
+            work: *mut f32,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cstegr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            n: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f32,
+            m: *mut i32,
+            w: *mut f32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut f32,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zstemr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            n: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            m: *mut i32,
+            w: *mut f64,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            nzc: *const i32,
+            isuppz: *mut i32,
+            tryrac: *mut i32,
+            work: *mut f64,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zstegr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            n: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f64,
+            m: *mut i32,
+            w: *mut f64,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut f64,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
         pub fn slarrv_(
             n: *const i32,
             vl: *const f32,
@@ -78314,5 +78510,476 @@ fn parity_larrv() {
         ffi_gen::zlarrv_,
         ed,
         73300,
+    );
+}
+
+type RStemr<R, Z> = fn(
+    lapack_rs::options::EigJob,
+    lapack_rs::options::EigRange,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    R,
+    R,
+    i32,
+    i32,
+    &mut i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<Z>,
+    i32,
+    i32,
+    &mut FortranArray<i32>,
+    &mut bool,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+) -> lapack_rs::error::Result<i32>;
+type FStemr<R, Z> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i32,
+    *mut R,
+    *mut R,
+    *const R,
+    *const R,
+    *const i32,
+    *const i32,
+    *mut i32,
+    *mut R,
+    *mut Z,
+    *const i32,
+    *const i32,
+    *mut i32,
+    *mut i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+);
+type RStegr<R, Z> = fn(
+    lapack_rs::options::EigJob,
+    lapack_rs::options::EigRange,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    R,
+    R,
+    i32,
+    i32,
+    R,
+    &mut i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<Z>,
+    i32,
+    &mut FortranArray<i32>,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+) -> lapack_rs::error::Result<i32>;
+type FStegr<R, Z> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i32,
+    *mut R,
+    *mut R,
+    *const R,
+    *const R,
+    *const i32,
+    *const i32,
+    *const R,
+    *mut i32,
+    *mut R,
+    *mut Z,
+    *const i32,
+    *mut i32,
+    *mut R,
+    *const i32,
+    *mut i32,
+    *const i32,
+    *mut i32,
+    usize,
+    usize,
+);
+
+fn parity_stemr_for<R: Elem + RealScalar, Z: Elem + Scalar<Real = R>>(
+    rust: RStemr<R, Z>,
+    rust_gr: RStegr<R, Z>,
+    fortran: FStemr<R, Z>,
+    fortran_gr: FStegr<R, Z>,
+    scales: [f64; 3],
+    seed: u64,
+) {
+    use lapack_rs::options::{EigJob, EigRange};
+    let mut cases = 0;
+    let mut infos = std::collections::BTreeMap::new();
+    for &n in &[1usize, 2, 3, 4, 7, 12, 25, 40] {
+        for kind in 0..8usize {
+            for &scale in &scales {
+                let mut rng = Rng::new(seed + (n * 11 + kind) as u64);
+                let (mut d0, mut e0) = tridiag::<R>(&mut rng, n, kind % 5);
+                match kind {
+                    5 => {
+                        // exact splits, blocks with overlapping spectra
+                        for i in 0..e0.len() {
+                            if i % 3 == 2 {
+                                e0[i] = R::from_f64(0.0);
+                            }
+                        }
+                    }
+                    6 => {
+                        // near-degenerate clusters
+                        for i in 0..n {
+                            d0[i] = R::from_f64(1.0 + (i % 2) as f64 * 1e-6);
+                        }
+                        for v in e0.iter_mut() {
+                            *v = *v * R::from_f64(1e-3);
+                        }
+                    }
+                    7 => {
+                        // off-diagonals right at the splitting threshold
+                        for i in 0..e0.len() {
+                            if i % 2 == 0 {
+                                e0[i] = R::from_f64(1e-8 * if i % 4 == 0 { 1.0 } else { -1.0 });
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+                let d0: Vec<R> = d0.iter().map(|&v| v * R::from_f64(scale)).collect();
+                let mut e0: Vec<R> = e0.iter().map(|&v| v * R::from_f64(scale)).collect();
+                e0.resize(n, R::from_f64(0.0));
+                let ni = n as i32;
+                let mut ranges: Vec<(EigRange, f64, f64, i32, i32)> =
+                    vec![(EigRange::All, 0.0, 0.0, 1, ni)];
+                ranges.push((EigRange::Value, -0.3 * scale, 0.6 * scale, 1, ni));
+                ranges.push((EigRange::Value, -5.0 * scale, 5.0 * scale, 1, ni));
+                ranges.push((EigRange::Index, 0.0, 0.0, 1, ni));
+                ranges.push((EigRange::Index, 0.0, 0.0, 1, (ni / 2).max(1)));
+                ranges.push((EigRange::Index, 0.0, 0.0, (ni / 2).max(1), ni));
+                for (range, vl, vu, il, iu) in ranges {
+                    for jobz in [EigJob::NoVectors, EigJob::Vectors] {
+                        for variant in 0..3usize {
+                            // 0: stemr tryrac=false, 1: stemr tryrac=true, 2: stegr
+                            let wantz = jobz == EigJob::Vectors;
+                            let (lw, liw) = if wantz {
+                                (18 * n, 10 * n)
+                            } else {
+                                (12 * n, 8 * n)
+                            };
+                            let (lw, liw) = (lw.max(1) + 3, liw.max(1) + 2);
+                            let case = format!(
+                                "n={n} kind={kind} scale={scale:e} {range:?} {jobz:?} variant={variant} vl={vl:e} vu={vu:e} il={il} iu={iu}"
+                            );
+                            let zero = R::from_f64(0.0);
+                            let zinit = vec![Z::from_f64(-9.0); n * n];
+                            let wk0 = vec![R::from_f64(-5.0); lw];
+                            let iw0 = vec![-44i32; liw];
+                            let is0 = vec![-33i32; 2 * n];
+                            let w0 = vec![R::from_f64(-9.0); n];
+                            let (mut d_r, mut e_r) = (fa(&d0, &[n]), fa(&e0, &[n]));
+                            let mut w_r = fa(&w0, &[n]);
+                            let mut z_r = FortranArray::new(&zinit, &[n * n]);
+                            let mut is_r = FortranArray::new(&is0, &[2 * n]);
+                            let (mut wk_r, mut iw_r) =
+                                (fa(&wk0, &[lw]), FortranArray::new(&iw0, &[liw]));
+                            let mut m_r = -1;
+                            let mut tr_r = variant == 1;
+                            let info_r = if variant == 2 {
+                                rust_gr(
+                                    jobz,
+                                    range,
+                                    ni,
+                                    &mut d_r,
+                                    &mut e_r,
+                                    R::from_f64(vl),
+                                    R::from_f64(vu),
+                                    il,
+                                    iu,
+                                    zero,
+                                    &mut m_r,
+                                    &mut w_r,
+                                    &mut z_r,
+                                    ni,
+                                    &mut is_r,
+                                    &mut wk_r,
+                                    &mut iw_r,
+                                )
+                            } else {
+                                rust(
+                                    jobz,
+                                    range,
+                                    ni,
+                                    &mut d_r,
+                                    &mut e_r,
+                                    R::from_f64(vl),
+                                    R::from_f64(vu),
+                                    il,
+                                    iu,
+                                    &mut m_r,
+                                    &mut w_r,
+                                    &mut z_r,
+                                    ni,
+                                    ni,
+                                    &mut is_r,
+                                    &mut tr_r,
+                                    &mut wk_r,
+                                    &mut iw_r,
+                                )
+                            }
+                            .unwrap();
+                            let (mut d_f, mut e_f) = (d0.clone(), e0.clone());
+                            let (mut w_f, mut z_f, mut is_f, mut wk_f, mut iw_f) = (
+                                w0.clone(),
+                                zinit.clone(),
+                                is0.clone(),
+                                wk0.clone(),
+                                iw0.clone(),
+                            );
+                            let (mut m_f, mut info_f) = (-1, 0);
+                            let mut tr_f = i32::from(variant == 1);
+                            let jc = if wantz { b'V' } else { b'N' } as i8;
+                            let rc = range.to_char() as i8;
+                            let (lwi, liwi) = (lw as i32, liw as i32);
+                            unsafe {
+                                if variant == 2 {
+                                    fortran_gr(
+                                        &jc,
+                                        &rc,
+                                        &ni,
+                                        d_f.as_mut_ptr(),
+                                        e_f.as_mut_ptr(),
+                                        &R::from_f64(vl),
+                                        &R::from_f64(vu),
+                                        &il,
+                                        &iu,
+                                        &zero,
+                                        &mut m_f,
+                                        w_f.as_mut_ptr(),
+                                        z_f.as_mut_ptr(),
+                                        &ni,
+                                        is_f.as_mut_ptr(),
+                                        wk_f.as_mut_ptr(),
+                                        &lwi,
+                                        iw_f.as_mut_ptr(),
+                                        &liwi,
+                                        &mut info_f,
+                                        1,
+                                        1,
+                                    );
+                                } else {
+                                    fortran(
+                                        &jc,
+                                        &rc,
+                                        &ni,
+                                        d_f.as_mut_ptr(),
+                                        e_f.as_mut_ptr(),
+                                        &R::from_f64(vl),
+                                        &R::from_f64(vu),
+                                        &il,
+                                        &iu,
+                                        &mut m_f,
+                                        w_f.as_mut_ptr(),
+                                        z_f.as_mut_ptr(),
+                                        &ni,
+                                        &ni,
+                                        is_f.as_mut_ptr(),
+                                        &mut tr_f,
+                                        wk_f.as_mut_ptr(),
+                                        &lwi,
+                                        iw_f.as_mut_ptr(),
+                                        &liwi,
+                                        &mut info_f,
+                                        1,
+                                        1,
+                                    );
+                                }
+                            }
+                            *infos.entry(info_f).or_insert(0) += 1;
+                            assert_eq!((info_r, m_r), (info_f, m_f), "stemr info/m {case}");
+                            if variant != 2 {
+                                assert_eq!(i32::from(tr_r), tr_f, "stemr tryrac {case}");
+                            }
+                            assert_bit_exact(d_r.get_data(), &d_f, "stemr (d)", &case);
+                            assert_bit_exact(e_r.get_data(), &e_f, "stemr (e)", &case);
+                            assert_bit_exact(w_r.get_data(), &w_f, "stemr (w)", &case);
+                            assert_bit_exact(z_r.get_data(), &z_f, "stemr (z)", &case);
+                            assert_eq!(is_r.get_data(), &is_f[..], "stemr isuppz {case}");
+                            assert_bit_exact(wk_r.get_data(), &wk_f, "stemr (work)", &case);
+                            assert_eq!(iw_r.get_data(), &iw_f[..], "stemr iwork {case}");
+                            cases += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    eprintln!("stemr info histogram: {infos:?} cases={cases}");
+    assert!(cases > 1000);
+}
+
+#[test]
+fn parity_stemr() {
+    use lapack_rs::stegr as g;
+    use lapack_rs::stemr as s;
+    parity_stemr_for::<f32, f32>(
+        s::sstemr,
+        g::sstegr,
+        ffi_gen::sstemr_,
+        ffi_gen::sstegr_,
+        [1.0, 1e-22, 1e13],
+        74000,
+    );
+    parity_stemr_for::<f64, f64>(
+        s::dstemr,
+        g::dstegr,
+        ffi_gen::dstemr_,
+        ffi_gen::dstegr_,
+        [1.0, 1e-165, 1e90],
+        74100,
+    );
+    parity_stemr_for::<f32, Complex<f32>>(
+        s::cstemr,
+        g::cstegr,
+        ffi_gen::cstemr_,
+        ffi_gen::cstegr_,
+        [1.0, 1e-22, 1e13],
+        74200,
+    );
+    parity_stemr_for::<f64, Complex<f64>>(
+        s::zstemr,
+        g::zstegr,
+        ffi_gen::zstemr_,
+        ffi_gen::zstegr_,
+        [1.0, 1e-165, 1e90],
+        74300,
+    );
+}
+
+#[test]
+fn stemr_arguments_and_query() {
+    use lapack_rs::options::{EigJob, EigRange};
+    let n = 5usize;
+    let mk = |v: &[f64]| FortranArray::new(v, &[v.len()]);
+    let mut d = mk(&[2.0, 3.0, 4.0, 5.0, 6.0]);
+    let mut e = mk(&[0.5, 0.5, 0.5, 0.5, 0.0]);
+    let mut w = mk(&[0.0; 5]);
+    let mut z = FortranArray::new(&[0.0f64; 25], &[25]);
+    let mut is = FortranArray::new(&[0i32; 10], &[10]);
+    let mut wk = mk(&[0.0; 90]);
+    let mut iw = FortranArray::new(&[0i32; 50], &[50]);
+    let mut m = 0;
+    let mut tr = true;
+    let r = lapack_rs::stemr::dstemr(
+        EigJob::Vectors,
+        EigRange::All,
+        5,
+        &mut d,
+        &mut e,
+        0.0,
+        0.0,
+        1,
+        5,
+        &mut m,
+        &mut w,
+        &mut z,
+        5,
+        3,
+        &mut is,
+        &mut tr,
+        &mut wk,
+        &mut iw,
+    );
+    assert_eq!(r.unwrap_err().info(), -14);
+    let r = lapack_rs::stemr::dstemr(
+        EigJob::Vectors,
+        EigRange::Value,
+        5,
+        &mut d,
+        &mut e,
+        1.0,
+        1.0,
+        1,
+        5,
+        &mut m,
+        &mut w,
+        &mut z,
+        5,
+        5,
+        &mut is,
+        &mut tr,
+        &mut wk,
+        &mut iw,
+    );
+    assert_eq!(r.unwrap_err().info(), -7);
+    let r = lapack_rs::stemr::dstemr(
+        EigJob::Vectors,
+        EigRange::All,
+        5,
+        &mut d,
+        &mut e,
+        0.0,
+        0.0,
+        1,
+        5,
+        &mut m,
+        &mut w,
+        &mut z,
+        4,
+        5,
+        &mut is,
+        &mut tr,
+        &mut wk,
+        &mut iw,
+    );
+    assert_eq!(r.unwrap_err().info(), -13);
+    let mut wk_small = mk(&[0.0; 10]);
+    let r = lapack_rs::stemr::dstemr(
+        EigJob::Vectors,
+        EigRange::All,
+        5,
+        &mut d,
+        &mut e,
+        0.0,
+        0.0,
+        1,
+        5,
+        &mut m,
+        &mut w,
+        &mut z,
+        5,
+        5,
+        &mut is,
+        &mut tr,
+        &mut wk_small,
+        &mut iw,
+    );
+    assert_eq!(r.unwrap_err().info(), -17);
+    // Z query: the number of eigenvector columns needed for (-1, 3.5] is 2.
+    let r = lapack_rs::stemr::dstemr(
+        EigJob::Vectors,
+        EigRange::Value,
+        5,
+        &mut d,
+        &mut e,
+        -1.0,
+        3.5,
+        1,
+        5,
+        &mut m,
+        &mut w,
+        &mut z,
+        5,
+        -1,
+        &mut is,
+        &mut tr,
+        &mut wk,
+        &mut iw,
+    );
+    assert_eq!(r.unwrap(), 0);
+    assert_eq!(z[1_i32], 2.0);
+    assert_eq!(
+        lapack_rs::stemr::dstemr_work_size(EigJob::Vectors, n as i32),
+        (90, 50)
     );
 }

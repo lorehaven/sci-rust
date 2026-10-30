@@ -924,7 +924,7 @@ macro_rules! lar1v_impl {
                 let mut i = *r - 1;
                 while i >= b1 {
                     if z[i + 1] == <$zt as num::Zero>::zero() {
-                        z[i] = <$zt as Scalar>::from_real(-(ld[i + 1] / ld[i])) * z[i + 2];
+                        z[i] = neg_t(<$zt as Scalar>::from_real(ld[i + 1] / ld[i]) * z[i + 2]);
                     } else {
                         z[i] = neg_t(<$zt as Scalar>::from_real(work[indlpl + i]) * z[i + 1]);
                     }
@@ -953,7 +953,7 @@ macro_rules! lar1v_impl {
                 let mut i = *r;
                 while i <= bn - 1 {
                     if z[i] == <$zt as num::Zero>::zero() {
-                        z[i + 1] = <$zt as Scalar>::from_real(-(ld[i - 1] / ld[i])) * z[i - 1];
+                        z[i + 1] = neg_t(<$zt as Scalar>::from_real(ld[i - 1] / ld[i]) * z[i - 1]);
                     } else {
                         z[i + 1] = neg_t(<$zt as Scalar>::from_real(work[indumn + i]) * z[i]);
                     }

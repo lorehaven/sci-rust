@@ -66,8 +66,8 @@ use crate::larz::conj_trans;
 use crate::options::{Compz, Diag, Side, Trans, Uplo};
 use crate::orm22::{lacpy_w, orm22_core};
 
-type Lartg<T, R> = fn(T, T, &mut R, &mut T, &mut T);
-type Rot<T, R> = fn(i32, &mut FortranArray<T>, i32, &mut FortranArray<T>, i32, R, T);
+pub(crate) type Lartg<T, R> = fn(T, T, &mut R, &mut T, &mut T);
+pub(crate) type Rot<T, R> = fn(i32, &mut FortranArray<T>, i32, &mut FortranArray<T>, i32, R, T);
 
 fn lartg_s(f: f32, g: f32, c: &mut f32, s: &mut f32, r: &mut f32) {
     slartg(f, g, c, s, r);
@@ -81,7 +81,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 }
 
 /// Rotates strided vectors of one slice (`DROT` / `ZROT`).
-fn rotate<T: Scalar<Real = R> + Number, R: RealScalar>(
+pub(crate) fn rotate<T: Scalar<Real = R> + Number, R: RealScalar>(
     d: &mut [T],
     rot: Rot<T, R>,
     len: i32,

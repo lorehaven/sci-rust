@@ -513,6 +513,10 @@ pub mod ggbak;
 pub mod gghd3;
 /// gghrd (generalized Hessenberg reduction)
 pub mod gghrd;
+/// laqz0 (aggressive early deflation QZ iteration)
+pub mod laqz;
+/// claqz0 / zlaqz0 (complex aggressive early deflation QZ iteration)
+pub mod laqz_complex;
 
 /// hgeqz (QZ iteration)
 pub mod hgeqz;
@@ -522,11 +526,15 @@ pub mod tgevc;
 
 /// ggev (generalized eigenvalue driver)
 pub mod ggev;
+/// ggev3 (generalized eigenvalue driver using gghd3 and laqz0)
+pub mod ggev3;
 /// ggevx (generalized eigenvalue driver with balancing and condition numbers)
 pub mod ggevx;
 
 /// gges (generalized Schur factorization with optional ordering)
 pub mod gges;
+/// gges3 (generalized Schur factorization using gghd3 and laqz0)
+pub mod gges3;
 /// ggesx (generalized Schur factorization with ordering and condition numbers)
 pub mod ggesx;
 

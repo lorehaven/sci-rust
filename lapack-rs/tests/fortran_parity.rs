@@ -28069,6 +28069,298 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn sgges3_(
+            jobvsl: *const c_char,
+            jobvsr: *const c_char,
+            sort: *const c_char,
+            selctg: extern "C" fn(*const f32, *const f32, *const f32) -> i32,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            b: *mut f32,
+            ldb: *const i32,
+            sdim: *mut i32,
+            alphar: *mut f32,
+            alphai: *mut f32,
+            beta: *mut f32,
+            vsl: *mut f32,
+            ldvsl: *const i32,
+            vsr: *mut f32,
+            ldvsr: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            bwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dgges3_(
+            jobvsl: *const c_char,
+            jobvsr: *const c_char,
+            sort: *const c_char,
+            selctg: extern "C" fn(*const f64, *const f64, *const f64) -> i32,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            b: *mut f64,
+            ldb: *const i32,
+            sdim: *mut i32,
+            alphar: *mut f64,
+            alphai: *mut f64,
+            beta: *mut f64,
+            vsl: *mut f64,
+            ldvsl: *const i32,
+            vsr: *mut f64,
+            ldvsr: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            bwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn cgges3_(
+            jobvsl: *const c_char,
+            jobvsr: *const c_char,
+            sort: *const c_char,
+            selctg: extern "C" fn(*const Complex<f32>, *const Complex<f32>) -> i32,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            sdim: *mut i32,
+            alpha: *mut Complex<f32>,
+            beta: *mut Complex<f32>,
+            vsl: *mut Complex<f32>,
+            ldvsl: *const i32,
+            vsr: *mut Complex<f32>,
+            ldvsr: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            bwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zgges3_(
+            jobvsl: *const c_char,
+            jobvsr: *const c_char,
+            sort: *const c_char,
+            selctg: extern "C" fn(*const Complex<f64>, *const Complex<f64>) -> i32,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            sdim: *mut i32,
+            alpha: *mut Complex<f64>,
+            beta: *mut Complex<f64>,
+            vsl: *mut Complex<f64>,
+            ldvsl: *const i32,
+            vsr: *mut Complex<f64>,
+            ldvsr: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            bwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn sggev3_(
+            jobvl: *const c_char,
+            jobvr: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            b: *mut f32,
+            ldb: *const i32,
+            alphar: *mut f32,
+            alphai: *mut f32,
+            beta: *mut f32,
+            vl: *mut f32,
+            ldvl: *const i32,
+            vr: *mut f32,
+            ldvr: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dggev3_(
+            jobvl: *const c_char,
+            jobvr: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            b: *mut f64,
+            ldb: *const i32,
+            alphar: *mut f64,
+            alphai: *mut f64,
+            beta: *mut f64,
+            vl: *mut f64,
+            ldvl: *const i32,
+            vr: *mut f64,
+            ldvr: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cggev3_(
+            jobvl: *const c_char,
+            jobvr: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            alpha: *mut Complex<f32>,
+            beta: *mut Complex<f32>,
+            vl: *mut Complex<f32>,
+            ldvl: *const i32,
+            vr: *mut Complex<f32>,
+            ldvr: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zggev3_(
+            jobvl: *const c_char,
+            jobvr: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            alpha: *mut Complex<f64>,
+            beta: *mut Complex<f64>,
+            vl: *mut Complex<f64>,
+            ldvl: *const i32,
+            vr: *mut Complex<f64>,
+            ldvr: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn claqz0_(
+            wants: *const c_char,
+            wantq: *const c_char,
+            wantz: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            alpha: *mut Complex<f32>,
+            beta: *mut Complex<f32>,
+            q: *mut Complex<f32>,
+            ldq: *const i32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            rec: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zlaqz0_(
+            wants: *const c_char,
+            wantq: *const c_char,
+            wantz: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            alpha: *mut Complex<f64>,
+            beta: *mut Complex<f64>,
+            q: *mut Complex<f64>,
+            ldq: *const i32,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            rec: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn slaqz0_(
+            wants: *const c_char,
+            wantq: *const c_char,
+            wantz: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            b: *mut f32,
+            ldb: *const i32,
+            alphar: *mut f32,
+            alphai: *mut f32,
+            beta: *mut f32,
+            q: *mut f32,
+            ldq: *const i32,
+            z: *mut f32,
+            ldz: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            rec: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dlaqz0_(
+            wants: *const c_char,
+            wantq: *const c_char,
+            wantz: *const c_char,
+            n: *const i32,
+            ilo: *const i32,
+            ihi: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            b: *mut f64,
+            ldb: *const i32,
+            alphar: *mut f64,
+            alphai: *mut f64,
+            beta: *mut f64,
+            q: *mut f64,
+            ldq: *const i32,
+            z: *mut f64,
+            ldz: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            rec: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
         pub fn sgghd3_(
             compq: *const c_char,
             compz: *const c_char,
@@ -70954,5 +71246,945 @@ fn parity_gghd3() {
         ffi_gen::zgghd3_,
         g::zgghd3_work_size,
         51003
+    );
+}
+
+macro_rules! check_laqz0_real {
+    ($name:expr, $t:ty, $rust:path, $fort:path, $ws:path, $gghrd:path, $seed:expr) => {{
+        use lapack_rs::options::{Compz, SchurJob};
+        let name: &str = $name;
+        let mut ran = 0usize;
+        for n in [20usize, 80, 130, 220] {
+            for (ilo, ihi) in [(1usize, n), (2, n - 1)] {
+                for wants in [SchurJob::Schur, SchurJob::Eigenvalues] {
+                    for (cq, cz) in [
+                        (Compz::NoVectors, Compz::NoVectors),
+                        (Compz::Update, Compz::Update),
+                        (Compz::Identity, Compz::Identity),
+                    ] {
+                        if n == 220
+                            && (ilo != 1
+                                || wants == SchurJob::Eigenvalues
+                                || cq == Compz::NoVectors)
+                        {
+                            continue;
+                        }
+                        let mut rng = Rng::new($seed + (n * 131 + ilo * 17) as u64);
+                        let ld = n + 1;
+                        let zero = <$t as Elem>::from_f64(0.0);
+                        let mut a0: Vec<$t> = (0..ld * n)
+                            .map(|_| <$t as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut b0: Vec<$t> = (0..ld * n)
+                            .map(|_| <$t as Elem>::sample(&mut rng))
+                            .collect();
+                        for j in 0..n {
+                            for i in j + 1..n {
+                                b0[i + j * ld] = zero;
+                            }
+                            b0[j + j * ld] = b0[j + j * ld] + <$t as Elem>::from_f64(2.0);
+                        }
+                        // reduce to Hessenberg-triangular form on the window
+                        {
+                            let mut a_h = fa(&a0, &[ld, n]);
+                            let mut b_h = fa(&b0, &[ld, n]);
+                            let mut q1 = FortranArray::new(&[zero], &[1, 1]);
+                            let mut z1 = FortranArray::new(&[zero], &[1, 1]);
+                            $gghrd(
+                                Compz::NoVectors,
+                                Compz::NoVectors,
+                                n as i32,
+                                ilo as i32,
+                                ihi as i32,
+                                &mut a_h,
+                                ld as i32,
+                                &mut b_h,
+                                ld as i32,
+                                &mut q1,
+                                1,
+                                &mut z1,
+                                1,
+                            )
+                            .unwrap();
+                            a0 = a_h.get_data().to_vec();
+                            b0 = b_h.get_data().to_vec();
+                        }
+                        let q0: Vec<$t> = (0..ld * n)
+                            .map(|_| <$t as Elem>::sample(&mut rng))
+                            .collect();
+                        let z0: Vec<$t> = (0..ld * n)
+                            .map(|_| <$t as Elem>::sample(&mut rng))
+                            .collect();
+                        let (ni, ldi, ilo_i, ihi_i) = (n as i32, ld as i32, ilo as i32, ihi as i32);
+                        let ch = |c: Compz| match c {
+                            Compz::NoVectors => b'N',
+                            Compz::Update => b'V',
+                            Compz::Identity => b'I',
+                        };
+                        let ws_c = if wants == SchurJob::Schur { b'S' } else { b'E' };
+                        // workspace query on the reference
+                        let mut wq = [zero];
+                        let (mut info_f, neg1, rec) = (0i32, -1i32, 0i32);
+                        let mut dummy = vec![zero; 1];
+                        unsafe {
+                            $fort(
+                                &(ws_c as i8),
+                                &(ch(cq) as i8),
+                                &(ch(cz) as i8),
+                                &ni,
+                                &ilo_i,
+                                &ihi_i,
+                                dummy.as_mut_ptr(),
+                                &ldi,
+                                dummy.as_mut_ptr(),
+                                &ldi,
+                                dummy.as_mut_ptr(),
+                                dummy.as_mut_ptr(),
+                                dummy.as_mut_ptr(),
+                                dummy.as_mut_ptr(),
+                                &ldi,
+                                dummy.as_mut_ptr(),
+                                &ldi,
+                                wq.as_mut_ptr(),
+                                &neg1,
+                                &rec,
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            );
+                        }
+                        let lwq = wq[0] as usize;
+                        let lwr = $ws(wants, cq, cz, ni, ilo_i, ihi_i) as usize;
+                        let c = format!("n={n} ilo={ilo} {wants:?} {cq:?} {cz:?}");
+                        assert_eq!(lwr, lwq, "{name} workspace query {c}");
+                        let lwork = lwq.max(1);
+                        let w0 = vec![<$t as Elem>::from_f64(0.5); lwork];
+                        let (mut a_r, mut b_r, mut q_r, mut z_r) = (
+                            fa(&a0, &[ld, n]),
+                            fa(&b0, &[ld, n]),
+                            fa(&q0, &[ld, n]),
+                            fa(&z0, &[ld, n]),
+                        );
+                        let (mut ar, mut ai, mut be) = (
+                            FortranArray::new(&vec![zero; n], &[n]),
+                            FortranArray::new(&vec![zero; n], &[n]),
+                            FortranArray::new(&vec![zero; n], &[n]),
+                        );
+                        let mut w_r = FortranArray::new(&w0, &[lwork]);
+                        let info_r = $rust(
+                            wants, cq, cz, ni, ilo_i, ihi_i, &mut a_r, ldi, &mut b_r, ldi, &mut ar,
+                            &mut ai, &mut be, &mut q_r, ldi, &mut z_r, ldi, &mut w_r, 0,
+                        )
+                        .unwrap();
+                        let (mut a_f, mut b_f, mut q_f, mut z_f) =
+                            (a0.clone(), b0.clone(), q0.clone(), z0.clone());
+                        let mut w_f = w0.clone();
+                        w_f.resize(lwork + 64, <$t as Elem>::from_f64(0.5));
+                        let (mut ar_f, mut ai_f, mut be_f) =
+                            (vec![zero; n], vec![zero; n], vec![zero; n]);
+                        let lw = lwork as i32;
+                        let mut info_f = 0i32;
+                        unsafe {
+                            $fort(
+                                &(ws_c as i8),
+                                &(ch(cq) as i8),
+                                &(ch(cz) as i8),
+                                &ni,
+                                &ilo_i,
+                                &ihi_i,
+                                a_f.as_mut_ptr(),
+                                &ldi,
+                                b_f.as_mut_ptr(),
+                                &ldi,
+                                ar_f.as_mut_ptr(),
+                                ai_f.as_mut_ptr(),
+                                be_f.as_mut_ptr(),
+                                q_f.as_mut_ptr(),
+                                &ldi,
+                                z_f.as_mut_ptr(),
+                                &ldi,
+                                w_f.as_mut_ptr(),
+                                &lw,
+                                &rec,
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            );
+                        }
+                        assert_eq!(info_r, info_f, "{name} info {c}");
+                        assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}laqz0 a"), &c);
+                        assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}laqz0 b"), &c);
+                        assert_bit_exact(q_r.get_data(), &q_f, &format!("{name}laqz0 q"), &c);
+                        assert_bit_exact(z_r.get_data(), &z_f, &format!("{name}laqz0 z"), &c);
+                        assert_bit_exact(ar.get_data(), &ar_f, &format!("{name}laqz0 alphar"), &c);
+                        assert_bit_exact(ai.get_data(), &ai_f, &format!("{name}laqz0 alphai"), &c);
+                        assert_bit_exact(be.get_data(), &be_f, &format!("{name}laqz0 beta"), &c);
+                        assert_bit_exact(
+                            &w_r.get_data()[..1],
+                            &w_f[..1],
+                            &format!("{name}laqz0 work1"),
+                            &c,
+                        );
+                        ran += 1;
+                    }
+                }
+            }
+        }
+        assert!(ran > 0);
+    }};
+}
+
+#[test]
+fn parity_laqz0_real() {
+    use lapack_rs::laqz as g;
+    check_laqz0_real!(
+        "s",
+        f32,
+        g::slaqz0,
+        ffi_gen::slaqz0_,
+        g::slaqz0_work_size,
+        lapack_rs::gghrd::sgghrd,
+        52000
+    );
+    check_laqz0_real!(
+        "d",
+        f64,
+        g::dlaqz0,
+        ffi_gen::dlaqz0_,
+        g::dlaqz0_work_size,
+        lapack_rs::gghrd::dgghrd,
+        52001
+    );
+}
+
+macro_rules! check_laqz0_cplx {
+    ($name:expr, $t:ty, $r:ty, $rust:path, $fort:path, $ws:path, $gghrd:path, $seed:expr) => {{
+        use lapack_rs::options::{Compz, SchurJob};
+        let name: &str = $name;
+        let mut ran = 0usize;
+        for n in [20usize, 80, 130, 200] {
+            for (ilo, ihi) in [(1usize, n), (2, n - 1)] {
+                for wants in [SchurJob::Schur, SchurJob::Eigenvalues] {
+                    for (cq, cz) in [
+                        (Compz::NoVectors, Compz::NoVectors),
+                        (Compz::Update, Compz::Update),
+                        (Compz::Identity, Compz::Identity),
+                    ] {
+                        if n == 200
+                            && (ilo != 1
+                                || wants == SchurJob::Eigenvalues
+                                || cq == Compz::NoVectors)
+                        {
+                            continue;
+                        }
+                        let mut rng = Rng::new($seed + (n * 131 + ilo * 17) as u64);
+                        let ld = n + 1;
+                        let zero = <$t as Elem>::from_f64(0.0);
+                        let mut a0: Vec<$t> = (0..ld * n)
+                            .map(|_| <$t as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut b0: Vec<$t> = (0..ld * n)
+                            .map(|_| <$t as Elem>::sample(&mut rng))
+                            .collect();
+                        for j in 0..n {
+                            for i in j + 1..n {
+                                b0[i + j * ld] = zero;
+                            }
+                            b0[j + j * ld] = b0[j + j * ld] + <$t as Elem>::from_f64(2.0);
+                        }
+                        {
+                            let mut a_h = fa(&a0, &[ld, n]);
+                            let mut b_h = fa(&b0, &[ld, n]);
+                            let mut q1 = FortranArray::new(&[zero], &[1, 1]);
+                            let mut z1 = FortranArray::new(&[zero], &[1, 1]);
+                            $gghrd(
+                                Compz::NoVectors,
+                                Compz::NoVectors,
+                                n as i32,
+                                ilo as i32,
+                                ihi as i32,
+                                &mut a_h,
+                                ld as i32,
+                                &mut b_h,
+                                ld as i32,
+                                &mut q1,
+                                1,
+                                &mut z1,
+                                1,
+                            )
+                            .unwrap();
+                            a0 = a_h.get_data().to_vec();
+                            b0 = b_h.get_data().to_vec();
+                        }
+                        let q0: Vec<$t> = (0..ld * n)
+                            .map(|_| <$t as Elem>::sample(&mut rng))
+                            .collect();
+                        let z0: Vec<$t> = (0..ld * n)
+                            .map(|_| <$t as Elem>::sample(&mut rng))
+                            .collect();
+                        let (ni, ldi, ilo_i, ihi_i) = (n as i32, ld as i32, ilo as i32, ihi as i32);
+                        let ch = |c: Compz| match c {
+                            Compz::NoVectors => b'N',
+                            Compz::Update => b'V',
+                            Compz::Identity => b'I',
+                        };
+                        let ws_c = if wants == SchurJob::Schur { b'S' } else { b'E' };
+                        let mut wq = [zero];
+                        let (neg1, rec) = (-1i32, 0i32);
+                        let mut info_f = 0i32;
+                        let mut dummy = vec![zero; 1];
+                        let mut rdummy = vec![<$r as Elem>::from_f64(0.0); n.max(1)];
+                        unsafe {
+                            $fort(
+                                &(ws_c as i8),
+                                &(ch(cq) as i8),
+                                &(ch(cz) as i8),
+                                &ni,
+                                &ilo_i,
+                                &ihi_i,
+                                dummy.as_mut_ptr(),
+                                &ldi,
+                                dummy.as_mut_ptr(),
+                                &ldi,
+                                dummy.as_mut_ptr(),
+                                dummy.as_mut_ptr(),
+                                dummy.as_mut_ptr(),
+                                &ldi,
+                                dummy.as_mut_ptr(),
+                                &ldi,
+                                wq.as_mut_ptr(),
+                                &neg1,
+                                rdummy.as_mut_ptr(),
+                                &rec,
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            );
+                        }
+                        let lwq = wq[0].re as usize;
+                        let lwr = $ws(wants, cq, cz, ni, ilo_i, ihi_i) as usize;
+                        let c = format!("n={n} ilo={ilo} {wants:?} {cq:?} {cz:?}");
+                        assert_eq!(lwr, lwq, "{name} workspace query {c}");
+                        let lwork = lwq.max(1);
+                        let w0 = vec![<$t as Elem>::from_f64(0.5); lwork];
+                        let (mut a_r, mut b_r, mut q_r, mut z_r) = (
+                            fa(&a0, &[ld, n]),
+                            fa(&b0, &[ld, n]),
+                            fa(&q0, &[ld, n]),
+                            fa(&z0, &[ld, n]),
+                        );
+                        let (mut al, mut be) = (
+                            FortranArray::new(&vec![zero; n], &[n]),
+                            FortranArray::new(&vec![zero; n], &[n]),
+                        );
+                        let mut w_r = FortranArray::new(&w0, &[lwork]);
+                        let info_r = $rust(
+                            wants, cq, cz, ni, ilo_i, ihi_i, &mut a_r, ldi, &mut b_r, ldi, &mut al,
+                            &mut be, &mut q_r, ldi, &mut z_r, ldi, &mut w_r, 0,
+                        )
+                        .unwrap();
+                        let (mut a_f, mut b_f, mut q_f, mut z_f) =
+                            (a0.clone(), b0.clone(), q0.clone(), z0.clone());
+                        let mut w_f = w0.clone();
+                        w_f.resize(lwork + 64, <$t as Elem>::from_f64(0.5));
+                        let (mut al_f, mut be_f) = (vec![zero; n], vec![zero; n]);
+                        let mut rw_f = vec![<$r as Elem>::from_f64(0.5); n.max(1) + 8];
+                        let lw = lwork as i32;
+                        let mut info_f = 0i32;
+                        unsafe {
+                            $fort(
+                                &(ws_c as i8),
+                                &(ch(cq) as i8),
+                                &(ch(cz) as i8),
+                                &ni,
+                                &ilo_i,
+                                &ihi_i,
+                                a_f.as_mut_ptr(),
+                                &ldi,
+                                b_f.as_mut_ptr(),
+                                &ldi,
+                                al_f.as_mut_ptr(),
+                                be_f.as_mut_ptr(),
+                                q_f.as_mut_ptr(),
+                                &ldi,
+                                z_f.as_mut_ptr(),
+                                &ldi,
+                                w_f.as_mut_ptr(),
+                                &lw,
+                                rw_f.as_mut_ptr(),
+                                &rec,
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            );
+                        }
+                        assert_eq!(info_r, info_f, "{name} info {c}");
+                        assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}laqz0 a"), &c);
+                        assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}laqz0 b"), &c);
+                        assert_bit_exact(q_r.get_data(), &q_f, &format!("{name}laqz0 q"), &c);
+                        assert_bit_exact(z_r.get_data(), &z_f, &format!("{name}laqz0 z"), &c);
+                        assert_bit_exact(al.get_data(), &al_f, &format!("{name}laqz0 alpha"), &c);
+                        assert_bit_exact(be.get_data(), &be_f, &format!("{name}laqz0 beta"), &c);
+                        assert_bit_exact(
+                            &w_r.get_data()[..1],
+                            &w_f[..1],
+                            &format!("{name}laqz0 work1"),
+                            &c,
+                        );
+                        ran += 1;
+                    }
+                }
+            }
+        }
+        assert!(ran > 0);
+    }};
+}
+
+#[test]
+fn parity_laqz0_cplx() {
+    use lapack_rs::laqz_complex as g;
+    check_laqz0_cplx!(
+        "c",
+        Complex<f32>,
+        f32,
+        g::claqz0,
+        ffi_gen::claqz0_,
+        g::claqz0_work_size,
+        lapack_rs::gghrd::cgghrd,
+        53000
+    );
+    check_laqz0_cplx!(
+        "z",
+        Complex<f64>,
+        f64,
+        g::zlaqz0,
+        ffi_gen::zlaqz0_,
+        g::zlaqz0_work_size,
+        lapack_rs::gghrd::zgghrd,
+        53001
+    );
+}
+
+macro_rules! check_ggev3 {
+    ($name:expr, $t:ty, $r:ty, $cplx:expr, $big:expr, $call_rust:expr, $call_fort:expr, $ws:path, $seed:expr) => {{
+        use lapack_rs::options::EigJob;
+        let name: &str = $name;
+        let mut ran = 0usize;
+        for n in [1usize, 2, 3, 5, 8, 12, 20, 90, 135] {
+            for kind in 0..6usize {
+                for (jl, jr) in [
+                    (EigJob::NoVectors, EigJob::NoVectors),
+                    (EigJob::Vectors, EigJob::NoVectors),
+                    (EigJob::NoVectors, EigJob::Vectors),
+                    (EigJob::Vectors, EigJob::Vectors),
+                ] {
+                    for small_work in [false, true] {
+                        if small_work && n >= 75 {
+                            continue;
+                        }
+                        if n >= 90 && (kind > 3 || (jl, jr) == (EigJob::Vectors, EigJob::NoVectors))
+                        {
+                            continue;
+                        }
+                        let mut rng = Rng::new($seed + (n * 131 + kind * 17) as u64);
+                        let ld = n + 1;
+                        let zero = <$t as Elem>::from_f64(0.0);
+                        let mut a: Vec<$t> = (0..ld * n)
+                            .map(|_| <$t as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut b: Vec<$t> = (0..ld * n)
+                            .map(|_| <$t as Elem>::sample(&mut rng))
+                            .collect();
+                        let at = |i: usize, j: usize| i + j * ld;
+                        match kind {
+                            1 => {
+                                // upper triangular pair: fully permutable
+                                for j in 0..n {
+                                    for i in j + 1..n {
+                                        a[at(i, j)] = zero;
+                                        b[at(i, j)] = zero;
+                                    }
+                                }
+                            }
+                            2 if n > 2 => {
+                                // singular B (infinite eigenvalue) and a decoupled row/column
+                                for j in 0..n {
+                                    b[at(n / 2, j)] = zero;
+                                }
+                                for j in 0..n {
+                                    if j != 0 {
+                                        a[at(0, j)] = zero;
+                                        b[at(0, j)] = zero;
+                                    }
+                                }
+                            }
+                            3 => {
+                                for x in a.iter_mut() {
+                                    *x = *x * <$t as Elem>::from_f64($big);
+                                }
+                            }
+                            4 => {
+                                for x in b.iter_mut() {
+                                    *x = *x * <$t as Elem>::from_f64(1.0 / $big);
+                                }
+                            }
+                            5 => {
+                                for x in a.iter_mut() {
+                                    *x = *x * <$t as Elem>::from_f64(1.0 / $big);
+                                }
+                            }
+                            _ => {}
+                        }
+                        let ni = n as i32;
+                        let ldi = ld as i32;
+                        let opt = $ws(jl, jr, ni);
+                        let lwork = if small_work {
+                            if $cplx {
+                                (2 * n).max(1)
+                            } else {
+                                (8 * n).max(1)
+                            }
+                        } else {
+                            opt as usize
+                        };
+                        let w0 = vec![<$t as Elem>::from_f64(0.5); lwork];
+                        let rw0 = vec![<$r as Elem>::from_f64(0.5); (8 * n).max(1)];
+                        let (vl0, vr0): (Vec<$t>, Vec<$t>) = (
+                            (0..ld * n)
+                                .map(|_| <$t as Elem>::sample(&mut rng))
+                                .collect(),
+                            (0..ld * n)
+                                .map(|_| <$t as Elem>::sample(&mut rng))
+                                .collect(),
+                        );
+                        let ev0 = vec![<$t as Elem>::from_f64(0.0); n];
+                        let er0 = vec![<$r as Elem>::from_f64(0.0); n];
+                        let out_r =
+                            $call_rust(jl, jr, n, ld, &a, &b, &vl0, &vr0, &w0, &rw0, &ev0, &er0);
+                        let out_f =
+                            $call_fort(jl, jr, n, ld, &a, &b, &vl0, &vr0, &w0, &rw0, &ev0, &er0);
+                        let c = format!("n={n} kind={kind} {jl:?} {jr:?} small_work={small_work}");
+                        assert_eq!(out_r.info, out_f.info, "{name} info {c}");
+                        assert_bit_exact(&out_r.a, &out_f.a, &format!("{name}ggev3 a"), &c);
+                        assert_bit_exact(&out_r.b, &out_f.b, &format!("{name}ggev3 b"), &c);
+                        assert_bit_exact(&out_r.vl, &out_f.vl, &format!("{name}ggev3 vl"), &c);
+                        assert_bit_exact(&out_r.vr, &out_f.vr, &format!("{name}ggev3 vr"), &c);
+                        assert_bit_exact(&out_r.e1, &out_f.e1, &format!("{name}ggev3 e1"), &c);
+                        assert_bit_exact(&out_r.e2, &out_f.e2, &format!("{name}ggev3 e2"), &c);
+                        assert_bit_exact(&out_r.e3, &out_f.e3, &format!("{name}ggev3 e3"), &c);
+                        assert_bit_exact(&out_r.w1, &out_f.w1, &format!("{name}ggev3 work1"), &c);
+                        let _ = ldi;
+                        ran += 1;
+                    }
+                }
+            }
+        }
+        assert!(ran > 0);
+    }};
+}
+
+#[test]
+fn parity_ggev3() {
+    use lapack_rs::ggev3 as g;
+    ggev_runners_real!(ggev3_rs_s, ggev3_ff_s, f32, g::sggev3, ffi_gen::sggev3_);
+    ggev_runners_real!(ggev3_rs_d, ggev3_ff_d, f64, g::dggev3, ffi_gen::dggev3_);
+    ggev_runners_cplx!(
+        ggev3_rs_c,
+        ggev3_ff_c,
+        Complex<f32>,
+        f32,
+        g::cggev3,
+        ffi_gen::cggev3_
+    );
+    ggev_runners_cplx!(
+        ggev3_rs_z,
+        ggev3_ff_z,
+        Complex<f64>,
+        f64,
+        g::zggev3,
+        ffi_gen::zggev3_
+    );
+    check_ggev3!(
+        "s",
+        f32,
+        f32,
+        false,
+        1e33,
+        ggev3_rs_s,
+        ggev3_ff_s,
+        g::sggev3_work_size,
+        54000
+    );
+    check_ggev3!(
+        "d",
+        f64,
+        f64,
+        false,
+        1e295,
+        ggev3_rs_d,
+        ggev3_ff_d,
+        g::dggev3_work_size,
+        54001
+    );
+    check_ggev3!(
+        "c",
+        Complex<f32>,
+        f32,
+        true,
+        1e33,
+        ggev3_rs_c,
+        ggev3_ff_c,
+        g::cggev3_work_size,
+        54002
+    );
+    check_ggev3!(
+        "z",
+        Complex<f64>,
+        f64,
+        true,
+        1e295,
+        ggev3_rs_z,
+        ggev3_ff_z,
+        g::zggev3_work_size,
+        54003
+    );
+}
+
+macro_rules! check_gges3_real {
+    ($name:expr, $t:ty, $big:expr, $rust:path, $fort:path, $ws:path, $sel:path, $seed:expr) => {{
+        use lapack_rs::options::{EigJob, SortEig};
+        let name: &str = $name;
+        let mut ran = 0usize;
+        for n in [1usize, 2, 3, 5, 8, 12, 90, 135] {
+            for kind in 0..6usize {
+                for (jl, jr) in [
+                    (EigJob::NoVectors, EigJob::NoVectors),
+                    (EigJob::Vectors, EigJob::Vectors),
+                    (EigJob::Vectors, EigJob::NoVectors),
+                ] {
+                    for sort in [SortEig::NotSorted, SortEig::Sorted] {
+                        for small in [false, true] {
+                            if (small && n >= 75)
+                                || (n >= 90
+                                    && (kind > 3
+                                        || (jl, jr) == (EigJob::Vectors, EigJob::NoVectors)))
+                            {
+                                continue;
+                            }
+                            let mut rng = Rng::new($seed + (n * 131 + kind * 17) as u64);
+                            let ld = n + 1;
+                            let (a0, b0) = gen_pair_kind::<$t>(&mut rng, n, ld, kind, $big);
+                            let ni = n as i32;
+                            let ldi = ld as i32;
+                            let lwork = if small {
+                                (6 * n + 16).max(1)
+                            } else {
+                                $ws(jl, jr, sort, ni) as usize
+                            };
+                            let zero = <$t as Elem>::from_f64(0.0);
+                            let w0 = vec![<$t as Elem>::from_f64(0.5); lwork];
+                            let (vl0, vr0): (Vec<$t>, Vec<$t>) = (
+                                (0..ld * n)
+                                    .map(|_| <$t as Elem>::sample(&mut rng))
+                                    .collect(),
+                                (0..ld * n)
+                                    .map(|_| <$t as Elem>::sample(&mut rng))
+                                    .collect(),
+                            );
+                            let (mut a_r, mut b_r) = (fa(&a0, &[ld, n]), fa(&b0, &[ld, n]));
+                            let (mut vl_r, mut vr_r) = (fa(&vl0, &[ld, n]), fa(&vr0, &[ld, n]));
+                            let (mut ar, mut ai, mut be) = (
+                                FortranArray::new(&vec![zero; n], &[n]),
+                                FortranArray::new(&vec![zero; n], &[n]),
+                                FortranArray::new(&vec![zero; n], &[n]),
+                            );
+                            let mut w_r = FortranArray::new(&w0, &[lwork]);
+                            let mut bw_r = vec![false; n];
+                            let mut sel = |a: $t, _b: $t, c: $t| a < 0.3 * c;
+                            let (sdim_r, info_r) = $rust(
+                                jl, jr, sort, &mut sel, ni, &mut a_r, ldi, &mut b_r, ldi, &mut ar,
+                                &mut ai, &mut be, &mut vl_r, ldi, &mut vr_r, ldi, &mut w_r,
+                                &mut bw_r,
+                            )
+                            .unwrap();
+                            let (mut a_f, mut b_f, mut vl_f, mut vr_f, mut w_f) =
+                                (a0.clone(), b0.clone(), vl0.clone(), vr0.clone(), w0.clone());
+                            w_f.resize(lwork + 64 * n + 64, <$t as Elem>::from_f64(0.5));
+                            let (mut ar_f, mut ai_f, mut be_f) =
+                                (vec![zero; n], vec![zero; n], vec![zero; n]);
+                            let mut bw_f = vec![0i32; n + 1];
+                            let (mut sdim_f, mut info_f, lw) = (0, 0, lwork as i32);
+                            unsafe {
+                                $fort(
+                                    &(jl.to_char() as i8),
+                                    &(jr.to_char() as i8),
+                                    &(if sort == SortEig::Sorted { b'S' } else { b'N' } as i8),
+                                    $sel,
+                                    &ni,
+                                    a_f.as_mut_ptr(),
+                                    &ldi,
+                                    b_f.as_mut_ptr(),
+                                    &ldi,
+                                    &mut sdim_f,
+                                    ar_f.as_mut_ptr(),
+                                    ai_f.as_mut_ptr(),
+                                    be_f.as_mut_ptr(),
+                                    vl_f.as_mut_ptr(),
+                                    &ldi,
+                                    vr_f.as_mut_ptr(),
+                                    &ldi,
+                                    w_f.as_mut_ptr(),
+                                    &lw,
+                                    bw_f.as_mut_ptr(),
+                                    &mut info_f,
+                                    1,
+                                    1,
+                                    1,
+                                )
+                            };
+                            let c =
+                                format!("n={n} kind={kind} {jl:?} {jr:?} {sort:?} small={small}");
+                            assert_eq!((sdim_r, info_r), (sdim_f, info_f), "{name} sdim/info {c}");
+                            assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}gges3 a"), &c);
+                            assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}gges3 b"), &c);
+                            assert_bit_exact(
+                                vl_r.get_data(),
+                                &vl_f,
+                                &format!("{name}gges3 vsl"),
+                                &c,
+                            );
+                            assert_bit_exact(
+                                vr_r.get_data(),
+                                &vr_f,
+                                &format!("{name}gges3 vsr"),
+                                &c,
+                            );
+                            assert_bit_exact(
+                                ar.get_data(),
+                                &ar_f,
+                                &format!("{name}gges3 alphar"),
+                                &c,
+                            );
+                            assert_bit_exact(
+                                ai.get_data(),
+                                &ai_f,
+                                &format!("{name}gges3 alphai"),
+                                &c,
+                            );
+                            assert_bit_exact(
+                                be.get_data(),
+                                &be_f,
+                                &format!("{name}gges3 beta"),
+                                &c,
+                            );
+                            assert_bit_exact(
+                                &w_r.get_data()[..1],
+                                &w_f[..1],
+                                &format!("{name}gges3 work1"),
+                                &c,
+                            );
+                            if sort == SortEig::Sorted && info_f < ni + 1 {
+                                let bf: Vec<bool> = bw_f[..n].iter().map(|&x| x != 0).collect();
+                                assert_eq!(bw_r, bf, "{name} bwork {c}");
+                            }
+                            ran += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(ran > 0);
+    }};
+}
+
+macro_rules! check_gges3_cplx {
+    ($name:expr, $t:ty, $r:ty, $big:expr, $rust:path, $fort:path, $ws:path, $sel:path, $seed:expr) => {{
+        use lapack_rs::options::{EigJob, SortEig};
+        let name: &str = $name;
+        for n in [1usize, 2, 3, 5, 8, 12, 90, 135] {
+            for kind in 0..6usize {
+                for (jl, jr) in [
+                    (EigJob::NoVectors, EigJob::NoVectors),
+                    (EigJob::Vectors, EigJob::Vectors),
+                    (EigJob::Vectors, EigJob::NoVectors),
+                ] {
+                    for sort in [SortEig::NotSorted, SortEig::Sorted] {
+                        for small in [false, true] {
+                            if (small && n >= 75)
+                                || (n >= 90
+                                    && (kind > 3
+                                        || (jl, jr) == (EigJob::Vectors, EigJob::NoVectors)))
+                            {
+                                continue;
+                            }
+                            let mut rng = Rng::new($seed + (n * 131 + kind * 17) as u64);
+                            let ld = n + 1;
+                            let (a0, b0) = gen_pair_kind::<$t>(&mut rng, n, ld, kind, $big);
+                            let ni = n as i32;
+                            let ldi = ld as i32;
+                            let lwork = if small {
+                                (2 * n).max(1)
+                            } else {
+                                $ws(jl, jr, sort, ni) as usize
+                            };
+                            let zero = <$t as Elem>::from_f64(0.0);
+                            let w0 = vec![<$t as Elem>::from_f64(0.5); lwork];
+                            let rw0 = vec![<$r as Elem>::from_f64(0.5); (8 * n).max(1)];
+                            let (vl0, vr0): (Vec<$t>, Vec<$t>) = (
+                                (0..ld * n)
+                                    .map(|_| <$t as Elem>::sample(&mut rng))
+                                    .collect(),
+                                (0..ld * n)
+                                    .map(|_| <$t as Elem>::sample(&mut rng))
+                                    .collect(),
+                            );
+                            let (mut a_r, mut b_r) = (fa(&a0, &[ld, n]), fa(&b0, &[ld, n]));
+                            let (mut vl_r, mut vr_r) = (fa(&vl0, &[ld, n]), fa(&vr0, &[ld, n]));
+                            let (mut al, mut be) = (
+                                FortranArray::new(&vec![zero; n], &[n]),
+                                FortranArray::new(&vec![zero; n], &[n]),
+                            );
+                            let mut w_r = FortranArray::new(&w0, &[lwork]);
+                            let mut rw_r = FortranArray::new(&rw0, &[rw0.len()]);
+                            let mut bw_r = vec![false; n];
+                            let mut sel = |a: $t, b: $t| a.re < 0.3 * b.re;
+                            let (sdim_r, info_r) = $rust(
+                                jl, jr, sort, &mut sel, ni, &mut a_r, ldi, &mut b_r, ldi, &mut al,
+                                &mut be, &mut vl_r, ldi, &mut vr_r, ldi, &mut w_r, &mut rw_r,
+                                &mut bw_r,
+                            )
+                            .unwrap();
+                            let (mut a_f, mut b_f, mut vl_f, mut vr_f, mut w_f, mut rw_f) = (
+                                a0.clone(),
+                                b0.clone(),
+                                vl0.clone(),
+                                vr0.clone(),
+                                w0.clone(),
+                                rw0.clone(),
+                            );
+                            w_f.resize(lwork + 64 * n + 64, <$t as Elem>::from_f64(0.5));
+                            rw_f.resize(rw0.len() + 64, <$r as Elem>::from_f64(0.5));
+                            let (mut al_f, mut be_f) = (vec![zero; n], vec![zero; n]);
+                            let mut bw_f = vec![0i32; n + 1];
+                            let (mut sdim_f, mut info_f, lw) = (0, 0, lwork as i32);
+                            unsafe {
+                                $fort(
+                                    &(jl.to_char() as i8),
+                                    &(jr.to_char() as i8),
+                                    &(if sort == SortEig::Sorted { b'S' } else { b'N' } as i8),
+                                    $sel,
+                                    &ni,
+                                    a_f.as_mut_ptr(),
+                                    &ldi,
+                                    b_f.as_mut_ptr(),
+                                    &ldi,
+                                    &mut sdim_f,
+                                    al_f.as_mut_ptr(),
+                                    be_f.as_mut_ptr(),
+                                    vl_f.as_mut_ptr(),
+                                    &ldi,
+                                    vr_f.as_mut_ptr(),
+                                    &ldi,
+                                    w_f.as_mut_ptr(),
+                                    &lw,
+                                    rw_f.as_mut_ptr(),
+                                    bw_f.as_mut_ptr(),
+                                    &mut info_f,
+                                    1,
+                                    1,
+                                    1,
+                                )
+                            };
+                            let c =
+                                format!("n={n} kind={kind} {jl:?} {jr:?} {sort:?} small={small}");
+                            assert_eq!((sdim_r, info_r), (sdim_f, info_f), "{name} sdim/info {c}");
+                            assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}gges3 a"), &c);
+                            assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}gges3 b"), &c);
+                            assert_bit_exact(
+                                vl_r.get_data(),
+                                &vl_f,
+                                &format!("{name}gges3 vsl"),
+                                &c,
+                            );
+                            assert_bit_exact(
+                                vr_r.get_data(),
+                                &vr_f,
+                                &format!("{name}gges3 vsr"),
+                                &c,
+                            );
+                            assert_bit_exact(
+                                al.get_data(),
+                                &al_f,
+                                &format!("{name}gges3 alpha"),
+                                &c,
+                            );
+                            assert_bit_exact(
+                                be.get_data(),
+                                &be_f,
+                                &format!("{name}gges3 beta"),
+                                &c,
+                            );
+                            assert_bit_exact(
+                                &w_r.get_data()[..1],
+                                &w_f[..1],
+                                &format!("{name}gges3 work1"),
+                                &c,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }};
+}
+
+#[test]
+fn parity_gges3() {
+    use lapack_rs::gges3 as g;
+    check_gges3_real!(
+        "s",
+        f32,
+        1e33,
+        g::sgges3,
+        ffi_gen::sgges3_,
+        g::sgges3_work_size,
+        sel_s,
+        55000
+    );
+    check_gges3_real!(
+        "d",
+        f64,
+        1e295,
+        g::dgges3,
+        ffi_gen::dgges3_,
+        g::dgges3_work_size,
+        sel_d,
+        55001
+    );
+    check_gges3_cplx!(
+        "c",
+        Complex<f32>,
+        f32,
+        1e33,
+        g::cgges3,
+        ffi_gen::cgges3_,
+        g::cgges3_work_size,
+        sel_c,
+        55002
+    );
+    check_gges3_cplx!(
+        "z",
+        Complex<f64>,
+        f64,
+        1e295,
+        g::zgges3,
+        ffi_gen::zgges3_,
+        g::zgges3_work_size,
+        sel_z,
+        55003
     );
 }

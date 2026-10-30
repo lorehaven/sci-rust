@@ -73,7 +73,7 @@ use crate::options::{BalanceJob, Compz, EigJob, MatrixType, SchurJob, Side, Sort
 use crate::tgsen::{ctgsen, dtgsen, stgsen, ztgsen};
 
 /// `xLASCL('G', 0, 0, cfrom, cto, n, 1, v, n)` on a 1-D array (lascl wants a 2-D view).
-fn scale_vec<T: Number, R: Copy>(
+pub(crate) fn scale_vec<T: Number, R: Copy>(
     lascl: fn(MatrixType, i32, i32, R, R, i32, i32, &mut FortranArray<T>, i32) -> Result<()>,
     cfrom: R,
     cto: R,

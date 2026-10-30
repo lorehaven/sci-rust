@@ -53,13 +53,13 @@ use crate::lasq2::{dlasq2, slasq2};
 use crate::options::EigRange;
 
 /// Copies `len` elements starting at the 1-based `start` into a new array.
-fn sub<T: Number>(a: &FortranArray<T>, start: i32, len: i32) -> FortranArray<T> {
+pub(crate) fn sub<T: Number>(a: &FortranArray<T>, start: i32, len: i32) -> FortranArray<T> {
     let v = a.get_data()[(start - 1) as usize..][..len as usize].to_vec();
     FortranArray::new(&v, &[len.max(1) as usize])
 }
 
 /// Writes `src` back over the part of `a` it was copied from.
-fn put<T: Number>(a: &mut FortranArray<T>, start: i32, src: &FortranArray<T>) {
+pub(crate) fn put<T: Number>(a: &mut FortranArray<T>, start: i32, src: &FortranArray<T>) {
     let n = src.get_data().len();
     a.get_data_mut()[(start - 1) as usize..][..n].copy_from_slice(src.get_data());
 }

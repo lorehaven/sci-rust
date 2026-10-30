@@ -28069,6 +28069,114 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn ssyevr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f32,
+            m: *mut i32,
+            w: *mut f32,
+            z: *mut f32,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut f32,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dsyevr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f64,
+            m: *mut i32,
+            w: *mut f64,
+            z: *mut f64,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut f64,
+            lwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn cheevr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f32,
+            m: *mut i32,
+            w: *mut f32,
+            z: *mut Complex<f32>,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            lrwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zheevr_(
+            jobz: *const c_char,
+            range: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            abstol: *const f64,
+            m: *mut i32,
+            w: *mut f64,
+            z: *mut Complex<f64>,
+            ldz: *const i32,
+            isuppz: *mut i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            lrwork: *const i32,
+            iwork: *mut i32,
+            liwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
         pub fn sstemr_(
             jobz: *const c_char,
             range: *const c_char,
@@ -78981,5 +79089,436 @@ fn stemr_arguments_and_query() {
     assert_eq!(
         lapack_rs::stemr::dstemr_work_size(EigJob::Vectors, n as i32),
         (90, 50)
+    );
+}
+
+// ---------------------------------------------------------------- syevr ---
+
+fn check_syevr<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    name: &str,
+    complex: bool,
+    rust: &dyn Fn(
+        lapack_rs::options::EigJob,
+        lapack_rs::options::EigRange,
+        lapack_rs::options::Uplo,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        R,
+        R,
+        i32,
+        i32,
+        R,
+        &mut i32,
+        &mut FortranArray<R>,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<i32>,
+        &mut FortranArray<T>,
+        &mut FortranArray<R>,
+        &mut FortranArray<i32>,
+    ) -> lapack_rs::error::Result<i32>,
+    fortran: &dyn Fn(
+        i8,
+        i8,
+        i8,
+        i32,
+        &mut [T],
+        i32,
+        R,
+        R,
+        i32,
+        i32,
+        R,
+        &mut i32,
+        &mut [R],
+        &mut [T],
+        i32,
+        &mut [i32],
+        &mut [T],
+        i32,
+        &mut [R],
+        i32,
+        &mut [i32],
+        i32,
+    ) -> i32,
+    size: &dyn Fn(lapack_rs::options::Uplo, i32) -> (i32, i32, i32),
+    (tiny, huge): (f64, f64),
+    seed: u64,
+) {
+    use lapack_rs::options::{EigJob, EigRange, Uplo};
+    let mut cases = 0;
+    let mut infos = std::collections::BTreeMap::new();
+    for &n in &[0i32, 1, 2, 3, 5, 8, 13, 40] {
+        for jobz in [EigJob::NoVectors, EigJob::Vectors] {
+            for uplo in [Uplo::Upper, Uplo::Lower] {
+                for kind in 0..6usize {
+                    let ranges: Vec<(EigRange, f64, f64, i32, i32)> = vec![
+                        (EigRange::All, 0.0, 0.0, 1, n),
+                        (EigRange::Value, -0.5, 0.7, 1, n),
+                        (EigRange::Value, -100.0, 100.0, 1, n),
+                        (EigRange::Index, 0.0, 0.0, 1, n),
+                        (EigRange::Index, 0.0, 0.0, 1, (n / 2).max(1).min(n.max(1))),
+                        (EigRange::Index, 0.0, 0.0, (n / 2).max(1), n),
+                    ];
+                    for (range, vl, vu, il, iu) in ranges {
+                        if n == 0 && range == EigRange::Index {
+                            continue;
+                        }
+                        for abstol in [0.0, 1e-3] {
+                            let (opt, lrw_opt, liw_opt) = size(uplo, n);
+                            let (minw, minrw) = if n <= 1 {
+                                (1, 1)
+                            } else if complex {
+                                (2 * n, 24 * n)
+                            } else {
+                                (26 * n, 1)
+                            };
+                            let mut lworks = vec![minw, opt];
+                            lworks.sort_unstable();
+                            lworks.dedup();
+                            for &lwork in &lworks {
+                                let nu = n as usize;
+                                let k1 = nu.max(1);
+                                let ld = k1 + (kind % 2);
+                                let mut rng = Rng::new(seed + (n * 13 + kind as i32) as u64);
+                                let mut a0 = rand_mat::<T>(&mut rng, ld, k1);
+                                match kind {
+                                    1 => a0.iter_mut().for_each(|x| *x = *x * T::from_f64(tiny)),
+                                    2 => a0.iter_mut().for_each(|x| *x = *x * T::from_f64(huge)),
+                                    3 => {
+                                        for j in 0..nu {
+                                            for i in 0..nu {
+                                                if i != j {
+                                                    a0[j * ld + i] = T::zero();
+                                                }
+                                            }
+                                        }
+                                    }
+                                    4 => a0.iter_mut().for_each(|x| *x = T::zero()),
+                                    5 => {
+                                        // clustered spectrum: near-multiple of identity
+                                        for j in 0..nu {
+                                            for i in 0..nu {
+                                                let v = a0[j * ld + i] * T::from_f64(1e-4);
+                                                a0[j * ld + i] =
+                                                    if i == j { v + T::from_f64(1.0) } else { v };
+                                            }
+                                        }
+                                    }
+                                    _ => {}
+                                }
+                                let w0 = vec![R::from_f64(-1.0); k1];
+                                let z0 = vec![T::from_f64(0.5); ld * k1];
+                                let work0: Vec<T> = (0..lwork as usize)
+                                    .map(|i| T::from_f64(0.25 + i as f64 * 1e-3))
+                                    .collect();
+                                let lrwork = if complex { lrw_opt.max(minrw) } else { 1 };
+                                let rw0: Vec<R> = (0..lrwork.max(1) as usize)
+                                    .map(|i| R::from_f64(0.5 + i as f64 * 1e-3))
+                                    .collect();
+                                let liwork = liw_opt.max(1);
+                                let iw0 = vec![-3i32; liwork as usize];
+                                let is0 = vec![-8i32; 2 * k1];
+                                let sc = if kind == 1 {
+                                    tiny
+                                } else if kind == 2 {
+                                    huge
+                                } else {
+                                    1.0
+                                };
+                                let (vl_s, vu_s) = (vl * sc, vu * sc);
+                                let case = format!(
+                                    "n={n} {jobz:?} {range:?} {uplo:?} kind={kind} vl={vl} vu={vu} il={il} iu={iu} abstol={abstol} lwork={lwork}"
+                                );
+                                let mut a_r = fa(&a0, &[ld, k1]);
+                                let mut w_r = fa(&w0, &[k1]);
+                                let mut z_r = fa(&z0, &[ld, k1]);
+                                let mut is_r = FortranArray::new(&is0, &[2 * k1]);
+                                let mut work_r = fa(&work0, &[lwork as usize]);
+                                let mut rw_r = fa(&rw0, &[rw0.len()]);
+                                let mut iw_r = FortranArray::new(&iw0, &[iw0.len()]);
+                                let mut m_r = -1;
+                                let info_r = rust(
+                                    jobz,
+                                    range,
+                                    uplo,
+                                    n,
+                                    &mut a_r,
+                                    ld as i32,
+                                    R::from_f64(vl_s),
+                                    R::from_f64(vu_s),
+                                    il,
+                                    iu,
+                                    R::from_f64(abstol),
+                                    &mut m_r,
+                                    &mut w_r,
+                                    &mut z_r,
+                                    ld as i32,
+                                    &mut is_r,
+                                    &mut work_r,
+                                    &mut rw_r,
+                                    &mut iw_r,
+                                )
+                                .unwrap();
+                                let (mut a_f, mut w_f, mut z_f, mut is_f) =
+                                    (a0.clone(), w0.clone(), z0.clone(), is0.clone());
+                                let (mut work_f, mut rw_f, mut iw_f) =
+                                    (work0.clone(), rw0.clone(), iw0.clone());
+                                let mut m_f = -1;
+                                let jc = if jobz == EigJob::Vectors { b'V' } else { b'N' } as i8;
+                                let info_f = fortran(
+                                    jc,
+                                    range.to_char() as i8,
+                                    uplo.to_char() as i8,
+                                    n,
+                                    &mut a_f,
+                                    ld as i32,
+                                    R::from_f64(vl_s),
+                                    R::from_f64(vu_s),
+                                    il,
+                                    iu,
+                                    R::from_f64(abstol),
+                                    &mut m_f,
+                                    &mut w_f,
+                                    &mut z_f,
+                                    ld as i32,
+                                    &mut is_f,
+                                    &mut work_f,
+                                    lwork,
+                                    &mut rw_f,
+                                    lrwork,
+                                    &mut iw_f,
+                                    liwork,
+                                );
+                                *infos.entry(info_f).or_insert(0) += 1;
+                                assert_eq!((info_r, m_r), (info_f, m_f), "{name} info/m {case}");
+                                assert_bit_exact(
+                                    a_r.get_data(),
+                                    &a_f,
+                                    &format!("{name} (a)"),
+                                    &case,
+                                );
+                                let mm = m_f.max(0) as usize;
+                                assert_bit_exact(
+                                    &w_r.get_data()[..mm],
+                                    &w_f[..mm],
+                                    &format!("{name} (w)"),
+                                    &case,
+                                );
+                                if jobz == EigJob::Vectors {
+                                    for j in 0..mm {
+                                        assert_bit_exact(
+                                            &z_r.get_data()[j * ld..j * ld + nu],
+                                            &z_f[j * ld..j * ld + nu],
+                                            &format!("{name} (z col {j})"),
+                                            &case,
+                                        );
+                                    }
+                                }
+                                assert_bit_exact(
+                                    &work_r.get_data()[..1],
+                                    &work_f[..1],
+                                    &format!("{name} (work1)"),
+                                    &case,
+                                );
+                                if complex {
+                                    assert_bit_exact(
+                                        &rw_r.get_data()[..1],
+                                        &rw_f[..1],
+                                        &format!("{name} (rwork1)"),
+                                        &case,
+                                    );
+                                }
+                                assert_eq!(iw_r.get_data()[0], iw_f[0], "{name} iwork1 {case}");
+                                cases += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    eprintln!("{name} info histogram: {infos:?} cases={cases}");
+    assert!(cases > 1000);
+}
+
+macro_rules! syevr_ffi_real {
+    ($fortran:path, $t:ty) => {
+        |jobz: i8,
+         range: i8,
+         uplo: i8,
+         n: i32,
+         a: &mut [$t],
+         lda: i32,
+         vl: $t,
+         vu: $t,
+         il: i32,
+         iu: i32,
+         abstol: $t,
+         m: &mut i32,
+         w: &mut [$t],
+         z: &mut [$t],
+         ldz: i32,
+         isuppz: &mut [i32],
+         work: &mut [$t],
+         lwork: i32,
+         _rwork: &mut [$t],
+         _lrwork: i32,
+         iwork: &mut [i32],
+         liwork: i32| {
+            let mut info = 0;
+            unsafe {
+                $fortran(
+                    &jobz,
+                    &range,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    &vl,
+                    &vu,
+                    &il,
+                    &iu,
+                    &abstol,
+                    m,
+                    w.as_mut_ptr(),
+                    z.as_mut_ptr(),
+                    &ldz,
+                    isuppz.as_mut_ptr(),
+                    work.as_mut_ptr(),
+                    &lwork,
+                    iwork.as_mut_ptr(),
+                    &liwork,
+                    &mut info,
+                    1,
+                    1,
+                    1,
+                );
+            }
+            info
+        }
+    };
+}
+macro_rules! syevr_ffi_complex {
+    ($fortran:path, $t:ty, $r:ty) => {
+        |jobz: i8,
+         range: i8,
+         uplo: i8,
+         n: i32,
+         a: &mut [$t],
+         lda: i32,
+         vl: $r,
+         vu: $r,
+         il: i32,
+         iu: i32,
+         abstol: $r,
+         m: &mut i32,
+         w: &mut [$r],
+         z: &mut [$t],
+         ldz: i32,
+         isuppz: &mut [i32],
+         work: &mut [$t],
+         lwork: i32,
+         rwork: &mut [$r],
+         lrwork: i32,
+         iwork: &mut [i32],
+         liwork: i32| {
+            let mut info = 0;
+            unsafe {
+                $fortran(
+                    &jobz,
+                    &range,
+                    &uplo,
+                    &n,
+                    a.as_mut_ptr(),
+                    &lda,
+                    &vl,
+                    &vu,
+                    &il,
+                    &iu,
+                    &abstol,
+                    m,
+                    w.as_mut_ptr(),
+                    z.as_mut_ptr(),
+                    &ldz,
+                    isuppz.as_mut_ptr(),
+                    work.as_mut_ptr(),
+                    &lwork,
+                    rwork.as_mut_ptr(),
+                    &lrwork,
+                    iwork.as_mut_ptr(),
+                    &liwork,
+                    &mut info,
+                    1,
+                    1,
+                    1,
+                );
+            }
+            info
+        }
+    };
+}
+
+#[test]
+fn parity_syevr() {
+    use lapack_rs::syevr as s;
+    check_syevr::<f32, f32>(
+        "ssyevr",
+        false,
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, is, wk, _rw, iw| {
+            s::ssyevr(
+                j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, is, wk, iw,
+            )
+        },
+        &syevr_ffi_real!(ffi_gen::ssyevr_, f32),
+        &|u, n| {
+            let (a, b) = s::ssyevr_work_size(u, n);
+            (a, 0, b)
+        },
+        (1e-22, 1e12),
+        75000,
+    );
+    check_syevr::<f64, f64>(
+        "dsyevr",
+        false,
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, is, wk, _rw, iw| {
+            s::dsyevr(
+                j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, is, wk, iw,
+            )
+        },
+        &syevr_ffi_real!(ffi_gen::dsyevr_, f64),
+        &|u, n| {
+            let (a, b) = s::dsyevr_work_size(u, n);
+            (a, 0, b)
+        },
+        (1e-160, 1e90),
+        75100,
+    );
+    check_syevr::<Complex<f32>, f32>(
+        "cheevr",
+        true,
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, is, wk, rw, iw| {
+            s::cheevr(
+                j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, is, wk, rw, iw,
+            )
+        },
+        &syevr_ffi_complex!(ffi_gen::cheevr_, Complex<f32>, f32),
+        &s::cheevr_work_size,
+        (1e-22, 1e12),
+        75200,
+    );
+    check_syevr::<Complex<f64>, f64>(
+        "zheevr",
+        true,
+        &|j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, is, wk, rw, iw| {
+            s::zheevr(
+                j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, is, wk, rw, iw,
+            )
+        },
+        &syevr_ffi_complex!(ffi_gen::zheevr_, Complex<f64>, f64),
+        &s::zheevr_work_size,
+        (1e-160, 1e90),
+        75300,
     );
 }

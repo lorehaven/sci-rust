@@ -295,6 +295,8 @@ pub mod sptrf;
 pub mod stegr;
 /// stemr (MRRR tridiagonal eigensolver)
 pub mod stemr;
+/// syevr / heevr (MRRR symmetric / Hermitian eigensolver)
+pub mod syevr;
 /// tptri / tptrs (packed triangular inverse and solve)
 pub mod tptri;
 /// trtrs (triangular solve)

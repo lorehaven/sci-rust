@@ -269,8 +269,20 @@ pub mod trti2;
 /// trtri (triangular inverse)
 pub mod trtri;
 
+/// lag2s and friends (precision conversions)
+pub mod lag2s;
+/// largv / lartv / lar2v (vectors of plane rotations)
+pub mod largv;
+/// lagtm / lascl2 / lapll / lags2 / laic1 / gtts2 / ptts2 (small auxiliaries)
+pub mod lasmall;
+/// ppcon / tpcon / lantp / pprfs / tprfs / ppsvx and packed equilibration
+pub mod ppcon;
 /// pptrf / pptrs / pptri / ppsv / ppequ (packed positive definite)
 pub mod pptrf;
+/// pvgrw (reciprocal pivot growth factors)
+pub mod pvgrw;
+/// sptrf and friends (packed symmetric / Hermitian indefinite)
+pub mod sptrf;
 /// tptri / tptrs (packed triangular inverse and solve)
 pub mod tptri;
 /// trtrs (triangular solve)
@@ -877,6 +889,8 @@ pub mod lahr2;
 /// trexc implementation
 pub mod trexc;
 
+/// latps (packed triangular solve with scaling)
+pub mod latps;
 /// latrs implementation
 pub mod latrs;
 

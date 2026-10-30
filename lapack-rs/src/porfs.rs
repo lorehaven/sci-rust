@@ -79,6 +79,7 @@ macro_rules! porfs_real {
                     x.copy_from_slice(&xa.get_data()[..x.len()]);
                     isgn.copy_from_slice(&ia.get_data()[..isgn.len()]);
                 },
+                None,
             )?;
             if nu > 0 {
                 let wm = work.get_data_mut();
@@ -132,6 +133,7 @@ macro_rules! porfs_complex {
                     v.copy_from_slice(&va.get_data()[..v.len()]);
                     x.copy_from_slice(&xa.get_data()[..x.len()]);
                 },
+                None,
             )?;
             if nu > 0 {
                 work.get_data_mut()[..nu].copy_from_slice(&res);
@@ -152,7 +154,7 @@ porfs_complex!(
     zporfs, f64, zlacn2
 );
 
-fn porfs<T, L>(
+pub(crate) fn porfs<T, L>(
     complex: bool,
     uplo: Uplo,
     n: i32,
@@ -172,6 +174,7 @@ fn porfs<T, L>(
     bnd: &mut Vec<T::Real>,
     isgn: &mut Vec<i32>,
     mut lacn2: L,
+    alt_solve: Option<&dyn Fn(&mut [T])>,
 ) -> Result<()>
 where
     T: Scalar + Number,
@@ -265,7 +268,10 @@ where
             let s = backward_error(res, bnd, &c);
             berr[j] = s;
             if berr[j] > c.eps && two * berr[j] <= lstres && count <= 5 {
-                potrs_kernel(uplo, nu, 1, af, ldfu, res, nu, tr);
+                match alt_solve {
+                    Some(f) => f(res),
+                    None => potrs_kernel(uplo, nu, 1, af, ldfu, res, nu, tr),
+                }
                 for i in 0..nu {
                     x[xo + i] = x[xo + i] + res[i];
                 }
@@ -284,11 +290,17 @@ where
                 break;
             }
             if kase == 1 {
-                potrs_kernel(uplo, nu, 1, af, ldfu, res, nu, tr);
+                match alt_solve {
+                    Some(f) => f(res),
+                    None => potrs_kernel(uplo, nu, 1, af, ldfu, res, nu, tr),
+                }
                 scale_by_bounds(res, bnd);
             } else if kase == 2 {
                 scale_by_bounds(res, bnd);
-                potrs_kernel(uplo, nu, 1, af, ldfu, res, nu, tr);
+                match alt_solve {
+                    Some(f) => f(res),
+                    None => potrs_kernel(uplo, nu, 1, af, ldfu, res, nu, tr),
+                }
             }
         }
         finish_ferr(&x[xo..xo + nu], &mut ferr[j]);

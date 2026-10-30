@@ -43,6 +43,12 @@ pub mod nrm2;
 /// rot implementation
 pub mod rot;
 
+/// rotg implementation
+pub mod rotg;
+
+/// rotm and rotmg implementation
+pub mod rotm;
+
 /// scal implementation
 pub mod scal;
 

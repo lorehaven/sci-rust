@@ -269,6 +269,10 @@ pub mod trti2;
 /// trtri (triangular inverse)
 pub mod trtri;
 
+/// pptrf / pptrs / pptri / ppsv / ppequ (packed positive definite)
+pub mod pptrf;
+/// tptri / tptrs (packed triangular inverse and solve)
+pub mod tptri;
 /// trtrs (triangular solve)
 pub mod trtrs;
 

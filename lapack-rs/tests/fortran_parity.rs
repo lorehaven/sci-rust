@@ -28069,6 +28069,250 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn spptrf_(uplo: *const c_char, n: *const i32, ap: *mut f32, info: *mut i32, l1: usize);
+        pub fn spptrs_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *const f32,
+            b: *mut f32,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn spptri_(uplo: *const c_char, n: *const i32, ap: *mut f32, info: *mut i32, l1: usize);
+        pub fn sppsv_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *mut f32,
+            b: *mut f32,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn sppequ_(
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const f32,
+            s: *mut f32,
+            scond: *mut f32,
+            amax: *mut f32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn stptri_(
+            uplo: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn stptrs_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *const f32,
+            b: *mut f32,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dpptrf_(uplo: *const c_char, n: *const i32, ap: *mut f64, info: *mut i32, l1: usize);
+        pub fn dpptrs_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *const f64,
+            b: *mut f64,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dpptri_(uplo: *const c_char, n: *const i32, ap: *mut f64, info: *mut i32, l1: usize);
+        pub fn dppsv_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *mut f64,
+            b: *mut f64,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dppequ_(
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const f64,
+            s: *mut f64,
+            scond: *mut f64,
+            amax: *mut f64,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dtptri_(
+            uplo: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dtptrs_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *const f64,
+            b: *mut f64,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn cpptrf_(
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *mut Complex<f32>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn cpptrs_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *const Complex<f32>,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn cpptri_(
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *mut Complex<f32>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn cppsv_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *mut Complex<f32>,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn cppequ_(
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f32>,
+            s: *mut f32,
+            scond: *mut f32,
+            amax: *mut f32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ctptri_(
+            uplo: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *mut Complex<f32>,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn ctptrs_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *const Complex<f32>,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zpptrf_(
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *mut Complex<f64>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zpptrs_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *const Complex<f64>,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zpptri_(
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *mut Complex<f64>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zppsv_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *mut Complex<f64>,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zppequ_(
+            uplo: *const c_char,
+            n: *const i32,
+            ap: *const Complex<f64>,
+            s: *mut f64,
+            scond: *mut f64,
+            amax: *mut f64,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ztptri_(
+            uplo: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            ap: *mut Complex<f64>,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn ztptrs_(
+            uplo: *const c_char,
+            trans: *const c_char,
+            diag: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            ap: *const Complex<f64>,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
         pub fn sgges3_(
             jobvsl: *const c_char,
             jobvsr: *const c_char,
@@ -72186,5 +72430,293 @@ fn parity_gges3() {
         g::zgges3_work_size,
         sel_z,
         55003
+    );
+}
+
+fn pack_tri<T: Copy>(a: &[T], n: usize, lda: usize, upper: bool) -> Vec<T> {
+    let mut v = Vec::with_capacity(n * (n + 1) / 2);
+    for j in 0..n {
+        if upper {
+            for i in 0..=j {
+                v.push(a[i + j * lda]);
+            }
+        } else {
+            for i in j..n {
+                v.push(a[i + j * lda]);
+            }
+        }
+    }
+    v
+}
+
+macro_rules! check_pp {
+    ($name:expr, $t:ty, $r:ty, $seed:expr,
+     $trf:path, $ftrf:path, $trs:path, $ftrs:path, $tri:path, $ftri:path, $sv:path, $fsv:path,
+     $equ:path, $fequ:path, $tptri:path, $ftptri:path, $tptrs:path, $ftptrs:path) => {{
+        use lapack_rs::options::{Diag, Trans, Uplo};
+        let name: &str = $name;
+        let mut ran = 0usize;
+        for n in [1usize, 2, 3, 5, 8, 13] {
+            for uplo in [Uplo::Upper, Uplo::Lower] {
+                for kind in 0..3usize {
+                    let uc = uplo.to_char() as i8;
+                    let a_full = spd_matrix::<$t>(n, $seed + n as u64 * 7 + kind as u64);
+                    let mut ap0 = pack_tri(&a_full, n, n, uplo == Uplo::Upper);
+                    if kind == 1 {
+                        // make the (n/2)th diagonal entry negative via the packed position
+                        let k = n / 2;
+                        let mut pos = 0;
+                        for j in 0..n {
+                            let len = if uplo == Uplo::Upper { j + 1 } else { n - j };
+                            if j == k {
+                                pos += if uplo == Uplo::Upper { j } else { 0 };
+                                ap0[pos] = <$t as Elem>::from_f64(-1.0);
+                                break;
+                            }
+                            pos += len;
+                        }
+                    }
+                    if kind == 2 {
+                        // zero diagonal entry for the triangular routines
+                        let k = n - 1;
+                        let mut pos = 0;
+                        for j in 0..n {
+                            let len = if uplo == Uplo::Upper { j + 1 } else { n - j };
+                            if j == k {
+                                pos += if uplo == Uplo::Upper { j } else { 0 };
+                                ap0[pos] = <$t as Elem>::from_f64(0.0);
+                                break;
+                            }
+                            pos += len;
+                        }
+                    }
+                    let nrhs = 3usize;
+                    let ldb = n + 1;
+                    let mut rng = Rng::new($seed + 999 + n as u64);
+                    let b0: Vec<$t> = (0..ldb * nrhs)
+                        .map(|_| <$t as Elem>::sample(&mut rng))
+                        .collect();
+                    let c = format!("n={n} {uplo:?} kind={kind}");
+                    let (ni, nrhsi, ldbi) = (n as i32, nrhs as i32, ldb as i32);
+
+                    // pptrf
+                    let mut ap_r = FortranArray::new(&ap0, &[ap0.len()]);
+                    let info_r = $trf(uplo, ni, &mut ap_r).unwrap();
+                    let mut ap_f = ap0.clone();
+                    let mut info_f = 0i32;
+                    unsafe { $ftrf(&uc, &ni, ap_f.as_mut_ptr(), &mut info_f, 1) };
+                    assert_eq!(info_r, info_f, "{name} pptrf info {c}");
+                    assert_bit_exact(ap_r.get_data(), &ap_f, &format!("{name}pptrf ap"), &c);
+                    let fac = ap_f.clone();
+
+                    if info_f == 0 {
+                        // pptrs
+                        let mut b_r = FortranArray::new(&b0, &[ldb, nrhs]);
+                        let fac_r = FortranArray::new(&fac, &[fac.len()]);
+                        $trs(uplo, ni, nrhsi, &fac_r, &mut b_r, ldbi).unwrap();
+                        let mut b_f = b0.clone();
+                        unsafe {
+                            $ftrs(
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                fac.as_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut info_f,
+                                1,
+                            )
+                        };
+                        assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}pptrs b"), &c);
+                        // pptri
+                        let mut inv_r = FortranArray::new(&fac, &[fac.len()]);
+                        let ir = $tri(uplo, ni, &mut inv_r).unwrap();
+                        let mut inv_f = fac.clone();
+                        unsafe { $ftri(&uc, &ni, inv_f.as_mut_ptr(), &mut info_f, 1) };
+                        assert_eq!(ir, info_f, "{name} pptri info {c}");
+                        assert_bit_exact(inv_r.get_data(), &inv_f, &format!("{name}pptri ap"), &c);
+                    }
+                    // ppsv
+                    let mut ap_r = FortranArray::new(&ap0, &[ap0.len()]);
+                    let mut b_r = FortranArray::new(&b0, &[ldb, nrhs]);
+                    let ir = $sv(uplo, ni, nrhsi, &mut ap_r, &mut b_r, ldbi).unwrap();
+                    let (mut ap_f, mut b_f) = (ap0.clone(), b0.clone());
+                    unsafe {
+                        $fsv(
+                            &uc,
+                            &ni,
+                            &nrhsi,
+                            ap_f.as_mut_ptr(),
+                            b_f.as_mut_ptr(),
+                            &ldbi,
+                            &mut info_f,
+                            1,
+                        )
+                    };
+                    assert_eq!(ir, info_f, "{name} ppsv info {c}");
+                    assert_bit_exact(ap_r.get_data(), &ap_f, &format!("{name}ppsv ap"), &c);
+                    assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}ppsv b"), &c);
+                    // ppequ
+                    let ap_r = FortranArray::new(&ap0, &[ap0.len()]);
+                    let mut s_r = FortranArray::new(&vec![<$r as Elem>::from_f64(0.5); n], &[n]);
+                    let (mut sc_r, mut am_r) =
+                        (<$r as Elem>::from_f64(0.0), <$r as Elem>::from_f64(0.0));
+                    let ir = $equ(uplo, ni, &ap_r, &mut s_r, &mut sc_r, &mut am_r).unwrap();
+                    let mut s_f = vec![<$r as Elem>::from_f64(0.5); n];
+                    let (mut sc_f, mut am_f) =
+                        (<$r as Elem>::from_f64(0.0), <$r as Elem>::from_f64(0.0));
+                    unsafe {
+                        $fequ(
+                            &uc,
+                            &ni,
+                            ap0.as_ptr(),
+                            s_f.as_mut_ptr(),
+                            &mut sc_f,
+                            &mut am_f,
+                            &mut info_f,
+                            1,
+                        )
+                    };
+                    assert_eq!(ir, info_f, "{name} ppequ info {c}");
+                    assert_bit_exact(s_r.get_data(), &s_f, &format!("{name}ppequ s"), &c);
+                    assert_bit_exact(
+                        &[sc_r, am_r],
+                        &[sc_f, am_f],
+                        &format!("{name}ppequ scond/amax"),
+                        &c,
+                    );
+                    // tptri / tptrs
+                    for diag in [Diag::NonUnit, Diag::Unit] {
+                        let dc = diag.to_char() as i8;
+                        let mut t_r = FortranArray::new(&ap0, &[ap0.len()]);
+                        let ir = $tptri(uplo, diag, ni, &mut t_r).unwrap();
+                        let mut t_f = ap0.clone();
+                        unsafe { $ftptri(&uc, &dc, &ni, t_f.as_mut_ptr(), &mut info_f, 1, 1) };
+                        let cd = format!("{c} {diag:?}");
+                        assert_eq!(ir, info_f, "{name} tptri info {cd}");
+                        assert_bit_exact(t_r.get_data(), &t_f, &format!("{name}tptri ap"), &cd);
+                        for trans in [
+                            Trans::NoTranspose,
+                            Trans::Transpose,
+                            Trans::ConjugateTranspose,
+                        ] {
+                            let tc = trans.to_char() as i8;
+                            let ap_r = FortranArray::new(&ap0, &[ap0.len()]);
+                            let mut b_r = FortranArray::new(&b0, &[ldb, nrhs]);
+                            let ir = $tptrs(uplo, trans, diag, ni, nrhsi, &ap_r, &mut b_r, ldbi)
+                                .unwrap();
+                            let mut b_f = b0.clone();
+                            unsafe {
+                                $ftptrs(
+                                    &uc,
+                                    &tc,
+                                    &dc,
+                                    &ni,
+                                    &nrhsi,
+                                    ap0.as_ptr(),
+                                    b_f.as_mut_ptr(),
+                                    &ldbi,
+                                    &mut info_f,
+                                    1,
+                                    1,
+                                    1,
+                                )
+                            };
+                            let ct = format!("{cd} {trans:?}");
+                            assert_eq!(ir, info_f, "{name} tptrs info {ct}");
+                            assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}tptrs b"), &ct);
+                        }
+                    }
+                    ran += 1;
+                }
+            }
+        }
+        assert!(ran > 0);
+    }};
+}
+
+#[test]
+fn parity_pp_tp() {
+    use lapack_rs::pptrf as p;
+    use lapack_rs::tptri as t;
+    check_pp!(
+        "s",
+        f32,
+        f32,
+        60000,
+        p::spptrf,
+        ffi_gen::spptrf_,
+        p::spptrs,
+        ffi_gen::spptrs_,
+        p::spptri,
+        ffi_gen::spptri_,
+        p::sppsv,
+        ffi_gen::sppsv_,
+        p::sppequ,
+        ffi_gen::sppequ_,
+        t::stptri,
+        ffi_gen::stptri_,
+        t::stptrs,
+        ffi_gen::stptrs_
+    );
+    check_pp!(
+        "d",
+        f64,
+        f64,
+        60100,
+        p::dpptrf,
+        ffi_gen::dpptrf_,
+        p::dpptrs,
+        ffi_gen::dpptrs_,
+        p::dpptri,
+        ffi_gen::dpptri_,
+        p::dppsv,
+        ffi_gen::dppsv_,
+        p::dppequ,
+        ffi_gen::dppequ_,
+        t::dtptri,
+        ffi_gen::dtptri_,
+        t::dtptrs,
+        ffi_gen::dtptrs_
+    );
+    check_pp!(
+        "c",
+        Complex<f32>,
+        f32,
+        60200,
+        p::cpptrf,
+        ffi_gen::cpptrf_,
+        p::cpptrs,
+        ffi_gen::cpptrs_,
+        p::cpptri,
+        ffi_gen::cpptri_,
+        p::cppsv,
+        ffi_gen::cppsv_,
+        p::cppequ,
+        ffi_gen::cppequ_,
+        t::ctptri,
+        ffi_gen::ctptri_,
+        t::ctptrs,
+        ffi_gen::ctptrs_
+    );
+    check_pp!(
+        "z",
+        Complex<f64>,
+        f64,
+        60300,
+        p::zpptrf,
+        ffi_gen::zpptrf_,
+        p::zpptrs,
+        ffi_gen::zpptrs_,
+        p::zpptri,
+        ffi_gen::zpptri_,
+        p::zppsv,
+        ffi_gen::zppsv_,
+        p::zppequ,
+        ffi_gen::zppequ_,
+        t::ztptri,
+        ffi_gen::ztptri_,
+        t::ztptrs,
+        ffi_gen::ztptrs_
     );
 }

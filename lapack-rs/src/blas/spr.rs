@@ -134,7 +134,7 @@ fn real_diagonal<N: Scalar>(v: N) -> N {
     N::from_real(v.real_part())
 }
 
-fn spr<N: Number + Scalar>(
+pub(crate) fn spr<N: Number + Scalar>(
     hermitian: bool,
     uplo: Uplo,
     n: i32,

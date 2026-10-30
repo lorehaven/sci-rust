@@ -104,7 +104,7 @@ pub fn ztpsv(
     tpsv(uplo, trans, diag, n, ap, x, incx)
 }
 
-fn tpsv<N: Number + Scalar>(
+pub(crate) fn tpsv<N: Number + Scalar>(
     uplo: Uplo,
     trans: Trans,
     diag: Diag,

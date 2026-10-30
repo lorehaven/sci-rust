@@ -100,7 +100,7 @@ pub fn ztpmv(
     tpmv(uplo, trans, diag, n, ap, x, incx)
 }
 
-fn tpmv<N: Number + Scalar>(
+pub(crate) fn tpmv<N: Number + Scalar>(
     uplo: Uplo,
     trans: Trans,
     diag: Diag,

@@ -149,7 +149,7 @@ pub fn zhpmv(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn spmv<N: Number + Scalar>(
+pub(crate) fn spmv<N: Number + Scalar>(
     hermitian: bool,
     uplo: Uplo,
     n: i32,

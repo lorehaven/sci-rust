@@ -273,6 +273,8 @@ pub mod trtri;
 pub mod lag2s;
 /// largv / lartv / lar2v (vectors of plane rotations)
 pub mod largv;
+/// larra / larrb / larrc / larrf / larrj / larrk / larrr / lar1v (MRRR building blocks)
+pub mod larr;
 /// lagtm / lascl2 / lapll / lags2 / laic1 / gtts2 / ptts2 (small auxiliaries)
 pub mod lasmall;
 /// ppcon / tpcon / lantp / pprfs / tprfs / ppsvx and packed equilibration

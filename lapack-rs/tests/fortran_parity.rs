@@ -28069,6 +28069,120 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn slarre_(
+            range: *const c_char,
+            n: *const i32,
+            vl: *mut f32,
+            vu: *mut f32,
+            il: *const i32,
+            iu: *const i32,
+            d: *mut f32,
+            e: *mut f32,
+            e2: *mut f32,
+            rtol1: *const f32,
+            rtol2: *const f32,
+            spltol: *const f32,
+            nsplit: *mut i32,
+            isplit: *mut i32,
+            m: *mut i32,
+            w: *mut f32,
+            werr: *mut f32,
+            wgap: *mut f32,
+            iblock: *mut i32,
+            indexw: *mut i32,
+            gers: *mut f32,
+            pivmin: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dlarre_(
+            range: *const c_char,
+            n: *const i32,
+            vl: *mut f64,
+            vu: *mut f64,
+            il: *const i32,
+            iu: *const i32,
+            d: *mut f64,
+            e: *mut f64,
+            e2: *mut f64,
+            rtol1: *const f64,
+            rtol2: *const f64,
+            spltol: *const f64,
+            nsplit: *mut i32,
+            isplit: *mut i32,
+            m: *mut i32,
+            w: *mut f64,
+            werr: *mut f64,
+            wgap: *mut f64,
+            iblock: *mut i32,
+            indexw: *mut i32,
+            gers: *mut f64,
+            pivmin: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn slarrd_(
+            range: *const c_char,
+            order: *const c_char,
+            n: *const i32,
+            vl: *const f32,
+            vu: *const f32,
+            il: *const i32,
+            iu: *const i32,
+            gers: *const f32,
+            reltol: *const f32,
+            d: *const f32,
+            e: *const f32,
+            e2: *const f32,
+            pivmin: *const f32,
+            nsplit: *const i32,
+            isplit: *const i32,
+            m: *mut i32,
+            w: *mut f32,
+            werr: *mut f32,
+            wl: *mut f32,
+            wu: *mut f32,
+            iblock: *mut i32,
+            indexw: *mut i32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dlarrd_(
+            range: *const c_char,
+            order: *const c_char,
+            n: *const i32,
+            vl: *const f64,
+            vu: *const f64,
+            il: *const i32,
+            iu: *const i32,
+            gers: *const f64,
+            reltol: *const f64,
+            d: *const f64,
+            e: *const f64,
+            e2: *const f64,
+            pivmin: *const f64,
+            nsplit: *const i32,
+            isplit: *const i32,
+            m: *mut i32,
+            w: *mut f64,
+            werr: *mut f64,
+            wl: *mut f64,
+            wu: *mut f64,
+            iblock: *mut i32,
+            indexw: *mut i32,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
         pub fn slarra_(
             n: *const i32,
             d: *const f32,
@@ -77353,5 +77467,484 @@ fn parity_lar1v() {
         g::zlar1v,
         ffi_gen::zlar1v_,
         lapack_rs::lamch::dlamch
+    );
+}
+
+type RLarrd<R> = fn(
+    lapack_rs::options::EigRange,
+    lapack_rs::options::EigOrder,
+    i32,
+    R,
+    R,
+    i32,
+    i32,
+    &FortranArray<R>,
+    R,
+    &FortranArray<R>,
+    &FortranArray<R>,
+    R,
+    i32,
+    &FortranArray<i32>,
+    &mut i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut R,
+    &mut R,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+) -> lapack_rs::error::Result<i32>;
+type FLarrd<R> = unsafe extern "C" fn(
+    *const i8,
+    *const i8,
+    *const i32,
+    *const R,
+    *const R,
+    *const i32,
+    *const i32,
+    *const R,
+    *const R,
+    *const R,
+    *const R,
+    *const R,
+    *const R,
+    *const i32,
+    *const i32,
+    *mut i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut i32,
+    *mut i32,
+    *mut R,
+    *mut i32,
+    *mut i32,
+    usize,
+    usize,
+);
+
+fn parity_larrd_for<R: Elem + RealScalar>(
+    rust: RLarrd<R>,
+    fortran: FLarrd<R>,
+    larra: fn(
+        i32,
+        &FortranArray<R>,
+        &mut FortranArray<R>,
+        &mut FortranArray<R>,
+        R,
+        R,
+        &mut i32,
+        &mut FortranArray<i32>,
+    ) -> i32,
+    safmin: R,
+    eps: R,
+    seed: u64,
+) {
+    use lapack_rs::options::{EigOrder, EigRange};
+    let mut cases = 0;
+    for &n in &[1usize, 2, 3, 4, 7, 12, 25, 40] {
+        for kind in 0..5usize {
+            for spltol in [-0.5, 1e-2] {
+                let mut rng = Rng::new(seed + (n * 11 + kind) as u64);
+                let (d, e0) = tridiag::<R>(&mut rng, n, kind);
+                let ni = n as i32;
+                let nn = n.max(1);
+                let mut ep: Vec<R> = e0[..nn.saturating_sub(1)].to_vec();
+                ep.push(R::from_f64(0.0));
+                let e2v: Vec<R> = ep.iter().map(|&v| v * v).collect();
+                let mut er = fa(&ep, &[nn]);
+                let mut e2r = fa(&e2v, &[nn]);
+                let mut isr = FortranArray::new(&vec![0i32; nn + 1], &[nn + 1]);
+                let mut nsplit = 0;
+                let tnrm = d.iter().fold(
+                    R::from_f64(0.0),
+                    |a, &v| if v.abs() > a { v.abs() } else { a },
+                ) + R::from_f64(1.0);
+                larra(
+                    ni,
+                    &fa(&d, &[nn]),
+                    &mut er,
+                    &mut e2r,
+                    R::from_f64(spltol),
+                    tnrm,
+                    &mut nsplit,
+                    &mut isr,
+                );
+                let e = er.get_data().to_vec();
+                let e2 = e2r.get_data().to_vec();
+                let isplit = isr.get_data().to_vec();
+                let mut gers = vec![R::from_f64(0.0); 2 * nn];
+                let mut pivmin = R::from_f64(1.0);
+                for i in 0..nn {
+                    let lo = if i > 0 {
+                        e[i - 1].abs()
+                    } else {
+                        R::from_f64(0.0)
+                    };
+                    let hi = if i + 1 < nn {
+                        e[i].abs()
+                    } else {
+                        R::from_f64(0.0)
+                    };
+                    gers[2 * i] = d[i] - lo - hi;
+                    gers[2 * i + 1] = d[i] + lo + hi;
+                    if e2[i] > pivmin {
+                        pivmin = e2[i];
+                    }
+                }
+                pivmin = pivmin * safmin;
+                let mut ranges: Vec<(EigRange, f64, f64, i32, i32)> =
+                    vec![(EigRange::All, 0.0, 0.0, 1, ni)];
+                ranges.push((EigRange::Value, -0.3, 0.6, 1, ni));
+                ranges.push((EigRange::Value, -5.0, 5.0, 1, ni));
+                ranges.push((EigRange::Value, 0.7, 0.9, 1, ni));
+                ranges.push((EigRange::Index, 0.0, 0.0, 1, ni));
+                ranges.push((EigRange::Index, 0.0, 0.0, 1.min(ni), (ni / 2).max(1)));
+                ranges.push((EigRange::Index, 0.0, 0.0, (ni / 2).max(1), ni));
+                ranges.push((EigRange::Index, 0.0, 0.0, ni, ni));
+                for (range, vl, vu, il, iu) in ranges {
+                    for order in [EigOrder::Block, EigOrder::Entire] {
+                        for reltol in [R::from_f64(4.0) * eps, R::from_f64(1e-3)] {
+                            let w0 = vec![R::from_f64(-9.0); nn];
+                            let ib0 = vec![-77i32; nn];
+                            let ix0 = vec![-66i32; nn];
+                            let wk0 = vec![R::from_f64(-5.0); 4 * nn];
+                            let iw0 = vec![-44i32; 3 * nn];
+                            let case = format!(
+                                "n={n} kind={kind} spltol={spltol} {range:?} {order:?} vl={vl} vu={vu} il={il} iu={iu}"
+                            );
+                            let (mut m_r, mut wl_r, mut wu_r) =
+                                (-1, R::from_f64(-7.0), R::from_f64(-7.0));
+                            let (mut w_r, mut we_r) = (fa(&w0, &[nn]), fa(&w0, &[nn]));
+                            let (mut ib_r, mut ix_r) = (
+                                FortranArray::new(&ib0, &[nn]),
+                                FortranArray::new(&ix0, &[nn]),
+                            );
+                            let (mut wk_r, mut iw_r) =
+                                (fa(&wk0, &[4 * nn]), FortranArray::new(&iw0, &[3 * nn]));
+                            let info_r = rust(
+                                range,
+                                order,
+                                ni,
+                                R::from_f64(vl),
+                                R::from_f64(vu),
+                                il,
+                                iu,
+                                &fa(&gers, &[2 * nn]),
+                                reltol,
+                                &fa(&d, &[nn]),
+                                &fa(&e2, &[nn]),
+                                pivmin,
+                                nsplit,
+                                &FortranArray::new(&isplit, &[nn + 1]),
+                                &mut m_r,
+                                &mut w_r,
+                                &mut we_r,
+                                &mut wl_r,
+                                &mut wu_r,
+                                &mut ib_r,
+                                &mut ix_r,
+                                &mut wk_r,
+                                &mut iw_r,
+                            )
+                            .unwrap();
+                            let (mut m_f, mut wl_f, mut wu_f, mut info_f) =
+                                (-1, R::from_f64(-7.0), R::from_f64(-7.0), 0);
+                            let (mut w_f, mut we_f, mut ib_f, mut ix_f, mut wk_f, mut iw_f) = (
+                                w0.clone(),
+                                w0.clone(),
+                                ib0.clone(),
+                                ix0.clone(),
+                                wk0.clone(),
+                                iw0.clone(),
+                            );
+                            let (rc, oc) = (range.to_char() as i8, order.to_char() as i8);
+                            unsafe {
+                                fortran(
+                                    &rc,
+                                    &oc,
+                                    &ni,
+                                    &R::from_f64(vl),
+                                    &R::from_f64(vu),
+                                    &il,
+                                    &iu,
+                                    gers.as_ptr(),
+                                    &reltol,
+                                    d.as_ptr(),
+                                    e.as_ptr(),
+                                    e2.as_ptr(),
+                                    &pivmin,
+                                    &nsplit,
+                                    isplit.as_ptr(),
+                                    &mut m_f,
+                                    w_f.as_mut_ptr(),
+                                    we_f.as_mut_ptr(),
+                                    &mut wl_f,
+                                    &mut wu_f,
+                                    ib_f.as_mut_ptr(),
+                                    ix_f.as_mut_ptr(),
+                                    wk_f.as_mut_ptr(),
+                                    iw_f.as_mut_ptr(),
+                                    &mut info_f,
+                                    1,
+                                    1,
+                                );
+                            }
+                            assert_eq!((m_r, info_r), (m_f, info_f), "larrd m/info {case}");
+                            assert_bit_exact(&[wl_r, wu_r], &[wl_f, wu_f], "larrd (wl,wu)", &case);
+                            assert_bit_exact(w_r.get_data(), &w_f, "larrd (w)", &case);
+                            assert_bit_exact(we_r.get_data(), &we_f, "larrd (werr)", &case);
+                            assert_eq!(ib_r.get_data(), &ib_f[..], "larrd iblock {case}");
+                            assert_eq!(ix_r.get_data(), &ix_f[..], "larrd indexw {case}");
+                            assert_bit_exact(wk_r.get_data(), &wk_f, "larrd (work)", &case);
+                            assert_eq!(iw_r.get_data(), &iw_f[..], "larrd iwork {case}");
+                            cases += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(cases > 1000);
+}
+
+#[test]
+fn parity_larrd() {
+    use lapack_rs::lamch::{MachineParam, dlamch, slamch};
+    parity_larrd_for::<f32>(
+        lapack_rs::larrd::slarrd,
+        ffi_gen::slarrd_,
+        lapack_rs::larr::slarra,
+        slamch(MachineParam::SafeMin),
+        slamch(MachineParam::Precision),
+        71000,
+    );
+    parity_larrd_for::<f64>(
+        lapack_rs::larrd::dlarrd,
+        ffi_gen::dlarrd_,
+        lapack_rs::larr::dlarra,
+        dlamch(MachineParam::SafeMin),
+        dlamch(MachineParam::Precision),
+        71100,
+    );
+}
+
+type RLarre<R> = fn(
+    lapack_rs::options::EigRange,
+    i32,
+    &mut R,
+    &mut R,
+    i32,
+    i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    R,
+    R,
+    R,
+    &mut i32,
+    &mut FortranArray<i32>,
+    &mut i32,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<R>,
+    &mut R,
+    &mut FortranArray<R>,
+    &mut FortranArray<i32>,
+) -> lapack_rs::error::Result<i32>;
+type FLarre<R> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *mut R,
+    *mut R,
+    *const i32,
+    *const i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *const R,
+    *const R,
+    *const R,
+    *mut i32,
+    *mut i32,
+    *mut i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut i32,
+    *mut i32,
+    *mut R,
+    *mut R,
+    *mut R,
+    *mut i32,
+    *mut i32,
+    usize,
+);
+
+fn parity_larre_for<R: Elem + RealScalar>(rust: RLarre<R>, fortran: FLarre<R>, eps: R, seed: u64) {
+    use lapack_rs::options::EigRange;
+    let mut cases = 0;
+    let mut infos = std::collections::BTreeMap::new();
+    for &n in &[1usize, 2, 3, 4, 7, 12, 25, 40] {
+        for kind in 0..5usize {
+            for spltol in [eps.to_f64().unwrap(), -eps.to_f64().unwrap(), 1e-2] {
+                let mut rng = Rng::new(seed + (n * 11 + kind) as u64);
+                let (d0, e0) = tridiag::<R>(&mut rng, n, kind);
+                let ni = n as i32;
+                let nn = n.max(1);
+                let mut ranges: Vec<(EigRange, f64, f64, i32, i32)> =
+                    vec![(EigRange::All, 0.0, 0.0, 1, ni)];
+                ranges.push((EigRange::Value, -0.3, 0.6, 1, ni));
+                ranges.push((EigRange::Value, -5.0, 5.0, 1, ni));
+                ranges.push((EigRange::Value, 0.7, 0.9, 1, ni));
+                ranges.push((EigRange::Index, 0.0, 0.0, 1, ni));
+                ranges.push((EigRange::Index, 0.0, 0.0, 1.min(ni), (ni / 2).max(1)));
+                ranges.push((EigRange::Index, 0.0, 0.0, (ni / 2).max(1), ni));
+                ranges.push((EigRange::Index, 0.0, 0.0, ni, ni));
+                let sq = eps.sqrt();
+                let rtol1 = sq;
+                let rtol2 = (sq * R::from_f64(5e-3)).max(R::from_f64(4.0) * eps);
+                for (range, vl, vu, il, iu) in ranges {
+                    let case = format!(
+                        "n={n} kind={kind} spltol={spltol} {range:?} vl={vl} vu={vu} il={il} iu={iu}"
+                    );
+                    let w0 = vec![R::from_f64(-9.0); nn];
+                    let ib0 = vec![-77i32; nn];
+                    let wk0 = vec![R::from_f64(-5.0); 6 * nn];
+                    let iw0 = vec![-44i32; 5 * nn];
+                    let g0 = vec![R::from_f64(-3.0); 2 * nn];
+                    let e20 = vec![R::from_f64(-2.0); nn];
+                    let mut e_in = e0.clone();
+                    e_in.resize(nn, R::from_f64(0.0));
+                    let (mut vl_r, mut vu_r) = (R::from_f64(vl), R::from_f64(vu));
+                    let (mut d_r, mut e_r, mut e2_r) =
+                        (fa(&d0, &[nn]), fa(&e_in, &[nn]), fa(&e20, &[nn]));
+                    let (mut ns_r, mut m_r, mut pm_r) = (-1, -1, R::from_f64(-1.0));
+                    let mut is_r = FortranArray::new(&ib0, &[nn]);
+                    let (mut w_r, mut we_r, mut wg_r) =
+                        (fa(&w0, &[nn]), fa(&w0, &[nn]), fa(&w0, &[nn]));
+                    let (mut ib_r, mut ix_r) = (
+                        FortranArray::new(&ib0, &[nn]),
+                        FortranArray::new(&ib0, &[nn]),
+                    );
+                    let mut g_r = fa(&g0, &[2 * nn]);
+                    let (mut wk_r, mut iw_r) =
+                        (fa(&wk0, &[6 * nn]), FortranArray::new(&iw0, &[5 * nn]));
+                    let info_r = rust(
+                        range,
+                        ni,
+                        &mut vl_r,
+                        &mut vu_r,
+                        il,
+                        iu,
+                        &mut d_r,
+                        &mut e_r,
+                        &mut e2_r,
+                        rtol1,
+                        rtol2,
+                        R::from_f64(spltol),
+                        &mut ns_r,
+                        &mut is_r,
+                        &mut m_r,
+                        &mut w_r,
+                        &mut we_r,
+                        &mut wg_r,
+                        &mut ib_r,
+                        &mut ix_r,
+                        &mut g_r,
+                        &mut pm_r,
+                        &mut wk_r,
+                        &mut iw_r,
+                    )
+                    .unwrap();
+                    let (mut vl_f, mut vu_f) = (R::from_f64(vl), R::from_f64(vu));
+                    let (mut d_f, mut e_f, mut e2_f) = (d0.clone(), e_in.clone(), e20.clone());
+                    let (mut ns_f, mut m_f, mut pm_f, mut info_f) = (-1, -1, R::from_f64(-1.0), 0);
+                    let (mut is_f, mut ib_f, mut ix_f) = (ib0.clone(), ib0.clone(), ib0.clone());
+                    let (mut w_f, mut we_f, mut wg_f) = (w0.clone(), w0.clone(), w0.clone());
+                    let (mut g_f, mut wk_f, mut iw_f) = (g0.clone(), wk0.clone(), iw0.clone());
+                    let rc = range.to_char() as i8;
+                    unsafe {
+                        fortran(
+                            &rc,
+                            &ni,
+                            &mut vl_f,
+                            &mut vu_f,
+                            &il,
+                            &iu,
+                            d_f.as_mut_ptr(),
+                            e_f.as_mut_ptr(),
+                            e2_f.as_mut_ptr(),
+                            &rtol1,
+                            &rtol2,
+                            &R::from_f64(spltol),
+                            &mut ns_f,
+                            is_f.as_mut_ptr(),
+                            &mut m_f,
+                            w_f.as_mut_ptr(),
+                            we_f.as_mut_ptr(),
+                            wg_f.as_mut_ptr(),
+                            ib_f.as_mut_ptr(),
+                            ix_f.as_mut_ptr(),
+                            g_f.as_mut_ptr(),
+                            &mut pm_f,
+                            wk_f.as_mut_ptr(),
+                            iw_f.as_mut_ptr(),
+                            &mut info_f,
+                            1,
+                        );
+                    }
+                    assert_eq!(
+                        (m_r, ns_r, info_r),
+                        (m_f, ns_f, info_f),
+                        "larre m/nsplit/info {case}"
+                    );
+                    *infos.entry(info_f).or_insert(0) += 1;
+                    assert_bit_exact(
+                        &[vl_r, vu_r, pm_r],
+                        &[vl_f, vu_f, pm_f],
+                        "larre (vl,vu,pivmin)",
+                        &case,
+                    );
+                    assert_bit_exact(d_r.get_data(), &d_f, "larre (d)", &case);
+                    assert_bit_exact(e_r.get_data(), &e_f, "larre (e)", &case);
+                    assert_bit_exact(e2_r.get_data(), &e2_f, "larre (e2)", &case);
+                    assert_bit_exact(w_r.get_data(), &w_f, "larre (w)", &case);
+                    assert_bit_exact(we_r.get_data(), &we_f, "larre (werr)", &case);
+                    assert_bit_exact(wg_r.get_data(), &wg_f, "larre (wgap)", &case);
+                    assert_bit_exact(g_r.get_data(), &g_f, "larre (gers)", &case);
+                    assert_bit_exact(wk_r.get_data(), &wk_f, "larre (work)", &case);
+                    assert_eq!(is_r.get_data(), &is_f[..], "larre isplit {case}");
+                    assert_eq!(ib_r.get_data(), &ib_f[..], "larre iblock {case}");
+                    assert_eq!(ix_r.get_data(), &ix_f[..], "larre indexw {case}");
+                    assert_eq!(iw_r.get_data(), &iw_f[..], "larre iwork {case}");
+                    cases += 1;
+                }
+            }
+        }
+    }
+    eprintln!("larre info histogram: {infos:?}");
+    assert!(cases > 500);
+}
+
+#[test]
+fn parity_larre() {
+    use lapack_rs::lamch::{MachineParam, dlamch, slamch};
+    parity_larre_for::<f32>(
+        lapack_rs::larre::slarre,
+        ffi_gen::slarre_,
+        slamch(MachineParam::Precision),
+        72000,
+    );
+    parity_larre_for::<f64>(
+        lapack_rs::larre::dlarre,
+        ffi_gen::dlarre_,
+        dlamch(MachineParam::Precision),
+        72100,
     );
 }

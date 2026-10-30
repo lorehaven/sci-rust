@@ -275,6 +275,10 @@ pub mod lag2s;
 pub mod largv;
 /// larra / larrb / larrc / larrf / larrj / larrk / larrr / lar1v (MRRR building blocks)
 pub mod larr;
+/// larrd (MRRR eigenvalue bisection)
+pub mod larrd;
+/// larre (MRRR root representations)
+pub mod larre;
 /// lagtm / lascl2 / lapll / lags2 / laic1 / gtts2 / ptts2 (small auxiliaries)
 pub mod lasmall;
 /// ppcon / tpcon / lantp / pprfs / tprfs / ppsvx and packed equilibration

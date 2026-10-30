@@ -291,6 +291,8 @@ pub mod pptrf;
 pub mod pvgrw;
 /// sb2st_kernels / hb2st_kernels (bulge-chasing kernels of the two-stage tridiagonalization)
 pub mod sb2st_kernels;
+/// sbev_2stage / sbevd_2stage / sbevx_2stage and the Hermitian band forms
+pub mod sbev_2stage;
 /// sptrf and friends (packed symmetric / Hermitian indefinite)
 pub mod sptrf;
 /// stegr (MRRR tridiagonal eigensolver, LAPACK 3.0 interface)
@@ -301,6 +303,8 @@ pub mod stemr;
 pub mod syev_2stage;
 /// syevr / heevr (MRRR symmetric / Hermitian eigensolver)
 pub mod syevr;
+/// sygv_2stage / hegv_2stage (generalized eigenvalues, two-stage)
+pub mod sygv_2stage;
 /// sytrd_2stage / hetrd_2stage (two-stage tridiagonalization)
 pub mod sytrd_2stage;
 /// sytrd_sb2st / hetrd_hb2st (second stage of the two-stage tridiagonalization)

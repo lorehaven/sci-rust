@@ -1080,5 +1080,9 @@ pub mod larcm;
 pub mod laein;
 /// laic1 (incremental condition estimation step)
 pub mod laic1;
+/// lanhf (norm of a Hermitian RFP matrix)
+pub mod lanhf;
+/// lansf (norm of a symmetric RFP matrix)
+pub mod lansf;
 /// larmm (overflow-avoiding scale factor)
 pub mod larmm;

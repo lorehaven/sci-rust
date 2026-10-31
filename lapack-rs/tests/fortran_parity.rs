@@ -28069,6 +28069,50 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn clanhf_(
+            norm: *const c_char,
+            transr: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f32>,
+            work: *mut f32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        ) -> f32;
+        pub fn zlanhf_(
+            norm: *const c_char,
+            transr: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f64>,
+            work: *mut f64,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        ) -> f64;
+        pub fn slansf_(
+            norm: *const c_char,
+            transr: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const f32,
+            work: *mut f32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        ) -> f32;
+        pub fn dlansf_(
+            norm: *const c_char,
+            transr: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const f64,
+            work: *mut f64,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        ) -> f64;
         pub fn slaein_(
             rightv: *const i32,
             noinit: *const i32,
@@ -88918,4 +88962,163 @@ fn parity_laein() {
     check_laein!(real, "d", f64, 69100, l::dlaein, ffi_gen::dlaein_);
     check_laein!(complex, "c", f32, 69200, l::claein, ffi_gen::claein_);
     check_laein!(complex, "z", f64, 69300, l::zlaein, ffi_gen::zlaein_);
+}
+
+#[test]
+fn parity_lansf() {
+    use lapack_rs::options::{Norm, Trans, Uplo};
+    macro_rules! run {
+        ($name:expr, $t:ty, $seed:expr, $f:path, $ff:path) => {{
+            for n in [1usize, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 20, 21] {
+                for (norm, nc) in [
+                    (Norm::Max, b'M'),
+                    (Norm::One, b'1'),
+                    (Norm::Inf, b'I'),
+                    (Norm::Frobenius, b'F'),
+                ] {
+                    for (tr, tc) in [(Trans::NoTranspose, b'N'), (Trans::Transpose, b'T')] {
+                        for (uplo, uc) in [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')] {
+                            for variant in 0..3u64 {
+                                let mut rng = Rng::new($seed + (n * 7) as u64 + variant);
+                                let len = n * (n + 1) / 2;
+                                let mut a: Vec<$t> =
+                                    (0..len).map(|_| <$t as Elem>::sample(&mut rng)).collect();
+                                if variant == 1 {
+                                    a[len / 2] = <$t>::NAN;
+                                } else if variant == 2 {
+                                    for v in &mut a {
+                                        *v *= 1e20 as $t;
+                                    }
+                                }
+                                let w0 = vec![0.75 as $t; n + 1];
+                                let mut w_r = FortranArray::new(&w0, &[n + 1]);
+                                let r = $f(
+                                    norm,
+                                    tr,
+                                    uplo,
+                                    n as i32,
+                                    &FortranArray::new(&a, &[len]),
+                                    &mut w_r,
+                                );
+                                let mut w_f = w0.clone();
+                                let (nch, tch, uch, ni) = (nc as i8, tc as i8, uc as i8, n as i32);
+                                let f = unsafe {
+                                    $ff(
+                                        &nch,
+                                        &tch,
+                                        &uch,
+                                        &ni,
+                                        a.as_ptr(),
+                                        w_f.as_mut_ptr(),
+                                        1,
+                                        1,
+                                        1,
+                                    )
+                                };
+                                let cs = format!("n={n} {nc} {tc} {uc} variant={variant}");
+                                assert_eq!(r.to_bits(), f.to_bits(), "{} {cs}: {r} vs {f}", $name);
+                                assert_bit_exact(w_r.get_data(), &w_f, $name, &cs);
+                            }
+                        }
+                    }
+                }
+            }
+        }};
+    }
+    run!(
+        "slansf",
+        f32,
+        70000,
+        lapack_rs::lansf::slansf,
+        ffi_gen::slansf_
+    );
+    run!(
+        "dlansf",
+        f64,
+        70100,
+        lapack_rs::lansf::dlansf,
+        ffi_gen::dlansf_
+    );
+}
+
+#[test]
+fn parity_lanhf() {
+    use lapack_rs::options::{Norm, Trans, Uplo};
+    macro_rules! run {
+        ($name:expr, $t:ty, $r:ty, $seed:expr, $f:path, $ff:path) => {{
+            for n in [1usize, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 20, 21] {
+                for (norm, nc) in [
+                    (Norm::Max, b'M'),
+                    (Norm::One, b'1'),
+                    (Norm::Inf, b'I'),
+                    (Norm::Frobenius, b'F'),
+                ] {
+                    for (tr, tc) in [
+                        (Trans::NoTranspose, b'N'),
+                        (Trans::ConjugateTranspose, b'C'),
+                    ] {
+                        for (uplo, uc) in [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')] {
+                            for variant in 0..3u64 {
+                                let mut rng = Rng::new($seed + (n * 7) as u64 + variant);
+                                let len = n * (n + 1) / 2;
+                                let mut a: Vec<$t> =
+                                    (0..len).map(|_| <$t as Elem>::sample(&mut rng)).collect();
+                                if variant == 1 {
+                                    a[len / 2] = <$t>::new(<$r>::NAN, 1.0);
+                                } else if variant == 2 {
+                                    for v in &mut a {
+                                        *v = <$t>::new(v.re * 1e20, v.im * 1e20);
+                                    }
+                                }
+                                let w0 = vec![0.75 as $r; n + 1];
+                                let mut w_r = FortranArray::new(&w0, &[n + 1]);
+                                let r = $f(
+                                    norm,
+                                    tr,
+                                    uplo,
+                                    n as i32,
+                                    &FortranArray::new(&a, &[len]),
+                                    &mut w_r,
+                                );
+                                let mut w_f = w0.clone();
+                                let (nch, tch, uch, ni) = (nc as i8, tc as i8, uc as i8, n as i32);
+                                let f = unsafe {
+                                    $ff(
+                                        &nch,
+                                        &tch,
+                                        &uch,
+                                        &ni,
+                                        a.as_ptr(),
+                                        w_f.as_mut_ptr(),
+                                        1,
+                                        1,
+                                        1,
+                                    )
+                                };
+                                let cs = format!("n={n} {nc} {tc} {uc} variant={variant}");
+                                assert_eq!(r.to_bits(), f.to_bits(), "{} {cs}: {r} vs {f}", $name);
+                                assert_bit_exact(w_r.get_data(), &w_f, $name, &cs);
+                            }
+                        }
+                    }
+                }
+            }
+        }};
+    }
+    run!(
+        "clanhf",
+        Complex<f32>,
+        f32,
+        71000,
+        lapack_rs::lanhf::clanhf,
+        ffi_gen::clanhf_
+    );
+    run!(
+        "zlanhf",
+        Complex<f64>,
+        f64,
+        71100,
+        lapack_rs::lanhf::zlanhf,
+        ffi_gen::zlanhf_
+    );
 }

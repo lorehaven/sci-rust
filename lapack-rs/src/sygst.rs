@@ -93,7 +93,7 @@ sygst_wrapper!(
     clippy::cast_possible_wrap,
     clippy::many_single_char_names
 )]
-fn sygst<T: Scalar + Number + core::ops::Neg<Output = T>>(
+pub(crate) fn sygst<T: Scalar + Number + core::ops::Neg<Output = T>>(
     itype: i32,
     uplo: Uplo,
     n: i32,

@@ -85,7 +85,7 @@ pub fn zlaswp(
 
 /// Generic kernel, shared by all four precisions: pure data movement, no
 /// arithmetic, so one function serves real and complex alike.
-fn laswp<N: Number>(
+pub(crate) fn laswp<N: Number>(
     n: i32,
     a: &mut FortranArray<N>,
     lda: i32,

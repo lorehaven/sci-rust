@@ -28069,6 +28069,282 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn ssytrf_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tb: *mut f32,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssytrs_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tb: *mut f32,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut f32,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssysv_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            tb: *mut f32,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut f32,
+            ldb: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytrf_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tb: *mut f64,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytrs_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tb: *mut f64,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut f64,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsysv_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            tb: *mut f64,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut f64,
+            ldb: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csytrf_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tb: *mut Complex<f32>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csytrs_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tb: *mut Complex<f32>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csysv_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tb: *mut Complex<f32>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetrf_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tb: *mut Complex<f32>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetrs_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tb: *mut Complex<f32>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chesv_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            tb: *mut Complex<f32>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsytrf_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tb: *mut Complex<f64>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsytrs_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tb: *mut Complex<f64>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsysv_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tb: *mut Complex<f64>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetrf_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tb: *mut Complex<f64>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetrs_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tb: *mut Complex<f64>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhesv_aa_2stage_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            tb: *mut Complex<f64>,
+            ltb: *const i32,
+            ipiv: *mut i32,
+            ipiv2: *mut i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
         pub fn ssytrf_aa_(
             uplo: *const c_char,
             n: *const i32,
@@ -87419,5 +87695,310 @@ fn parity_aasen() {
         t::zhesv_aa,
         ffi_gen::zhesv_aa_,
         27005,
+    );
+}
+
+type A2Trf<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<i32>;
+type FA2Trf<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    *mut i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+);
+type A2Trs<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<T>,
+    &FortranArray<i32>,
+    &FortranArray<i32>,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<i32>;
+type FA2Trs<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    *mut i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+);
+type A2Sv<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<i32>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<i32>;
+type FA2Sv<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    *mut i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+);
+
+#[allow(clippy::too_many_arguments)]
+fn check_aa2<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    name: &str,
+    trf: A2Trf<T>,
+    ftrf: FA2Trf<T>,
+    trs: A2Trs<T>,
+    ftrs: FA2Trs<T>,
+    sv: A2Sv<T>,
+    fsv: FA2Sv<T>,
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    for n in [1usize, 2, 3, 5, 9, 20, 33, 64, 65, 100, 130] {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for kind in 0..5usize {
+                for nbt in [1usize, 2, 3, 4, 8, 64] {
+                    let mut rng = Rng::new(seed + (n * 31 + kind * 7 + nbt) as u64);
+                    let lda = n + 1;
+                    let a0: Vec<T> = sy_matrix::<T, R>(&mut rng, n, lda, kind);
+                    let (ni, ldai) = (n as i32, lda as i32);
+                    let uc = uplo.to_char() as i8;
+                    let ltb = (3 * nbt + 1) * n;
+                    let lw = n * nbt + usize::from(nbt == 3);
+                    let (ltbi, lwi) = (ltb as i32, lw as i32);
+                    let tb0 = vec![T::from_f64(0.5); ltb];
+                    let w0 = vec![T::from_f64(0.25); lw];
+                    let ip0 = vec![-9i32; n];
+                    let mut a_r = fa(&a0, &[lda, n]);
+                    let mut tb_r = FortranArray::new(&tb0, &[ltb]);
+                    let mut ip_r = FortranArray::new(&ip0, &[n]);
+                    let mut ip2_r = FortranArray::new(&ip0, &[n]);
+                    let mut w_r = FortranArray::new(&w0, &[lw]);
+                    let info_r = trf(
+                        uplo, ni, &mut a_r, ldai, &mut tb_r, &mut ip_r, &mut ip2_r, &mut w_r,
+                    )
+                    .unwrap();
+                    let (mut a_f, mut tb_f, mut ip_f, mut ip2_f, mut w_f, mut info_f) = (
+                        a0.clone(),
+                        tb0.clone(),
+                        ip0.clone(),
+                        ip0.clone(),
+                        w0.clone(),
+                        0,
+                    );
+                    unsafe {
+                        ftrf(
+                            &uc,
+                            &ni,
+                            a_f.as_mut_ptr(),
+                            &ldai,
+                            tb_f.as_mut_ptr(),
+                            &ltbi,
+                            ip_f.as_mut_ptr(),
+                            ip2_f.as_mut_ptr(),
+                            w_f.as_mut_ptr(),
+                            &lwi,
+                            &mut info_f,
+                            1,
+                        )
+                    };
+                    let c = format!("n={n} {uplo:?} kind={kind} nb={nbt}");
+                    assert_eq!(info_r, info_f, "{name}trf info {c}");
+                    assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}trf a"), &c);
+                    assert_bit_exact(tb_r.get_data(), &tb_f, &format!("{name}trf tb"), &c);
+                    assert_eq!(ip_r.get_data(), &ip_f[..], "{name}trf ipiv {c}");
+                    assert_eq!(ip2_r.get_data(), &ip2_f[..], "{name}trf ipiv2 {c}");
+                    if info_r != 0 {
+                        continue;
+                    }
+                    for nrhs in [1usize, 3] {
+                        let ldb = n + 1;
+                        let b0: Vec<T> = (0..ldb * nrhs).map(|_| T::sample(&mut rng)).collect();
+                        let (nr, ldbi) = (nrhs as i32, ldb as i32);
+                        let mut b_r = fa(&b0, &[ldb, nrhs]);
+                        let info_r = trs(
+                            uplo, ni, nr, &a_r, ldai, &tb_r, &ip_r, &ip2_r, &mut b_r, ldbi,
+                        )
+                        .unwrap();
+                        let (mut b_f, mut info_f) = (b0.clone(), 0);
+                        unsafe {
+                            ftrs(
+                                &uc,
+                                &ni,
+                                &nr,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                tb_f.as_mut_ptr(),
+                                &ltbi,
+                                ip_f.as_mut_ptr(),
+                                ip2_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut info_f,
+                                1,
+                            )
+                        };
+                        let c = format!("n={n} {uplo:?} kind={kind} nb={nbt} nrhs={nrhs}");
+                        assert_eq!(info_r, info_f, "{name}trs info {c}");
+                        assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}trs"), &c);
+                        // driver
+                        let mut a_r = fa(&a0, &[lda, n]);
+                        let mut tb_r = FortranArray::new(&tb0, &[ltb]);
+                        let mut ip_r = FortranArray::new(&ip0, &[n]);
+                        let mut ip2_r = FortranArray::new(&ip0, &[n]);
+                        let mut b_r = fa(&b0, &[ldb, nrhs]);
+                        let mut w_r = FortranArray::new(&w0, &[lw]);
+                        let info_r = sv(
+                            uplo, ni, nr, &mut a_r, ldai, &mut tb_r, &mut ip_r, &mut ip2_r,
+                            &mut b_r, ldbi, &mut w_r,
+                        )
+                        .unwrap();
+                        let (mut a_f, mut tb_f, mut ip_f, mut ip2_f, mut b_f, mut w_f, mut info_f) = (
+                            a0.clone(),
+                            tb0.clone(),
+                            ip0.clone(),
+                            ip0.clone(),
+                            b0.clone(),
+                            w0.clone(),
+                            0,
+                        );
+                        unsafe {
+                            fsv(
+                                &uc,
+                                &ni,
+                                &nr,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                tb_f.as_mut_ptr(),
+                                &ltbi,
+                                ip_f.as_mut_ptr(),
+                                ip2_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                w_f.as_mut_ptr(),
+                                &lwi,
+                                &mut info_f,
+                                1,
+                            )
+                        };
+                        assert_eq!(info_r, info_f, "{name}sv info {c}");
+                        assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}sv a"), &c);
+                        assert_bit_exact(tb_r.get_data(), &tb_f, &format!("{name}sv tb"), &c);
+                        assert_eq!(ip_r.get_data(), &ip_f[..], "{name}sv ipiv {c}");
+                        assert_eq!(ip2_r.get_data(), &ip2_f[..], "{name}sv ipiv2 {c}");
+                        assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}sv b"), &c);
+                        assert_bit_exact(
+                            &w_r.get_data()[..1],
+                            &w_f[..1],
+                            &format!("{name}sv w1"),
+                            &c,
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_aasen_2stage() {
+    use lapack_rs::{sytrf_aa_2stage as s, sytrs_aa_2stage as t};
+    check_aa2::<f32, f32>(
+        "ssy_aa2",
+        s::ssytrf_aa_2stage,
+        ffi_gen::ssytrf_aa_2stage_,
+        t::ssytrs_aa_2stage,
+        ffi_gen::ssytrs_aa_2stage_,
+        t::ssysv_aa_2stage,
+        ffi_gen::ssysv_aa_2stage_,
+        28000,
+    );
+    check_aa2::<f64, f64>(
+        "dsy_aa2",
+        s::dsytrf_aa_2stage,
+        ffi_gen::dsytrf_aa_2stage_,
+        t::dsytrs_aa_2stage,
+        ffi_gen::dsytrs_aa_2stage_,
+        t::dsysv_aa_2stage,
+        ffi_gen::dsysv_aa_2stage_,
+        28001,
+    );
+    check_aa2::<Complex<f32>, f32>(
+        "csy_aa2",
+        s::csytrf_aa_2stage,
+        ffi_gen::csytrf_aa_2stage_,
+        t::csytrs_aa_2stage,
+        ffi_gen::csytrs_aa_2stage_,
+        t::csysv_aa_2stage,
+        ffi_gen::csysv_aa_2stage_,
+        28002,
+    );
+    check_aa2::<Complex<f64>, f64>(
+        "zsy_aa2",
+        s::zsytrf_aa_2stage,
+        ffi_gen::zsytrf_aa_2stage_,
+        t::zsytrs_aa_2stage,
+        ffi_gen::zsytrs_aa_2stage_,
+        t::zsysv_aa_2stage,
+        ffi_gen::zsysv_aa_2stage_,
+        28003,
+    );
+    check_aa2::<Complex<f32>, f32>(
+        "che_aa2",
+        s::chetrf_aa_2stage,
+        ffi_gen::chetrf_aa_2stage_,
+        t::chetrs_aa_2stage,
+        ffi_gen::chetrs_aa_2stage_,
+        t::chesv_aa_2stage,
+        ffi_gen::chesv_aa_2stage_,
+        28004,
+    );
+    check_aa2::<Complex<f64>, f64>(
+        "zhe_aa2",
+        s::zhetrf_aa_2stage,
+        ffi_gen::zhetrf_aa_2stage_,
+        t::zhetrs_aa_2stage,
+        ffi_gen::zhetrs_aa_2stage_,
+        t::zhesv_aa_2stage,
+        ffi_gen::zhesv_aa_2stage_,
+        28005,
     );
 }

@@ -404,7 +404,7 @@ class Translator:
         if name in ('MIN', 'MAX'):
             ts = [self.ty(a) for a in args]
             return 'r' if 'r' in ts else ('c' if 'c' in ts else 'i')
-        if name in ('ABS',):
+        if name in ('ABS', 'CABS', 'ZABS'):
             t = self.ty(args[0])
             return 'r' if t == 'c' else t
         if name in ('SQRT',):
@@ -419,6 +419,8 @@ class Translator:
             return self.ty(args[0])
         if name == 'LSAME':
             return 'l'
+        if name == 'SIN' and self.ty(args[0]) == 'c':
+            return 'c'
         if name == 'CABS1' or name.endswith('LAMCH') or name in ('LOG', 'ALOG', 'EXP', 'DLOG', 'DEXP', 'SIN', 'DSIN', 'COS', 'DCOS', 'TAN', 'ATAN', 'DATAN', 'TANH', 'SINH', 'COSH', 'ASIN', 'ACOS', 'ATAN2', 'DATAN2', 'FLOAT', 'DFLOAT'):
             return 'r'
         ft = getattr(self, 'func_types', None)
@@ -539,7 +541,7 @@ class Translator:
             for x in xs[1:]:
                 s = f"{fn}({s}, {x})"
             return s
-        if name == 'ABS':
+        if name in ('ABS', 'CABS', 'ZABS'):
             t = self.ty(args[0])
             a = self._ex(args[0])
             return f"{a}.modulus()" if t == 'c' else (f"i32::abs({a})" if t == 'i' else f"({a}).abs()")
@@ -574,6 +576,8 @@ class Translator:
                   'SIGNS': {'O': 'Signs::Other', 'D': 'Signs::Default'},
                   'SIDE': {'L': 'Side::Left', 'R': 'Side::Right'}}[v]
             return f"({rn(args[0][1])} == {en[ch]})"
+        if name == 'SIN' and self.ty(args[0]) == 'c':
+            return f"csin_({self._ex(args[0])})"
         if name in ('LOG', 'ALOG', 'DLOG', 'EXP', 'DEXP', 'SIN', 'DSIN', 'COS', 'DCOS', 'TAN', 'ATAN', 'DATAN', 'TANH', 'SINH', 'COSH', 'ASIN', 'ACOS'):
             m_ = {'LOG': 'ln', 'ALOG': 'ln', 'DLOG': 'ln', 'EXP': 'exp', 'DEXP': 'exp', 'SIN': 'sin', 'DSIN': 'sin', 'COS': 'cos', 'DCOS': 'cos',
                   'TAN': 'tan', 'ATAN': 'atan', 'DATAN': 'atan', 'TANH': 'tanh', 'SINH': 'sinh', 'COSH': 'cosh', 'ASIN': 'asin', 'ACOS': 'acos'}[name]

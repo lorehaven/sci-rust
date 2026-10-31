@@ -813,6 +813,12 @@ pub mod ilaenv;
 /// larnv implementation
 pub mod larnv;
 
+/// laran (test-matrix generator LCG)
+pub mod laran;
+
+/// larnd (test-matrix generator random numbers)
+pub mod larnd;
+
 /// geqr2 implementation
 pub mod geqr2;
 
@@ -1216,3 +1222,60 @@ pub mod la_amv;
 
 /// la_gercond, la_gbrcond, la_porcond, la_syrcond, la_hercond (+ _c, _x forms)
 pub mod la_rcond;
+
+/// larot (test-matrix generator)
+pub mod larot;
+
+/// lakf2 (test-matrix generator)
+pub mod lakf2;
+
+/// latm1 (test-matrix generator)
+pub mod latm1;
+
+/// lahilb (test-matrix generator)
+pub mod lahilb;
+
+/// latm2 (test-matrix generator)
+pub mod latm2;
+
+/// latm3 (test-matrix generator)
+pub mod latm3;
+
+/// latm5 (test-matrix generator)
+pub mod latm5;
+
+/// latm6 (test-matrix generator)
+pub mod latm6;
+
+/// latm7 (test-matrix generator)
+pub mod latm7;
+
+/// laror (test-matrix generator)
+pub mod laror;
+
+/// large (test-matrix generator)
+pub mod large;
+
+/// lagge (test-matrix generator)
+pub mod lagge;
+
+/// lagsy (test-matrix generator)
+pub mod lagsy;
+
+/// laghe (test-matrix generator)
+pub mod laghe;
+
+/// latme (test-matrix generator)
+pub mod latme;
+
+/// latmr (test-matrix generator)
+pub mod latmr;
+
+/// latms (test-matrix generator)
+pub mod latms;
+
+/// latmt (test-matrix generator)
+pub mod latmt;
+
+/// lahilb_cplx (complex test-matrix generator)
+pub mod lahilb_cplx;

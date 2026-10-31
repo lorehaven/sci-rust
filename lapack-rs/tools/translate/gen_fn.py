@@ -41,9 +41,15 @@ class Routine:
         text = re.sub(r'\bJOBU\s*//\s*JOBVT\b', 'JOBUJV', text, flags=re.I)   # ILAENV option string
         # "str" -> 'str' outside comment lines
         text = '\n'.join(l if re.match(r'^[*cC!]', l) else re.sub(r'"([^"\']*)"', r"'\1'", l) for l in text.split('\n'))
+        # computed GO TO (l1, l2, ...) expr -> a chain of logical-IF GO TOs (falls through out of range)
+        def _cgoto(m):
+            labels = [x.strip() for x in m.group(2).split(',')]
+            expr = m.group(3).strip()
+            return '\n'.join(f'{m.group(1)}IF( ({expr}).EQ.{i + 1} ) GO TO {lb}' for i, lb in enumerate(labels))
+        text = re.sub(r'^(      +)GO\s*TO\s*\(([^)]*)\)\s*(.+)$', _cgoto, text, flags=re.I | re.M)
         self.prefix = fname[0]
         self.single = set()
-        ll = logical_lines(text)
+        ll = [(lab, re.sub(r',\s*KIND\s*=\s*DP\b', '', st, flags=re.I)) for lab, st in logical_lines(text)]
         hdr = ll[0][1]
         m = re.match(r'^(?:RECURSIVE\s+)?(?:(DOUBLE\s+PRECISION|REAL|INTEGER|COMPLEX\*16|COMPLEX)\s+)?(SUBROUTINE|FUNCTION)\s+(\w+)\s*\((.*)\)\s*$', hdr, re.I)
         assert m, hdr
@@ -58,11 +64,23 @@ class Routine:
         self.params = {}
         self.stmtfuncs = set()
         i = 1
+        data_stmts = []
         while i < len(ll):
             lab, st = ll[i]
             u = st.upper().strip()
             if DECL.match(u):
                 self.decl(u)
+                i += 1
+                continue
+            if u.startswith('DATA '):
+                # DATA NAME /v1, v2, .../ -> NAME(k) = vk as leading executable statements
+                dm = re.match(r'^DATA\s+(\w+)\s*/(.*)/\s*$', u)
+                assert dm, u
+                vals = [x.strip() for x in split_top(dm.group(2))]
+                for k, v in enumerate(vals, 1):
+                    cm = re.match(r'^\(\s*([^,]+),\s*([^)]+)\)$', v)
+                    v = f'CMPLX({cm.group(1)},{cm.group(2)})' if cm else v
+                    data_stmts.append((None, f'{dm.group(1)}( {k} ) = {v}'))
                 i += 1
                 continue
             # statement function:  NAME( DUMMY ) = expr
@@ -76,7 +94,7 @@ class Routine:
             self.decl('COMPLEX*16 YTLC( N )' if self.prefix == 'z' else 'COMPLEX YTLC( N )')
         # a complex literal argument `(re, im)` in a CALL -> CMPLX(re, im)
         cl = re.compile(r'(?<![\w)])\(\s*([+-]?\d[\d.]*[EeDd][+-]?\d+)\s*,\s*([+-]?\d[\d.]*[EeDd][+-]?\d+)\s*\)')
-        self.body_ll = [(lab, re.sub(r'^(\s*DO\s+\d+)\s*,', r'\1', cl.sub(r'CMPLX(\1,\2)', st) if re.match(r'^\s*CALL\b', st, re.I) else st, flags=re.I)) for lab, st in ll[i:]]
+        self.body_ll = data_stmts + [(lab, re.sub(r'^(\s*DO\s+\d+)\s*,', r'\1', cl.sub(r'CMPLX(\1,\2)', st) if re.match(r'^\s*CALL\b', st, re.I) else st, flags=re.I)) for lab, st in ll[i:]]
         from autocall import func_type
         for vn in list(self.vars):
             if vn not in self.args and vn != self.name and vn not in self.params and self.vars[vn][1] == 0:
@@ -137,7 +155,7 @@ def translate(rt, prec, adapters, out_arrays=(), out_scalars=(), enum_args=None,
     params = {'ONE': ('one', 'r'), 'ZERO': ('zero', 'r'), 'CONE': ('cone', 'c'), 'CZERO': ('czero', 'c')}
     for n, v in rt.params.items():
         vt = rt.vars.get(n, ('r', 0))[0]
-        if n in params:
+        if n in params and vt != 'c':
             continue
         vs = v.strip()
         if vt == 'l':
@@ -145,7 +163,8 @@ def translate(rt, prec, adapters, out_arrays=(), out_scalars=(), enum_args=None,
         elif vt == 'i':
             params[n] = (vs, 'i')
         elif vt == 'r':
-            f = float(vs.upper().replace('D', 'E'))
+            _vs = vs.upper().replace('D', 'E')
+            f = float(eval(_vs, {'__builtins__': {}})) if re.fullmatch(r'[0-9.E+\-*/() ]+', _vs) else float(_vs)
             params[n] = ('zero' if f == 0.0 else 'one' if f == 1.0 else f'lit({f!r})', 'r')
         elif vt == 'c':
             mm = re.match(r'^\(\s*([^,]+),\s*([^)]+)\)$', vs)
@@ -200,7 +219,7 @@ def translate(rt, prec, adapters, out_arrays=(), out_scalars=(), enum_args=None,
             pro.append(f"let mut {nm} = *{nm}_out;")
             epi.append(f"*{nm}_out = {nm};")
         else:
-            sig.append(f"{nm}: {rust_ty(t, R, T)}")
+            sig.append(f"mut {nm}: {rust_ty(t, R, T)}")
     arg_names = set(rt.args) - set(drop) - set(returns)
     if query:
         arg_names = {a for a in arg_names if rt.vars[a][1] == 0}
@@ -254,7 +273,7 @@ def translate(rt, prec, adapters, out_arrays=(), out_scalars=(), enum_args=None,
     else:
         ret = f" -> Result<{rust_ty(rt.rettype, R, T)}>" if rt.is_func else " -> Result<()>"
     if rt.is_func:
-        locs.append(f"let mut {retname}: {rust_ty(rt.rettype, R, T)} = zero;")
+        locs.append(f"let mut {retname}: {rust_ty(rt.rettype, R, T)} = {'czero' if rt.rettype == 'c' else 'zero'};")
     epilog = '\n'.join('    ' + e for e in epi)
     if query and qrets:
         retexpr = f"Ok({qrets})"

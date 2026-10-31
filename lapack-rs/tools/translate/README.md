@@ -29,6 +29,7 @@ The scripts expect
 | `ffigen.py` | Generates the `extern "C"` declarations and `build.rs` `SOURCES` entries for the parity harness. **Review its output**: it adds bogus `SRC/<x>.f` entries for routines that live inside other files — delete those, a listed-but-missing file silently disables the whole parity suite (always check the test count) |
 | `gen_*_test.py` | Parity-test generators for particular families (gels*, svxx, rfsx, trsyl3, ...) |
 | `gen_xblas_shim.py` | Generates `tests/shared/xblas_shim.f90` (see XBLAS below) |
+| `run_matgen.py`, `matgen_spec.py` | The `TESTING/MATGEN` generators: `python3 run_matgen.py latms latmr ...` writes `src/<root>.rs` for the precisions listed in `matgen_spec.py` (option characters as `char`, `INFO` as `Result`/`Ok(info)`); copy `external/lapack/TESTING/MATGEN/*.f` into `/tmp/lapack-rs-translate/split/` first. `lahilb_cplx.rs`, `laran.rs` and `larnd.rs` are hand-written |
 | `run_*.py`, `post_*.py` | One-off drivers/post-processing for individual modules (`run_stebr.py`, `post_tgk.py`, ...) — read them as worked examples |
 | `split/` | Routines that sit inside a larger reference file (`DBSORT`, `DLARRB_TGK`, ...), extracted by hand so `gen_fn.py` can find them |
 

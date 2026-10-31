@@ -21,3 +21,59 @@ behaviour. Treat a bump as a deliberate step: check out the new commit, run
 `*rfsx`/`*svxx` parity runs against a quad-precision shim by default; with
 `XBLAS_DIR=<dir containing libxblas.a>` (netlib xblas-1.0.248) the real
 library is linked instead. Both pass bit-for-bit. See `tools/translate/README.md`.
+
+## Coverage
+
+Every routine in the reference `SRC/`, `BLAS/SRC/` and `INSTALL/`, plus the
+test-matrix generators in `TESTING/MATGEN/` (`lagge`, `lagsy`, `laghe`,
+`large`, `laror`, `larot`, `latm1`..`latm7`, `latme`, `latmr`, `latms`,
+`latmt`, `lahilb`, `lakf2`, `laran`, `larnd`), is implemented in each
+precision it exists in: 2389 routines, tracked in `external/lapack-tracker`.
+Not included: the `SRC/DEPRECATED/` routines and the C interfaces
+(`LAPACKE`, `CBLAS`).
+
+Each routine is checked bit for bit against the reference Fortran, built
+with `-O0 -ffp-contract=off`, by `tests/fortran_parity.rs` (LAPACK, BLAS) and
+`tests/matgen_parity.rs` (MATGEN).
+
+## Differences from the reference
+
+- **Errors.** An illegal argument is returned as
+  `Err(LapackError::invalid_argument(i, ..))` with `i` the position the
+  reference passes to `XERBLA`; nothing is printed and nothing stops.
+  Positive `INFO` values are returned as `Ok(info)` where the routine reports
+  them.
+- **Workspace.** `LWORK` is the length of `work`. There is no `LWORK = -1`
+  query; a `*_work_size` function returns the optimal length, and `WORK(1)`
+  is written on exit as the reference does. The reference sometimes
+  documents too small a workspace (`laed1`); `laed1_work_size` gives a bound
+  that suffices.
+- **Arrays.** `FortranArray` with 1-based indexing; sub-arrays passed to a
+  callee are copied in and out, so a routine that relies on a callee
+  reading or writing *beyond* the array it was handed (as `larot` does for
+  the corner elements of a band) needs the caller to allocate that room.
+
+## Where bit-exactness is established
+
+Finite data across all routines, plus infinities, NaNs, signed zeros and
+denormals for BLAS levels 1-3 (a representative subset), the scalar helpers
+(`lapy2`, `lapy3`, `ladiv`, `lartg`, `lartgp`, `las2`, `lasv2`, `lassq`,
+`larfg`), `lange`, `lansy`, `getrf` and `potrf`
+(`parity_blas_non_finite`, `parity_lapack_non_finite`,
+`parity_nan_inf_rotations`).
+
+Elsewhere NaN results can differ: gfortran compiles `MAX`/`MIN` so that
+which operand wins a NaN (or a tie between `0` and `-0`) depends on how the
+operands were generated, so it cannot be reproduced by one rule. `lasq1` and
+`las2` follow the reference's observed behaviour; other routines use
+`f64::max`/`f64::min` (a NaN operand is ignored).
+
+## Reference quirks the port does not reproduce
+
+- `zlatmt`/`clatmt` call the *real* `DLARND( 5, ISEED )` (an undefined
+  distribution), so the reference stores whatever the stack held in `DUMMY`,
+  which can end up in elements outside the band. The port returns `0` there;
+  `tests/matgen_parity.rs` skips only those elements.
+- `dlagsy` with `K = 0` and `N > 1` makes the reference call `DGEMV` with a
+  negative dimension (`XERBLA`); the port returns an error for `k` outside
+  `1..=n-1` when `n > 1`.

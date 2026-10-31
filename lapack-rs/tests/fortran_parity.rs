@@ -128479,3 +128479,667 @@ fn laed1_short_work_is_an_error() {
     }
     assert!(saw_error, "expected an undersized WORK to be rejected");
 }
+
+mod ffi_rot_real_sine {
+    use num::complex::Complex;
+
+    unsafe extern "C" {
+        pub fn csrot_(
+            n: *const i32,
+            x: *mut Complex<f32>,
+            incx: *const i32,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            c: *const f32,
+            s: *const f32,
+        );
+        pub fn zdrot_(
+            n: *const i32,
+            x: *mut Complex<f64>,
+            incx: *const i32,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            c: *const f64,
+            s: *const f64,
+        );
+    }
+}
+
+/// `CSROT`/`ZDROT` (real `c` and `s`): finite data, signed zeros and
+/// infinities/NaN alike.
+macro_rules! check_real_sine_rot {
+    ($real:ty, $rust:path, $fort:path) => {{
+        let specials: [$real; 8] = [
+            0.0,
+            -0.0,
+            1.5,
+            -2.25,
+            <$real>::INFINITY,
+            <$real>::NEG_INFINITY,
+            <$real>::NAN,
+            1e-30,
+        ];
+        let mut k = 0usize;
+        let mut next = || {
+            k += 1;
+            specials[(k * 5 + k / 3) % specials.len()]
+        };
+        for n in [0i32, 1, 4, 7] {
+            for (incx, incy) in [(1i32, 1i32), (2, 1), (1, -2), (-1, -1), (3, 2)] {
+                for (c, s) in [(0.6, 0.8), (1.0, 0.0), (0.0, -1.0), (-0.0, 0.5)] {
+                    for finite_only in [true, false] {
+                        let len = |inc: i32| (1 + (n.max(1) - 1) * inc.abs()) as usize;
+                        let mut make = |len: usize| -> Vec<Complex<$real>> {
+                            (0..len)
+                                .map(|i| {
+                                    if finite_only {
+                                        Complex::new(0.3 * i as $real - 1.0, 0.7 - 0.2 * i as $real)
+                                    } else {
+                                        Complex::new(next(), next())
+                                    }
+                                })
+                                .collect()
+                        };
+                        let (x0, y0) = (make(len(incx)), make(len(incy)));
+                        let case = format!(
+                            "n={n} incx={incx} incy={incy} c={c} s={s} finite={finite_only}"
+                        );
+                        let mut xr = FortranArray::new(&x0, &[x0.len()]);
+                        let mut yr = FortranArray::new(&y0, &[y0.len()]);
+                        $rust(n, &mut xr, incx, &mut yr, incy, c as $real, s as $real);
+                        let (mut xf, mut yf) = (x0.to_vec(), y0.to_vec());
+                        unsafe {
+                            $fort(
+                                &n,
+                                xf.as_mut_ptr(),
+                                &incx,
+                                yf.as_mut_ptr(),
+                                &incy,
+                                &(c as $real),
+                                &(s as $real),
+                            );
+                        }
+                        let bits = |v: &[Complex<$real>]| -> Vec<(u64, u64)> {
+                            v.iter()
+                                .map(|z| (z.re.to_bits().into(), z.im.to_bits().into()))
+                                .collect()
+                        };
+                        // NaN payloads aside, results must match bit for bit
+                        let same_val = |a: Complex<$real>, b: Complex<$real>| {
+                            let eq = |p: $real, q: $real| {
+                                (p.is_nan() && q.is_nan()) || p.to_bits() == q.to_bits()
+                            };
+                            eq(a.re, b.re) && eq(a.im, b.im)
+                        };
+                        for (idx, (a, b)) in xr.get_data().iter().zip(&xf).enumerate() {
+                            assert!(same_val(*a, *b), "x[{idx}] {a:?} vs {b:?}: {case}");
+                        }
+                        for (idx, (a, b)) in yr.get_data().iter().zip(&yf).enumerate() {
+                            assert!(same_val(*a, *b), "y[{idx}] {a:?} vs {b:?}: {case}");
+                        }
+                        let _ = bits;
+                    }
+                }
+            }
+        }
+    }};
+}
+
+#[test]
+fn parity_csrot_zdrot() {
+    check_real_sine_rot!(f32, lapack_rs::blas::rot::csrot, ffi_rot_real_sine::csrot_);
+    check_real_sine_rot!(f64, lapack_rs::blas::rot::zdrot, ffi_rot_real_sine::zdrot_);
+}
+
+/// Level 1-3 BLAS on data holding infinities, NaNs, signed zeros and
+/// denormals: the results (and which operations propagate a NaN) must agree
+/// with the reference, up to NaN payload.
+#[test]
+fn parity_blas_non_finite() {
+    use lapack_rs::blas::{
+        asum::{dasum, dzasum},
+        axpy::daxpy,
+        dot::ddot,
+        gemm::dgemm,
+        gemv::dgemv,
+        ger::dger,
+        iamax::{idamax, izamax},
+        nrm2::{dnrm2, dznrm2},
+        scal::dscal,
+        symv::dsymv,
+        syrk::dsyrk,
+        trsm::dtrsm,
+        trsv::dtrsv,
+    };
+    use lapack_rs::options::{Diag, Side, Trans, Uplo};
+    use std::ffi::c_char;
+
+    let mut state = 0x2545_F491_4F6C_DD1Du64;
+    let mut next = move || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let mut val = |next: &mut dyn FnMut() -> u64, special: bool| -> f64 {
+        let r = next();
+        if special && r % 3 == 0 {
+            [
+                f64::NAN,
+                f64::INFINITY,
+                f64::NEG_INFINITY,
+                0.0,
+                -0.0,
+                5e-324,
+                -2.2e-308,
+                1e300,
+                -1e300,
+                1e-300,
+            ][((r >> 8) % 10) as usize]
+        } else {
+            ((r >> 11) as f64 / (1u64 << 52) as f64 - 1.0) * 4.0
+        }
+    };
+    let eq = |a: f64, b: f64| (a.is_nan() && b.is_nan()) || a.to_bits() == b.to_bits();
+    let eqv = |a: &[f64], b: &[f64], what: &str, case: &str| {
+        assert_eq!(a.len(), b.len());
+        for (i, (x, y)) in a.iter().zip(b).enumerate() {
+            assert!(eq(*x, *y), "{what}[{i}]: {x:?} vs {y:?} ({case})");
+        }
+    };
+    let cmat = |d: &[f64], r, c| FortranArray::new(d, &[r, c]);
+    let tr = [Trans::NoTranspose, Trans::Transpose];
+    let trc = ['N', 'T'];
+    let uplos = [Uplo::Upper, Uplo::Lower];
+    let uc = ['U', 'L'];
+
+    for trial in 0..1500 {
+        let special = trial % 4 != 0;
+        let n = (next() % 6) as i32 + 1;
+        let (nu, lda) = (n as usize, n + 1);
+        let mut v =
+            |len: usize, sp: bool| -> Vec<f64> { (0..len).map(|_| val(&mut next, sp)).collect() };
+        let x = v(3 * nu, special);
+        let y = v(3 * nu, special);
+        let a = v((lda * n) as usize, special);
+        let b = v((lda * n) as usize, special);
+        let c0 = v((lda * n) as usize, special);
+        let alpha = v(1, special)[0];
+        let beta = v(1, special)[0];
+        let (incx, incy) = [(1, 1), (2, 1), (1, -2), (-1, -1)][trial % 4];
+        let case = format!("trial={trial} n={n} incx={incx} incy={incy}");
+        let fx = FortranArray::new(&x, &[x.len()]);
+        let fy = FortranArray::new(&y, &[y.len()]);
+
+        // level 1
+        let (r, f) = (dasum(n, &fx, incx), unsafe {
+            ffi::dasum_(&n, x.as_ptr(), &incx)
+        });
+        assert!(eq(r, f), "dasum {r:?} vs {f:?} ({case})");
+        let (r, f) = (dnrm2(n, &fx, incx), unsafe {
+            ffi::dnrm2_(&n, x.as_ptr(), &incx)
+        });
+        assert!(eq(r, f), "dnrm2 {r:?} vs {f:?} ({case})");
+        let (r, f) = (idamax(n, &fx, incx), unsafe {
+            ffi::idamax_(&n, x.as_ptr(), &incx)
+        });
+        assert_eq!(r, f, "idamax ({case})");
+        let (r, f) = (ddot(n, &fx, incx, &fy, incy), unsafe {
+            ffi::ddot_(&n, x.as_ptr(), &incx, y.as_ptr(), &incy)
+        });
+        assert!(eq(r, f), "ddot {r:?} vs {f:?} ({case})");
+        let zx: Vec<Complex<f64>> = x
+            .chunks(2)
+            .map(|p| Complex::new(p[0], p[p.len() - 1]))
+            .collect();
+        let nz = (zx.len() as i32).min(n);
+        let fzx = FortranArray::new(&zx, &[zx.len()]);
+        let (r, f) = (dznrm2(nz, &fzx, 1), unsafe {
+            ffi::dznrm2_(&nz, zx.as_ptr(), &1)
+        });
+        assert!(eq(r, f), "dznrm2 {r:?} vs {f:?} ({case})");
+        let (r, f) = (dzasum(nz, &fzx, 1), unsafe {
+            ffi::dzasum_(&nz, zx.as_ptr(), &1)
+        });
+        assert!(eq(r, f), "dzasum {r:?} vs {f:?} ({case})");
+        let (r, f) = (izamax(nz, &fzx, 1), unsafe {
+            ffi::izamax_(&nz, zx.as_ptr(), &1)
+        });
+        assert_eq!(r, f, "izamax ({case})");
+
+        let (mut yr, mut yf) = (FortranArray::new(&y, &[y.len()]), y.clone());
+        daxpy(n, alpha, &fx, incx, &mut yr, incy);
+        unsafe { ffi::daxpy_(&n, &alpha, x.as_ptr(), &incx, yf.as_mut_ptr(), &incy) };
+        eqv(yr.get_data(), &yf, "daxpy", &case);
+        let incs = incx.abs();
+        let (mut xr, mut xf) = (FortranArray::new(&x, &[x.len()]), x.clone());
+        dscal(n, alpha, &mut xr, incs);
+        unsafe { ffi::dscal_(&n, &alpha, xf.as_mut_ptr(), &incs) };
+        eqv(xr.get_data(), &xf, "dscal", &case);
+
+        // level 2
+        for (ti, t) in tr.iter().enumerate() {
+            let (mut yr, mut yf) = (FortranArray::new(&y, &[y.len()]), y.clone());
+            dgemv(
+                *t,
+                n,
+                n,
+                alpha,
+                &cmat(&a, lda as usize, n as usize),
+                lda,
+                &fx,
+                incx,
+                beta,
+                &mut yr,
+                incy,
+            )
+            .unwrap();
+            unsafe {
+                ffi::dgemv_(
+                    &(trc[ti] as c_char),
+                    &n,
+                    &n,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    x.as_ptr(),
+                    &incx,
+                    &beta,
+                    yf.as_mut_ptr(),
+                    &incy,
+                    1,
+                );
+            }
+            eqv(yr.get_data(), &yf, "dgemv", &case);
+        }
+        for (ui, u) in uplos.iter().enumerate() {
+            let (mut yr, mut yf) = (FortranArray::new(&y, &[y.len()]), y.clone());
+            dsymv(
+                *u,
+                n,
+                alpha,
+                &cmat(&a, lda as usize, n as usize),
+                lda,
+                &fx,
+                incx,
+                beta,
+                &mut yr,
+                incy,
+            )
+            .unwrap();
+            unsafe {
+                ffi::dsymv_(
+                    &(uc[ui] as c_char),
+                    &n,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    x.as_ptr(),
+                    &incx,
+                    &beta,
+                    yf.as_mut_ptr(),
+                    &incy,
+                    1,
+                );
+            }
+            eqv(yr.get_data(), &yf, "dsymv", &case);
+            for (ti, t) in tr.iter().enumerate() {
+                for diag in [Diag::NonUnit, Diag::Unit] {
+                    // a singular triangle with non-finite data may divide by zero: both must agree
+                    let (mut xr, mut xf) = (FortranArray::new(&x, &[x.len()]), x.clone());
+                    dtrsv(
+                        *u,
+                        *t,
+                        diag,
+                        n,
+                        &cmat(&a, lda as usize, n as usize),
+                        lda,
+                        &mut xr,
+                        incx,
+                    )
+                    .unwrap();
+                    let dc = if diag == Diag::Unit { b'U' } else { b'N' };
+                    unsafe {
+                        ffi::dtrsv_(
+                            &(uc[ui] as c_char),
+                            &(trc[ti] as c_char),
+                            &(dc as c_char),
+                            &n,
+                            a.as_ptr(),
+                            &lda,
+                            xf.as_mut_ptr(),
+                            &incx,
+                            1,
+                            1,
+                            1,
+                        );
+                    }
+                    eqv(xr.get_data(), &xf, "dtrsv", &case);
+                }
+            }
+        }
+        let (mut ar, mut af) = (cmat(&c0, lda as usize, n as usize), c0.clone());
+        dger(n, n, alpha, &fx, incx, &fy, incy, &mut ar, lda).unwrap();
+        unsafe {
+            ffi::dger_(
+                &n,
+                &n,
+                &alpha,
+                x.as_ptr(),
+                &incx,
+                y.as_ptr(),
+                &incy,
+                af.as_mut_ptr(),
+                &lda,
+            )
+        };
+        eqv(ar.get_data(), &af, "dger", &case);
+
+        // level 3
+        for (ta, tb) in [(0usize, 0usize), (1, 0), (0, 1), (1, 1)] {
+            let (mut cr, mut cf) = (cmat(&c0, lda as usize, n as usize), c0.clone());
+            dgemm(
+                tr[ta],
+                tr[tb],
+                n,
+                n,
+                n,
+                alpha,
+                &cmat(&a, lda as usize, n as usize),
+                lda,
+                &cmat(&b, lda as usize, n as usize),
+                lda,
+                beta,
+                &mut cr,
+                lda,
+            )
+            .unwrap();
+            unsafe {
+                ffi::dgemm_(
+                    &(trc[ta] as c_char),
+                    &(trc[tb] as c_char),
+                    &n,
+                    &n,
+                    &n,
+                    &alpha,
+                    a.as_ptr(),
+                    &lda,
+                    b.as_ptr(),
+                    &lda,
+                    &beta,
+                    cf.as_mut_ptr(),
+                    &lda,
+                    1,
+                    1,
+                );
+            }
+            eqv(cr.get_data(), &cf, "dgemm", &case);
+        }
+        for (ui, u) in uplos.iter().enumerate() {
+            for (ti, t) in tr.iter().enumerate() {
+                let (mut cr, mut cf) = (cmat(&c0, lda as usize, n as usize), c0.clone());
+                dsyrk(
+                    *u,
+                    *t,
+                    n,
+                    n,
+                    alpha,
+                    &cmat(&a, lda as usize, n as usize),
+                    lda,
+                    beta,
+                    &mut cr,
+                    lda,
+                )
+                .unwrap();
+                unsafe {
+                    ffi::dsyrk_(
+                        &(uc[ui] as c_char),
+                        &(trc[ti] as c_char),
+                        &n,
+                        &n,
+                        &alpha,
+                        a.as_ptr(),
+                        &lda,
+                        &beta,
+                        cf.as_mut_ptr(),
+                        &lda,
+                        1,
+                        1,
+                    );
+                }
+                eqv(cr.get_data(), &cf, "dsyrk", &case);
+                for (si, side) in [Side::Left, Side::Right].iter().enumerate() {
+                    for diag in [Diag::NonUnit, Diag::Unit] {
+                        let (mut br, mut bf) = (cmat(&c0, lda as usize, n as usize), c0.clone());
+                        dtrsm(
+                            *side,
+                            *u,
+                            *t,
+                            diag,
+                            n,
+                            n,
+                            alpha,
+                            &cmat(&a, lda as usize, n as usize),
+                            lda,
+                            &mut br,
+                            lda,
+                        )
+                        .unwrap();
+                        let (sc, dc) = (
+                            [b'L', b'R'][si],
+                            if diag == Diag::Unit { b'U' } else { b'N' },
+                        );
+                        unsafe {
+                            ffi::dtrsm_(
+                                &(sc as c_char),
+                                &(uc[ui] as c_char),
+                                &(trc[ti] as c_char),
+                                &(dc as c_char),
+                                &n,
+                                &n,
+                                &alpha,
+                                a.as_ptr(),
+                                &lda,
+                                bf.as_mut_ptr(),
+                                &lda,
+                                1,
+                                1,
+                                1,
+                                1,
+                            );
+                        }
+                        eqv(br.get_data(), &bf, "dtrsm", &case);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Scalar helpers, norms and factorizations on data holding infinities, NaNs,
+/// signed zeros and denormals.
+#[test]
+fn parity_lapack_non_finite() {
+    use std::ffi::c_char;
+
+    use lapack_rs::getrf::dgetrf;
+    use lapack_rs::ladiv::dladiv;
+    use lapack_rs::lange::dlange;
+    use lapack_rs::lansy::dlansy;
+    use lapack_rs::lapy2::dlapy2;
+    use lapack_rs::lapy3::dlapy3;
+    use lapack_rs::larfg::dlarfg;
+    use lapack_rs::las2::dlas2;
+    use lapack_rs::lassq::dlassq;
+    use lapack_rs::lasv2::dlasv2;
+    use lapack_rs::options::{Norm, Uplo};
+    use lapack_rs::potrf::dpotrf;
+
+    let mut state = 0x9E37_79B9_7F4A_7C15u64;
+    let mut next = move || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let mut val = |special: bool| -> f64 {
+        let r = next();
+        if special && r % 3 == 0 {
+            [
+                f64::NAN,
+                f64::INFINITY,
+                f64::NEG_INFINITY,
+                0.0,
+                -0.0,
+                5e-324,
+                -2.2e-308,
+                1e300,
+                -1e300,
+                1e-300,
+            ][((r >> 8) % 10) as usize]
+        } else {
+            ((r >> 11) as f64 / (1u64 << 52) as f64 - 1.0) * 4.0
+        }
+    };
+    let eq = |a: f64, b: f64| (a.is_nan() && b.is_nan()) || a.to_bits() == b.to_bits();
+    let eqv = |a: &[f64], b: &[f64], what: &str, case: &str| {
+        assert_eq!(a.len(), b.len());
+        for (i, (x, y)) in a.iter().zip(b).enumerate() {
+            assert!(eq(*x, *y), "{what}[{i}]: {x:?} vs {y:?} ({case})");
+        }
+    };
+
+    for trial in 0..4000 {
+        let special = trial % 5 != 0;
+        let (p, q, r, s) = (val(special), val(special), val(special), val(special));
+        let case = format!("trial={trial} {p:?} {q:?} {r:?} {s:?}");
+
+        let (a, b) = (dlapy2(p, q), unsafe { ffi::dlapy2_(&p, &q) });
+        assert!(eq(a, b), "dlapy2 {a:?} vs {b:?} ({case})");
+        let (a, b) = (dlapy3(p, q, r), unsafe { ffi::dlapy3_(&p, &q, &r) });
+        assert!(eq(a, b), "dlapy3 {a:?} vs {b:?} ({case})");
+        let ((mut x1, mut y1), (mut x2, mut y2)) = ((0.0, 0.0), (0.0, 0.0));
+        let (xr, yr) = dladiv(p, q, r, s);
+        x1 = xr;
+        y1 = yr;
+        unsafe { ffi::dladiv_(&p, &q, &r, &s, &mut x2, &mut y2) };
+        assert!(
+            eq(x1, x2) && eq(y1, y2),
+            "dladiv ({x1:?},{y1:?}) vs ({x2:?},{y2:?}) ({case})"
+        );
+        let (mut s1, mut s2) = ((0.0, 0.0), (0.0, 0.0));
+        dlas2(p, q, r, &mut s1.0, &mut s1.1);
+        unsafe { ffi::dlas2_(&p, &q, &r, &mut s2.0, &mut s2.1) };
+        assert!(
+            eq(s1.0, s2.0) && eq(s1.1, s2.1),
+            "dlas2 {s1:?} vs {s2:?} ({case})"
+        );
+        let (mut u, mut v) = ([0.0f64; 5], [0.0f64; 5]);
+        let mut csl = 0.0f64;
+        let [mut o0, mut o1, mut o2, mut o3, mut o4] = u;
+        dlasv2(
+            p, q, r, &mut o0, &mut o1, &mut o2, &mut o3, &mut o4, &mut csl,
+        );
+        u = [o0, o1, o2, o3, o4];
+        let mut csl_f = 0.0f64;
+        unsafe {
+            ffi::dlasv2_(
+                &p, &q, &r, &mut v[0], &mut v[1], &mut v[2], &mut v[3], &mut v[4], &mut csl_f,
+            );
+        }
+        eqv(&u, &v, "dlasv2", &case);
+        assert!(eq(csl, csl_f), "dlasv2 csl ({case})");
+
+        // vectors / matrices
+        let n = (val(false).abs() * 1.2) as i32 % 5 + 1;
+        let nu = n as usize;
+        let lda = n + 1;
+        let mut vec_of = |len: usize| -> Vec<f64> { (0..len).map(|_| val(special)).collect() };
+        let x = vec_of(2 * nu);
+        let a0 = vec_of((lda * n) as usize);
+        let incx = [1, 2][trial % 2];
+        let fx = FortranArray::new(&x, &[x.len()]);
+
+        let (mut sc1, mut sq1) = (val(special).abs().min(3.0), val(special).abs().min(3.0));
+        let (mut sc2, mut sq2) = (sc1, sq1);
+        dlassq(n, &fx, incx, &mut sc1, &mut sq1);
+        unsafe { ffi::dlassq_(&n, x.as_ptr(), &incx, &mut sc2, &mut sq2) };
+        assert!(
+            eq(sc1, sc2) && eq(sq1, sq2),
+            "dlassq ({sc1:?},{sq1:?}) vs ({sc2:?},{sq2:?}) ({case})"
+        );
+
+        let (mut al1, mut t1, mut xr) = (p, 0.0, FortranArray::new(&x, &[x.len()]));
+        dlarfg(n, &mut al1, &mut xr, incx, &mut t1);
+        let (mut al2, mut t2, mut xf) = (p, 0.0, x.clone());
+        unsafe { ffi::dlarfg_(&n, &mut al2, xf.as_mut_ptr(), &incx, &mut t2) };
+        assert!(
+            eq(al1, al2) && eq(t1, t2),
+            "dlarfg ({al1:?},{t1:?}) vs ({al2:?},{t2:?}) ({case})"
+        );
+        eqv(xr.get_data(), &xf, "dlarfg x", &case);
+
+        let fa_ = FortranArray::new(&a0, &[lda as usize, nu]);
+        for (norm, nc) in [
+            (Norm::Max, b'M'),
+            (Norm::One, b'1'),
+            (Norm::Inf, b'I'),
+            (Norm::Frobenius, b'F'),
+        ] {
+            let mut w1 = FortranArray::new(&vec![0.0; nu], &[nu]);
+            let r1 = dlange(norm, n, n, &fa_, lda, &mut w1);
+            let mut w2 = vec![0.0; nu];
+            let r2 = unsafe {
+                ffi::dlange_(
+                    &(nc as c_char),
+                    &n,
+                    &n,
+                    a0.as_ptr(),
+                    &lda,
+                    w2.as_mut_ptr(),
+                    1,
+                )
+            };
+            assert!(eq(r1, r2), "dlange {norm:?} {r1:?} vs {r2:?} ({case})");
+            for (u, uc) in [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')] {
+                let mut w1 = FortranArray::new(&vec![0.0; nu], &[nu]);
+                let r1 = dlansy(norm, u, n, &fa_, lda, &mut w1);
+                let mut w2 = vec![0.0; nu];
+                let r2 = unsafe {
+                    ffi::dlansy_(
+                        &(nc as c_char),
+                        &(uc as c_char),
+                        &n,
+                        a0.as_ptr(),
+                        &lda,
+                        w2.as_mut_ptr(),
+                        1,
+                        1,
+                    )
+                };
+                assert!(
+                    eq(r1, r2),
+                    "dlansy {norm:?} {u:?} {r1:?} vs {r2:?} ({case})"
+                );
+            }
+        }
+
+        let mut ar = FortranArray::new(&a0, &[lda as usize, nu]);
+        let mut ip = FortranArray::new(&vec![0i32; nu], &[nu]);
+        let info_r = dgetrf(n, n, &mut ar, lda, &mut ip).unwrap();
+        let (mut af, mut ipf, mut info_f) = (a0.clone(), vec![0i32; nu], 0i32);
+        unsafe { ffi_gen::dgetrf_(&n, &n, af.as_mut_ptr(), &lda, ipf.as_mut_ptr(), &mut info_f) };
+        assert_eq!(info_r, info_f, "dgetrf info ({case})");
+        assert_eq!(ip.get_data(), &ipf[..], "dgetrf ipiv ({case})");
+        eqv(ar.get_data(), &af, "dgetrf a", &case);
+
+        for (u, uc) in [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')] {
+            let mut ar = FortranArray::new(&a0, &[lda as usize, nu]);
+            let info_r = dpotrf(u, n, &mut ar, lda).unwrap();
+            let (mut af, mut info_f) = (a0.clone(), 0i32);
+            unsafe { ffi_gen::dpotrf_(&(uc as c_char), &n, af.as_mut_ptr(), &lda, &mut info_f, 1) };
+            assert_eq!(info_r, info_f, "dpotrf info ({case})");
+            eqv(ar.get_data(), &af, "dpotrf a", &case);
+        }
+    }
+}

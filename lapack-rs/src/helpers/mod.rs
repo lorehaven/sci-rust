@@ -39,6 +39,7 @@ pub(crate) mod lu;
 pub(crate) mod packed;
 pub(crate) mod rfpwin;
 pub(crate) mod rfs;
+pub mod seed;
 pub(crate) mod win;
 
 /// Stores the integer `v` in `WORK(1)` the way the reference reports its

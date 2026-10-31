@@ -59,6 +59,12 @@ fn fexponent<R: RealScalar>(x: R) -> i32 {
     i32::from(e) + (64 - m.leading_zeros() as i32)
 }
 
+/// Complex `SIN`, as glibc's `csin` evaluates it for finite arguments.
+#[allow(dead_code)]
+fn csin_<R: RealScalar>(z: Complex<R>) -> Complex<R> {
+    Complex::new(z.im.cosh() * z.re.sin(), z.im.sinh() * z.re.cos())
+}
+
 /// Fortran `INT(x)` of a real.
 #[allow(dead_code)]
 fn toi<R: RealScalar>(x: R) -> i32 {

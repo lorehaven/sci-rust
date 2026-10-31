@@ -1234,6 +1234,60 @@ const SOURCES: &[&str] = &[
     "SRC/dlat2s.f",
     "SRC/zlat2c.f",
     "SRC/dlaic1.f",
+    "SRC/chesvxx.f",
+    "SRC/zhesvxx.f",
+    "SRC/csysvxx.f",
+    "SRC/zsysvxx.f",
+    "SRC/ssysvxx.f",
+    "SRC/dsysvxx.f",
+    "SRC/cposvxx.f",
+    "SRC/zposvxx.f",
+    "SRC/sposvxx.f",
+    "SRC/dposvxx.f",
+    "SRC/cgbsvxx.f",
+    "SRC/zgbsvxx.f",
+    "SRC/sgbsvxx.f",
+    "SRC/dgbsvxx.f",
+    "SRC/cgesvxx.f",
+    "SRC/zgesvxx.f",
+    "SRC/sgesvxx.f",
+    "SRC/dgesvxx.f",
+    "SRC/sgerfsx.f",
+    "SRC/sla_gerfsx_extended.f",
+    "SRC/sgbrfsx.f",
+    "SRC/sla_gbrfsx_extended.f",
+    "SRC/sporfsx.f",
+    "SRC/sla_porfsx_extended.f",
+    "SRC/ssyrfsx.f",
+    "SRC/sla_syrfsx_extended.f",
+    "SRC/dgerfsx.f",
+    "SRC/dla_gerfsx_extended.f",
+    "SRC/dgbrfsx.f",
+    "SRC/dla_gbrfsx_extended.f",
+    "SRC/dporfsx.f",
+    "SRC/dla_porfsx_extended.f",
+    "SRC/dsyrfsx.f",
+    "SRC/dla_syrfsx_extended.f",
+    "SRC/cgerfsx.f",
+    "SRC/cla_gerfsx_extended.f",
+    "SRC/cgbrfsx.f",
+    "SRC/cla_gbrfsx_extended.f",
+    "SRC/cporfsx.f",
+    "SRC/cla_porfsx_extended.f",
+    "SRC/csyrfsx.f",
+    "SRC/cla_syrfsx_extended.f",
+    "SRC/cherfsx.f",
+    "SRC/cla_herfsx_extended.f",
+    "SRC/zgerfsx.f",
+    "SRC/zla_gerfsx_extended.f",
+    "SRC/zgbrfsx.f",
+    "SRC/zla_gbrfsx_extended.f",
+    "SRC/zporfsx.f",
+    "SRC/zla_porfsx_extended.f",
+    "SRC/zsyrfsx.f",
+    "SRC/zla_syrfsx_extended.f",
+    "SRC/zherfsx.f",
+    "SRC/zla_herfsx_extended.f",
     "SRC/cgesvdq.f",
     "SRC/zgesvdq.f",
     "SRC/sgesvdq.f",
@@ -2300,6 +2354,28 @@ fn main() {
 
         objects.push(object);
     }
+
+    // XBLAS is not part of the reference tree and is not installed, so the
+    // `*rfsx`/`*svxx` routines would not link. The shim evaluates the same
+    // `BLAS_*_X` entry points exactly (binary128) and rounds once.
+    let shim =
+        PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is set"))
+            .join("tests/shared/xblas_shim.f90");
+    println!("cargo::rerun-if-changed={}", shim.display());
+    let shim_object = out_dir.join("xblas_shim.o");
+    let status = Command::new("gfortran")
+        .args(fortran_flags)
+        .arg(format!("-J{}", out_dir.display()))
+        .arg("-o")
+        .arg(&shim_object)
+        .arg(&shim)
+        .status()
+        .expect("failed to invoke gfortran");
+    assert!(
+        status.success(),
+        "gfortran failed to compile the XBLAS shim"
+    );
+    objects.push(shim_object);
 
     let archive = out_dir.join("liblapack_reference.a");
     let _ = std::fs::remove_file(&archive);

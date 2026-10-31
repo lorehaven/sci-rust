@@ -28101,6 +28101,1092 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn chesvxx_(
+            fact: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            af: *mut Complex<f32>,
+            ldaf: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            s: *mut f32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            rcond: *mut f32,
+            rpvgrw: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut Complex<f32>,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zhesvxx_(
+            fact: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            af: *mut Complex<f64>,
+            ldaf: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            s: *mut f64,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            rcond: *mut f64,
+            rpvgrw: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut Complex<f64>,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn csysvxx_(
+            fact: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            af: *mut Complex<f32>,
+            ldaf: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            s: *mut f32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            rcond: *mut f32,
+            rpvgrw: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut Complex<f32>,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zsysvxx_(
+            fact: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            af: *mut Complex<f64>,
+            ldaf: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            s: *mut f64,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            rcond: *mut f64,
+            rpvgrw: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut Complex<f64>,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn ssysvxx_(
+            fact: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            af: *mut f32,
+            ldaf: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            s: *mut f32,
+            b: *mut f32,
+            ldb: *const i32,
+            x: *mut f32,
+            ldx: *const i32,
+            rcond: *mut f32,
+            rpvgrw: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dsysvxx_(
+            fact: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            af: *mut f64,
+            ldaf: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            s: *mut f64,
+            b: *mut f64,
+            ldb: *const i32,
+            x: *mut f64,
+            ldx: *const i32,
+            rcond: *mut f64,
+            rpvgrw: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn cposvxx_(
+            fact: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            af: *mut Complex<f32>,
+            ldaf: *const i32,
+            equed: *const c_char,
+            s: *mut f32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            rcond: *mut f32,
+            rpvgrw: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut Complex<f32>,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zposvxx_(
+            fact: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            af: *mut Complex<f64>,
+            ldaf: *const i32,
+            equed: *const c_char,
+            s: *mut f64,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            rcond: *mut f64,
+            rpvgrw: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut Complex<f64>,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn sposvxx_(
+            fact: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            af: *mut f32,
+            ldaf: *const i32,
+            equed: *const c_char,
+            s: *mut f32,
+            b: *mut f32,
+            ldb: *const i32,
+            x: *mut f32,
+            ldx: *const i32,
+            rcond: *mut f32,
+            rpvgrw: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dposvxx_(
+            fact: *const c_char,
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            af: *mut f64,
+            ldaf: *const i32,
+            equed: *const c_char,
+            s: *mut f64,
+            b: *mut f64,
+            ldb: *const i32,
+            x: *mut f64,
+            ldx: *const i32,
+            rcond: *mut f64,
+            rpvgrw: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn cgbsvxx_(
+            fact: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            nrhs: *const i32,
+            ab: *mut Complex<f32>,
+            ldab: *const i32,
+            afb: *mut Complex<f32>,
+            ldafb: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            r: *mut f32,
+            c: *mut f32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            rcond: *mut f32,
+            rpvgrw: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut Complex<f32>,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zgbsvxx_(
+            fact: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            nrhs: *const i32,
+            ab: *mut Complex<f64>,
+            ldab: *const i32,
+            afb: *mut Complex<f64>,
+            ldafb: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            r: *mut f64,
+            c: *mut f64,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            rcond: *mut f64,
+            rpvgrw: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut Complex<f64>,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn sgbsvxx_(
+            fact: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            nrhs: *const i32,
+            ab: *mut f32,
+            ldab: *const i32,
+            afb: *mut f32,
+            ldafb: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            r: *mut f32,
+            c: *mut f32,
+            b: *mut f32,
+            ldb: *const i32,
+            x: *mut f32,
+            ldx: *const i32,
+            rcond: *mut f32,
+            rpvgrw: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dgbsvxx_(
+            fact: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            nrhs: *const i32,
+            ab: *mut f64,
+            ldab: *const i32,
+            afb: *mut f64,
+            ldafb: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            r: *mut f64,
+            c: *mut f64,
+            b: *mut f64,
+            ldb: *const i32,
+            x: *mut f64,
+            ldx: *const i32,
+            rcond: *mut f64,
+            rpvgrw: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn cgesvxx_(
+            fact: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            af: *mut Complex<f32>,
+            ldaf: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            r: *mut f32,
+            c: *mut f32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            rcond: *mut f32,
+            rpvgrw: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut Complex<f32>,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zgesvxx_(
+            fact: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            af: *mut Complex<f64>,
+            ldaf: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            r: *mut f64,
+            c: *mut f64,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            rcond: *mut f64,
+            rpvgrw: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut Complex<f64>,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn sgesvxx_(
+            fact: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            af: *mut f32,
+            ldaf: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            r: *mut f32,
+            c: *mut f32,
+            b: *mut f32,
+            ldb: *const i32,
+            x: *mut f32,
+            ldx: *const i32,
+            rcond: *mut f32,
+            rpvgrw: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dgesvxx_(
+            fact: *const c_char,
+            trans: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            af: *mut f64,
+            ldaf: *const i32,
+            ipiv: *mut i32,
+            equed: *const c_char,
+            r: *mut f64,
+            c: *mut f64,
+            b: *mut f64,
+            ldb: *const i32,
+            x: *mut f64,
+            ldx: *const i32,
+            rcond: *mut f64,
+            rpvgrw: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn cherfsx_(
+            uplo: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            af: *const Complex<f32>,
+            ldaf: *const i32,
+            ipiv: *const i32,
+            s: *const f32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            rcond: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut Complex<f32>,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zherfsx_(
+            uplo: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            af: *const Complex<f64>,
+            ldaf: *const i32,
+            ipiv: *const i32,
+            s: *const f64,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            rcond: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut Complex<f64>,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn csyrfsx_(
+            uplo: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            af: *const Complex<f32>,
+            ldaf: *const i32,
+            ipiv: *const i32,
+            s: *const f32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            rcond: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut Complex<f32>,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zsyrfsx_(
+            uplo: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            af: *const Complex<f64>,
+            ldaf: *const i32,
+            ipiv: *const i32,
+            s: *const f64,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            rcond: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut Complex<f64>,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn ssyrfsx_(
+            uplo: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            af: *const f32,
+            ldaf: *const i32,
+            ipiv: *const i32,
+            s: *const f32,
+            b: *const f32,
+            ldb: *const i32,
+            x: *mut f32,
+            ldx: *const i32,
+            rcond: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dsyrfsx_(
+            uplo: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            af: *const f64,
+            ldaf: *const i32,
+            ipiv: *const i32,
+            s: *const f64,
+            b: *const f64,
+            ldb: *const i32,
+            x: *mut f64,
+            ldx: *const i32,
+            rcond: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cporfsx_(
+            uplo: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            af: *const Complex<f32>,
+            ldaf: *const i32,
+            s: *const f32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            rcond: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut Complex<f32>,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zporfsx_(
+            uplo: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            af: *const Complex<f64>,
+            ldaf: *const i32,
+            s: *const f64,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            rcond: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut Complex<f64>,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn sporfsx_(
+            uplo: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            af: *const f32,
+            ldaf: *const i32,
+            s: *const f32,
+            b: *const f32,
+            ldb: *const i32,
+            x: *mut f32,
+            ldx: *const i32,
+            rcond: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dporfsx_(
+            uplo: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            af: *const f64,
+            ldaf: *const i32,
+            s: *const f64,
+            b: *const f64,
+            ldb: *const i32,
+            x: *mut f64,
+            ldx: *const i32,
+            rcond: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cgbrfsx_(
+            trans: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            nrhs: *const i32,
+            ab: *const Complex<f32>,
+            ldab: *const i32,
+            afb: *const Complex<f32>,
+            ldafb: *const i32,
+            ipiv: *const i32,
+            r: *const f32,
+            c: *const f32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            rcond: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut Complex<f32>,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zgbrfsx_(
+            trans: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            nrhs: *const i32,
+            ab: *const Complex<f64>,
+            ldab: *const i32,
+            afb: *const Complex<f64>,
+            ldafb: *const i32,
+            ipiv: *const i32,
+            r: *const f64,
+            c: *const f64,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            rcond: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut Complex<f64>,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn sgbrfsx_(
+            trans: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            nrhs: *const i32,
+            ab: *const f32,
+            ldab: *const i32,
+            afb: *const f32,
+            ldafb: *const i32,
+            ipiv: *const i32,
+            r: *const f32,
+            c: *const f32,
+            b: *const f32,
+            ldb: *const i32,
+            x: *mut f32,
+            ldx: *const i32,
+            rcond: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dgbrfsx_(
+            trans: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            nrhs: *const i32,
+            ab: *const f64,
+            ldab: *const i32,
+            afb: *const f64,
+            ldafb: *const i32,
+            ipiv: *const i32,
+            r: *const f64,
+            c: *const f64,
+            b: *const f64,
+            ldb: *const i32,
+            x: *mut f64,
+            ldx: *const i32,
+            rcond: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn cgerfsx_(
+            trans: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            af: *const Complex<f32>,
+            ldaf: *const i32,
+            ipiv: *const i32,
+            r: *const f32,
+            c: *const f32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            x: *mut Complex<f32>,
+            ldx: *const i32,
+            rcond: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut Complex<f32>,
+            rwork: *mut f32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn zgerfsx_(
+            trans: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            af: *const Complex<f64>,
+            ldaf: *const i32,
+            ipiv: *const i32,
+            r: *const f64,
+            c: *const f64,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            x: *mut Complex<f64>,
+            ldx: *const i32,
+            rcond: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut Complex<f64>,
+            rwork: *mut f64,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn sgerfsx_(
+            trans: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            af: *const f32,
+            ldaf: *const i32,
+            ipiv: *const i32,
+            r: *const f32,
+            c: *const f32,
+            b: *const f32,
+            ldb: *const i32,
+            x: *mut f32,
+            ldx: *const i32,
+            rcond: *mut f32,
+            berr: *mut f32,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f32,
+            err_bnds_comp: *mut f32,
+            nparams: *const i32,
+            params: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
+        pub fn dgerfsx_(
+            trans: *const c_char,
+            equed: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            af: *const f64,
+            ldaf: *const i32,
+            ipiv: *const i32,
+            r: *const f64,
+            c: *const f64,
+            b: *const f64,
+            ldb: *const i32,
+            x: *mut f64,
+            ldx: *const i32,
+            rcond: *mut f64,
+            berr: *mut f64,
+            n_err_bnds: *const i32,
+            err_bnds_norm: *mut f64,
+            err_bnds_comp: *mut f64,
+            nparams: *const i32,
+            params: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+            l2: usize,
+        );
         pub fn cgedmdq_(
             jobs: *const c_char,
             jobz: *const c_char,
@@ -116391,4 +117477,8360 @@ fn parity_ladiv1_ladiv2() {
     use lapack_rs::ladiv as l;
     check_ladiv12::<f32>(l::sladiv1, ffi::sladiv1_, l::sladiv2, ffi::sladiv2_, 1673);
     check_ladiv12::<f64>(l::dladiv1, ffi::dladiv1_, l::dladiv2, ffi::dladiv2_, 1674);
+}
+
+// ------------------------------------------------------------ xblas kernels ---
+
+#[allow(non_snake_case)]
+mod ffi_xb {
+    use num::complex::Complex;
+    unsafe extern "C" {
+        pub fn blas_sgemv_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            al: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            x: *const f32,
+            incx: *const i32,
+            be: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_sgemv2_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            al: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            hx: *const f32,
+            tx: *const f32,
+            incx: *const i32,
+            be: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_sgbmv_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            al: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            x: *const f32,
+            incx: *const i32,
+            be: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_sgbmv2_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            al: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            hx: *const f32,
+            tx: *const f32,
+            incx: *const i32,
+            be: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_ssymv_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            x: *const f32,
+            incx: *const i32,
+            be: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_ssymv2_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            hx: *const f32,
+            tx: *const f32,
+            incx: *const i32,
+            be: *const f32,
+            y: *mut f32,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_dgemv_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            al: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            be: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_dgemv2_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            al: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            hx: *const f64,
+            tx: *const f64,
+            incx: *const i32,
+            be: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_dgbmv_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            al: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            be: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_dgbmv2_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            al: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            hx: *const f64,
+            tx: *const f64,
+            incx: *const i32,
+            be: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_dsymv_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            x: *const f64,
+            incx: *const i32,
+            be: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_dsymv2_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            hx: *const f64,
+            tx: *const f64,
+            incx: *const i32,
+            be: *const f64,
+            y: *mut f64,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_cgemv_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            al: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            be: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_cgemv2_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            al: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            hx: *const Complex<f32>,
+            tx: *const Complex<f32>,
+            incx: *const i32,
+            be: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_cgbmv_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            al: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            be: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_cgbmv2_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            al: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            hx: *const Complex<f32>,
+            tx: *const Complex<f32>,
+            incx: *const i32,
+            be: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_csymv_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            be: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_csymv2_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            hx: *const Complex<f32>,
+            tx: *const Complex<f32>,
+            incx: *const i32,
+            be: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_chemv_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            x: *const Complex<f32>,
+            incx: *const i32,
+            be: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_chemv2_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            hx: *const Complex<f32>,
+            tx: *const Complex<f32>,
+            incx: *const i32,
+            be: *const Complex<f32>,
+            y: *mut Complex<f32>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_zgemv_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            al: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            be: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_zgemv2_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            al: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            hx: *const Complex<f64>,
+            tx: *const Complex<f64>,
+            incx: *const i32,
+            be: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_zgbmv_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            al: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            be: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_zgbmv2_x_(
+            t: *const i32,
+            m: *const i32,
+            n: *const i32,
+            kl: *const i32,
+            ku: *const i32,
+            al: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            hx: *const Complex<f64>,
+            tx: *const Complex<f64>,
+            incx: *const i32,
+            be: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_zsymv_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            be: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_zsymv2_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            hx: *const Complex<f64>,
+            tx: *const Complex<f64>,
+            incx: *const i32,
+            be: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_zhemv_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            x: *const Complex<f64>,
+            incx: *const i32,
+            be: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+        pub fn blas_zhemv2_x_(
+            u: *const i32,
+            n: *const i32,
+            al: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            hx: *const Complex<f64>,
+            tx: *const Complex<f64>,
+            incx: *const i32,
+            be: *const Complex<f64>,
+            y: *mut Complex<f64>,
+            incy: *const i32,
+            prec: *const i32,
+        );
+    }
+}
+
+fn check_xblas<T: Elem + lapack_rs::xblas::Xs>(
+    gemv: (
+        fn(
+            lapack_rs::options::Trans,
+            i32,
+            i32,
+            T,
+            &[T],
+            i32,
+            &[T],
+            i32,
+            T,
+            &mut [T],
+            i32,
+        ) -> lapack_rs::error::Result<()>,
+        unsafe extern "C" fn(
+            *const i32,
+            *const i32,
+            *const i32,
+            *const T,
+            *const T,
+            *const i32,
+            *const T,
+            *const i32,
+            *const T,
+            *mut T,
+            *const i32,
+            *const i32,
+        ),
+    ),
+    gemv2: (
+        fn(
+            lapack_rs::options::Trans,
+            i32,
+            i32,
+            T,
+            &[T],
+            i32,
+            &[T],
+            &[T],
+            i32,
+            T,
+            &mut [T],
+            i32,
+        ) -> lapack_rs::error::Result<()>,
+        unsafe extern "C" fn(
+            *const i32,
+            *const i32,
+            *const i32,
+            *const T,
+            *const T,
+            *const i32,
+            *const T,
+            *const T,
+            *const i32,
+            *const T,
+            *mut T,
+            *const i32,
+            *const i32,
+        ),
+    ),
+    gbmv: (
+        fn(
+            lapack_rs::options::Trans,
+            i32,
+            i32,
+            i32,
+            i32,
+            T,
+            &[T],
+            i32,
+            &[T],
+            i32,
+            T,
+            &mut [T],
+            i32,
+        ) -> lapack_rs::error::Result<()>,
+        unsafe extern "C" fn(
+            *const i32,
+            *const i32,
+            *const i32,
+            *const i32,
+            *const i32,
+            *const T,
+            *const T,
+            *const i32,
+            *const T,
+            *const i32,
+            *const T,
+            *mut T,
+            *const i32,
+            *const i32,
+        ),
+    ),
+    gbmv2: (
+        fn(
+            lapack_rs::options::Trans,
+            i32,
+            i32,
+            i32,
+            i32,
+            T,
+            &[T],
+            i32,
+            &[T],
+            &[T],
+            i32,
+            T,
+            &mut [T],
+            i32,
+        ) -> lapack_rs::error::Result<()>,
+        unsafe extern "C" fn(
+            *const i32,
+            *const i32,
+            *const i32,
+            *const i32,
+            *const i32,
+            *const T,
+            *const T,
+            *const i32,
+            *const T,
+            *const T,
+            *const i32,
+            *const T,
+            *mut T,
+            *const i32,
+            *const i32,
+        ),
+    ),
+    symv: (
+        fn(
+            lapack_rs::options::Uplo,
+            i32,
+            T,
+            &[T],
+            i32,
+            &[T],
+            i32,
+            T,
+            &mut [T],
+            i32,
+        ) -> lapack_rs::error::Result<()>,
+        unsafe extern "C" fn(
+            *const i32,
+            *const i32,
+            *const T,
+            *const T,
+            *const i32,
+            *const T,
+            *const i32,
+            *const T,
+            *mut T,
+            *const i32,
+            *const i32,
+        ),
+    ),
+    symv2: (
+        fn(
+            lapack_rs::options::Uplo,
+            i32,
+            T,
+            &[T],
+            i32,
+            &[T],
+            &[T],
+            i32,
+            T,
+            &mut [T],
+            i32,
+        ) -> lapack_rs::error::Result<()>,
+        unsafe extern "C" fn(
+            *const i32,
+            *const i32,
+            *const T,
+            *const T,
+            *const i32,
+            *const T,
+            *const T,
+            *const i32,
+            *const T,
+            *mut T,
+            *const i32,
+            *const i32,
+        ),
+    ),
+    _complex: bool,
+    seed: u64,
+) {
+    use lapack_rs::options::{Trans, Uplo};
+    // -0.0 and +0.0 are the same residual; only their sign bit is arbitrary
+    let nz = |v: &[T]| -> Vec<T> { v.iter().map(|&e| e + T::from_f64(0.0)).collect() };
+    let mut rng = Rng::new(seed);
+    let prec = 214i32;
+    let (one, mone) = (T::from_f64(1.0), T::from_f64(-1.0));
+    let mut cases = 0;
+    for &(m, n) in &[(0i32, 0i32), (1, 1), (3, 3), (5, 4), (4, 7), (8, 8)] {
+        for &(alpha, beta) in &[
+            (mone, one),
+            (one, T::from_f64(0.0)),
+            (T::sample(&mut rng), T::sample(&mut rng)),
+        ] {
+            for (tv, tr) in [
+                (111, Trans::NoTranspose),
+                (112, Trans::Transpose),
+                (113, Trans::ConjugateTranspose),
+            ] {
+                let lda = m.max(1) + 1;
+                let a = rand_mat::<T>(&mut rng, lda as usize, n as usize + 1);
+                let (ni, no) = if tv == 111 { (n, m) } else { (m, n) };
+                let x = rand_mat::<T>(&mut rng, ni as usize + 1, 1);
+                let xt: Vec<T> = x.iter().map(|&v| v * T::from_f64(1e-17)).collect();
+                let y0 = rand_mat::<T>(&mut rng, no as usize + 1, 1);
+                let (mut yr, mut yf) = (y0.clone(), y0.clone());
+                gemv.0(tr, m, n, alpha, &a, lda, &x, 1, beta, &mut yr, 1).unwrap();
+                unsafe {
+                    gemv.1(
+                        &tv,
+                        &m,
+                        &n,
+                        &alpha,
+                        a.as_ptr(),
+                        &lda,
+                        x.as_ptr(),
+                        &1,
+                        &beta,
+                        yf.as_mut_ptr(),
+                        &1,
+                        &prec,
+                    )
+                };
+                assert_bit_exact(&nz(&yr), &nz(&yf), "gemv_x", &format!("m={m} n={n} t={tv}"));
+                let (mut yr, mut yf) = (y0.clone(), y0.clone());
+                gemv2.0(tr, m, n, alpha, &a, lda, &x, &xt, 1, beta, &mut yr, 1).unwrap();
+                unsafe {
+                    gemv2.1(
+                        &tv,
+                        &m,
+                        &n,
+                        &alpha,
+                        a.as_ptr(),
+                        &lda,
+                        x.as_ptr(),
+                        xt.as_ptr(),
+                        &1,
+                        &beta,
+                        yf.as_mut_ptr(),
+                        &1,
+                        &prec,
+                    )
+                };
+                assert_bit_exact(
+                    &nz(&yr),
+                    &nz(&yf),
+                    "gemv2_x",
+                    &format!("m={m} n={n} t={tv}"),
+                );
+                for &(kl, ku) in &[(0i32, 0i32), (1, 2), (2, 1), (3, 3)] {
+                    let ldab = kl + ku + 1 + 1;
+                    let ab = rand_mat::<T>(&mut rng, ldab as usize, n as usize + 1);
+                    let (mut yr, mut yf) = (y0.clone(), y0.clone());
+                    gbmv.0(tr, m, n, kl, ku, alpha, &ab, ldab, &x, 1, beta, &mut yr, 1).unwrap();
+                    unsafe {
+                        gbmv.1(
+                            &tv,
+                            &m,
+                            &n,
+                            &kl,
+                            &ku,
+                            &alpha,
+                            ab.as_ptr(),
+                            &ldab,
+                            x.as_ptr(),
+                            &1,
+                            &beta,
+                            yf.as_mut_ptr(),
+                            &1,
+                            &prec,
+                        )
+                    };
+                    assert_bit_exact(
+                        &nz(&yr),
+                        &nz(&yf),
+                        "gbmv_x",
+                        &format!("m={m} n={n} kl={kl} ku={ku} t={tv}"),
+                    );
+                    let (mut yr, mut yf) = (y0.clone(), y0.clone());
+                    gbmv2.0(
+                        tr, m, n, kl, ku, alpha, &ab, ldab, &x, &xt, 1, beta, &mut yr, 1,
+                    )
+                    .unwrap();
+                    unsafe {
+                        gbmv2.1(
+                            &tv,
+                            &m,
+                            &n,
+                            &kl,
+                            &ku,
+                            &alpha,
+                            ab.as_ptr(),
+                            &ldab,
+                            x.as_ptr(),
+                            xt.as_ptr(),
+                            &1,
+                            &beta,
+                            yf.as_mut_ptr(),
+                            &1,
+                            &prec,
+                        )
+                    };
+                    assert_bit_exact(
+                        &nz(&yr),
+                        &nz(&yf),
+                        "gbmv2_x",
+                        &format!("m={m} n={n} kl={kl} ku={ku} t={tv}"),
+                    );
+                    cases += 1;
+                }
+            }
+        }
+    }
+    for &n in &[0i32, 1, 4, 9] {
+        for (uv, up) in [(121, Uplo::Upper), (122, Uplo::Lower)] {
+            for &(alpha, beta) in &[(mone, one), (T::sample(&mut rng), T::sample(&mut rng))] {
+                let lda = n.max(1) + 1;
+                let a = rand_mat::<T>(&mut rng, lda as usize, n as usize + 1);
+                let x = rand_mat::<T>(&mut rng, n as usize + 1, 1);
+                let xt: Vec<T> = x.iter().map(|&v| v * T::from_f64(1e-17)).collect();
+                let y0 = rand_mat::<T>(&mut rng, n as usize + 1, 1);
+                let (mut yr, mut yf) = (y0.clone(), y0.clone());
+                symv.0(up, n, alpha, &a, lda, &x, 1, beta, &mut yr, 1).unwrap();
+                unsafe {
+                    symv.1(
+                        &uv,
+                        &n,
+                        &alpha,
+                        a.as_ptr(),
+                        &lda,
+                        x.as_ptr(),
+                        &1,
+                        &beta,
+                        yf.as_mut_ptr(),
+                        &1,
+                        &prec,
+                    )
+                };
+                assert_bit_exact(&nz(&yr), &nz(&yf), "symv_x", &format!("n={n} u={uv}"));
+                let (mut yr, mut yf) = (y0.clone(), y0.clone());
+                symv2.0(up, n, alpha, &a, lda, &x, &xt, 1, beta, &mut yr, 1).unwrap();
+                unsafe {
+                    symv2.1(
+                        &uv,
+                        &n,
+                        &alpha,
+                        a.as_ptr(),
+                        &lda,
+                        x.as_ptr(),
+                        xt.as_ptr(),
+                        &1,
+                        &beta,
+                        yf.as_mut_ptr(),
+                        &1,
+                        &prec,
+                    )
+                };
+                assert_bit_exact(&nz(&yr), &nz(&yf), "symv2_x", &format!("n={n} u={uv}"));
+                cases += 1;
+            }
+        }
+    }
+    assert!(cases > 50);
+}
+
+#[test]
+fn parity_xblas_kernels() {
+    use lapack_rs::xblas as x;
+    check_xblas::<f32>(
+        (x::gemv_x, ffi_xb::blas_sgemv_x_),
+        (x::gemv2_x, ffi_xb::blas_sgemv2_x_),
+        (x::gbmv_x, ffi_xb::blas_sgbmv_x_),
+        (x::gbmv2_x, ffi_xb::blas_sgbmv2_x_),
+        (x::symv_x, ffi_xb::blas_ssymv_x_),
+        (x::symv2_x, ffi_xb::blas_ssymv2_x_),
+        false,
+        7001,
+    );
+    check_xblas::<f64>(
+        (x::gemv_x, ffi_xb::blas_dgemv_x_),
+        (x::gemv2_x, ffi_xb::blas_dgemv2_x_),
+        (x::gbmv_x, ffi_xb::blas_dgbmv_x_),
+        (x::gbmv2_x, ffi_xb::blas_dgbmv2_x_),
+        (x::symv_x, ffi_xb::blas_dsymv_x_),
+        (x::symv2_x, ffi_xb::blas_dsymv2_x_),
+        false,
+        7002,
+    );
+    check_xblas::<Complex<f32>>(
+        (x::gemv_x, ffi_xb::blas_cgemv_x_),
+        (x::gemv2_x, ffi_xb::blas_cgemv2_x_),
+        (x::gbmv_x, ffi_xb::blas_cgbmv_x_),
+        (x::gbmv2_x, ffi_xb::blas_cgbmv2_x_),
+        (x::symv_x, ffi_xb::blas_csymv_x_),
+        (x::symv2_x, ffi_xb::blas_csymv2_x_),
+        true,
+        7003,
+    );
+    check_xblas::<Complex<f32>>(
+        (x::gemv_x, ffi_xb::blas_cgemv_x_),
+        (x::gemv2_x, ffi_xb::blas_cgemv2_x_),
+        (x::gbmv_x, ffi_xb::blas_cgbmv_x_),
+        (x::gbmv2_x, ffi_xb::blas_cgbmv2_x_),
+        (x::hemv_x, ffi_xb::blas_chemv_x_),
+        (x::hemv2_x, ffi_xb::blas_chemv2_x_),
+        true,
+        7004,
+    );
+    check_xblas::<Complex<f64>>(
+        (x::gemv_x, ffi_xb::blas_zgemv_x_),
+        (x::gemv2_x, ffi_xb::blas_zgemv2_x_),
+        (x::gbmv_x, ffi_xb::blas_zgbmv_x_),
+        (x::gbmv2_x, ffi_xb::blas_zgbmv2_x_),
+        (x::symv_x, ffi_xb::blas_zsymv_x_),
+        (x::symv2_x, ffi_xb::blas_zsymv2_x_),
+        true,
+        7005,
+    );
+    check_xblas::<Complex<f64>>(
+        (x::gemv_x, ffi_xb::blas_zgemv_x_),
+        (x::gemv2_x, ffi_xb::blas_zgemv2_x_),
+        (x::gbmv_x, ffi_xb::blas_zgbmv_x_),
+        (x::gbmv2_x, ffi_xb::blas_zgbmv2_x_),
+        (x::hemv_x, ffi_xb::blas_zhemv_x_),
+        (x::hemv2_x, ffi_xb::blas_zhemv2_x_),
+        true,
+        7006,
+    );
+}
+
+fn check_gerfsx_s(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Trans};
+    use lapack_rs::rfsx as q;
+    type T = f32;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ti in 0..2usize {
+                let (trans, tc) = [
+                    (Trans::NoTranspose, b'N'),
+                    (Trans::Transpose, b'T'),
+                    (Trans::ConjugateTranspose, b'C'),
+                ][ti];
+                let tc = tc as i8;
+                for ei in 0..4usize {
+                    let (equed, ec) = [
+                        (Equed::None, b'N'),
+                        (Equed::Row, b'R'),
+                        (Equed::Column, b'C'),
+                        (Equed::Both, b'B'),
+                    ][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ti * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut a0: Vec<T> = (0..lda * n)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let mut af = a0.clone();
+                        let mut ipiv = vec![0i32; n];
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::sgetrf_(
+                                &ni0,
+                                &ni0,
+                                af.as_mut_ptr(),
+                                &ldai0,
+                                ipiv.as_mut_ptr(),
+                                &mut info0,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let r: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let c: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::sgetrs_(
+                                &tc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::sgerfsx_(
+                                &tc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                ipiv.as_ptr(),
+                                r.as_ptr(),
+                                c.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::sgerfsx(
+                            trans,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&r, &[n]),
+                            &FortranArray::new(&c, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {trans:?} {equed:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gerfsx_d(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Trans};
+    use lapack_rs::rfsx as q;
+    type T = f64;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ti in 0..2usize {
+                let (trans, tc) = [
+                    (Trans::NoTranspose, b'N'),
+                    (Trans::Transpose, b'T'),
+                    (Trans::ConjugateTranspose, b'C'),
+                ][ti];
+                let tc = tc as i8;
+                for ei in 0..4usize {
+                    let (equed, ec) = [
+                        (Equed::None, b'N'),
+                        (Equed::Row, b'R'),
+                        (Equed::Column, b'C'),
+                        (Equed::Both, b'B'),
+                    ][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ti * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut a0: Vec<T> = (0..lda * n)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let mut af = a0.clone();
+                        let mut ipiv = vec![0i32; n];
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::dgetrf_(
+                                &ni0,
+                                &ni0,
+                                af.as_mut_ptr(),
+                                &ldai0,
+                                ipiv.as_mut_ptr(),
+                                &mut info0,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let r: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let c: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::dgetrs_(
+                                &tc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::dgerfsx_(
+                                &tc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                ipiv.as_ptr(),
+                                r.as_ptr(),
+                                c.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::dgerfsx(
+                            trans,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&r, &[n]),
+                            &FortranArray::new(&c, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {trans:?} {equed:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gerfsx_c(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Trans};
+    use lapack_rs::rfsx as q;
+    type T = Complex<f32>;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ti in 0..3usize {
+                let (trans, tc) = [
+                    (Trans::NoTranspose, b'N'),
+                    (Trans::Transpose, b'T'),
+                    (Trans::ConjugateTranspose, b'C'),
+                ][ti];
+                let tc = tc as i8;
+                for ei in 0..4usize {
+                    let (equed, ec) = [
+                        (Equed::None, b'N'),
+                        (Equed::Row, b'R'),
+                        (Equed::Column, b'C'),
+                        (Equed::Both, b'B'),
+                    ][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ti * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut a0: Vec<T> = (0..lda * n)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let mut af = a0.clone();
+                        let mut ipiv = vec![0i32; n];
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::cgetrf_(
+                                &ni0,
+                                &ni0,
+                                af.as_mut_ptr(),
+                                &ldai0,
+                                ipiv.as_mut_ptr(),
+                                &mut info0,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let r: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let c: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::cgetrs_(
+                                &tc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::cgerfsx_(
+                                &tc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                ipiv.as_ptr(),
+                                r.as_ptr(),
+                                c.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::cgerfsx(
+                            trans,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&r, &[n]),
+                            &FortranArray::new(&c, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {trans:?} {equed:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gerfsx_z(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Trans};
+    use lapack_rs::rfsx as q;
+    type T = Complex<f64>;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ti in 0..3usize {
+                let (trans, tc) = [
+                    (Trans::NoTranspose, b'N'),
+                    (Trans::Transpose, b'T'),
+                    (Trans::ConjugateTranspose, b'C'),
+                ][ti];
+                let tc = tc as i8;
+                for ei in 0..4usize {
+                    let (equed, ec) = [
+                        (Equed::None, b'N'),
+                        (Equed::Row, b'R'),
+                        (Equed::Column, b'C'),
+                        (Equed::Both, b'B'),
+                    ][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ti * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut a0: Vec<T> = (0..lda * n)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let mut af = a0.clone();
+                        let mut ipiv = vec![0i32; n];
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::zgetrf_(
+                                &ni0,
+                                &ni0,
+                                af.as_mut_ptr(),
+                                &ldai0,
+                                ipiv.as_mut_ptr(),
+                                &mut info0,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let r: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let c: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::zgetrs_(
+                                &tc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::zgerfsx_(
+                                &tc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                ipiv.as_ptr(),
+                                r.as_ptr(),
+                                c.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::zgerfsx(
+                            trans,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&r, &[n]),
+                            &FortranArray::new(&c, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {trans:?} {equed:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gbrfsx_s(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Trans};
+    use lapack_rs::rfsx as q;
+    type T = f32;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ti in 0..2usize {
+                let (trans, tc) = [
+                    (Trans::NoTranspose, b'N'),
+                    (Trans::Transpose, b'T'),
+                    (Trans::ConjugateTranspose, b'C'),
+                ][ti];
+                let tc = tc as i8;
+                for ei in 0..4usize {
+                    let (equed, ec) = [
+                        (Equed::None, b'N'),
+                        (Equed::Row, b'R'),
+                        (Equed::Column, b'C'),
+                        (Equed::Both, b'B'),
+                    ][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ti * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
+                            .min((n.max(1) - 1, n.max(1) - 1));
+                        let (ldab, ldafb) = (kl + ku + 1, 2 * kl + ku + 1);
+                        let mut ab0: Vec<T> = vec![zt; ldab * n];
+                        for j in 0..n {
+                            for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                ab0[ku + i - j + j * ldab] = <T as Elem>::sample(&mut rng);
+                                if i == j {
+                                    let d = ab0[ku + i - j + j * ldab];
+                                    ab0[ku + i - j + j * ldab] = d + <T as Elem>::from_f64(dom);
+                                }
+                            }
+                        }
+                        let mut afb = vec![zt; ldafb * n];
+                        for j in 0..n {
+                            for i in 0..ldab {
+                                afb[kl + i + j * ldafb] = ab0[i + j * ldab];
+                            }
+                        }
+                        let mut ipiv = vec![0i32; n];
+                        let (kli, kui, ldabi, ldafbi) =
+                            (kl as i32, ku as i32, ldab as i32, ldafb as i32);
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::sgbtrf_(
+                                &ni0,
+                                &ni0,
+                                &kli,
+                                &kui,
+                                afb.as_mut_ptr(),
+                                &ldafbi,
+                                ipiv.as_mut_ptr(),
+                                &mut info0,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let r: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let c: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::sgbtrs_(
+                                &tc,
+                                &ni0,
+                                &kli,
+                                &kui,
+                                &nrhs0,
+                                afb.as_ptr(),
+                                &ldafbi,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::sgbrfsx_(
+                                &tc,
+                                &ec,
+                                &ni,
+                                &kli,
+                                &kui,
+                                &nrhsi,
+                                ab0.as_ptr(),
+                                &ldabi,
+                                afb.as_ptr(),
+                                &ldafbi,
+                                ipiv.as_ptr(),
+                                r.as_ptr(),
+                                c.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::sgbrfsx(
+                            trans,
+                            equed,
+                            ni,
+                            kli,
+                            kui,
+                            nrhsi,
+                            &FortranArray::new(&ab0, &[ldab, n]),
+                            ldabi,
+                            &FortranArray::new(&afb, &[ldafb, n]),
+                            ldafbi,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&r, &[n]),
+                            &FortranArray::new(&c, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {trans:?} {equed:?} kl={kl} ku={ku}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gbrfsx_d(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Trans};
+    use lapack_rs::rfsx as q;
+    type T = f64;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ti in 0..2usize {
+                let (trans, tc) = [
+                    (Trans::NoTranspose, b'N'),
+                    (Trans::Transpose, b'T'),
+                    (Trans::ConjugateTranspose, b'C'),
+                ][ti];
+                let tc = tc as i8;
+                for ei in 0..4usize {
+                    let (equed, ec) = [
+                        (Equed::None, b'N'),
+                        (Equed::Row, b'R'),
+                        (Equed::Column, b'C'),
+                        (Equed::Both, b'B'),
+                    ][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ti * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
+                            .min((n.max(1) - 1, n.max(1) - 1));
+                        let (ldab, ldafb) = (kl + ku + 1, 2 * kl + ku + 1);
+                        let mut ab0: Vec<T> = vec![zt; ldab * n];
+                        for j in 0..n {
+                            for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                ab0[ku + i - j + j * ldab] = <T as Elem>::sample(&mut rng);
+                                if i == j {
+                                    let d = ab0[ku + i - j + j * ldab];
+                                    ab0[ku + i - j + j * ldab] = d + <T as Elem>::from_f64(dom);
+                                }
+                            }
+                        }
+                        let mut afb = vec![zt; ldafb * n];
+                        for j in 0..n {
+                            for i in 0..ldab {
+                                afb[kl + i + j * ldafb] = ab0[i + j * ldab];
+                            }
+                        }
+                        let mut ipiv = vec![0i32; n];
+                        let (kli, kui, ldabi, ldafbi) =
+                            (kl as i32, ku as i32, ldab as i32, ldafb as i32);
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::dgbtrf_(
+                                &ni0,
+                                &ni0,
+                                &kli,
+                                &kui,
+                                afb.as_mut_ptr(),
+                                &ldafbi,
+                                ipiv.as_mut_ptr(),
+                                &mut info0,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let r: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let c: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::dgbtrs_(
+                                &tc,
+                                &ni0,
+                                &kli,
+                                &kui,
+                                &nrhs0,
+                                afb.as_ptr(),
+                                &ldafbi,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::dgbrfsx_(
+                                &tc,
+                                &ec,
+                                &ni,
+                                &kli,
+                                &kui,
+                                &nrhsi,
+                                ab0.as_ptr(),
+                                &ldabi,
+                                afb.as_ptr(),
+                                &ldafbi,
+                                ipiv.as_ptr(),
+                                r.as_ptr(),
+                                c.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::dgbrfsx(
+                            trans,
+                            equed,
+                            ni,
+                            kli,
+                            kui,
+                            nrhsi,
+                            &FortranArray::new(&ab0, &[ldab, n]),
+                            ldabi,
+                            &FortranArray::new(&afb, &[ldafb, n]),
+                            ldafbi,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&r, &[n]),
+                            &FortranArray::new(&c, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {trans:?} {equed:?} kl={kl} ku={ku}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gbrfsx_c(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Trans};
+    use lapack_rs::rfsx as q;
+    type T = Complex<f32>;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ti in 0..3usize {
+                let (trans, tc) = [
+                    (Trans::NoTranspose, b'N'),
+                    (Trans::Transpose, b'T'),
+                    (Trans::ConjugateTranspose, b'C'),
+                ][ti];
+                let tc = tc as i8;
+                for ei in 0..4usize {
+                    let (equed, ec) = [
+                        (Equed::None, b'N'),
+                        (Equed::Row, b'R'),
+                        (Equed::Column, b'C'),
+                        (Equed::Both, b'B'),
+                    ][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ti * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
+                            .min((n.max(1) - 1, n.max(1) - 1));
+                        let (ldab, ldafb) = (kl + ku + 1, 2 * kl + ku + 1);
+                        let mut ab0: Vec<T> = vec![zt; ldab * n];
+                        for j in 0..n {
+                            for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                ab0[ku + i - j + j * ldab] = <T as Elem>::sample(&mut rng);
+                                if i == j {
+                                    let d = ab0[ku + i - j + j * ldab];
+                                    ab0[ku + i - j + j * ldab] = d + <T as Elem>::from_f64(dom);
+                                }
+                            }
+                        }
+                        let mut afb = vec![zt; ldafb * n];
+                        for j in 0..n {
+                            for i in 0..ldab {
+                                afb[kl + i + j * ldafb] = ab0[i + j * ldab];
+                            }
+                        }
+                        let mut ipiv = vec![0i32; n];
+                        let (kli, kui, ldabi, ldafbi) =
+                            (kl as i32, ku as i32, ldab as i32, ldafb as i32);
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::cgbtrf_(
+                                &ni0,
+                                &ni0,
+                                &kli,
+                                &kui,
+                                afb.as_mut_ptr(),
+                                &ldafbi,
+                                ipiv.as_mut_ptr(),
+                                &mut info0,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let r: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let c: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::cgbtrs_(
+                                &tc,
+                                &ni0,
+                                &kli,
+                                &kui,
+                                &nrhs0,
+                                afb.as_ptr(),
+                                &ldafbi,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::cgbrfsx_(
+                                &tc,
+                                &ec,
+                                &ni,
+                                &kli,
+                                &kui,
+                                &nrhsi,
+                                ab0.as_ptr(),
+                                &ldabi,
+                                afb.as_ptr(),
+                                &ldafbi,
+                                ipiv.as_ptr(),
+                                r.as_ptr(),
+                                c.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::cgbrfsx(
+                            trans,
+                            equed,
+                            ni,
+                            kli,
+                            kui,
+                            nrhsi,
+                            &FortranArray::new(&ab0, &[ldab, n]),
+                            ldabi,
+                            &FortranArray::new(&afb, &[ldafb, n]),
+                            ldafbi,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&r, &[n]),
+                            &FortranArray::new(&c, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {trans:?} {equed:?} kl={kl} ku={ku}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gbrfsx_z(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Trans};
+    use lapack_rs::rfsx as q;
+    type T = Complex<f64>;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ti in 0..3usize {
+                let (trans, tc) = [
+                    (Trans::NoTranspose, b'N'),
+                    (Trans::Transpose, b'T'),
+                    (Trans::ConjugateTranspose, b'C'),
+                ][ti];
+                let tc = tc as i8;
+                for ei in 0..4usize {
+                    let (equed, ec) = [
+                        (Equed::None, b'N'),
+                        (Equed::Row, b'R'),
+                        (Equed::Column, b'C'),
+                        (Equed::Both, b'B'),
+                    ][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ti * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
+                            .min((n.max(1) - 1, n.max(1) - 1));
+                        let (ldab, ldafb) = (kl + ku + 1, 2 * kl + ku + 1);
+                        let mut ab0: Vec<T> = vec![zt; ldab * n];
+                        for j in 0..n {
+                            for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                ab0[ku + i - j + j * ldab] = <T as Elem>::sample(&mut rng);
+                                if i == j {
+                                    let d = ab0[ku + i - j + j * ldab];
+                                    ab0[ku + i - j + j * ldab] = d + <T as Elem>::from_f64(dom);
+                                }
+                            }
+                        }
+                        let mut afb = vec![zt; ldafb * n];
+                        for j in 0..n {
+                            for i in 0..ldab {
+                                afb[kl + i + j * ldafb] = ab0[i + j * ldab];
+                            }
+                        }
+                        let mut ipiv = vec![0i32; n];
+                        let (kli, kui, ldabi, ldafbi) =
+                            (kl as i32, ku as i32, ldab as i32, ldafb as i32);
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::zgbtrf_(
+                                &ni0,
+                                &ni0,
+                                &kli,
+                                &kui,
+                                afb.as_mut_ptr(),
+                                &ldafbi,
+                                ipiv.as_mut_ptr(),
+                                &mut info0,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let r: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let c: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::zgbtrs_(
+                                &tc,
+                                &ni0,
+                                &kli,
+                                &kui,
+                                &nrhs0,
+                                afb.as_ptr(),
+                                &ldafbi,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::zgbrfsx_(
+                                &tc,
+                                &ec,
+                                &ni,
+                                &kli,
+                                &kui,
+                                &nrhsi,
+                                ab0.as_ptr(),
+                                &ldabi,
+                                afb.as_ptr(),
+                                &ldafbi,
+                                ipiv.as_ptr(),
+                                r.as_ptr(),
+                                c.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::zgbrfsx(
+                            trans,
+                            equed,
+                            ni,
+                            kli,
+                            kui,
+                            nrhsi,
+                            &FortranArray::new(&ab0, &[ldab, n]),
+                            ldabi,
+                            &FortranArray::new(&afb, &[ldafb, n]),
+                            ldafbi,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&r, &[n]),
+                            &FortranArray::new(&c, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {trans:?} {equed:?} kl={kl} ku={ku}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_porfsx_s(name: &str, seed: u64) {
+    use lapack_rs::options::Uplo;
+    use lapack_rs::rfsx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f32;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ui in 0..2usize {
+                let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                let uc = uc as i8;
+                for ei in 0..2usize {
+                    let (equed, ec) = [(false, b'N'), (true, b'Y')][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ui * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let mut s_ = zt;
+                                    for k in 0..n {
+                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                    }
+                                    s_
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let s: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let mut af = a0.clone();
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::spotrf_(&uc, &ni0, af.as_mut_ptr(), &ldai0, &mut info0, 1)
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::spotrs_(
+                                &uc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::sporfsx_(
+                                &uc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                s.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::sporfsx(
+                            uplo,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&s, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {uplo:?} {equed}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_porfsx_d(name: &str, seed: u64) {
+    use lapack_rs::options::Uplo;
+    use lapack_rs::rfsx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f64;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ui in 0..2usize {
+                let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                let uc = uc as i8;
+                for ei in 0..2usize {
+                    let (equed, ec) = [(false, b'N'), (true, b'Y')][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ui * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let mut s_ = zt;
+                                    for k in 0..n {
+                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                    }
+                                    s_
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let s: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let mut af = a0.clone();
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::dpotrf_(&uc, &ni0, af.as_mut_ptr(), &ldai0, &mut info0, 1)
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::dpotrs_(
+                                &uc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::dporfsx_(
+                                &uc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                s.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::dporfsx(
+                            uplo,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&s, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {uplo:?} {equed}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_porfsx_c(name: &str, seed: u64) {
+    use lapack_rs::options::Uplo;
+    use lapack_rs::rfsx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f32>;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ui in 0..2usize {
+                let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                let uc = uc as i8;
+                for ei in 0..2usize {
+                    let (equed, ec) = [(false, b'N'), (true, b'Y')][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ui * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let mut s_ = zt;
+                                    for k in 0..n {
+                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                    }
+                                    s_
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let s: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let mut af = a0.clone();
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::cpotrf_(&uc, &ni0, af.as_mut_ptr(), &ldai0, &mut info0, 1)
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::cpotrs_(
+                                &uc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::cporfsx_(
+                                &uc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                s.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::cporfsx(
+                            uplo,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&s, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {uplo:?} {equed}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_porfsx_z(name: &str, seed: u64) {
+    use lapack_rs::options::Uplo;
+    use lapack_rs::rfsx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f64>;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ui in 0..2usize {
+                let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                let uc = uc as i8;
+                for ei in 0..2usize {
+                    let (equed, ec) = [(false, b'N'), (true, b'Y')][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ui * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let mut s_ = zt;
+                                    for k in 0..n {
+                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                    }
+                                    s_
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let s: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let mut af = a0.clone();
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::zpotrf_(&uc, &ni0, af.as_mut_ptr(), &ldai0, &mut info0, 1)
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::zpotrs_(
+                                &uc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::zporfsx_(
+                                &uc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                s.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::zporfsx(
+                            uplo,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&s, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {uplo:?} {equed}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_syrfsx_s(name: &str, seed: u64) {
+    use lapack_rs::options::Uplo;
+    use lapack_rs::rfsx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f32;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ui in 0..2usize {
+                let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                let uc = uc as i8;
+                for ei in 0..2usize {
+                    let (equed, ec) = [(false, b'N'), (true, b'Y')][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ui * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = (m0[i + j * n] + m0[j + i * n])
+                                    .scale_real(<R as Elem>::from_f64(0.5));
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let s: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let mut af = a0.clone();
+                        let mut ipiv = vec![0i32; n];
+                        let lw = (64 * n).max(1);
+                        let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::ssytrf_(
+                                &uc,
+                                &ni0,
+                                af.as_mut_ptr(),
+                                &ldai0,
+                                ipiv.as_mut_ptr(),
+                                wk.as_mut_ptr(),
+                                &lwi,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::ssytrs_(
+                                &uc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::ssyrfsx_(
+                                &uc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                ipiv.as_ptr(),
+                                s.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::ssyrfsx(
+                            uplo,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&s, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {uplo:?} {equed}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_syrfsx_d(name: &str, seed: u64) {
+    use lapack_rs::options::Uplo;
+    use lapack_rs::rfsx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f64;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ui in 0..2usize {
+                let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                let uc = uc as i8;
+                for ei in 0..2usize {
+                    let (equed, ec) = [(false, b'N'), (true, b'Y')][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ui * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = (m0[i + j * n] + m0[j + i * n])
+                                    .scale_real(<R as Elem>::from_f64(0.5));
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let s: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let mut af = a0.clone();
+                        let mut ipiv = vec![0i32; n];
+                        let lw = (64 * n).max(1);
+                        let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::dsytrf_(
+                                &uc,
+                                &ni0,
+                                af.as_mut_ptr(),
+                                &ldai0,
+                                ipiv.as_mut_ptr(),
+                                wk.as_mut_ptr(),
+                                &lwi,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::dsytrs_(
+                                &uc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::dsyrfsx_(
+                                &uc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                ipiv.as_ptr(),
+                                s.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::dsyrfsx(
+                            uplo,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&s, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {uplo:?} {equed}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_syrfsx_c(name: &str, seed: u64) {
+    use lapack_rs::options::Uplo;
+    use lapack_rs::rfsx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f32>;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ui in 0..2usize {
+                let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                let uc = uc as i8;
+                for ei in 0..2usize {
+                    let (equed, ec) = [(false, b'N'), (true, b'Y')][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ui * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = (m0[i + j * n] + m0[j + i * n])
+                                    .scale_real(<R as Elem>::from_f64(0.5));
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let s: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let mut af = a0.clone();
+                        let mut ipiv = vec![0i32; n];
+                        let lw = (64 * n).max(1);
+                        let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::csytrf_(
+                                &uc,
+                                &ni0,
+                                af.as_mut_ptr(),
+                                &ldai0,
+                                ipiv.as_mut_ptr(),
+                                wk.as_mut_ptr(),
+                                &lwi,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::csytrs_(
+                                &uc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::csyrfsx_(
+                                &uc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                ipiv.as_ptr(),
+                                s.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::csyrfsx(
+                            uplo,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&s, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {uplo:?} {equed}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_syrfsx_z(name: &str, seed: u64) {
+    use lapack_rs::options::Uplo;
+    use lapack_rs::rfsx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f64>;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ui in 0..2usize {
+                let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                let uc = uc as i8;
+                for ei in 0..2usize {
+                    let (equed, ec) = [(false, b'N'), (true, b'Y')][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ui * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = (m0[i + j * n] + m0[j + i * n])
+                                    .scale_real(<R as Elem>::from_f64(0.5));
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let s: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let mut af = a0.clone();
+                        let mut ipiv = vec![0i32; n];
+                        let lw = (64 * n).max(1);
+                        let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::zsytrf_(
+                                &uc,
+                                &ni0,
+                                af.as_mut_ptr(),
+                                &ldai0,
+                                ipiv.as_mut_ptr(),
+                                wk.as_mut_ptr(),
+                                &lwi,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::zsytrs_(
+                                &uc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::zsyrfsx_(
+                                &uc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                ipiv.as_ptr(),
+                                s.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::zsyrfsx(
+                            uplo,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&s, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {uplo:?} {equed}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_herfsx_c(name: &str, seed: u64) {
+    use lapack_rs::options::Uplo;
+    use lapack_rs::rfsx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f32>;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ui in 0..2usize {
+                let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                let uc = uc as i8;
+                for ei in 0..2usize {
+                    let (equed, ec) = [(false, b'N'), (true, b'Y')][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ui * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let v_ = (m0[i + j * n] + m0[j + i * n].conj())
+                                        .scale_real(<R as Elem>::from_f64(0.5));
+                                    if i == j { Complex::new(v_.re, zr) } else { v_ }
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let s: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let mut af = a0.clone();
+                        let mut ipiv = vec![0i32; n];
+                        let lw = (64 * n).max(1);
+                        let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::chetrf_(
+                                &uc,
+                                &ni0,
+                                af.as_mut_ptr(),
+                                &ldai0,
+                                ipiv.as_mut_ptr(),
+                                wk.as_mut_ptr(),
+                                &lwi,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::chetrs_(
+                                &uc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::cherfsx_(
+                                &uc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                ipiv.as_ptr(),
+                                s.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::cherfsx(
+                            uplo,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&s, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {uplo:?} {equed}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_herfsx_z(name: &str, seed: u64) {
+    use lapack_rs::options::Uplo;
+    use lapack_rs::rfsx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f64>;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for ill in [false, true] {
+            for ui in 0..2usize {
+                let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                let uc = uc as i8;
+                for ei in 0..2usize {
+                    let (equed, ec) = [(false, b'N'), (true, b'Y')][ei];
+                    let ec = ec as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (ill as u64) * 7
+                                + (pv as u64) * 1000
+                                + (ui * 100 + ei * 10) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = if ill { 0.0 } else { n as f64 + 1.0 };
+                        let (ni0, nrhs0, ldai0, ldbi0) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let v_ = (m0[i + j * n] + m0[j + i * n].conj())
+                                        .scale_real(<R as Elem>::from_f64(0.5));
+                                    if i == j { Complex::new(v_.re, zr) } else { v_ }
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        let s: Vec<R> = (0..n)
+                            .map(|_| <R as Elem>::from_f64(0.5 + rng.unit().abs()))
+                            .collect();
+                        let mut af = a0.clone();
+                        let mut ipiv = vec![0i32; n];
+                        let lw = (64 * n).max(1);
+                        let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                        let mut info0 = 0i32;
+                        unsafe {
+                            ffi_gen::zhetrf_(
+                                &uc,
+                                &ni0,
+                                af.as_mut_ptr(),
+                                &ldai0,
+                                ipiv.as_mut_ptr(),
+                                wk.as_mut_ptr(),
+                                &lwi,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        if info0 != 0 {
+                            continue;
+                        }
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let mut x0 = b0.clone();
+                        unsafe {
+                            ffi_gen::zhetrs_(
+                                &uc,
+                                &ni0,
+                                &nrhs0,
+                                af.as_ptr(),
+                                &ldai0,
+                                ipiv.as_ptr(),
+                                x0.as_mut_ptr(),
+                                &ldbi0,
+                                &mut info0,
+                                1,
+                            )
+                        };
+                        let neb = if pv % 3 == 0 { 4usize } else { 3 };
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut x_f, mut berr_f) = (x0.clone(), vec![zr; nrhs]);
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut info_f) = (zr, 0i32);
+                        unsafe {
+                            ffi_gen::zherfsx_(
+                                &uc,
+                                &ec,
+                                &ni,
+                                &nrhsi,
+                                a0.as_ptr(),
+                                &ldai,
+                                af.as_ptr(),
+                                &ldai,
+                                ipiv.as_ptr(),
+                                s.as_ptr(),
+                                b0.as_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                            )
+                        };
+                        let mut x_r = FortranArray::new(&x0, &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, info_r) = q::zherfsx(
+                            uplo,
+                            equed,
+                            ni,
+                            nrhsi,
+                            &FortranArray::new(&a0, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&af, &[lda, n]),
+                            ldai,
+                            &FortranArray::new(&ipiv, &[n]),
+                            &FortranArray::new(&s, &[n]),
+                            &FortranArray::new(&b0, &[ldb, nrhs]),
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} ill={ill} pv={pv} neb={neb} {uplo:?} {equed}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+#[test]
+fn parity_rfsx() {
+    check_gerfsx_s("sgerfsx", 61100);
+    check_gerfsx_d("dgerfsx", 61200);
+    check_gerfsx_c("cgerfsx", 61300);
+    check_gerfsx_z("zgerfsx", 61400);
+    check_gbrfsx_s("sgbrfsx", 61500);
+    check_gbrfsx_d("dgbrfsx", 61600);
+    check_gbrfsx_c("cgbrfsx", 61700);
+    check_gbrfsx_z("zgbrfsx", 61800);
+    check_porfsx_s("sporfsx", 61900);
+    check_porfsx_d("dporfsx", 62000);
+    check_porfsx_c("cporfsx", 62100);
+    check_porfsx_z("zporfsx", 62200);
+    check_syrfsx_s("ssyrfsx", 62300);
+    check_syrfsx_d("dsyrfsx", 62400);
+    check_syrfsx_c("csyrfsx", 62500);
+    check_syrfsx_z("zsyrfsx", 62600);
+    check_herfsx_c("cherfsx", 62700);
+    check_herfsx_z("zherfsx", 62800);
+}
+
+fn check_gesvxx_s(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f32;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ti in 0..2usize {
+                    let (trans, tc) = [
+                        (Trans::NoTranspose, b'N'),
+                        (Trans::Transpose, b'T'),
+                        (Trans::ConjugateTranspose, b'C'),
+                    ][ti];
+                    let tc = tc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ti * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut a0: Vec<T> = (0..lda * n)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let dr: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            let dc: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi(2 - (i as i32 % 3))).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(dr[i] * dc[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let (mut r_f, mut c_f) = (
+                            vec![<R as Elem>::from_f64(1.0); n],
+                            vec![<R as Elem>::from_f64(1.0); n],
+                        );
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::sgetrf_(
+                                    &ni,
+                                    &ni,
+                                    af0.as_mut_ptr(),
+                                    &ldai,
+                                    ipiv_f.as_mut_ptr(),
+                                    &mut inf0,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) =
+                            (Equed::None, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut r_r, mut c_r) =
+                            (FortranArray::new(&r_f, &[n]), FortranArray::new(&c_f, &[n]));
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::sgesvxx_(
+                                &fc,
+                                &tc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                r_f.as_mut_ptr(),
+                                c_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::sgesvxx(
+                            fact,
+                            trans,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut r_r,
+                            &mut c_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {trans:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(
+                            [b'N', b'R', b'C', b'B'][match equed_r {
+                                Equed::None => 0,
+                                Equed::Row => 1,
+                                Equed::Column => 2,
+                                Equed::Both => 3,
+                            }] as i8,
+                            ec,
+                            "equed {cs}"
+                        );
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(r_r.get_data(), &r_f, "r", &cs);
+                        assert_bit_exact(c_r.get_data(), &c_f, "c", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gesvxx_d(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f64;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ti in 0..2usize {
+                    let (trans, tc) = [
+                        (Trans::NoTranspose, b'N'),
+                        (Trans::Transpose, b'T'),
+                        (Trans::ConjugateTranspose, b'C'),
+                    ][ti];
+                    let tc = tc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ti * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut a0: Vec<T> = (0..lda * n)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let dr: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            let dc: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi(2 - (i as i32 % 3))).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(dr[i] * dc[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let (mut r_f, mut c_f) = (
+                            vec![<R as Elem>::from_f64(1.0); n],
+                            vec![<R as Elem>::from_f64(1.0); n],
+                        );
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::dgetrf_(
+                                    &ni,
+                                    &ni,
+                                    af0.as_mut_ptr(),
+                                    &ldai,
+                                    ipiv_f.as_mut_ptr(),
+                                    &mut inf0,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) =
+                            (Equed::None, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut r_r, mut c_r) =
+                            (FortranArray::new(&r_f, &[n]), FortranArray::new(&c_f, &[n]));
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::dgesvxx_(
+                                &fc,
+                                &tc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                r_f.as_mut_ptr(),
+                                c_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::dgesvxx(
+                            fact,
+                            trans,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut r_r,
+                            &mut c_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {trans:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(
+                            [b'N', b'R', b'C', b'B'][match equed_r {
+                                Equed::None => 0,
+                                Equed::Row => 1,
+                                Equed::Column => 2,
+                                Equed::Both => 3,
+                            }] as i8,
+                            ec,
+                            "equed {cs}"
+                        );
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(r_r.get_data(), &r_f, "r", &cs);
+                        assert_bit_exact(c_r.get_data(), &c_f, "c", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gesvxx_c(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f32>;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ti in 0..3usize {
+                    let (trans, tc) = [
+                        (Trans::NoTranspose, b'N'),
+                        (Trans::Transpose, b'T'),
+                        (Trans::ConjugateTranspose, b'C'),
+                    ][ti];
+                    let tc = tc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ti * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut a0: Vec<T> = (0..lda * n)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let dr: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            let dc: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi(2 - (i as i32 % 3))).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(dr[i] * dc[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let (mut r_f, mut c_f) = (
+                            vec![<R as Elem>::from_f64(1.0); n],
+                            vec![<R as Elem>::from_f64(1.0); n],
+                        );
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::cgetrf_(
+                                    &ni,
+                                    &ni,
+                                    af0.as_mut_ptr(),
+                                    &ldai,
+                                    ipiv_f.as_mut_ptr(),
+                                    &mut inf0,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) =
+                            (Equed::None, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut r_r, mut c_r) =
+                            (FortranArray::new(&r_f, &[n]), FortranArray::new(&c_f, &[n]));
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::cgesvxx_(
+                                &fc,
+                                &tc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                r_f.as_mut_ptr(),
+                                c_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::cgesvxx(
+                            fact,
+                            trans,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut r_r,
+                            &mut c_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {trans:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(
+                            [b'N', b'R', b'C', b'B'][match equed_r {
+                                Equed::None => 0,
+                                Equed::Row => 1,
+                                Equed::Column => 2,
+                                Equed::Both => 3,
+                            }] as i8,
+                            ec,
+                            "equed {cs}"
+                        );
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(r_r.get_data(), &r_f, "r", &cs);
+                        assert_bit_exact(c_r.get_data(), &c_f, "c", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gesvxx_z(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f64>;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ti in 0..3usize {
+                    let (trans, tc) = [
+                        (Trans::NoTranspose, b'N'),
+                        (Trans::Transpose, b'T'),
+                        (Trans::ConjugateTranspose, b'C'),
+                    ][ti];
+                    let tc = tc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ti * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let mut a0: Vec<T> = (0..lda * n)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let dr: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            let dc: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi(2 - (i as i32 % 3))).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(dr[i] * dc[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let (mut r_f, mut c_f) = (
+                            vec![<R as Elem>::from_f64(1.0); n],
+                            vec![<R as Elem>::from_f64(1.0); n],
+                        );
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::zgetrf_(
+                                    &ni,
+                                    &ni,
+                                    af0.as_mut_ptr(),
+                                    &ldai,
+                                    ipiv_f.as_mut_ptr(),
+                                    &mut inf0,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) =
+                            (Equed::None, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut r_r, mut c_r) =
+                            (FortranArray::new(&r_f, &[n]), FortranArray::new(&c_f, &[n]));
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::zgesvxx_(
+                                &fc,
+                                &tc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                r_f.as_mut_ptr(),
+                                c_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::zgesvxx(
+                            fact,
+                            trans,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut r_r,
+                            &mut c_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {trans:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(
+                            [b'N', b'R', b'C', b'B'][match equed_r {
+                                Equed::None => 0,
+                                Equed::Row => 1,
+                                Equed::Column => 2,
+                                Equed::Both => 3,
+                            }] as i8,
+                            ec,
+                            "equed {cs}"
+                        );
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(r_r.get_data(), &r_f, "r", &cs);
+                        assert_bit_exact(c_r.get_data(), &c_f, "c", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gbsvxx_s(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f32;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ti in 0..2usize {
+                    let (trans, tc) = [
+                        (Trans::NoTranspose, b'N'),
+                        (Trans::Transpose, b'T'),
+                        (Trans::ConjugateTranspose, b'C'),
+                    ][ti];
+                    let tc = tc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ti * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
+                            .min((n.max(1) - 1, n.max(1) - 1));
+                        let (ldab, ldafb) = (kl + ku + 1, 2 * kl + ku + 1);
+                        let (kli, kui, ldabi, ldafbi) =
+                            (kl as i32, ku as i32, ldab as i32, ldafb as i32);
+                        let mut a0: Vec<T> = vec![zt; ldab * n];
+                        for j in 0..n {
+                            for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                let v = <T as Elem>::sample(&mut rng);
+                                a0[ku + i - j + j * ldab] = if i == j {
+                                    v + <T as Elem>::from_f64(dom)
+                                } else {
+                                    v
+                                };
+                            }
+                        }
+                        if scaled {
+                            let dr: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            let dc: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi(2 - (i as i32 % 3))).collect();
+                            for j in 0..n {
+                                for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                    let k = ku + i - j + j * ldab;
+                                    let v = a0[k];
+                                    a0[k] = v.scale_real(<R as Elem>::from_f64(dr[i] * dc[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = vec![zt; ldafb * n];
+                        if fi == 2 {
+                            for j in 0..n {
+                                for i in 0..ldab {
+                                    af0[kl + i + j * ldafb] = a0[i + j * ldab];
+                                }
+                            }
+                        }
+                        let mut ipiv_f = vec![0i32; n];
+                        let (mut r_f, mut c_f) = (
+                            vec![<R as Elem>::from_f64(1.0); n],
+                            vec![<R as Elem>::from_f64(1.0); n],
+                        );
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::sgbtrf_(
+                                    &ni,
+                                    &ni,
+                                    &kli,
+                                    &kui,
+                                    af0.as_mut_ptr(),
+                                    &ldafbi,
+                                    ipiv_f.as_mut_ptr(),
+                                    &mut inf0,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) =
+                            (Equed::None, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut r_r, mut c_r) =
+                            (FortranArray::new(&r_f, &[n]), FortranArray::new(&c_f, &[n]));
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::sgbsvxx_(
+                                &fc,
+                                &tc,
+                                &ni,
+                                &kli,
+                                &kui,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldabi,
+                                af_f.as_mut_ptr(),
+                                &ldafbi,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                r_f.as_mut_ptr(),
+                                c_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[ldab, n]),
+                            FortranArray::new(&af0, &[ldafb, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::sgbsvxx(
+                            fact,
+                            trans,
+                            ni,
+                            kli,
+                            kui,
+                            nrhsi,
+                            &mut a_r,
+                            ldabi,
+                            &mut af_r,
+                            ldafbi,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut r_r,
+                            &mut c_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {trans:?} kl={kl} ku={ku}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(
+                            [b'N', b'R', b'C', b'B'][match equed_r {
+                                Equed::None => 0,
+                                Equed::Row => 1,
+                                Equed::Column => 2,
+                                Equed::Both => 3,
+                            }] as i8,
+                            ec,
+                            "equed {cs}"
+                        );
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(r_r.get_data(), &r_f, "r", &cs);
+                        assert_bit_exact(c_r.get_data(), &c_f, "c", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gbsvxx_d(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f64;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ti in 0..2usize {
+                    let (trans, tc) = [
+                        (Trans::NoTranspose, b'N'),
+                        (Trans::Transpose, b'T'),
+                        (Trans::ConjugateTranspose, b'C'),
+                    ][ti];
+                    let tc = tc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ti * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
+                            .min((n.max(1) - 1, n.max(1) - 1));
+                        let (ldab, ldafb) = (kl + ku + 1, 2 * kl + ku + 1);
+                        let (kli, kui, ldabi, ldafbi) =
+                            (kl as i32, ku as i32, ldab as i32, ldafb as i32);
+                        let mut a0: Vec<T> = vec![zt; ldab * n];
+                        for j in 0..n {
+                            for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                let v = <T as Elem>::sample(&mut rng);
+                                a0[ku + i - j + j * ldab] = if i == j {
+                                    v + <T as Elem>::from_f64(dom)
+                                } else {
+                                    v
+                                };
+                            }
+                        }
+                        if scaled {
+                            let dr: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            let dc: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi(2 - (i as i32 % 3))).collect();
+                            for j in 0..n {
+                                for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                    let k = ku + i - j + j * ldab;
+                                    let v = a0[k];
+                                    a0[k] = v.scale_real(<R as Elem>::from_f64(dr[i] * dc[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = vec![zt; ldafb * n];
+                        if fi == 2 {
+                            for j in 0..n {
+                                for i in 0..ldab {
+                                    af0[kl + i + j * ldafb] = a0[i + j * ldab];
+                                }
+                            }
+                        }
+                        let mut ipiv_f = vec![0i32; n];
+                        let (mut r_f, mut c_f) = (
+                            vec![<R as Elem>::from_f64(1.0); n],
+                            vec![<R as Elem>::from_f64(1.0); n],
+                        );
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::dgbtrf_(
+                                    &ni,
+                                    &ni,
+                                    &kli,
+                                    &kui,
+                                    af0.as_mut_ptr(),
+                                    &ldafbi,
+                                    ipiv_f.as_mut_ptr(),
+                                    &mut inf0,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) =
+                            (Equed::None, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut r_r, mut c_r) =
+                            (FortranArray::new(&r_f, &[n]), FortranArray::new(&c_f, &[n]));
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::dgbsvxx_(
+                                &fc,
+                                &tc,
+                                &ni,
+                                &kli,
+                                &kui,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldabi,
+                                af_f.as_mut_ptr(),
+                                &ldafbi,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                r_f.as_mut_ptr(),
+                                c_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[ldab, n]),
+                            FortranArray::new(&af0, &[ldafb, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::dgbsvxx(
+                            fact,
+                            trans,
+                            ni,
+                            kli,
+                            kui,
+                            nrhsi,
+                            &mut a_r,
+                            ldabi,
+                            &mut af_r,
+                            ldafbi,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut r_r,
+                            &mut c_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {trans:?} kl={kl} ku={ku}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(
+                            [b'N', b'R', b'C', b'B'][match equed_r {
+                                Equed::None => 0,
+                                Equed::Row => 1,
+                                Equed::Column => 2,
+                                Equed::Both => 3,
+                            }] as i8,
+                            ec,
+                            "equed {cs}"
+                        );
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(r_r.get_data(), &r_f, "r", &cs);
+                        assert_bit_exact(c_r.get_data(), &c_f, "c", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gbsvxx_c(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f32>;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ti in 0..3usize {
+                    let (trans, tc) = [
+                        (Trans::NoTranspose, b'N'),
+                        (Trans::Transpose, b'T'),
+                        (Trans::ConjugateTranspose, b'C'),
+                    ][ti];
+                    let tc = tc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ti * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
+                            .min((n.max(1) - 1, n.max(1) - 1));
+                        let (ldab, ldafb) = (kl + ku + 1, 2 * kl + ku + 1);
+                        let (kli, kui, ldabi, ldafbi) =
+                            (kl as i32, ku as i32, ldab as i32, ldafb as i32);
+                        let mut a0: Vec<T> = vec![zt; ldab * n];
+                        for j in 0..n {
+                            for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                let v = <T as Elem>::sample(&mut rng);
+                                a0[ku + i - j + j * ldab] = if i == j {
+                                    v + <T as Elem>::from_f64(dom)
+                                } else {
+                                    v
+                                };
+                            }
+                        }
+                        if scaled {
+                            let dr: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            let dc: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi(2 - (i as i32 % 3))).collect();
+                            for j in 0..n {
+                                for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                    let k = ku + i - j + j * ldab;
+                                    let v = a0[k];
+                                    a0[k] = v.scale_real(<R as Elem>::from_f64(dr[i] * dc[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = vec![zt; ldafb * n];
+                        if fi == 2 {
+                            for j in 0..n {
+                                for i in 0..ldab {
+                                    af0[kl + i + j * ldafb] = a0[i + j * ldab];
+                                }
+                            }
+                        }
+                        let mut ipiv_f = vec![0i32; n];
+                        let (mut r_f, mut c_f) = (
+                            vec![<R as Elem>::from_f64(1.0); n],
+                            vec![<R as Elem>::from_f64(1.0); n],
+                        );
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::cgbtrf_(
+                                    &ni,
+                                    &ni,
+                                    &kli,
+                                    &kui,
+                                    af0.as_mut_ptr(),
+                                    &ldafbi,
+                                    ipiv_f.as_mut_ptr(),
+                                    &mut inf0,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) =
+                            (Equed::None, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut r_r, mut c_r) =
+                            (FortranArray::new(&r_f, &[n]), FortranArray::new(&c_f, &[n]));
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::cgbsvxx_(
+                                &fc,
+                                &tc,
+                                &ni,
+                                &kli,
+                                &kui,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldabi,
+                                af_f.as_mut_ptr(),
+                                &ldafbi,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                r_f.as_mut_ptr(),
+                                c_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[ldab, n]),
+                            FortranArray::new(&af0, &[ldafb, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::cgbsvxx(
+                            fact,
+                            trans,
+                            ni,
+                            kli,
+                            kui,
+                            nrhsi,
+                            &mut a_r,
+                            ldabi,
+                            &mut af_r,
+                            ldafbi,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut r_r,
+                            &mut c_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {trans:?} kl={kl} ku={ku}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(
+                            [b'N', b'R', b'C', b'B'][match equed_r {
+                                Equed::None => 0,
+                                Equed::Row => 1,
+                                Equed::Column => 2,
+                                Equed::Both => 3,
+                            }] as i8,
+                            ec,
+                            "equed {cs}"
+                        );
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(r_r.get_data(), &r_f, "r", &cs);
+                        assert_bit_exact(c_r.get_data(), &c_f, "c", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_gbsvxx_z(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f64>;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ti in 0..3usize {
+                    let (trans, tc) = [
+                        (Trans::NoTranspose, b'N'),
+                        (Trans::Transpose, b'T'),
+                        (Trans::ConjugateTranspose, b'C'),
+                    ][ti];
+                    let tc = tc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ti * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
+                            .min((n.max(1) - 1, n.max(1) - 1));
+                        let (ldab, ldafb) = (kl + ku + 1, 2 * kl + ku + 1);
+                        let (kli, kui, ldabi, ldafbi) =
+                            (kl as i32, ku as i32, ldab as i32, ldafb as i32);
+                        let mut a0: Vec<T> = vec![zt; ldab * n];
+                        for j in 0..n {
+                            for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                let v = <T as Elem>::sample(&mut rng);
+                                a0[ku + i - j + j * ldab] = if i == j {
+                                    v + <T as Elem>::from_f64(dom)
+                                } else {
+                                    v
+                                };
+                            }
+                        }
+                        if scaled {
+                            let dr: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            let dc: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi(2 - (i as i32 % 3))).collect();
+                            for j in 0..n {
+                                for i in j.saturating_sub(ku)..=(j + kl).min(n - 1) {
+                                    let k = ku + i - j + j * ldab;
+                                    let v = a0[k];
+                                    a0[k] = v.scale_real(<R as Elem>::from_f64(dr[i] * dc[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = vec![zt; ldafb * n];
+                        if fi == 2 {
+                            for j in 0..n {
+                                for i in 0..ldab {
+                                    af0[kl + i + j * ldafb] = a0[i + j * ldab];
+                                }
+                            }
+                        }
+                        let mut ipiv_f = vec![0i32; n];
+                        let (mut r_f, mut c_f) = (
+                            vec![<R as Elem>::from_f64(1.0); n],
+                            vec![<R as Elem>::from_f64(1.0); n],
+                        );
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::zgbtrf_(
+                                    &ni,
+                                    &ni,
+                                    &kli,
+                                    &kui,
+                                    af0.as_mut_ptr(),
+                                    &ldafbi,
+                                    ipiv_f.as_mut_ptr(),
+                                    &mut inf0,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) =
+                            (Equed::None, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut r_r, mut c_r) =
+                            (FortranArray::new(&r_f, &[n]), FortranArray::new(&c_f, &[n]));
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::zgbsvxx_(
+                                &fc,
+                                &tc,
+                                &ni,
+                                &kli,
+                                &kui,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldabi,
+                                af_f.as_mut_ptr(),
+                                &ldafbi,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                r_f.as_mut_ptr(),
+                                c_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[ldab, n]),
+                            FortranArray::new(&af0, &[ldafb, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::zgbsvxx(
+                            fact,
+                            trans,
+                            ni,
+                            kli,
+                            kui,
+                            nrhsi,
+                            &mut a_r,
+                            ldabi,
+                            &mut af_r,
+                            ldafbi,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut r_r,
+                            &mut c_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {trans:?} kl={kl} ku={ku}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(
+                            [b'N', b'R', b'C', b'B'][match equed_r {
+                                Equed::None => 0,
+                                Equed::Row => 1,
+                                Equed::Column => 2,
+                                Equed::Both => 3,
+                            }] as i8,
+                            ec,
+                            "equed {cs}"
+                        );
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(r_r.get_data(), &r_f, "r", &cs);
+                        assert_bit_exact(c_r.get_data(), &c_f, "c", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_posvxx_s(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f32;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ui in 0..2usize {
+                    let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                    let uc = uc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ui * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let mut s_ = zt;
+                                    for k in 0..n {
+                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                    }
+                                    s_
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let ds: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(ds[i] * ds[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::spotrf_(&uc, &ni, af0.as_mut_ptr(), &ldai, &mut inf0, 1)
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let mut s_r = FortranArray::new(&s_f, &[n]);
+
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::sposvxx_(
+                                &fc,
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                &mut ec,
+                                s_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::sposvxx(
+                            fact,
+                            uplo,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut equed_r,
+                            &mut s_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {uplo:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(equed_r, ec == b'Y' as i8, "equed {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(s_r.get_data(), &s_f, "s", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_posvxx_d(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f64;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ui in 0..2usize {
+                    let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                    let uc = uc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ui * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let mut s_ = zt;
+                                    for k in 0..n {
+                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                    }
+                                    s_
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let ds: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(ds[i] * ds[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::dpotrf_(&uc, &ni, af0.as_mut_ptr(), &ldai, &mut inf0, 1)
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let mut s_r = FortranArray::new(&s_f, &[n]);
+
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::dposvxx_(
+                                &fc,
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                &mut ec,
+                                s_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::dposvxx(
+                            fact,
+                            uplo,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut equed_r,
+                            &mut s_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {uplo:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(equed_r, ec == b'Y' as i8, "equed {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(s_r.get_data(), &s_f, "s", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_posvxx_c(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f32>;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ui in 0..2usize {
+                    let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                    let uc = uc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ui * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let mut s_ = zt;
+                                    for k in 0..n {
+                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                    }
+                                    s_
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let ds: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(ds[i] * ds[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::cpotrf_(&uc, &ni, af0.as_mut_ptr(), &ldai, &mut inf0, 1)
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let mut s_r = FortranArray::new(&s_f, &[n]);
+
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::cposvxx_(
+                                &fc,
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                &mut ec,
+                                s_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::cposvxx(
+                            fact,
+                            uplo,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut equed_r,
+                            &mut s_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {uplo:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(equed_r, ec == b'Y' as i8, "equed {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(s_r.get_data(), &s_f, "s", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_posvxx_z(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f64>;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ui in 0..2usize {
+                    let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                    let uc = uc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ui * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let mut s_ = zt;
+                                    for k in 0..n {
+                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                    }
+                                    s_
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let ds: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(ds[i] * ds[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            unsafe {
+                                ffi_gen::zpotrf_(&uc, &ni, af0.as_mut_ptr(), &ldai, &mut inf0, 1)
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let mut s_r = FortranArray::new(&s_f, &[n]);
+
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::zposvxx_(
+                                &fc,
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                &mut ec,
+                                s_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::zposvxx(
+                            fact,
+                            uplo,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut equed_r,
+                            &mut s_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {uplo:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(equed_r, ec == b'Y' as i8, "equed {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(s_r.get_data(), &s_f, "s", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_sysvxx_s(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f32;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ui in 0..2usize {
+                    let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                    let uc = uc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ui * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = (m0[i + j * n] + m0[j + i * n])
+                                    .scale_real(<R as Elem>::from_f64(0.5));
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let ds: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(ds[i] * ds[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            let lw = (64 * n).max(1);
+                            let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                            unsafe {
+                                ffi_gen::ssytrf_(
+                                    &uc,
+                                    &ni,
+                                    af0.as_mut_ptr(),
+                                    &ldai,
+                                    ipiv_f.as_mut_ptr(),
+                                    wk.as_mut_ptr(),
+                                    &lwi,
+                                    &mut inf0,
+                                    1,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let mut s_r = FortranArray::new(&s_f, &[n]);
+
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::ssysvxx_(
+                                &fc,
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                s_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::ssysvxx(
+                            fact,
+                            uplo,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut s_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {uplo:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(equed_r, ec == b'Y' as i8, "equed {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(s_r.get_data(), &s_f, "s", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_sysvxx_d(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = f64;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ui in 0..2usize {
+                    let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                    let uc = uc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ui * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = (m0[i + j * n] + m0[j + i * n])
+                                    .scale_real(<R as Elem>::from_f64(0.5));
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let ds: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(ds[i] * ds[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            let lw = (64 * n).max(1);
+                            let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                            unsafe {
+                                ffi_gen::dsytrf_(
+                                    &uc,
+                                    &ni,
+                                    af0.as_mut_ptr(),
+                                    &ldai,
+                                    ipiv_f.as_mut_ptr(),
+                                    wk.as_mut_ptr(),
+                                    &lwi,
+                                    &mut inf0,
+                                    1,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let mut s_r = FortranArray::new(&s_f, &[n]);
+
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
+                        let (mut work_r, mut iw_r) = (
+                            FortranArray::new(&vec![zt; 4 * n], &[4 * n]),
+                            FortranArray::new(&vec![0i32; n], &[n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::dsysvxx_(
+                                &fc,
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                s_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                iw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::dsysvxx(
+                            fact,
+                            uplo,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut s_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut iw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {uplo:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(equed_r, ec == b'Y' as i8, "equed {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(s_r.get_data(), &s_f, "s", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_sysvxx_c(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f32>;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ui in 0..2usize {
+                    let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                    let uc = uc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ui * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = (m0[i + j * n] + m0[j + i * n])
+                                    .scale_real(<R as Elem>::from_f64(0.5));
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let ds: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(ds[i] * ds[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            let lw = (64 * n).max(1);
+                            let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                            unsafe {
+                                ffi_gen::csytrf_(
+                                    &uc,
+                                    &ni,
+                                    af0.as_mut_ptr(),
+                                    &ldai,
+                                    ipiv_f.as_mut_ptr(),
+                                    wk.as_mut_ptr(),
+                                    &lwi,
+                                    &mut inf0,
+                                    1,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let mut s_r = FortranArray::new(&s_f, &[n]);
+
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::csysvxx_(
+                                &fc,
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                s_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::csysvxx(
+                            fact,
+                            uplo,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut s_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {uplo:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(equed_r, ec == b'Y' as i8, "equed {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(s_r.get_data(), &s_f, "s", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_sysvxx_z(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f64>;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ui in 0..2usize {
+                    let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                    let uc = uc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ui * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = (m0[i + j * n] + m0[j + i * n])
+                                    .scale_real(<R as Elem>::from_f64(0.5));
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let ds: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(ds[i] * ds[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            let lw = (64 * n).max(1);
+                            let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                            unsafe {
+                                ffi_gen::zsytrf_(
+                                    &uc,
+                                    &ni,
+                                    af0.as_mut_ptr(),
+                                    &ldai,
+                                    ipiv_f.as_mut_ptr(),
+                                    wk.as_mut_ptr(),
+                                    &lwi,
+                                    &mut inf0,
+                                    1,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let mut s_r = FortranArray::new(&s_f, &[n]);
+
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::zsysvxx_(
+                                &fc,
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                s_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::zsysvxx(
+                            fact,
+                            uplo,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut s_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {uplo:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(equed_r, ec == b'Y' as i8, "equed {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(s_r.get_data(), &s_f, "s", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_hesvxx_c(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f32>;
+    type R = f32;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ui in 0..2usize {
+                    let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                    let uc = uc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ui * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let v_ = (m0[i + j * n] + m0[j + i * n].conj())
+                                        .scale_real(<R as Elem>::from_f64(0.5));
+                                    if i == j { Complex::new(v_.re, zr) } else { v_ }
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let ds: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(ds[i] * ds[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            let lw = (64 * n).max(1);
+                            let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                            unsafe {
+                                ffi_gen::chetrf_(
+                                    &uc,
+                                    &ni,
+                                    af0.as_mut_ptr(),
+                                    &ldai,
+                                    ipiv_f.as_mut_ptr(),
+                                    wk.as_mut_ptr(),
+                                    &lwi,
+                                    &mut inf0,
+                                    1,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let mut s_r = FortranArray::new(&s_f, &[n]);
+
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::chesvxx_(
+                                &fc,
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                s_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::chesvxx(
+                            fact,
+                            uplo,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut s_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {uplo:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(equed_r, ec == b'Y' as i8, "equed {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(s_r.get_data(), &s_f, "s", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+fn check_hesvxx_z(name: &str, seed: u64) {
+    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::svxx as q;
+    #[allow(unused_imports)]
+    use num::complex::ComplexFloat;
+    type T = Complex<f64>;
+    type R = f64;
+    let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
+    let mut ran = 0usize;
+    for &(n, nrhs) in &[(1usize, 1usize), (3, 2), (8, 3)] {
+        for scaled in [false, true] {
+            for fi in 0..3usize {
+                let (fact, fc) = [
+                    (Fact::NotFactored, b'N'),
+                    (Fact::Equilibrate, b'E'),
+                    (Fact::Factored, b'F'),
+                ][fi];
+                let fc = fc as i8;
+                for ui in 0..2usize {
+                    let (uplo, uc) = [(Uplo::Upper, b'U'), (Uplo::Lower, b'L')][ui];
+                    let uc = uc as i8;
+                    for pv in 0..4usize {
+                        let mut rng = Rng::new(
+                            seed + (n * 131 + nrhs * 17) as u64
+                                + (scaled as u64) * 7
+                                + (fi as u64) * 50
+                                + (pv as u64) * 1000
+                                + (ui * 100) as u64,
+                        );
+                        let lda = n + 1;
+                        let ldb = n + pv % 2;
+                        let dom = n as f64 + 1.0;
+                        let (ni, nrhsi, ldai, ldbi) =
+                            (n as i32, nrhs as i32, lda as i32, ldb as i32);
+                        let m0: Vec<T> =
+                            (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
+                        let mut a0: Vec<T> = vec![zt; lda * n];
+                        for j in 0..n {
+                            for i in 0..n {
+                                a0[i + j * lda] = {
+                                    let v_ = (m0[i + j * n] + m0[j + i * n].conj())
+                                        .scale_real(<R as Elem>::from_f64(0.5));
+                                    if i == j { Complex::new(v_.re, zr) } else { v_ }
+                                };
+                            }
+                        }
+                        for i in 0..n {
+                            let d = a0[i + i * lda];
+                            a0[i + i * lda] = d + <T as Elem>::from_f64(dom);
+                        }
+                        if scaled {
+                            let ds: Vec<f64> =
+                                (0..n).map(|i| 10f64.powi((i as i32 % 5) - 2)).collect();
+                            for j in 0..n {
+                                for i in 0..n {
+                                    let v = a0[i + j * lda];
+                                    a0[i + j * lda] =
+                                        v.scale_real(<R as Elem>::from_f64(ds[i] * ds[j]));
+                                }
+                            }
+                        }
+                        let mut af0 = if fi == 2 {
+                            a0.clone()
+                        } else {
+                            vec![zt; lda * n]
+                        };
+                        let mut ipiv_f = vec![0i32; n];
+                        let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
+                        let mut ec: i8 = b'N' as i8;
+                        if fi == 2 {
+                            let mut inf0 = 0i32;
+                            let lw = (64 * n).max(1);
+                            let (mut wk, lwi) = (vec![zt; lw], lw as i32);
+                            unsafe {
+                                ffi_gen::zhetrf_(
+                                    &uc,
+                                    &ni,
+                                    af0.as_mut_ptr(),
+                                    &ldai,
+                                    ipiv_f.as_mut_ptr(),
+                                    wk.as_mut_ptr(),
+                                    &lwi,
+                                    &mut inf0,
+                                    1,
+                                )
+                            };
+                            if inf0 != 0 {
+                                continue;
+                            }
+                        }
+                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let mut s_r = FortranArray::new(&s_f, &[n]);
+
+                        let b0: Vec<T> = (0..ldb * nrhs)
+                            .map(|_| <T as Elem>::sample(&mut rng))
+                            .collect();
+                        let neb = 3usize;
+                        let nebi = neb as i32;
+                        let (npi, params0): (i32, Vec<R>) = match pv {
+                            0 => (0, vec![zr; 3]),
+                            1 => (3, vec![<R as Elem>::from_f64(-1.0); 3]),
+                            2 => (
+                                3,
+                                vec![<R as Elem>::from_f64(1.0), <R as Elem>::from_f64(12.0), zr],
+                            ),
+                            _ => (
+                                3,
+                                vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
+                            ),
+                        };
+                        let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
+                        let (mut work_r, mut rw_r) = (
+                            FortranArray::new(&vec![zt; 2 * n], &[2 * n]),
+                            FortranArray::new(&vec![zr; 3 * n], &[3 * n]),
+                        );
+                        let (mut a_f, mut af_f, mut b_f, mut x_f, mut berr_f) = (
+                            a0.clone(),
+                            af0.clone(),
+                            b0.clone(),
+                            vec![zt; ldb * nrhs],
+                            vec![zr; nrhs],
+                        );
+                        let (mut ebn_f, mut ebc_f) = (vec![zr; nrhs * neb], vec![zr; nrhs * neb]);
+                        let mut params_f = params0.clone();
+                        let (mut rcond_f, mut rpv_f, mut info_f) = (zr, zr, 0i32);
+                        unsafe {
+                            ffi_gen::zhesvxx_(
+                                &fc,
+                                &uc,
+                                &ni,
+                                &nrhsi,
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                af_f.as_mut_ptr(),
+                                &ldai,
+                                ipiv_f.as_mut_ptr(),
+                                &mut ec,
+                                s_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &ldbi,
+                                x_f.as_mut_ptr(),
+                                &ldbi,
+                                &mut rcond_f,
+                                &mut rpv_f,
+                                berr_f.as_mut_ptr(),
+                                &nebi,
+                                ebn_f.as_mut_ptr(),
+                                ebc_f.as_mut_ptr(),
+                                &npi,
+                                params_f.as_mut_ptr(),
+                                work_f.as_mut_ptr(),
+                                rw_f.as_mut_ptr(),
+                                &mut info_f,
+                                1,
+                                1,
+                                1,
+                            )
+                        };
+                        let (mut a_r, mut af_r, mut b_r) = (
+                            FortranArray::new(&a0, &[lda, n]),
+                            FortranArray::new(&af0, &[lda, n]),
+                            FortranArray::new(&b0, &[ldb, nrhs]),
+                        );
+                        let mut x_r = FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]);
+                        let mut berr_r = FortranArray::new(&vec![zr; nrhs], &[nrhs]);
+                        let mut ebn_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut ebc_r = FortranArray::new(&vec![zr; nrhs * neb], &[nrhs, neb]);
+                        let mut params_r = FortranArray::new(&params0, &[3]);
+                        let (rcond_r, rpv_r, info_r) = q::zhesvxx(
+                            fact,
+                            uplo,
+                            ni,
+                            nrhsi,
+                            &mut a_r,
+                            ldai,
+                            &mut af_r,
+                            ldai,
+                            &mut ipiv_r,
+                            &mut equed_r,
+                            &mut s_r,
+                            &mut b_r,
+                            ldbi,
+                            &mut x_r,
+                            ldbi,
+                            &mut berr_r,
+                            nebi,
+                            &mut ebn_r,
+                            &mut ebc_r,
+                            npi,
+                            &mut params_r,
+                            &mut work_r,
+                            &mut rw_r,
+                        )
+                        .unwrap();
+                        let cs = format!(
+                            "{name} n={n} nrhs={nrhs} scaled={scaled} fact={fi} pv={pv} {uplo:?}"
+                        );
+                        assert_eq!(info_r, info_f, "info {cs}");
+                        assert_eq!(equed_r, ec == b'Y' as i8, "equed {cs}");
+                        assert_bit_exact(&[rcond_r], &[rcond_f], "rcond", &cs);
+                        assert_bit_exact(&[rpv_r], &[rpv_f], "rpvgrw", &cs);
+                        assert_bit_exact(a_r.get_data(), &a_f, "a", &cs);
+                        assert_bit_exact(af_r.get_data(), &af_f, "af", &cs);
+                        assert_bit_exact(b_r.get_data(), &b_f, "b", &cs);
+                        assert_bit_exact(x_r.get_data(), &x_f, "x", &cs);
+                        assert_bit_exact(s_r.get_data(), &s_f, "s", &cs);
+                        assert_eq!(ipiv_r.get_data(), &ipiv_f[..], "ipiv {cs}");
+                        assert_bit_exact(berr_r.get_data(), &berr_f, "berr", &cs);
+                        assert_bit_exact(ebn_r.get_data(), &ebn_f, "err_bnds_norm", &cs);
+                        assert_bit_exact(ebc_r.get_data(), &ebc_f, "err_bnds_comp", &cs);
+                        assert_bit_exact(params_r.get_data(), &params_f, "params", &cs);
+                        ran += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(ran > 20, "{name}: vacuous");
+}
+
+#[test]
+fn parity_svxx() {
+    check_gesvxx_s("sgesvxx", 63100);
+    check_gesvxx_d("dgesvxx", 63200);
+    check_gesvxx_c("cgesvxx", 63300);
+    check_gesvxx_z("zgesvxx", 63400);
+    check_gbsvxx_s("sgbsvxx", 63500);
+    check_gbsvxx_d("dgbsvxx", 63600);
+    check_gbsvxx_c("cgbsvxx", 63700);
+    check_gbsvxx_z("zgbsvxx", 63800);
+    check_posvxx_s("sposvxx", 63900);
+    check_posvxx_d("dposvxx", 64000);
+    check_posvxx_c("cposvxx", 64100);
+    check_posvxx_z("zposvxx", 64200);
+    check_sysvxx_s("ssysvxx", 64300);
+    check_sysvxx_d("dsysvxx", 64400);
+    check_sysvxx_c("csysvxx", 64500);
+    check_sysvxx_z("zsysvxx", 64600);
+    check_hesvxx_c("chesvxx", 64700);
+    check_hesvxx_z("zhesvxx", 64800);
 }

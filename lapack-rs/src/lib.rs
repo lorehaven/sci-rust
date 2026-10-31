@@ -774,12 +774,20 @@ pub mod larfb;
 /// lacn2 implementation
 pub mod lacn2;
 
+/// la_*rfsx_extended implementation
+pub mod la_rfsx_extended;
 /// lamc1..lamc5 implementation
 pub mod lamc;
 /// lamc3 implementation
 pub mod lamc3;
+/// *rfsx implementation
+pub mod rfsx;
 /// second / dsecnd timers
 pub mod second;
+/// *svxx implementation
+pub mod svxx;
+/// extra-precision BLAS_*_X kernels
+pub mod xblas;
 /// xerbla / xerbla_array messages
 pub mod xerbla;
 

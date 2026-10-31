@@ -28069,6 +28069,566 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn ssysv_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut f32,
+            ldb: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssycon_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            ipiv: *const i32,
+            anorm: *const f32,
+            rcond: *mut f32,
+            work: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsysv_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut f64,
+            ldb: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsycon_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            ipiv: *const i32,
+            anorm: *const f64,
+            rcond: *mut f64,
+            work: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csysv_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csycon_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            ipiv: *const i32,
+            anorm: *const f32,
+            rcond: *mut f32,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsysv_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsycon_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            ipiv: *const i32,
+            anorm: *const f64,
+            rcond: *mut f64,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chesv_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn checon_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            ipiv: *const i32,
+            anorm: *const f32,
+            rcond: *mut f32,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhesv_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhecon_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            ipiv: *const i32,
+            anorm: *const f64,
+            rcond: *mut f64,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssytrs_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const f32,
+            lda: *const i32,
+            ipiv: *const i32,
+            b: *mut f32,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssytri_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut f32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytrs_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const f64,
+            lda: *const i32,
+            ipiv: *const i32,
+            b: *mut f64,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytri_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut f64,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csytrs_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            ipiv: *const i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csytri_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsytrs_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            ipiv: *const i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsytri_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetrs_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            ipiv: *const i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetri_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetrs_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            ipiv: *const i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetri_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssytrf_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytrf_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csytrf_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsytrf_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetrf_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetrf_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn slasyf_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nb: *const i32,
+            kb: *mut i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *mut i32,
+            w: *mut f32,
+            ldw: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dlasyf_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nb: *const i32,
+            kb: *mut i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *mut i32,
+            w: *mut f64,
+            ldw: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn clasyf_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nb: *const i32,
+            kb: *mut i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            w: *mut Complex<f32>,
+            ldw: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zlasyf_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nb: *const i32,
+            kb: *mut i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            w: *mut Complex<f64>,
+            ldw: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn clahef_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nb: *const i32,
+            kb: *mut i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            w: *mut Complex<f32>,
+            ldw: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zlahef_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            nb: *const i32,
+            kb: *mut i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            w: *mut Complex<f64>,
+            ldw: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn sgemmtr_(
+            uplo: *const c_char,
+            transa: *const c_char,
+            transb: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f32,
+            a: *const f32,
+            lda: *const i32,
+            b: *const f32,
+            ldb: *const i32,
+            beta: *const f32,
+            c: *mut f32,
+            ldc: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn dgemmtr_(
+            uplo: *const c_char,
+            transa: *const c_char,
+            transb: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const f64,
+            a: *const f64,
+            lda: *const i32,
+            b: *const f64,
+            ldb: *const i32,
+            beta: *const f64,
+            c: *mut f64,
+            ldc: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn cgemmtr_(
+            uplo: *const c_char,
+            transa: *const c_char,
+            transb: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f32>,
+            a: *const Complex<f32>,
+            lda: *const i32,
+            b: *const Complex<f32>,
+            ldb: *const i32,
+            beta: *const Complex<f32>,
+            c: *mut Complex<f32>,
+            ldc: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn zgemmtr_(
+            uplo: *const c_char,
+            transa: *const c_char,
+            transb: *const c_char,
+            n: *const i32,
+            k: *const i32,
+            alpha: *const Complex<f64>,
+            a: *const Complex<f64>,
+            lda: *const i32,
+            b: *const Complex<f64>,
+            ldb: *const i32,
+            beta: *const Complex<f64>,
+            c: *mut Complex<f64>,
+            ldc: *const i32,
+            l1: usize,
+            l2: usize,
+            l3: usize,
+        );
+        pub fn ssytf2_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytf2_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csytf2_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsytf2_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetf2_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetf2_rook_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            info: *mut i32,
+            l1: usize,
+        );
         pub fn ssbev_2stage_(
             jobz: *const c_char,
             uplo: *const c_char,
@@ -83797,5 +84357,674 @@ fn parity_bev_2stage() {
         &|n, kd| s::zhbevx_2stage_work_size(n, kd),
         (1e-160, 1e90),
         83200,
+    );
+}
+
+#[test]
+fn parity_sytf2_rook() {
+    use lapack_rs::sytf2_rook as s;
+    check_sytf2::<f32, f32>("ssytf2_rook", s::ssytf2_rook, ffi_gen::ssytf2_rook_, 22000);
+    check_sytf2::<f64, f64>("dsytf2_rook", s::dsytf2_rook, ffi_gen::dsytf2_rook_, 22001);
+    check_sytf2::<Complex<f32>, f32>("csytf2_rook", s::csytf2_rook, ffi_gen::csytf2_rook_, 22002);
+    check_sytf2::<Complex<f64>, f64>("zsytf2_rook", s::zsytf2_rook, ffi_gen::zsytf2_rook_, 22003);
+    check_sytf2::<Complex<f32>, f32>("chetf2_rook", s::chetf2_rook, ffi_gen::chetf2_rook_, 22004);
+    check_sytf2::<Complex<f64>, f64>("zhetf2_rook", s::zhetf2_rook, ffi_gen::zhetf2_rook_, 22005);
+}
+
+// ---------------------------------------------------------------- gemmtr ---
+
+#[allow(clippy::type_complexity)]
+fn check_gemmtr<T: Elem>(
+    name: &str,
+    rust: fn(
+        lapack_rs::options::Uplo,
+        lapack_rs::options::Trans,
+        lapack_rs::options::Trans,
+        i32,
+        i32,
+        T,
+        &FortranArray<T>,
+        i32,
+        &FortranArray<T>,
+        i32,
+        T,
+        &mut FortranArray<T>,
+        i32,
+    ) -> lapack_rs::error::Result<()>,
+    fortran: unsafe extern "C" fn(
+        *const i8,
+        *const i8,
+        *const i8,
+        *const i32,
+        *const i32,
+        *const T,
+        *const T,
+        *const i32,
+        *const T,
+        *const i32,
+        *const T,
+        *mut T,
+        *const i32,
+        usize,
+        usize,
+        usize,
+    ),
+    seed: u64,
+) {
+    use lapack_rs::options::{Trans, Uplo};
+    let mut cases = 0;
+    for &n in &[0i32, 1, 3, 7] {
+        for &k in &[0i32, 1, 4] {
+            for uplo in [Uplo::Upper, Uplo::Lower] {
+                for ta in [
+                    Trans::NoTranspose,
+                    Trans::Transpose,
+                    Trans::ConjugateTranspose,
+                ] {
+                    for tb in [
+                        Trans::NoTranspose,
+                        Trans::Transpose,
+                        Trans::ConjugateTranspose,
+                    ] {
+                        for (alpha, beta) in
+                            [(0.0, 0.0), (0.0, 0.5), (1.0, 0.0), (0.7, 1.0), (-1.3, -0.4)]
+                        {
+                            let (ar, ac) = if ta == Trans::NoTranspose {
+                                (n, k)
+                            } else {
+                                (k, n)
+                            };
+                            let (br, bc) = if tb == Trans::NoTranspose {
+                                (k, n)
+                            } else {
+                                (n, k)
+                            };
+                            let (lda, ldb, ldc) = (ar.max(1) + 1, br.max(1) + 1, n.max(1) + 1);
+                            let mut rng = Rng::new(seed + (n * 97 + k * 13) as u64);
+                            let a0 = rand_mat::<T>(&mut rng, lda as usize, ac.max(1) as usize);
+                            let b0 = rand_mat::<T>(&mut rng, ldb as usize, bc.max(1) as usize);
+                            let c0 = rand_mat::<T>(&mut rng, ldc as usize, n.max(1) as usize);
+                            let (al, be) = (T::from_f64(alpha), T::from_f64(beta));
+                            let case = format!(
+                                "{name} n={n} k={k} {uplo:?} {ta:?} {tb:?} alpha={alpha} beta={beta}"
+                            );
+                            let mut c_r = fa(&c0, &[ldc as usize, n.max(1) as usize]);
+                            rust(
+                                uplo,
+                                ta,
+                                tb,
+                                n,
+                                k,
+                                al,
+                                &fa(&a0, &[lda as usize, ac.max(1) as usize]),
+                                lda,
+                                &fa(&b0, &[ldb as usize, bc.max(1) as usize]),
+                                ldb,
+                                be,
+                                &mut c_r,
+                                ldc,
+                            )
+                            .unwrap();
+                            let mut c_f = c0.clone();
+                            let ch = |t: Trans| match t {
+                                Trans::NoTranspose => b'N',
+                                Trans::Transpose => b'T',
+                                Trans::ConjugateTranspose => b'C',
+                            } as i8;
+                            unsafe {
+                                fortran(
+                                    &(uplo.to_char() as i8),
+                                    &ch(ta),
+                                    &ch(tb),
+                                    &n,
+                                    &k,
+                                    &al,
+                                    a0.as_ptr(),
+                                    &lda,
+                                    b0.as_ptr(),
+                                    &ldb,
+                                    &be,
+                                    c_f.as_mut_ptr(),
+                                    &ldc,
+                                    1,
+                                    1,
+                                    1,
+                                );
+                            }
+                            assert_bit_exact(c_r.get_data(), &c_f, "gemmtr (c)", &case);
+                            cases += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(cases > 500);
+}
+
+#[test]
+fn parity_gemmtr() {
+    use lapack_rs::blas::gemmtr as g;
+    check_gemmtr::<f32>("sgemmtr", g::sgemmtr, ffi_gen::sgemmtr_, 90000);
+    check_gemmtr::<f64>("dgemmtr", g::dgemmtr, ffi_gen::dgemmtr_, 90100);
+    check_gemmtr::<Complex<f32>>("cgemmtr", g::cgemmtr, ffi_gen::cgemmtr_, 90200);
+    check_gemmtr::<Complex<f64>>("zgemmtr", g::zgemmtr, ffi_gen::zgemmtr_, 90300);
+}
+
+// ----------------------------------------------------------- lasyf_rook ---
+
+#[allow(clippy::type_complexity)]
+fn check_lasyf_rook<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    name: &str,
+    rust: fn(
+        lapack_rs::options::Uplo,
+        i32,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<i32>,
+        &mut FortranArray<T>,
+        i32,
+    ) -> (i32, i32),
+    fortran: unsafe extern "C" fn(
+        *const i8,
+        *const i32,
+        *const i32,
+        *mut i32,
+        *mut T,
+        *const i32,
+        *mut i32,
+        *mut T,
+        *const i32,
+        *mut i32,
+        usize,
+    ),
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    let mut cases = 0;
+    for n in [2usize, 3, 4, 5, 8, 13, 24] {
+        for nb in [2usize, 3, 4, 8] {
+            for uplo in [Uplo::Upper, Uplo::Lower] {
+                for kind in 0..5usize {
+                    let mut rng = Rng::new(seed + (n * 31 + nb * 7 + kind) as u64);
+                    let lda = n + 1;
+                    let ldw = n + 1;
+                    let a0: Vec<T> = sy_matrix::<T, R>(&mut rng, n, lda, kind);
+                    let ip0 = vec![-9i32; n];
+                    let w0: Vec<T> = (0..ldw * nb)
+                        .map(|i| T::from_f64(0.5 + i as f64 * 1e-3))
+                        .collect();
+                    let (ni, nbi, ldai, ldwi) = (n as i32, nb as i32, lda as i32, ldw as i32);
+                    let mut a_r = fa(&a0, &[lda, n]);
+                    let mut ip_r = FortranArray::new(&ip0, &[n]);
+                    let mut w_r = fa(&w0, &[ldw, nb]);
+                    let (kb_r, info_r) =
+                        rust(uplo, ni, nbi, &mut a_r, ldai, &mut ip_r, &mut w_r, ldwi);
+                    let (mut a_f, mut ip_f, mut w_f) = (a0.clone(), ip0.clone(), w0.clone());
+                    let (mut kb_f, mut info_f) = (0, 0);
+                    unsafe {
+                        fortran(
+                            &(uplo.to_char() as i8),
+                            &ni,
+                            &nbi,
+                            &mut kb_f,
+                            a_f.as_mut_ptr(),
+                            &ldai,
+                            ip_f.as_mut_ptr(),
+                            w_f.as_mut_ptr(),
+                            &ldwi,
+                            &mut info_f,
+                            1,
+                        )
+                    };
+                    let c = format!("{name} n={n} nb={nb} {uplo:?} kind={kind}");
+                    assert_eq!((kb_r, info_r), (kb_f, info_f), "kb/info {c}");
+                    assert_bit_exact(a_r.get_data(), &a_f, "a", &c);
+                    assert_eq!(ip_r.get_data()[..], ip_f[..], "ipiv {c}");
+                    assert_bit_exact(w_r.get_data(), &w_f, "w", &c);
+                    cases += 1;
+                }
+            }
+        }
+    }
+    assert!(cases > 100);
+}
+
+#[test]
+fn parity_lasyf_rook() {
+    use lapack_rs::lasyf_rook as s;
+    check_lasyf_rook::<f32, f32>("slasyf_rook", s::slasyf_rook, ffi_gen::slasyf_rook_, 23000);
+    check_lasyf_rook::<f64, f64>("dlasyf_rook", s::dlasyf_rook, ffi_gen::dlasyf_rook_, 23001);
+    check_lasyf_rook::<Complex<f32>, f32>(
+        "clasyf_rook",
+        s::clasyf_rook,
+        ffi_gen::clasyf_rook_,
+        23002,
+    );
+    check_lasyf_rook::<Complex<f64>, f64>(
+        "zlasyf_rook",
+        s::zlasyf_rook,
+        ffi_gen::zlasyf_rook_,
+        23003,
+    );
+    check_lasyf_rook::<Complex<f32>, f32>(
+        "clahef_rook",
+        s::clahef_rook,
+        ffi_gen::clahef_rook_,
+        23004,
+    );
+    check_lasyf_rook::<Complex<f64>, f64>(
+        "zlahef_rook",
+        s::zlahef_rook,
+        ffi_gen::zlahef_rook_,
+        23005,
+    );
+}
+
+#[test]
+fn parity_sytrf_rook() {
+    use lapack_rs::{lasyf_rook as l, sytrf_rook as s};
+    check_sytrf::<f32, f32>(
+        "ssy_rook",
+        s::ssytrf_rook,
+        ffi_gen::ssytrf_rook_,
+        l::slasyf_rook,
+        ffi_gen::slasyf_rook_,
+        24000,
+    );
+    check_sytrf::<f64, f64>(
+        "dsy_rook",
+        s::dsytrf_rook,
+        ffi_gen::dsytrf_rook_,
+        l::dlasyf_rook,
+        ffi_gen::dlasyf_rook_,
+        24001,
+    );
+    check_sytrf::<Complex<f32>, f32>(
+        "csy_rook",
+        s::csytrf_rook,
+        ffi_gen::csytrf_rook_,
+        l::clasyf_rook,
+        ffi_gen::clasyf_rook_,
+        24002,
+    );
+    check_sytrf::<Complex<f64>, f64>(
+        "zsy_rook",
+        s::zsytrf_rook,
+        ffi_gen::zsytrf_rook_,
+        l::zlasyf_rook,
+        ffi_gen::zlasyf_rook_,
+        24003,
+    );
+    check_sytrf::<Complex<f32>, f32>(
+        "che_rook",
+        s::chetrf_rook,
+        ffi_gen::chetrf_rook_,
+        l::clahef_rook,
+        ffi_gen::clahef_rook_,
+        24004,
+    );
+    check_sytrf::<Complex<f64>, f64>(
+        "zhe_rook",
+        s::zhetrf_rook,
+        ffi_gen::zhetrf_rook_,
+        l::zlahef_rook,
+        ffi_gen::zlahef_rook_,
+        24005,
+    );
+}
+
+#[test]
+fn parity_sytrs_sytri_rook() {
+    use lapack_rs::{sytri_rook as ti, sytrs_rook as ts};
+    check_sytrs_tri::<f32, f32>(
+        "ssy_rook",
+        ffi_gen::ssytrf_rook_,
+        ts::ssytrs_rook,
+        ffi_gen::ssytrs_rook_,
+        ti::ssytri_rook,
+        ffi_gen::ssytri_rook_,
+        25000,
+    );
+    check_sytrs_tri::<f64, f64>(
+        "dsy_rook",
+        ffi_gen::dsytrf_rook_,
+        ts::dsytrs_rook,
+        ffi_gen::dsytrs_rook_,
+        ti::dsytri_rook,
+        ffi_gen::dsytri_rook_,
+        25001,
+    );
+    check_sytrs_tri::<Complex<f32>, f32>(
+        "csy_rook",
+        ffi_gen::csytrf_rook_,
+        ts::csytrs_rook,
+        ffi_gen::csytrs_rook_,
+        ti::csytri_rook,
+        ffi_gen::csytri_rook_,
+        25002,
+    );
+    check_sytrs_tri::<Complex<f64>, f64>(
+        "zsy_rook",
+        ffi_gen::zsytrf_rook_,
+        ts::zsytrs_rook,
+        ffi_gen::zsytrs_rook_,
+        ti::zsytri_rook,
+        ffi_gen::zsytri_rook_,
+        25003,
+    );
+    check_sytrs_tri::<Complex<f32>, f32>(
+        "che_rook",
+        ffi_gen::chetrf_rook_,
+        ts::chetrs_rook,
+        ffi_gen::chetrs_rook_,
+        ti::chetri_rook,
+        ffi_gen::chetri_rook_,
+        25004,
+    );
+    check_sytrs_tri::<Complex<f64>, f64>(
+        "zhe_rook",
+        ffi_gen::zhetrf_rook_,
+        ts::zhetrs_rook,
+        ffi_gen::zhetrs_rook_,
+        ti::zhetri_rook,
+        ffi_gen::zhetri_rook_,
+        25005,
+    );
+}
+
+// ----------------------------------------------------- sysv_rook, sycon_rook ---
+
+#[allow(clippy::type_complexity)]
+fn check_sysv_con_rook<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    name: &str,
+    sv: fn(
+        lapack_rs::options::Uplo,
+        i32,
+        i32,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<i32>,
+        &mut FortranArray<T>,
+        i32,
+        &mut FortranArray<T>,
+    ) -> lapack_rs::error::Result<i32>,
+    fsv: unsafe extern "C" fn(
+        *const i8,
+        *const i32,
+        *const i32,
+        *mut T,
+        *const i32,
+        *mut i32,
+        *mut T,
+        *const i32,
+        *mut T,
+        *const i32,
+        *mut i32,
+        usize,
+    ),
+    ftrf: FSyTrf<T>,
+    con: &dyn Fn(
+        lapack_rs::options::Uplo,
+        i32,
+        &FortranArray<T>,
+        i32,
+        &FortranArray<i32>,
+        R,
+        &mut FortranArray<T>,
+    ) -> lapack_rs::error::Result<R>,
+    fcon: &dyn Fn(i8, i32, &[T], i32, &[i32], R, &mut [T]) -> (R, i32),
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    let mut cases = 0;
+    for n in [0usize, 1, 2, 5, 12, 40, 75] {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for kind in 0..5usize {
+                let mut rng = Rng::new(seed + (n * 31 + kind) as u64);
+                let lda = n + 1;
+                let a0: Vec<T> = sy_matrix::<T, R>(&mut rng, n, lda, kind);
+                let (ni, ldai) = (n as i32, lda as i32);
+                let uc = uplo.to_char() as i8;
+                let c0 = format!("{name} n={n} {uplo:?} kind={kind}");
+                // driver, with the optimal and a starved workspace
+                for nrhs in [1usize, 3] {
+                    for lw in [(n * 64).max(1), 1] {
+                        let ldb = n + 2;
+                        let b0: Vec<T> = (0..ldb * nrhs).map(|_| T::sample(&mut rng)).collect();
+                        let w0 = vec![T::from_f64(0.5); lw];
+                        let ip0 = vec![-9i32; n.max(1)];
+                        let mut a_r = fa(&a0, &[lda, n.max(1)]);
+                        let mut ip_r = FortranArray::new(&ip0, &[ip0.len()]);
+                        let mut b_r = fa(&b0, &[ldb, nrhs]);
+                        let mut w_r = FortranArray::new(&w0, &[lw]);
+                        let info_r = sv(
+                            uplo,
+                            ni,
+                            nrhs as i32,
+                            &mut a_r,
+                            ldai,
+                            &mut ip_r,
+                            &mut b_r,
+                            ldb as i32,
+                            &mut w_r,
+                        )
+                        .unwrap();
+                        let (mut a_f, mut ip_f, mut b_f, mut w_f, mut info_f) =
+                            (a0.clone(), ip0.clone(), b0.clone(), w0.clone(), 0);
+                        unsafe {
+                            fsv(
+                                &uc,
+                                &ni,
+                                &(nrhs as i32),
+                                a_f.as_mut_ptr(),
+                                &ldai,
+                                ip_f.as_mut_ptr(),
+                                b_f.as_mut_ptr(),
+                                &(ldb as i32),
+                                w_f.as_mut_ptr(),
+                                &(lw as i32),
+                                &mut info_f,
+                                1,
+                            )
+                        };
+                        let c = format!("{c0} nrhs={nrhs} lw={lw}");
+                        assert_eq!(info_r, info_f, "sv info {c}");
+                        assert_bit_exact(a_r.get_data(), &a_f, "sv a", &c);
+                        assert_eq!(ip_r.get_data(), &ip_f[..], "sv ipiv {c}");
+                        assert_bit_exact(b_r.get_data(), &b_f, "sv b", &c);
+                        assert_bit_exact(&w_r.get_data()[..1], &w_f[..1], "sv work1", &c);
+                        cases += 1;
+                    }
+                }
+                // condition estimate from a Fortran factorization
+                let mut fac = a0.clone();
+                let mut ip = vec![0i32; n.max(1)];
+                let mut wk = vec![T::zero(); (n * 64).max(1)];
+                let (mut info, lw) = (0, (n * 64).max(1) as i32);
+                unsafe {
+                    ftrf(
+                        &uc,
+                        &ni,
+                        fac.as_mut_ptr(),
+                        &ldai,
+                        ip.as_mut_ptr(),
+                        wk.as_mut_ptr(),
+                        &lw,
+                        &mut info,
+                        1,
+                    )
+                };
+                for anorm in [0.0, 1.7] {
+                    let w0 = vec![T::from_f64(0.5); (2 * n).max(1)];
+                    let mut w_r = FortranArray::new(&w0, &[w0.len()]);
+                    let rc_r = con(
+                        uplo,
+                        ni,
+                        &fa(&fac, &[lda, n.max(1)]),
+                        ldai,
+                        &FortranArray::new(&ip, &[ip.len()]),
+                        R::from_f64(anorm),
+                        &mut w_r,
+                    )
+                    .unwrap();
+                    let mut w_f = w0.clone();
+                    let (rc_f, info_f) =
+                        fcon(uc, ni, &fac, ldai, &ip, R::from_f64(anorm), &mut w_f);
+                    assert_eq!(info_f, 0);
+                    assert_eq!(
+                        rc_r.to_f64().unwrap().to_bits(),
+                        rc_f.to_f64().unwrap().to_bits(),
+                        "con {c0} anorm={anorm}"
+                    );
+                    cases += 1;
+                }
+            }
+        }
+    }
+    assert!(cases > 100);
+}
+
+#[test]
+fn parity_sysv_con_rook() {
+    use lapack_rs::{sycon as c, sysv_rook as v};
+    check_sysv_con_rook::<f32, f32>(
+        "ssy_rook",
+        v::ssysv_rook,
+        ffi_gen::ssysv_rook_,
+        ffi_gen::ssytrf_rook_,
+        &|u, n, a, lda, ip, an, w| {
+            let mut iw =
+                FortranArray::new(&vec![0i32; (n as usize).max(1)], &[(n as usize).max(1)]);
+            c::ssycon_rook(u, n, a, lda, ip, an, w, &mut iw)
+        },
+        &|u, n, a, lda, ip, an, w| {
+            let (mut rc, mut info) = (0.0f32, 0);
+            let mut iw = vec![0i32; (n as usize).max(1)];
+            unsafe {
+                ffi_gen::ssycon_rook_(
+                    &u,
+                    &n,
+                    a.as_ptr(),
+                    &lda,
+                    ip.as_ptr(),
+                    &an,
+                    &mut rc,
+                    w.as_mut_ptr(),
+                    iw.as_mut_ptr(),
+                    &mut info,
+                    1,
+                )
+            };
+            (rc, info)
+        },
+        26000,
+    );
+    check_sysv_con_rook::<f64, f64>(
+        "dsy_rook",
+        v::dsysv_rook,
+        ffi_gen::dsysv_rook_,
+        ffi_gen::dsytrf_rook_,
+        &|u, n, a, lda, ip, an, w| {
+            let mut iw =
+                FortranArray::new(&vec![0i32; (n as usize).max(1)], &[(n as usize).max(1)]);
+            c::dsycon_rook(u, n, a, lda, ip, an, w, &mut iw)
+        },
+        &|u, n, a, lda, ip, an, w| {
+            let (mut rc, mut info) = (0.0f64, 0);
+            let mut iw = vec![0i32; (n as usize).max(1)];
+            unsafe {
+                ffi_gen::dsycon_rook_(
+                    &u,
+                    &n,
+                    a.as_ptr(),
+                    &lda,
+                    ip.as_ptr(),
+                    &an,
+                    &mut rc,
+                    w.as_mut_ptr(),
+                    iw.as_mut_ptr(),
+                    &mut info,
+                    1,
+                )
+            };
+            (rc, info)
+        },
+        26001,
+    );
+    macro_rules! cx {
+        ($t:ty, $r:ty, $sv:path, $fsv:path, $ftrf:path, $con:path, $fcon:path, $seed:expr, $nm:expr) => {
+            check_sysv_con_rook::<$t, $r>(
+                $nm,
+                $sv,
+                $fsv,
+                $ftrf,
+                &|u, n, a, lda, ip, an, w| $con(u, n, a, lda, ip, an, w),
+                &|u, n, a, lda, ip, an, w| {
+                    let (mut rc, mut info) = (0.0 as $r, 0);
+                    unsafe {
+                        $fcon(
+                            &u,
+                            &n,
+                            a.as_ptr(),
+                            &lda,
+                            ip.as_ptr(),
+                            &an,
+                            &mut rc,
+                            w.as_mut_ptr(),
+                            &mut info,
+                            1,
+                        )
+                    };
+                    (rc, info)
+                },
+                $seed,
+            )
+        };
+    }
+    cx!(
+        Complex<f32>,
+        f32,
+        v::csysv_rook,
+        ffi_gen::csysv_rook_,
+        ffi_gen::csytrf_rook_,
+        c::csycon_rook,
+        ffi_gen::csycon_rook_,
+        26002,
+        "csy_rook"
+    );
+    cx!(
+        Complex<f64>,
+        f64,
+        v::zsysv_rook,
+        ffi_gen::zsysv_rook_,
+        ffi_gen::zsytrf_rook_,
+        c::zsycon_rook,
+        ffi_gen::zsycon_rook_,
+        26003,
+        "zsy_rook"
+    );
+    cx!(
+        Complex<f32>,
+        f32,
+        v::chesv_rook,
+        ffi_gen::chesv_rook_,
+        ffi_gen::chetrf_rook_,
+        c::checon_rook,
+        ffi_gen::checon_rook_,
+        26004,
+        "che_rook"
+    );
+    cx!(
+        Complex<f64>,
+        f64,
+        v::zhesv_rook,
+        ffi_gen::zhesv_rook_,
+        ffi_gen::zhetrf_rook_,
+        c::zhecon_rook,
+        ffi_gen::zhecon_rook_,
+        26005,
+        "zhe_rook"
     );
 }

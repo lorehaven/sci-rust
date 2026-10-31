@@ -19,6 +19,9 @@ pub mod dot;
 /// gemm implementation
 pub mod gemm;
 
+/// gemmtr implementation
+pub mod gemmtr;
+
 /// gemv implementation
 pub mod gemv;
 

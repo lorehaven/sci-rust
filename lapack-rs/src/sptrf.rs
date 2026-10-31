@@ -157,7 +157,7 @@ pub(crate) fn sptri_kernel<T: PtElem>(
     work: &mut [T],
 ) -> i32 {
     let mut a = unpack(uplo, n, ap);
-    let info = sytri::<T>(herm, uplo, n, &mut a, n.max(1), ipiv, work);
+    let info = sytri::<T>(false, herm, uplo, n, &mut a, n.max(1), ipiv, work);
     pack(uplo, n, &a, ap);
     info
 }

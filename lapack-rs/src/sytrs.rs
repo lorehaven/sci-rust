@@ -117,7 +117,7 @@ sytrs_wrapper!(
 );
 
 /// `B(arow.., :) -= x · B(yrow, :)ᵀ` (the unconjugated `GER`).
-fn ger_sub<T: Scalar + Number>(
+pub(crate) fn ger_sub<T: Scalar + Number>(
     m: usize,
     nrhs: usize,
     x: &[T],
@@ -149,7 +149,7 @@ fn ger_sub<T: Scalar + Number>(
 }
 
 /// `B(yrow, :) -= B(arow.., :)ᵀ(ᴴ) · x`.
-fn gemv_sub<T: Scalar + Number>(
+pub(crate) fn gemv_sub<T: Scalar + Number>(
     herm: bool,
     m: usize,
     nrhs: usize,
@@ -197,7 +197,7 @@ fn gemv_sub<T: Scalar + Number>(
     vput(b, yrow - 1, ldb, nrhs, &y);
 }
 
-fn swap_rows<T: Copy>(b: &mut [T], r1: usize, r2: usize, nrhs: usize, ldb: usize) {
+pub(crate) fn swap_rows<T: Copy>(b: &mut [T], r1: usize, r2: usize, nrhs: usize, ldb: usize) {
     for c in 0..nrhs {
         b.swap((r1 - 1) + c * ldb, (r2 - 1) + c * ldb);
     }

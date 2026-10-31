@@ -93,7 +93,7 @@ lasyf_wrapper!(
 
 /// `C(1..n, ...)` triangle update `C := C - A·Bᵀ` (the `GEMMTR` call with
 /// `'N'`, `'T'`, `alpha = -1`, `beta = 1`): `A` is `n x k`, `B` is `n x k`.
-fn gemmtr_nt<T: Scalar + Number>(
+pub(crate) fn gemmtr_nt<T: Scalar + Number>(
     upper: bool,
     n: usize,
     k: usize,
@@ -121,7 +121,7 @@ fn gemmtr_nt<T: Scalar + Number>(
 
 /// `y := y - A·x` with `A` (`m x n`) in `a`, `x` strided in `w` and `y` a
 /// column of `w`.
-fn gemv_sub<T: Scalar + Number>(
+pub(crate) fn gemv_sub<T: Scalar + Number>(
     m: usize,
     n: usize,
     a: &[T],

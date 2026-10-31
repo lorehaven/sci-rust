@@ -55,6 +55,7 @@ use crate::options::Uplo;
 use crate::pttrf::PtElem;
 use crate::sytf2::check as check_ld;
 use crate::sytrs::sytrs;
+use crate::sytrs_rook::sytrs_rook;
 
 fn check(n: i32, lda: i32, anorm_neg: bool) -> Result<()> {
     check_ld(n, lda)?;
@@ -68,7 +69,7 @@ fn check(n: i32, lda: i32, anorm_neg: bool) -> Result<()> {
 }
 
 macro_rules! sycon_real {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $lacn2:ident) => {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $lacn2:ident, $rook:expr) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -89,7 +90,7 @@ macro_rules! sycon_real {
             let (mut x, mut v) = (wd[..nu].to_vec(), wd[nu..2 * nu].to_vec());
             let mut isgn = iwork.get_data()[..nu].to_vec();
             let rcond = sycon::<$t, _>(
-                false, uplo, nu, a.get_data(), lda as usize, ipiv.get_data(), anorm, &mut x, &mut v,
+                $rook, false, uplo, nu, a.get_data(), lda as usize, ipiv.get_data(), anorm, &mut x, &mut v,
                 |v, x, est, kase, isave| {
                     let mut va = fa(v);
                     let mut xa = fa(x);
@@ -111,15 +112,15 @@ macro_rules! sycon_real {
 
 sycon_real!(
     /// Real Single Precision implementation of sycon
-    ssycon, f32, slacn2
+    ssycon, f32, slacn2, false
 );
 sycon_real!(
     /// Real Double Precision implementation of sycon
-    dsycon, f64, dlacn2
+    dsycon, f64, dlacn2, false
 );
 
 macro_rules! sycon_complex {
-    ($(#[$doc:meta])* $name:ident, $r:ty, $lacn2:ident, $herm:expr) => {
+    ($(#[$doc:meta])* $name:ident, $r:ty, $lacn2:ident, $herm:expr, $rook:expr) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -139,7 +140,7 @@ macro_rules! sycon_complex {
             let wd = work.get_data();
             let (mut x, mut v) = (wd[..nu].to_vec(), wd[nu..2 * nu].to_vec());
             let rcond = sycon::<Complex<$r>, _>(
-                $herm, uplo, nu, a.get_data(), lda as usize, ipiv.get_data(), anorm, &mut x, &mut v,
+                $rook, $herm, uplo, nu, a.get_data(), lda as usize, ipiv.get_data(), anorm, &mut x, &mut v,
                 |v, x, est, kase, isave| {
                     let mut va = fa(v);
                     let mut xa = fa(x);
@@ -158,22 +159,23 @@ macro_rules! sycon_complex {
 
 sycon_complex!(
     /// Complex Single Precision implementation of sycon (symmetric)
-    csycon, f32, clacn2, false
+    csycon, f32, clacn2, false, false
 );
 sycon_complex!(
     /// Complex Double Precision implementation of sycon (symmetric)
-    zsycon, f64, zlacn2, false
+    zsycon, f64, zlacn2, false, false
 );
 sycon_complex!(
     /// Complex Single Precision implementation of hecon (Hermitian)
-    checon, f32, clacn2, true
+    checon, f32, clacn2, true, false
 );
 sycon_complex!(
     /// Complex Double Precision implementation of hecon (Hermitian)
-    zhecon, f64, zlacn2, true
+    zhecon, f64, zlacn2, true, false
 );
 
 fn sycon<T, L>(
+    rook: bool,
     herm: bool,
     uplo: Uplo,
     n: usize,
@@ -213,7 +215,11 @@ where
         if kase == 0 {
             break;
         }
-        sytrs::<T>(herm, uplo, n, 1, a, lda, ipiv, x, n);
+        if rook {
+            sytrs_rook::<T>(herm, uplo, n, 1, a, lda, ipiv, x, n);
+        } else {
+            sytrs::<T>(herm, uplo, n, 1, a, lda, ipiv, x, n);
+        }
     }
     if ainvnm != zero {
         (one / ainvnm) / anorm
@@ -221,3 +227,28 @@ where
         zero
     }
 }
+
+sycon_real!(
+    /// Real Single Precision implementation of `sycon_rook`
+    ssycon_rook, f32, slacn2, true
+);
+sycon_real!(
+    /// Real Double Precision implementation of `sycon_rook`
+    dsycon_rook, f64, dlacn2, true
+);
+sycon_complex!(
+    /// Complex Single Precision implementation of `sycon_rook` (symmetric)
+    csycon_rook, f32, clacn2, false, true
+);
+sycon_complex!(
+    /// Complex Double Precision implementation of `sycon_rook` (symmetric)
+    zsycon_rook, f64, zlacn2, false, true
+);
+sycon_complex!(
+    /// Complex Single Precision implementation of `hecon_rook` (Hermitian)
+    checon_rook, f32, clacn2, true, true
+);
+sycon_complex!(
+    /// Complex Double Precision implementation of `hecon_rook` (Hermitian)
+    zhecon_rook, f64, zlacn2, true, true
+);

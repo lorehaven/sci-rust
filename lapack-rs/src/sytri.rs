@@ -66,7 +66,7 @@ macro_rules! sytri_wrapper {
             work: &mut FortranArray<$t>,
         ) -> Result<i32> {
             check(n, lda)?;
-            Ok(sytri::<$t>($herm, uplo, n as usize, a.get_data_mut(), lda as usize, ipiv.get_data(), work.get_data_mut()))
+            Ok(sytri::<$t>(false, $herm, uplo, n as usize, a.get_data_mut(), lda as usize, ipiv.get_data(), work.get_data_mut()))
         }
     };
 }
@@ -99,6 +99,7 @@ sytri_wrapper!(
 /// The inversion kernel; returns `INFO`.
 #[allow(clippy::many_single_char_names)]
 pub(crate) fn sytri<T: PtElem>(
+    rook: bool,
     herm: bool,
     uplo: Uplo,
     n: usize,
@@ -211,26 +212,63 @@ pub(crate) fn sytri<T: PtElem>(
                 }
                 kstep = 2;
             }
-            let kp = ipiv[k - 1].unsigned_abs() as usize;
-            if kp != k {
-                for t in 0..kp - 1 {
-                    a.swap(ix(1, k) + t, ix(1, kp) + t);
-                }
-                if herm {
-                    for j in kp + 1..k {
-                        let temp = a[ix(j, k)].conjugate();
-                        a[ix(j, k)] = a[ix(kp, j)].conjugate();
-                        a[ix(kp, j)] = temp;
+            if rook {
+                let upper_swap = |a: &mut [T], k: usize, kp: usize| {
+                    for t in 0..kp - 1 {
+                        a.swap(ix(1, k) + t, ix(1, kp) + t);
                     }
-                    a[ix(kp, k)] = a[ix(kp, k)].conjugate();
+                    if herm {
+                        for j in kp + 1..k {
+                            let temp = a[ix(j, k)].conjugate();
+                            a[ix(j, k)] = a[ix(kp, j)].conjugate();
+                            a[ix(kp, j)] = temp;
+                        }
+                        a[ix(kp, k)] = a[ix(kp, k)].conjugate();
+                    } else {
+                        for t in 0..k - kp - 1 {
+                            a.swap(ix(kp + 1, k) + t, ix(kp, kp + 1) + t * lda);
+                        }
+                    }
+                    a.swap(ix(k, k), ix(kp, kp));
+                };
+                if kstep == 1 {
+                    let kp = ipiv[k - 1] as usize;
+                    if kp != k {
+                        upper_swap(a, k, kp);
+                    }
                 } else {
-                    for t in 0..k - kp - 1 {
-                        a.swap(ix(kp + 1, k) + t, ix(kp, kp + 1) + t * lda);
+                    let kp = (-ipiv[k - 1]) as usize;
+                    if kp != k {
+                        upper_swap(a, k, kp);
+                        a.swap(ix(k, k + 1), ix(kp, k + 1));
+                    }
+                    let kp = (-ipiv[k]) as usize;
+                    if kp != k + 1 {
+                        upper_swap(a, k + 1, kp);
                     }
                 }
-                a.swap(ix(k, k), ix(kp, kp));
-                if kstep == 2 {
-                    a.swap(ix(k, k + 1), ix(kp, k + 1));
+            } else {
+                let kp = ipiv[k - 1].unsigned_abs() as usize;
+                if kp != k {
+                    for t in 0..kp - 1 {
+                        a.swap(ix(1, k) + t, ix(1, kp) + t);
+                    }
+                    if herm {
+                        for j in kp + 1..k {
+                            let temp = a[ix(j, k)].conjugate();
+                            a[ix(j, k)] = a[ix(kp, j)].conjugate();
+                            a[ix(kp, j)] = temp;
+                        }
+                        a[ix(kp, k)] = a[ix(kp, k)].conjugate();
+                    } else {
+                        for t in 0..k - kp - 1 {
+                            a.swap(ix(kp + 1, k) + t, ix(kp, kp + 1) + t * lda);
+                        }
+                    }
+                    a.swap(ix(k, k), ix(kp, kp));
+                    if kstep == 2 {
+                        a.swap(ix(k, k + 1), ix(kp, k + 1));
+                    }
                 }
             }
             k += kstep;
@@ -290,28 +328,67 @@ pub(crate) fn sytri<T: PtElem>(
                 }
                 kstep = 2;
             }
-            let kp = ipiv[k - 1].unsigned_abs() as usize;
-            if kp != k {
-                if kp < n {
-                    for t in 0..n - kp {
-                        a.swap(ix(kp + 1, k) + t, ix(kp + 1, kp) + t);
+            if rook {
+                let lower_swap = |a: &mut [T], k: usize, kp: usize| {
+                    if kp < n {
+                        for t in 0..n - kp {
+                            a.swap(ix(kp + 1, k) + t, ix(kp + 1, kp) + t);
+                        }
                     }
-                }
-                if herm {
-                    for j in k + 1..kp {
-                        let temp = a[ix(j, k)].conjugate();
-                        a[ix(j, k)] = a[ix(kp, j)].conjugate();
-                        a[ix(kp, j)] = temp;
+                    if herm {
+                        for j in k + 1..kp {
+                            let temp = a[ix(j, k)].conjugate();
+                            a[ix(j, k)] = a[ix(kp, j)].conjugate();
+                            a[ix(kp, j)] = temp;
+                        }
+                        a[ix(kp, k)] = a[ix(kp, k)].conjugate();
+                    } else {
+                        for t in 0..kp - k - 1 {
+                            a.swap(ix(k + 1, k) + t, ix(kp, k + 1) + t * lda);
+                        }
                     }
-                    a[ix(kp, k)] = a[ix(kp, k)].conjugate();
+                    a.swap(ix(k, k), ix(kp, kp));
+                };
+                if kstep == 1 {
+                    let kp = ipiv[k - 1] as usize;
+                    if kp != k {
+                        lower_swap(a, k, kp);
+                    }
                 } else {
-                    for t in 0..kp - k - 1 {
-                        a.swap(ix(k + 1, k) + t, ix(kp, k + 1) + t * lda);
+                    let kp = (-ipiv[k - 1]) as usize;
+                    if kp != k {
+                        lower_swap(a, k, kp);
+                        a.swap(ix(k, k - 1), ix(kp, k - 1));
+                    }
+                    let kp = (-ipiv[k - 2]) as usize;
+                    if kp != k - 1 {
+                        lower_swap(a, k - 1, kp);
                     }
                 }
-                a.swap(ix(k, k), ix(kp, kp));
-                if kstep == 2 {
-                    a.swap(ix(k, k - 1), ix(kp, k - 1));
+            } else {
+                let kp = ipiv[k - 1].unsigned_abs() as usize;
+                if kp != k {
+                    if kp < n {
+                        for t in 0..n - kp {
+                            a.swap(ix(kp + 1, k) + t, ix(kp + 1, kp) + t);
+                        }
+                    }
+                    if herm {
+                        for j in k + 1..kp {
+                            let temp = a[ix(j, k)].conjugate();
+                            a[ix(j, k)] = a[ix(kp, j)].conjugate();
+                            a[ix(kp, j)] = temp;
+                        }
+                        a[ix(kp, k)] = a[ix(kp, k)].conjugate();
+                    } else {
+                        for t in 0..kp - k - 1 {
+                            a.swap(ix(k + 1, k) + t, ix(kp, k + 1) + t * lda);
+                        }
+                    }
+                    a.swap(ix(k, k), ix(kp, kp));
+                    if kstep == 2 {
+                        a.swap(ix(k, k - 1), ix(kp, k - 1));
+                    }
                 }
             }
             if k <= kstep {

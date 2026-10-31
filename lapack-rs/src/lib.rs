@@ -283,6 +283,8 @@ pub mod larre;
 pub mod larrv;
 /// lagtm / lascl2 / lapll / lags2 / laic1 / gtts2 / ptts2 (small auxiliaries)
 pub mod lasmall;
+/// lasyf_rook / lahef_rook (panel step of the blocked rook Bunch-Kaufman)
+pub mod lasyf_rook;
 /// ppcon / tpcon / lantp / pprfs / tprfs / ppsvx and packed equilibration
 pub mod ppcon;
 /// pptrf / pptrs / pptri / ppsv / ppequ (packed positive definite)
@@ -305,12 +307,22 @@ pub mod syev_2stage;
 pub mod syevr;
 /// sygv_2stage / hegv_2stage (generalized eigenvalues, two-stage)
 pub mod sygv_2stage;
+/// sysv_rook / hesv_rook (driver for the rook Bunch-Kaufman factorization)
+pub mod sysv_rook;
+/// sytf2_rook / hetf2_rook (unblocked rook-pivoting Bunch-Kaufman)
+pub mod sytf2_rook;
 /// sytrd_2stage / hetrd_2stage (two-stage tridiagonalization)
 pub mod sytrd_2stage;
 /// sytrd_sb2st / hetrd_hb2st (second stage of the two-stage tridiagonalization)
 pub mod sytrd_sb2st;
 /// sytrd_sy2sb / hetrd_he2hb (first stage of the two-stage tridiagonalization)
 pub mod sytrd_sy2sb;
+/// sytrf_rook / hetrf_rook (blocked rook-pivoting Bunch-Kaufman)
+pub mod sytrf_rook;
+/// sytri_rook / hetri_rook (inverse from the rook Bunch-Kaufman factorization)
+pub mod sytri_rook;
+/// sytrs_rook / hetrs_rook (solve with the rook Bunch-Kaufman factorization)
+pub mod sytrs_rook;
 /// tptri / tptrs (packed triangular inverse and solve)
 pub mod tptri;
 /// trtrs (triangular solve)

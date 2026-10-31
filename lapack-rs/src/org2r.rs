@@ -55,9 +55,8 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
-use crate::larf1f::{clarf1f, dlarf1f, slarf1f, zlarf1f};
-use crate::larft_lvl2::view;
-use crate::options::Side;
+use crate::larf1f::larf1f_s;
+use crate::options::{Side, Trans};
 
 /// Real Single Precision implementation of `org2r`
 ///
@@ -73,7 +72,7 @@ pub fn sorg2r(
     tau: &FortranArray<f32>,
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
-    org2r(m, n, k, a, lda, tau, work, slarf1f)
+    org2r(m, n, k, a, lda, tau, work)
 }
 
 /// Real Double Precision implementation of `org2r`
@@ -90,7 +89,7 @@ pub fn dorg2r(
     tau: &FortranArray<f64>,
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
-    org2r(m, n, k, a, lda, tau, work, dlarf1f)
+    org2r(m, n, k, a, lda, tau, work)
 }
 
 /// Complex Single Precision implementation of `ung2r`
@@ -107,7 +106,7 @@ pub fn cung2r(
     tau: &FortranArray<num::complex::Complex<f32>>,
     work: &mut FortranArray<num::complex::Complex<f32>>,
 ) -> Result<()> {
-    org2r(m, n, k, a, lda, tau, work, clarf1f)
+    org2r(m, n, k, a, lda, tau, work)
 }
 
 /// Complex Double Precision implementation of `ung2r`
@@ -124,42 +123,7 @@ pub fn zung2r(
     tau: &FortranArray<num::complex::Complex<f64>>,
     work: &mut FortranArray<num::complex::Complex<f64>>,
 ) -> Result<()> {
-    org2r(m, n, k, a, lda, tau, work, zlarf1f)
-}
-
-/// A precision-specific `larf1f`.
-type Larf1f<T> = fn(
-    Side,
-    i32,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-) -> Result<()>;
-
-/// Applies `f` to the `(lda, cols)`-shaped block of `data` starting at
-/// 0-based `offset`, through a copy (`larf1f`'s `c` needs to be an owned
-/// `&mut FortranArray` distinct from `v`'s, and `FortranArray::new` only
-/// ever copies), writing the result back afterward. `offset`/the copied span
-/// are clamped to `data.len()`, matching [`crate::larft_lvl2::view`]'s
-/// established one-past-the-end safety.
-fn with_block_mut<T: Number>(
-    data: &mut [T],
-    offset: usize,
-    lda: usize,
-    cols: usize,
-    f: impl FnOnce(&mut FortranArray<T>) -> Result<()>,
-) -> Result<()> {
-    let offset = offset.min(data.len());
-    let span = lda * cols.max(1);
-    let end = (offset + span).min(data.len());
-    let mut buf = FortranArray::new(&data[offset..end], &[lda, cols.max(1)]);
-    f(&mut buf)?;
-    data[offset..end].copy_from_slice(buf.get_data());
-    Ok(())
+    org2r(m, n, k, a, lda, tau, work)
 }
 
 /// Generic kernel, shared by all four precisions.
@@ -177,7 +141,6 @@ fn org2r<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
     lda: i32,
     tau: &FortranArray<T>,
     work: &mut FortranArray<T>,
-    larf1f: Larf1f<T>,
 ) -> Result<()> {
     if m < 0 {
         return Err(LapackError::invalid_argument(1, "M must be non-negative"));
@@ -225,12 +188,29 @@ fn org2r<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
 
         // Apply H(i) to A(i:m,i:n) from the left.
         if i1 < nu {
-            let v = view(a.get_data(), vidx(ii, ii), mu - ii);
             let mm = (mu - ii) as i32;
             let nn = (nu - i1) as i32;
-            with_block_mut(a.get_data_mut(), vidx(ii, ii + 1), ldau, nu - i1, |c| {
-                larf1f(Side::Left, mm, nn, &v, 1, taui, c, lda, work)
-            })?;
+            let trans = if size_of::<T>() == size_of::<R>() {
+                Trans::Transpose
+            } else {
+                Trans::ConjugateTranspose
+            };
+            // column `ii` (v) lies wholly before the columns it is applied to
+            let (head, tail) = a.get_data_mut().split_at_mut(vidx(ii, ii + 1));
+            larf1f_s(
+                Side::Left,
+                mm,
+                nn,
+                head,
+                vidx(ii, ii),
+                1,
+                taui,
+                tail,
+                0,
+                lda,
+                work.get_data_mut(),
+                trans,
+            )?;
         }
         if i1 < mu {
             // Unary negation, not `zero - taui`: unlike `larft_lvl2`, this

@@ -54,26 +54,39 @@ pub fn ilazlr(m: i32, n: i32, a: &FortranArray<num::complex::Complex<f64>>, lda:
     ilalr(m, n, a, lda)
 }
 
+#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
 fn ilalr<N: Number>(m: i32, n: i32, a: &FortranArray<N>, _lda: i32) -> i32 {
+    // the array's own leading dimension, as the indexing it replaces used
+    let ld = a.get_shape().first().copied().unwrap_or(1);
+    ilalr_s(m, n, a.get_data(), 0, ld as i32)
+}
+
+/// Slice-level `ilalr`: `A(1,1)` is `ad[ao]`.
+#[allow(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap
+)]
+pub(crate) fn ilalr_s<N: Number>(m: i32, n: i32, ad: &[N], ao: usize, lda: i32) -> i32 {
     let zero = N::zero();
     // An empty matrix has no non-zero row; the reference returns M (0).
     if m == 0 {
         return m;
     }
+    let ld = lda.unsigned_abs() as usize;
+    let mu = m.unsigned_abs() as usize;
+    let at = |i: usize, j: i32| ad[ao + i + (j - 1) as usize * ld];
     // Fast path: if the last row has a non-zero corner it is the answer.
-    if a[(m, 1)] != zero || a[(m, n)] != zero {
+    if at(mu - 1, 1) != zero || at(mu - 1, n) != zero {
         return m;
     }
     // Otherwise walk up each column to its last non-zero row and take the
-    // largest such index. The reference guards its access with `MAX(I, 1)`; the
-    // short-circuit `i >= 1` below makes the same access safe without it.
+    // largest such index.
     let mut result = 0;
     for j in 1..=n {
-        let mut i = m;
-        while i >= 1 && a[(i, j)] == zero {
-            i -= 1;
-        }
+        let col = &ad[ao + (j - 1) as usize * ld..][..mu];
+        let i = col.iter().rposition(|x| *x != zero).map_or(0, |p| p + 1);
         result = result.max(i);
     }
-    result
+    result as i32
 }

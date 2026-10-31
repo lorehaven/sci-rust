@@ -373,23 +373,30 @@ pub fn strevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             slaln2(
                                                 false, 1, 1, smin, one, &w2_, ldt, one, one, &w4_,
@@ -407,10 +414,26 @@ pub fn strevc(
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -418,12 +441,22 @@ pub fn strevc(
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             saxpy(
                                                 (j - 1),
@@ -433,7 +466,16 @@ pub fn strevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                     } else {
                                         {
@@ -443,24 +485,31 @@ pub fn strevc(
                                                 ((j - 1) - 1
                                                     + ((j - 1) - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - ((j - 1) - 1
-                                                        + ((j - 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - ((j - 1) - 1
+                                                            + ((j - 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 (((j - 1) + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - (((j - 1) + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - (((j - 1) + n) - 1))
+                                                        .max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             slaln2(
                                                 false, 2, 1, smin, one, &w2_, ldt, one, one, &w4_,
@@ -480,10 +529,26 @@ pub fn strevc(
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[((j - 1) + n)] = x[(1_i32, 1_i32)];
@@ -493,13 +558,23 @@ pub fn strevc(
                                                 t_,
                                                 (1 - 1
                                                     + ((j - 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + ((j - 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + ((j - 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             saxpy(
                                                 (j - 2),
@@ -509,18 +584,37 @@ pub fn strevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                         {
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             saxpy(
                                                 (j - 2),
@@ -530,7 +624,16 @@ pub fn strevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                     }
                                 }
@@ -540,17 +643,26 @@ pub fn strevc(
                         }
                         if !(over) {
                             {
-                                let w2_ =
-                                    vwin(work, ((1 + n) - 1), work.len() as i32 - ((1 + n) - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    ((1 + n) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((1 + n) - 1),
+                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                let mut w4_ =
-                                    vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w4_n);
+                                let mut w4_ = vwin(
+                                    vr,
+                                    (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                                );
                                 let w4_o = w4_.clone();
                                 scopy(ki, &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -559,8 +671,11 @@ pub fn strevc(
                                 let w2_ = vwin(
                                     vr,
                                     (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                    vr.len() as i32
-                                        - (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(
+                                        vr.len() as i32
+                                            - (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let r_ = isamax(ki, &w2_, 1);
                                 r_
@@ -568,14 +683,17 @@ pub fn strevc(
                             remax = (one / (vr[(ii, is)]).abs());
                             {
                                 let w2_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vr,
+                                    (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 sscal(ki, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -595,14 +713,17 @@ pub fn strevc(
                                     let w2_ = vwin(
                                         work,
                                         ((1 + n) - 1),
-                                        work.len() as i32 - ((1 + n) - 1),
+                                        i32::min(
+                                            work.len() as i32 - ((1 + n) - 1),
+                                            i32::max(1, 1 + ((ki - 1) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w4_n =
                                         (1 + ((imax((n), (ki - 1)) - 1) * i32::abs((1)))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w4_o = w4_.clone();
                                     sgemv(
@@ -621,7 +742,7 @@ pub fn strevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -631,8 +752,11 @@ pub fn strevc(
                                 let w2_ = vwin(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    vr.len() as i32
-                                        - (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(
+                                        vr.len() as i32
+                                            - (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let r_ = isamax(n, &w2_, 1);
                                 r_
@@ -640,14 +764,17 @@ pub fn strevc(
                             remax = (one / (vr[(ii, ki)]).abs());
                             {
                                 let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vr, (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vr,
+                                    (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 sscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -698,23 +825,30 @@ pub fn strevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             slaln2(
                                                 false, 1, 2, smin, one, &w2_, ldt, one, one, &w4_,
@@ -732,18 +866,50 @@ pub fn strevc(
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -752,12 +918,22 @@ pub fn strevc(
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             saxpy(
                                                 (j - 1),
@@ -767,18 +943,37 @@ pub fn strevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                         {
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n2) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             saxpy(
                                                 (j - 1),
@@ -788,7 +983,16 @@ pub fn strevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n2) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                     } else {
                                         {
@@ -798,24 +1002,31 @@ pub fn strevc(
                                                 ((j - 1) - 1
                                                     + ((j - 1) - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - ((j - 1) - 1
-                                                        + ((j - 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - ((j - 1) - 1
+                                                            + ((j - 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 (((j - 1) + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - (((j - 1) + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - (((j - 1) + n) - 1))
+                                                        .max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             slaln2(
                                                 false, 2, 2, smin, one, &w2_, ldt, one, one, &w4_,
@@ -837,18 +1048,50 @@ pub fn strevc(
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[((j - 1) + n)] = x[(1_i32, 1_i32)];
@@ -860,13 +1103,23 @@ pub fn strevc(
                                                 t_,
                                                 (1 - 1
                                                     + ((j - 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + ((j - 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + ((j - 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             saxpy(
                                                 (j - 2),
@@ -876,18 +1129,37 @@ pub fn strevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                         {
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             saxpy(
                                                 (j - 2),
@@ -897,20 +1169,39 @@ pub fn strevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                         {
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1
                                                     + ((j - 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + ((j - 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + ((j - 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n2) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             saxpy(
                                                 (j - 2),
@@ -920,18 +1211,37 @@ pub fn strevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n2) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                         {
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n2) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             saxpy(
                                                 (j - 2),
@@ -941,7 +1251,16 @@ pub fn strevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n2) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                     }
                                 }
@@ -951,36 +1270,51 @@ pub fn strevc(
                         }
                         if !(over) {
                             {
-                                let w2_ =
-                                    vwin(work, ((1 + n) - 1), work.len() as i32 - ((1 + n) - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    ((1 + n) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((1 + n) - 1),
+                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
                                 let mut w4_ = vwin(
                                     vr,
                                     (1 - 1 + ((is - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                 );
                                 let w4_o = w4_.clone();
                                 scopy(ki, &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + ((is - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w4_,
                                     &w4_o,
                                 );
                             }
                             {
-                                let w2_ =
-                                    vwin(work, ((1 + n2) - 1), work.len() as i32 - ((1 + n2) - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    ((1 + n2) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((1 + n2) - 1),
+                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                let mut w4_ =
-                                    vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w4_n);
+                                let mut w4_ = vwin(
+                                    vr,
+                                    (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                                );
                                 let w4_o = w4_.clone();
                                 scopy(ki, &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -1004,28 +1338,31 @@ pub fn strevc(
                                 let mut w2_ = vwin(
                                     vr,
                                     (1 - 1 + ((is - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                 );
                                 let w2_o = w2_.clone();
                                 sscal(ki, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + ((is - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
                             }
                             {
                                 let w2_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vr,
+                                    (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 sscal(ki, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -1046,14 +1383,17 @@ pub fn strevc(
                                     let w2_ = vwin(
                                         work,
                                         ((1 + n) - 1),
-                                        work.len() as i32 - ((1 + n) - 1),
+                                        i32::min(
+                                            work.len() as i32 - ((1 + n) - 1),
+                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w4_n =
                                         (1 + ((imax((n), (ki - 2)) - 1) * i32::abs((1)))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w4_o = w4_.clone();
                                     sgemv(
@@ -1072,7 +1412,7 @@ pub fn strevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -1081,14 +1421,17 @@ pub fn strevc(
                                     let w2_ = vwin(
                                         work,
                                         ((1 + n2) - 1),
-                                        work.len() as i32 - ((1 + n2) - 1),
+                                        i32::min(
+                                            work.len() as i32 - ((1 + n2) - 1),
+                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w4_n =
                                         (1 + ((imax((n), (ki - 2)) - 1) * i32::abs((1)))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w4_o = w4_.clone();
                                     sgemv(
@@ -1107,7 +1450,7 @@ pub fn strevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -1118,14 +1461,14 @@ pub fn strevc(
                                     let mut w2_ = vwin(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w2_o = w2_.clone();
                                     sscal(n, work[((ki - 1) + n)], &mut w2_, 1);
                                     vput_(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w2_,
                                         &w2_o,
                                     );
@@ -1135,14 +1478,14 @@ pub fn strevc(
                                     let mut w2_ = vwin(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w2_o = w2_.clone();
                                     sscal(n, work[(ki + n2)], &mut w2_, 1);
                                     vput_(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w2_,
                                         &w2_o,
                                     );
@@ -1167,28 +1510,31 @@ pub fn strevc(
                                 let mut w2_ = vwin(
                                     vr,
                                     (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                 );
                                 let w2_o = w2_.clone();
                                 sscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
                             }
                             {
                                 let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vr, (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vr,
+                                    (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 sscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -1283,10 +1629,34 @@ pub fn strevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             vmax = one;
                                             vcrit = bignum;
@@ -1296,14 +1666,26 @@ pub fn strevc(
                                                 t_,
                                                 ((ki + 1) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 1) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 1) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 1) + n) - 1),
-                                                work.len() as i32 - (((ki + 1) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 1) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = sdot(((j - ki) - 1), &w2_, 1, &w4_, 1);
                                             r_
@@ -1314,23 +1696,30 @@ pub fn strevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             slaln2(
                                                 false, 1, 1, smin, one, &w2_, ldt, one, one, &w4_,
@@ -1343,10 +1732,34 @@ pub fn strevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -1360,10 +1773,34 @@ pub fn strevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             vmax = one;
                                             vcrit = bignum;
@@ -1373,14 +1810,26 @@ pub fn strevc(
                                                 t_,
                                                 ((ki + 1) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 1) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 1) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 1) + n) - 1),
-                                                work.len() as i32 - (((ki + 1) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 1) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = sdot(((j - ki) - 1), &w2_, 1, &w4_, 1);
                                             r_
@@ -1390,15 +1839,27 @@ pub fn strevc(
                                                 t_,
                                                 ((ki + 1) - 1
                                                     + ((j + 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 1) - 1
-                                                        + ((j + 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 1) - 1
+                                                            + ((j + 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 1) + n) - 1),
-                                                work.len() as i32 - (((ki + 1) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 1) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = sdot(((j - ki) - 1), &w2_, 1, &w4_, 1);
                                             r_
@@ -1409,23 +1870,30 @@ pub fn strevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             slaln2(
                                                 true, 2, 1, smin, one, &w2_, ldt, one, one, &w4_,
@@ -1438,10 +1906,34 @@ pub fn strevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -1462,20 +1954,32 @@ pub fn strevc(
                         }
                         if !(over) {
                             {
-                                let w2_ =
-                                    vwin(work, ((ki + n) - 1), work.len() as i32 - ((ki + n) - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    ((ki + n) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((ki + n) - 1),
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + ((((n - ki) + 1) - 1) * i32::abs((1)))).max(1);
                                 let mut w4_ = vwin(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w4_o = w4_.clone();
                                 scopy(((n - ki) + 1), &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -1484,8 +1988,11 @@ pub fn strevc(
                                 let w2_ = vwin(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    vl.len() as i32
-                                        - (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::min(
+                                        vl.len() as i32
+                                            - (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let r_ = isamax(((n - ki) + 1), &w2_, 1);
                                 r_
@@ -1497,14 +2004,20 @@ pub fn strevc(
                                 let mut w2_ = vwin(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w2_o = w2_.clone();
                                 sscal(((n - ki) + 1), remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -1526,25 +2039,32 @@ pub fn strevc(
                                         vl,
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
                                         w2_ld,
-                                        ((vl.len() as i32
-                                            - (1 - 1
-                                                + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)))
-                                            .max(1)
-                                            + w2_ld
-                                            - 1)
-                                            / w2_ld,
+                                        i32::min(
+                                            ((vl.len() as i32
+                                                - (1 - 1
+                                                    + ((ki + 1) - 1)
+                                                        * (vl.get_shape()[0] as i32)))
+                                                .max(1)
+                                                + w2_ld
+                                                - 1)
+                                                / w2_ld,
+                                            i32::max(1, (n - ki)),
+                                        ),
                                     );
                                     let w4_ = vwin(
                                         work,
                                         (((ki + 1) + n) - 1),
-                                        work.len() as i32 - (((ki + 1) + n) - 1),
+                                        i32::min(
+                                            work.len() as i32 - (((ki + 1) + n) - 1),
+                                            i32::max(1, 1 + ((n - ki) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w6_n =
                                         (1 + ((imax((n), (n - ki)) - 1) * i32::abs((1)))).max(1);
                                     let mut w6_ = vwin(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w6_o = w6_.clone();
                                     sgemv(
@@ -1563,7 +2083,7 @@ pub fn strevc(
                                     vput_(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w6_,
                                         &w6_o,
                                     );
@@ -1573,8 +2093,11 @@ pub fn strevc(
                                 let w2_ = vwin(
                                     vl,
                                     (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                    vl.len() as i32
-                                        - (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::min(
+                                        vl.len() as i32
+                                            - (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let r_ = isamax(n, &w2_, 1);
                                 r_
@@ -1582,14 +2105,17 @@ pub fn strevc(
                             remax = (one / (vl[(ii, ki)]).abs());
                             {
                                 let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vl, (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vl,
+                                    (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 sscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -1642,19 +2168,67 @@ pub fn strevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             vmax = one;
                                             vcrit = bignum;
@@ -1664,14 +2238,26 @@ pub fn strevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n) - 1),
-                                                work.len() as i32 - (((ki + 2) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = sdot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -1681,14 +2267,26 @@ pub fn strevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n2) - 1),
-                                                work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = sdot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -1699,23 +2297,30 @@ pub fn strevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             slaln2(
                                                 false,
@@ -1743,19 +2348,67 @@ pub fn strevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -1773,19 +2426,67 @@ pub fn strevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             vmax = one;
                                             vcrit = bignum;
@@ -1795,14 +2496,26 @@ pub fn strevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n) - 1),
-                                                work.len() as i32 - (((ki + 2) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = sdot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -1812,14 +2525,26 @@ pub fn strevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n2) - 1),
-                                                work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = sdot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -1829,15 +2554,27 @@ pub fn strevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + ((j + 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + ((j + 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + ((j + 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n) - 1),
-                                                work.len() as i32 - (((ki + 2) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = sdot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -1847,15 +2584,27 @@ pub fn strevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + ((j + 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + ((j + 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + ((j + 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n2) - 1),
-                                                work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = sdot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -1866,23 +2615,30 @@ pub fn strevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             slaln2(
                                                 true,
@@ -1910,19 +2666,67 @@ pub fn strevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 sscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -1951,20 +2755,32 @@ pub fn strevc(
                         }
                         if !(over) {
                             {
-                                let w2_ =
-                                    vwin(work, ((ki + n) - 1), work.len() as i32 - ((ki + n) - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    ((ki + n) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((ki + n) - 1),
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + ((((n - ki) + 1) - 1) * i32::abs((1)))).max(1);
                                 let mut w4_ = vwin(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w4_o = w4_.clone();
                                 scopy(((n - ki) + 1), &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -1973,20 +2789,29 @@ pub fn strevc(
                                 let w2_ = vwin(
                                     work,
                                     ((ki + n2) - 1),
-                                    work.len() as i32 - ((ki + n2) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((ki + n2) - 1),
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w4_n = (1 + ((((n - ki) + 1) - 1) * i32::abs((1)))).max(1);
                                 let mut w4_ = vwin(
                                     vl,
                                     (ki - 1 + ((is + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w4_o = w4_.clone();
                                 scopy(((n - ki) + 1), &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + ((is + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -2010,14 +2835,20 @@ pub fn strevc(
                                 let mut w2_ = vwin(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w2_o = w2_.clone();
                                 sscal(((n - ki) + 1), remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -2027,14 +2858,20 @@ pub fn strevc(
                                 let mut w2_ = vwin(
                                     vl,
                                     (ki - 1 + ((is + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w2_o = w2_.clone();
                                 sscal(((n - ki) + 1), remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + ((is + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -2057,18 +2894,25 @@ pub fn strevc(
                                         vl,
                                         (1 - 1 + ((ki + 2) - 1) * (vl.get_shape()[0] as i32)),
                                         w2_ld,
-                                        ((vl.len() as i32
-                                            - (1 - 1
-                                                + ((ki + 2) - 1) * (vl.get_shape()[0] as i32)))
-                                            .max(1)
-                                            + w2_ld
-                                            - 1)
-                                            / w2_ld,
+                                        i32::min(
+                                            ((vl.len() as i32
+                                                - (1 - 1
+                                                    + ((ki + 2) - 1)
+                                                        * (vl.get_shape()[0] as i32)))
+                                                .max(1)
+                                                + w2_ld
+                                                - 1)
+                                                / w2_ld,
+                                            i32::max(1, ((n - ki) - 1)),
+                                        ),
                                     );
                                     let w4_ = vwin(
                                         work,
                                         (((ki + 2) + n) - 1),
-                                        work.len() as i32 - (((ki + 2) + n) - 1),
+                                        i32::min(
+                                            work.len() as i32 - (((ki + 2) + n) - 1),
+                                            i32::max(1, 1 + (((n - ki) - 1) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w6_n = (1
                                         + ((imax((n), ((n - ki) - 1)) - 1) * i32::abs((1))))
@@ -2076,7 +2920,7 @@ pub fn strevc(
                                     let mut w6_ = vwin(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w6_o = w6_.clone();
                                     sgemv(
@@ -2095,7 +2939,7 @@ pub fn strevc(
                                     vput_(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w6_,
                                         &w6_o,
                                     );
@@ -2106,18 +2950,25 @@ pub fn strevc(
                                         vl,
                                         (1 - 1 + ((ki + 2) - 1) * (vl.get_shape()[0] as i32)),
                                         w2_ld,
-                                        ((vl.len() as i32
-                                            - (1 - 1
-                                                + ((ki + 2) - 1) * (vl.get_shape()[0] as i32)))
-                                            .max(1)
-                                            + w2_ld
-                                            - 1)
-                                            / w2_ld,
+                                        i32::min(
+                                            ((vl.len() as i32
+                                                - (1 - 1
+                                                    + ((ki + 2) - 1)
+                                                        * (vl.get_shape()[0] as i32)))
+                                                .max(1)
+                                                + w2_ld
+                                                - 1)
+                                                / w2_ld,
+                                            i32::max(1, ((n - ki) - 1)),
+                                        ),
                                     );
                                     let w4_ = vwin(
                                         work,
                                         (((ki + 2) + n2) - 1),
-                                        work.len() as i32 - (((ki + 2) + n2) - 1),
+                                        i32::min(
+                                            work.len() as i32 - (((ki + 2) + n2) - 1),
+                                            i32::max(1, 1 + (((n - ki) - 1) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w6_n = (1
                                         + ((imax((n), ((n - ki) - 1)) - 1) * i32::abs((1))))
@@ -2125,7 +2976,7 @@ pub fn strevc(
                                     let mut w6_ = vwin(
                                         vl,
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w6_o = w6_.clone();
                                     sgemv(
@@ -2144,7 +2995,7 @@ pub fn strevc(
                                     vput_(
                                         vl,
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w6_,
                                         &w6_o,
                                     );
@@ -2155,14 +3006,14 @@ pub fn strevc(
                                     let mut w2_ = vwin(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w2_o = w2_.clone();
                                     sscal(n, work[(ki + n)], &mut w2_, 1);
                                     vput_(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w2_,
                                         &w2_o,
                                     );
@@ -2172,14 +3023,14 @@ pub fn strevc(
                                     let mut w2_ = vwin(
                                         vl,
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w2_o = w2_.clone();
                                     sscal(n, work[((ki + 1) + n2)], &mut w2_, 1);
                                     vput_(
                                         vl,
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w2_,
                                         &w2_o,
                                     );
@@ -2201,14 +3052,17 @@ pub fn strevc(
                             remax = (one / emax);
                             {
                                 let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vl, (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vl,
+                                    (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 sscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -2218,14 +3072,14 @@ pub fn strevc(
                                 let mut w2_ = vwin(
                                     vl,
                                     (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                 );
                                 let w2_o = w2_.clone();
                                 sscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -2505,23 +3359,30 @@ pub fn dtrevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             dlaln2(
                                                 false, 1, 1, smin, one, &w2_, ldt, one, one, &w4_,
@@ -2539,10 +3400,26 @@ pub fn dtrevc(
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -2550,12 +3427,22 @@ pub fn dtrevc(
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             daxpy(
                                                 (j - 1),
@@ -2565,7 +3452,16 @@ pub fn dtrevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                     } else {
                                         {
@@ -2575,24 +3471,31 @@ pub fn dtrevc(
                                                 ((j - 1) - 1
                                                     + ((j - 1) - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - ((j - 1) - 1
-                                                        + ((j - 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - ((j - 1) - 1
+                                                            + ((j - 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 (((j - 1) + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - (((j - 1) + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - (((j - 1) + n) - 1))
+                                                        .max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             dlaln2(
                                                 false, 2, 1, smin, one, &w2_, ldt, one, one, &w4_,
@@ -2612,10 +3515,26 @@ pub fn dtrevc(
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[((j - 1) + n)] = x[(1_i32, 1_i32)];
@@ -2625,13 +3544,23 @@ pub fn dtrevc(
                                                 t_,
                                                 (1 - 1
                                                     + ((j - 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + ((j - 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + ((j - 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             daxpy(
                                                 (j - 2),
@@ -2641,18 +3570,37 @@ pub fn dtrevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                         {
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             daxpy(
                                                 (j - 2),
@@ -2662,7 +3610,16 @@ pub fn dtrevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                     }
                                 }
@@ -2672,17 +3629,26 @@ pub fn dtrevc(
                         }
                         if !(over) {
                             {
-                                let w2_ =
-                                    vwin(work, ((1 + n) - 1), work.len() as i32 - ((1 + n) - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    ((1 + n) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((1 + n) - 1),
+                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                let mut w4_ =
-                                    vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w4_n);
+                                let mut w4_ = vwin(
+                                    vr,
+                                    (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                                );
                                 let w4_o = w4_.clone();
                                 dcopy(ki, &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -2691,8 +3657,11 @@ pub fn dtrevc(
                                 let w2_ = vwin(
                                     vr,
                                     (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                    vr.len() as i32
-                                        - (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(
+                                        vr.len() as i32
+                                            - (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let r_ = idamax(ki, &w2_, 1);
                                 r_
@@ -2700,14 +3669,17 @@ pub fn dtrevc(
                             remax = (one / (vr[(ii, is)]).abs());
                             {
                                 let w2_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vr,
+                                    (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 dscal(ki, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -2727,14 +3699,17 @@ pub fn dtrevc(
                                     let w2_ = vwin(
                                         work,
                                         ((1 + n) - 1),
-                                        work.len() as i32 - ((1 + n) - 1),
+                                        i32::min(
+                                            work.len() as i32 - ((1 + n) - 1),
+                                            i32::max(1, 1 + ((ki - 1) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w4_n =
                                         (1 + ((imax((n), (ki - 1)) - 1) * i32::abs((1)))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w4_o = w4_.clone();
                                     dgemv(
@@ -2753,7 +3728,7 @@ pub fn dtrevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -2763,8 +3738,11 @@ pub fn dtrevc(
                                 let w2_ = vwin(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    vr.len() as i32
-                                        - (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(
+                                        vr.len() as i32
+                                            - (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let r_ = idamax(n, &w2_, 1);
                                 r_
@@ -2772,14 +3750,17 @@ pub fn dtrevc(
                             remax = (one / (vr[(ii, ki)]).abs());
                             {
                                 let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vr, (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vr,
+                                    (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 dscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -2830,23 +3811,30 @@ pub fn dtrevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             dlaln2(
                                                 false, 1, 2, smin, one, &w2_, ldt, one, one, &w4_,
@@ -2864,18 +3852,50 @@ pub fn dtrevc(
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -2884,12 +3904,22 @@ pub fn dtrevc(
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             daxpy(
                                                 (j - 1),
@@ -2899,18 +3929,37 @@ pub fn dtrevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                         {
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n2) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             daxpy(
                                                 (j - 1),
@@ -2920,7 +3969,16 @@ pub fn dtrevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n2) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                     } else {
                                         {
@@ -2930,24 +3988,31 @@ pub fn dtrevc(
                                                 ((j - 1) - 1
                                                     + ((j - 1) - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - ((j - 1) - 1
-                                                        + ((j - 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - ((j - 1) - 1
+                                                            + ((j - 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 (((j - 1) + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - (((j - 1) + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - (((j - 1) + n) - 1))
+                                                        .max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             dlaln2(
                                                 false, 2, 2, smin, one, &w2_, ldt, one, one, &w4_,
@@ -2969,18 +4034,50 @@ pub fn dtrevc(
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n =
                                                     (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(work, ((1 + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((1 + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(ki, scale, &mut w2_, 1);
-                                                vput_(work, ((1 + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((1 + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[((j - 1) + n)] = x[(1_i32, 1_i32)];
@@ -2992,13 +4089,23 @@ pub fn dtrevc(
                                                 t_,
                                                 (1 - 1
                                                     + ((j - 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + ((j - 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + ((j - 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             daxpy(
                                                 (j - 2),
@@ -3008,18 +4115,37 @@ pub fn dtrevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                         {
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             daxpy(
                                                 (j - 2),
@@ -3029,20 +4155,39 @@ pub fn dtrevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                         {
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1
                                                     + ((j - 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + ((j - 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + ((j - 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n2) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             daxpy(
                                                 (j - 2),
@@ -3052,18 +4197,37 @@ pub fn dtrevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n2) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                         {
                                             let w2_ = vwin(
                                                 t_,
                                                 (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - (1 - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - (1 - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
                                             );
                                             let w4_n = (1 + (((j - 2) - 1) * i32::abs((1)))).max(1);
-                                            let mut w4_ = vwin(work, ((1 + n2) - 1), w4_n);
+                                            let mut w4_ = vwin(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                            );
                                             let w4_o = w4_.clone();
                                             daxpy(
                                                 (j - 2),
@@ -3073,7 +4237,16 @@ pub fn dtrevc(
                                                 &mut w4_,
                                                 1,
                                             );
-                                            vput_(work, ((1 + n2) - 1), w4_n, &w4_, &w4_o);
+                                            vput_(
+                                                work,
+                                                ((1 + n2) - 1),
+                                                i32::min(
+                                                    w4_n,
+                                                    i32::max(1, 1 + ((j - 2) - 1) * i32::abs((1))),
+                                                ),
+                                                &w4_,
+                                                &w4_o,
+                                            );
                                         }
                                     }
                                 }
@@ -3083,36 +4256,51 @@ pub fn dtrevc(
                         }
                         if !(over) {
                             {
-                                let w2_ =
-                                    vwin(work, ((1 + n) - 1), work.len() as i32 - ((1 + n) - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    ((1 + n) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((1 + n) - 1),
+                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
                                 let mut w4_ = vwin(
                                     vr,
                                     (1 - 1 + ((is - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                 );
                                 let w4_o = w4_.clone();
                                 dcopy(ki, &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + ((is - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w4_,
                                     &w4_o,
                                 );
                             }
                             {
-                                let w2_ =
-                                    vwin(work, ((1 + n2) - 1), work.len() as i32 - ((1 + n2) - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    ((1 + n2) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((1 + n2) - 1),
+                                        i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                let mut w4_ =
-                                    vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w4_n);
+                                let mut w4_ = vwin(
+                                    vr,
+                                    (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                                );
                                 let w4_o = w4_.clone();
                                 dcopy(ki, &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -3136,28 +4324,31 @@ pub fn dtrevc(
                                 let mut w2_ = vwin(
                                     vr,
                                     (1 - 1 + ((is - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                 );
                                 let w2_o = w2_.clone();
                                 dscal(ki, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + ((is - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
                             }
                             {
                                 let w2_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vr,
+                                    (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 dscal(ki, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -3178,14 +4369,17 @@ pub fn dtrevc(
                                     let w2_ = vwin(
                                         work,
                                         ((1 + n) - 1),
-                                        work.len() as i32 - ((1 + n) - 1),
+                                        i32::min(
+                                            work.len() as i32 - ((1 + n) - 1),
+                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w4_n =
                                         (1 + ((imax((n), (ki - 2)) - 1) * i32::abs((1)))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w4_o = w4_.clone();
                                     dgemv(
@@ -3204,7 +4398,7 @@ pub fn dtrevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -3213,14 +4407,17 @@ pub fn dtrevc(
                                     let w2_ = vwin(
                                         work,
                                         ((1 + n2) - 1),
-                                        work.len() as i32 - ((1 + n2) - 1),
+                                        i32::min(
+                                            work.len() as i32 - ((1 + n2) - 1),
+                                            i32::max(1, 1 + ((ki - 2) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w4_n =
                                         (1 + ((imax((n), (ki - 2)) - 1) * i32::abs((1)))).max(1);
                                     let mut w4_ = vwin(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w4_o = w4_.clone();
                                     dgemv(
@@ -3239,7 +4436,7 @@ pub fn dtrevc(
                                     vput_(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w4_n,
+                                        i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w4_,
                                         &w4_o,
                                     );
@@ -3250,14 +4447,14 @@ pub fn dtrevc(
                                     let mut w2_ = vwin(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w2_o = w2_.clone();
                                     dscal(n, work[((ki - 1) + n)], &mut w2_, 1);
                                     vput_(
                                         vr,
                                         (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w2_,
                                         &w2_o,
                                     );
@@ -3267,14 +4464,14 @@ pub fn dtrevc(
                                     let mut w2_ = vwin(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w2_o = w2_.clone();
                                     dscal(n, work[(ki + n2)], &mut w2_, 1);
                                     vput_(
                                         vr,
                                         (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w2_,
                                         &w2_o,
                                     );
@@ -3299,28 +4496,31 @@ pub fn dtrevc(
                                 let mut w2_ = vwin(
                                     vr,
                                     (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                 );
                                 let w2_o = w2_.clone();
                                 dscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + ((ki - 1) - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
                             }
                             {
                                 let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vr, (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vr,
+                                    (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 dscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -3415,10 +4615,34 @@ pub fn dtrevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             vmax = one;
                                             vcrit = bignum;
@@ -3428,14 +4652,26 @@ pub fn dtrevc(
                                                 t_,
                                                 ((ki + 1) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 1) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 1) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 1) + n) - 1),
-                                                work.len() as i32 - (((ki + 1) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 1) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = ddot(((j - ki) - 1), &w2_, 1, &w4_, 1);
                                             r_
@@ -3446,23 +4682,30 @@ pub fn dtrevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             dlaln2(
                                                 false, 1, 1, smin, one, &w2_, ldt, one, one, &w4_,
@@ -3475,10 +4718,34 @@ pub fn dtrevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -3492,10 +4759,34 @@ pub fn dtrevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             vmax = one;
                                             vcrit = bignum;
@@ -3505,14 +4796,26 @@ pub fn dtrevc(
                                                 t_,
                                                 ((ki + 1) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 1) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 1) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 1) + n) - 1),
-                                                work.len() as i32 - (((ki + 1) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 1) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = ddot(((j - ki) - 1), &w2_, 1, &w4_, 1);
                                             r_
@@ -3522,15 +4825,27 @@ pub fn dtrevc(
                                                 t_,
                                                 ((ki + 1) - 1
                                                     + ((j + 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 1) - 1
-                                                        + ((j + 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 1) - 1
+                                                            + ((j + 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 1) + n) - 1),
-                                                work.len() as i32 - (((ki + 1) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 1) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 1) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = ddot(((j - ki) - 1), &w2_, 1, &w4_, 1);
                                             r_
@@ -3541,23 +4856,30 @@ pub fn dtrevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             dlaln2(
                                                 true, 2, 1, smin, one, &w2_, ldt, one, one, &w4_,
@@ -3570,10 +4892,34 @@ pub fn dtrevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -3594,20 +4940,32 @@ pub fn dtrevc(
                         }
                         if !(over) {
                             {
-                                let w2_ =
-                                    vwin(work, ((ki + n) - 1), work.len() as i32 - ((ki + n) - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    ((ki + n) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((ki + n) - 1),
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + ((((n - ki) + 1) - 1) * i32::abs((1)))).max(1);
                                 let mut w4_ = vwin(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w4_o = w4_.clone();
                                 dcopy(((n - ki) + 1), &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -3616,8 +4974,11 @@ pub fn dtrevc(
                                 let w2_ = vwin(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    vl.len() as i32
-                                        - (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::min(
+                                        vl.len() as i32
+                                            - (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let r_ = idamax(((n - ki) + 1), &w2_, 1);
                                 r_
@@ -3629,14 +4990,20 @@ pub fn dtrevc(
                                 let mut w2_ = vwin(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w2_o = w2_.clone();
                                 dscal(((n - ki) + 1), remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -3658,25 +5025,32 @@ pub fn dtrevc(
                                         vl,
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
                                         w2_ld,
-                                        ((vl.len() as i32
-                                            - (1 - 1
-                                                + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)))
-                                            .max(1)
-                                            + w2_ld
-                                            - 1)
-                                            / w2_ld,
+                                        i32::min(
+                                            ((vl.len() as i32
+                                                - (1 - 1
+                                                    + ((ki + 1) - 1)
+                                                        * (vl.get_shape()[0] as i32)))
+                                                .max(1)
+                                                + w2_ld
+                                                - 1)
+                                                / w2_ld,
+                                            i32::max(1, (n - ki)),
+                                        ),
                                     );
                                     let w4_ = vwin(
                                         work,
                                         (((ki + 1) + n) - 1),
-                                        work.len() as i32 - (((ki + 1) + n) - 1),
+                                        i32::min(
+                                            work.len() as i32 - (((ki + 1) + n) - 1),
+                                            i32::max(1, 1 + ((n - ki) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w6_n =
                                         (1 + ((imax((n), (n - ki)) - 1) * i32::abs((1)))).max(1);
                                     let mut w6_ = vwin(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w6_o = w6_.clone();
                                     dgemv(
@@ -3695,7 +5069,7 @@ pub fn dtrevc(
                                     vput_(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w6_,
                                         &w6_o,
                                     );
@@ -3705,8 +5079,11 @@ pub fn dtrevc(
                                 let w2_ = vwin(
                                     vl,
                                     (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                    vl.len() as i32
-                                        - (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::min(
+                                        vl.len() as i32
+                                            - (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let r_ = idamax(n, &w2_, 1);
                                 r_
@@ -3714,14 +5091,17 @@ pub fn dtrevc(
                             remax = (one / (vl[(ii, ki)]).abs());
                             {
                                 let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vl, (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vl,
+                                    (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 dscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -3774,19 +5154,67 @@ pub fn dtrevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             vmax = one;
                                             vcrit = bignum;
@@ -3796,14 +5224,26 @@ pub fn dtrevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n) - 1),
-                                                work.len() as i32 - (((ki + 2) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = ddot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -3813,14 +5253,26 @@ pub fn dtrevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n2) - 1),
-                                                work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = ddot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -3831,23 +5283,30 @@ pub fn dtrevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             dlaln2(
                                                 false,
@@ -3875,19 +5334,67 @@ pub fn dtrevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -3905,19 +5412,67 @@ pub fn dtrevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), rec, &mut w2_, 1);
-                                                vput_(work, ((ki + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             vmax = one;
                                             vcrit = bignum;
@@ -3927,14 +5482,26 @@ pub fn dtrevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n) - 1),
-                                                work.len() as i32 - (((ki + 2) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = ddot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -3944,14 +5511,26 @@ pub fn dtrevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + (j - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + (j - 1) * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n2) - 1),
-                                                work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = ddot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -3961,15 +5540,27 @@ pub fn dtrevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + ((j + 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + ((j + 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + ((j + 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n) - 1),
-                                                work.len() as i32 - (((ki + 2) + n) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = ddot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -3979,15 +5570,27 @@ pub fn dtrevc(
                                                 t_,
                                                 ((ki + 2) - 1
                                                     + ((j + 1) - 1) * (t_.get_shape()[0] as i32)),
-                                                t_.len() as i32
-                                                    - ((ki + 2) - 1
-                                                        + ((j + 1) - 1)
-                                                            * (t_.get_shape()[0] as i32)),
+                                                i32::min(
+                                                    t_.len() as i32
+                                                        - ((ki + 2) - 1
+                                                            + ((j + 1) - 1)
+                                                                * (t_.get_shape()[0] as i32)),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let w4_ = vwin(
                                                 work,
                                                 (((ki + 2) + n2) - 1),
-                                                work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                i32::min(
+                                                    work.len() as i32 - (((ki + 2) + n2) - 1),
+                                                    i32::max(
+                                                        1,
+                                                        1 + (((j - ki) - 2) - 1) * i32::abs((1)),
+                                                    ),
+                                                ),
                                             );
                                             let r_ = ddot(((j - ki) - 2), &w2_, 1, &w4_, 1);
                                             r_
@@ -3998,23 +5601,30 @@ pub fn dtrevc(
                                                 t_,
                                                 (j - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
                                                 w2_ld,
-                                                ((t_.len() as i32
-                                                    - (j - 1
-                                                        + (j - 1) * (t_.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
+                                                i32::min(
+                                                    ((t_.len() as i32
+                                                        - (j - 1
+                                                            + (j - 1)
+                                                                * (t_.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             let w4_ld = (n).max(1);
                                             let w4_ = mwin(
                                                 work,
                                                 ((j + n) - 1),
                                                 w4_ld,
-                                                ((work.len() as i32 - ((j + n) - 1)).max(1)
-                                                    + w4_ld
-                                                    - 1)
-                                                    / w4_ld,
+                                                i32::min(
+                                                    ((work.len() as i32 - ((j + n) - 1)).max(1)
+                                                        + w4_ld
+                                                        - 1)
+                                                        / w4_ld,
+                                                    i32::max(1, (2)),
+                                                ),
                                             );
                                             dlaln2(
                                                 true,
@@ -4042,19 +5652,67 @@ pub fn dtrevc(
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                             {
                                                 let w2_n = (1
                                                     + ((((n - ki) + 1) - 1) * i32::abs((1))))
                                                 .max(1);
-                                                let mut w2_ = vwin(work, ((ki + n2) - 1), w2_n);
+                                                let mut w2_ = vwin(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                );
                                                 let w2_o = w2_.clone();
                                                 dscal(((n - ki) + 1), scale, &mut w2_, 1);
-                                                vput_(work, ((ki + n2) - 1), w2_n, &w2_, &w2_o);
+                                                vput_(
+                                                    work,
+                                                    ((ki + n2) - 1),
+                                                    i32::min(
+                                                        w2_n,
+                                                        i32::max(
+                                                            1,
+                                                            1 + (((n - ki) + 1) - 1)
+                                                                * i32::abs((1)),
+                                                        ),
+                                                    ),
+                                                    &w2_,
+                                                    &w2_o,
+                                                );
                                             }
                                         }
                                         work[(j + n)] = x[(1_i32, 1_i32)];
@@ -4083,20 +5741,32 @@ pub fn dtrevc(
                         }
                         if !(over) {
                             {
-                                let w2_ =
-                                    vwin(work, ((ki + n) - 1), work.len() as i32 - ((ki + n) - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    ((ki + n) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((ki + n) - 1),
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + ((((n - ki) + 1) - 1) * i32::abs((1)))).max(1);
                                 let mut w4_ = vwin(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w4_o = w4_.clone();
                                 dcopy(((n - ki) + 1), &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -4105,20 +5775,29 @@ pub fn dtrevc(
                                 let w2_ = vwin(
                                     work,
                                     ((ki + n2) - 1),
-                                    work.len() as i32 - ((ki + n2) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((ki + n2) - 1),
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w4_n = (1 + ((((n - ki) + 1) - 1) * i32::abs((1)))).max(1);
                                 let mut w4_ = vwin(
                                     vl,
                                     (ki - 1 + ((is + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w4_o = w4_.clone();
                                 dcopy(((n - ki) + 1), &w2_, 1, &mut w4_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + ((is + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -4142,14 +5821,20 @@ pub fn dtrevc(
                                 let mut w2_ = vwin(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w2_o = w2_.clone();
                                 dscal(((n - ki) + 1), remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -4159,14 +5844,20 @@ pub fn dtrevc(
                                 let mut w2_ = vwin(
                                     vl,
                                     (ki - 1 + ((is + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                 );
                                 let w2_o = w2_.clone();
                                 dscal(((n - ki) + 1), remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (ki - 1 + ((is + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(
+                                        w2_n,
+                                        i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                    ),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -4189,18 +5880,25 @@ pub fn dtrevc(
                                         vl,
                                         (1 - 1 + ((ki + 2) - 1) * (vl.get_shape()[0] as i32)),
                                         w2_ld,
-                                        ((vl.len() as i32
-                                            - (1 - 1
-                                                + ((ki + 2) - 1) * (vl.get_shape()[0] as i32)))
-                                            .max(1)
-                                            + w2_ld
-                                            - 1)
-                                            / w2_ld,
+                                        i32::min(
+                                            ((vl.len() as i32
+                                                - (1 - 1
+                                                    + ((ki + 2) - 1)
+                                                        * (vl.get_shape()[0] as i32)))
+                                                .max(1)
+                                                + w2_ld
+                                                - 1)
+                                                / w2_ld,
+                                            i32::max(1, ((n - ki) - 1)),
+                                        ),
                                     );
                                     let w4_ = vwin(
                                         work,
                                         (((ki + 2) + n) - 1),
-                                        work.len() as i32 - (((ki + 2) + n) - 1),
+                                        i32::min(
+                                            work.len() as i32 - (((ki + 2) + n) - 1),
+                                            i32::max(1, 1 + (((n - ki) - 1) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w6_n = (1
                                         + ((imax((n), ((n - ki) - 1)) - 1) * i32::abs((1))))
@@ -4208,7 +5906,7 @@ pub fn dtrevc(
                                     let mut w6_ = vwin(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w6_o = w6_.clone();
                                     dgemv(
@@ -4227,7 +5925,7 @@ pub fn dtrevc(
                                     vput_(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w6_,
                                         &w6_o,
                                     );
@@ -4238,18 +5936,25 @@ pub fn dtrevc(
                                         vl,
                                         (1 - 1 + ((ki + 2) - 1) * (vl.get_shape()[0] as i32)),
                                         w2_ld,
-                                        ((vl.len() as i32
-                                            - (1 - 1
-                                                + ((ki + 2) - 1) * (vl.get_shape()[0] as i32)))
-                                            .max(1)
-                                            + w2_ld
-                                            - 1)
-                                            / w2_ld,
+                                        i32::min(
+                                            ((vl.len() as i32
+                                                - (1 - 1
+                                                    + ((ki + 2) - 1)
+                                                        * (vl.get_shape()[0] as i32)))
+                                                .max(1)
+                                                + w2_ld
+                                                - 1)
+                                                / w2_ld,
+                                            i32::max(1, ((n - ki) - 1)),
+                                        ),
                                     );
                                     let w4_ = vwin(
                                         work,
                                         (((ki + 2) + n2) - 1),
-                                        work.len() as i32 - (((ki + 2) + n2) - 1),
+                                        i32::min(
+                                            work.len() as i32 - (((ki + 2) + n2) - 1),
+                                            i32::max(1, 1 + (((n - ki) - 1) - 1) * i32::abs((1))),
+                                        ),
                                     );
                                     let w6_n = (1
                                         + ((imax((n), ((n - ki) - 1)) - 1) * i32::abs((1))))
@@ -4257,7 +5962,7 @@ pub fn dtrevc(
                                     let mut w6_ = vwin(
                                         vl,
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w6_o = w6_.clone();
                                     dgemv(
@@ -4276,7 +5981,7 @@ pub fn dtrevc(
                                     vput_(
                                         vl,
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                        w6_n,
+                                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w6_,
                                         &w6_o,
                                     );
@@ -4287,14 +5992,14 @@ pub fn dtrevc(
                                     let mut w2_ = vwin(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w2_o = w2_.clone();
                                     dscal(n, work[(ki + n)], &mut w2_, 1);
                                     vput_(
                                         vl,
                                         (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w2_,
                                         &w2_o,
                                     );
@@ -4304,14 +6009,14 @@ pub fn dtrevc(
                                     let mut w2_ = vwin(
                                         vl,
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     );
                                     let w2_o = w2_.clone();
                                     dscal(n, work[((ki + 1) + n2)], &mut w2_, 1);
                                     vput_(
                                         vl,
                                         (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                        w2_n,
+                                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                         &w2_,
                                         &w2_o,
                                     );
@@ -4333,14 +6038,17 @@ pub fn dtrevc(
                             remax = (one / emax);
                             {
                                 let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ =
-                                    vwin(vl, (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)), w2_n);
+                                let mut w2_ = vwin(
+                                    vl,
+                                    (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w2_o = w2_.clone();
                                 dscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -4350,14 +6058,14 @@ pub fn dtrevc(
                                 let mut w2_ = vwin(
                                     vl,
                                     (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                 );
                                 let w2_o = w2_.clone();
                                 dscal(n, remax, &mut w2_, 1);
                                 vput_(
                                     vl,
                                     (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
-                                    w2_n,
+                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w2_,
                                     &w2_o,
                                 );
@@ -4519,7 +6227,10 @@ pub fn ctrevc(
                 let w2_ = vwin(
                     t_,
                     (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                    t_.len() as i32 - (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
+                    i32::min(
+                        t_.len() as i32 - (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let r_ = scasum((j - 1), &w2_, 1);
                 r_
@@ -4566,7 +6277,8 @@ pub fn ctrevc(
                     if (ki > 1) {
                         {
                             let w2_n = (ki - 1).max(1);
-                            let mut w2_ = vwin(work, (1 - 1), w2_n);
+                            let mut w2_ =
+                                vwin(work, (1 - 1), i32::min(w2_n, i32::max(1, (ki - 1))));
                             let w2_o = w2_.clone();
                             let r_ = clatrs(
                                 Uplo::Upper,
@@ -4581,22 +6293,38 @@ pub fn ctrevc(
                             )?;
                             scale = r_;
                             info = 0;
-                            vput_(work, (1 - 1), w2_n, &w2_, &w2_o);
+                            vput_(
+                                work,
+                                (1 - 1),
+                                i32::min(w2_n, i32::max(1, (ki - 1))),
+                                &w2_,
+                                &w2_o,
+                            );
                         }
                         work[ki] = T::from_real(scale);
                     }
                     if !(over) {
                         {
-                            let w2_ = vwin(work, (1 - 1), work.len() as i32 - (1 - 1));
+                            let w2_ = vwin(
+                                work,
+                                (1 - 1),
+                                i32::min(
+                                    work.len() as i32 - (1 - 1),
+                                    i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                ),
+                            );
                             let w4_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ =
-                                vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w4_n);
+                            let mut w4_ = vwin(
+                                vr,
+                                (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                            );
                             let w4_o = w4_.clone();
                             ccopy(ki, &w2_, 1, &mut w4_, 1);
                             vput_(
                                 vr,
                                 (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                w4_n,
+                                i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                 &w4_,
                                 &w4_o,
                             );
@@ -4605,7 +6333,11 @@ pub fn ctrevc(
                             let w2_ = vwin(
                                 vr,
                                 (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                vr.len() as i32 - (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                i32::min(
+                                    vr.len() as i32
+                                        - (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                ),
                             );
                             let r_ = icamax(ki, &w2_, 1);
                             r_
@@ -4613,14 +6345,17 @@ pub fn ctrevc(
                         remax = (one / (vr[(ii, is)]).abs1());
                         {
                             let w2_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                vr,
+                                (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             csscal(ki, remax, &mut w2_, 1);
                             vput_(
                                 vr,
                                 (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -4637,10 +6372,20 @@ pub fn ctrevc(
                     } else {
                         if (ki > 1) {
                             {
-                                let w2_ = vwin(work, (1 - 1), work.len() as i32 - (1 - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    (1 - 1),
+                                    i32::min(
+                                        work.len() as i32 - (1 - 1),
+                                        i32::max(1, 1 + ((ki - 1) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + ((imax((n), (ki - 1)) - 1) * i32::abs((1)))).max(1);
-                                let mut w4_ =
-                                    vwin(vr, (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)), w4_n);
+                                let mut w4_ = vwin(
+                                    vr,
+                                    (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w4_o = w4_.clone();
                                 cgemv(
                                     Trans::NoTranspose,
@@ -4658,7 +6403,7 @@ pub fn ctrevc(
                                 vput_(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -4668,7 +6413,11 @@ pub fn ctrevc(
                             let w2_ = vwin(
                                 vr,
                                 (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                vr.len() as i32 - (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                i32::min(
+                                    vr.len() as i32
+                                        - (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                ),
                             );
                             let r_ = icamax(n, &w2_, 1);
                             r_
@@ -4676,14 +6425,17 @@ pub fn ctrevc(
                         remax = (one / (vr[(ii, ki)]).abs1());
                         {
                             let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(vr, (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                vr,
+                                (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             csscal(n, remax, &mut w2_, 1);
                             vput_(
                                 vr,
                                 (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -4747,16 +6499,20 @@ pub fn ctrevc(
                                 t_,
                                 ((ki + 1) - 1 + ((ki + 1) - 1) * (t_.get_shape()[0] as i32)),
                                 w2_ld,
-                                ((t_.len() as i32
-                                    - ((ki + 1) - 1
-                                        + ((ki + 1) - 1) * (t_.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
+                                i32::min(
+                                    ((t_.len() as i32
+                                        - ((ki + 1) - 1
+                                            + ((ki + 1) - 1) * (t_.get_shape()[0] as i32)))
+                                        .max(1)
+                                        + w2_ld
+                                        - 1)
+                                        / w2_ld,
+                                    i32::max(1, (n - ki)),
+                                ),
                             );
                             let w4_n = (n - ki).max(1);
-                            let mut w4_ = vwin(work, ((ki + 1) - 1), w4_n);
+                            let mut w4_ =
+                                vwin(work, ((ki + 1) - 1), i32::min(w4_n, i32::max(1, (n - ki))));
                             let w4_o = w4_.clone();
                             let r_ = clatrs(
                                 Uplo::Upper,
@@ -4771,22 +6527,44 @@ pub fn ctrevc(
                             )?;
                             scale = r_;
                             info = 0;
-                            vput_(work, ((ki + 1) - 1), w4_n, &w4_, &w4_o);
+                            vput_(
+                                work,
+                                ((ki + 1) - 1),
+                                i32::min(w4_n, i32::max(1, (n - ki))),
+                                &w4_,
+                                &w4_o,
+                            );
                         }
                         work[ki] = T::from_real(scale);
                     }
                     if !(over) {
                         {
-                            let w2_ = vwin(work, (ki - 1), work.len() as i32 - (ki - 1));
+                            let w2_ = vwin(
+                                work,
+                                (ki - 1),
+                                i32::min(
+                                    work.len() as i32 - (ki - 1),
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
+                            );
                             let w4_n = (1 + ((((n - ki) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ =
-                                vwin(vl, (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)), w4_n);
+                            let mut w4_ = vwin(
+                                vl,
+                                (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                i32::min(
+                                    w4_n,
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
+                            );
                             let w4_o = w4_.clone();
                             ccopy(((n - ki) + 1), &w2_, 1, &mut w4_, 1);
                             vput_(
                                 vl,
                                 (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                w4_n,
+                                i32::min(
+                                    w4_n,
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
                                 &w4_,
                                 &w4_o,
                             );
@@ -4795,7 +6573,11 @@ pub fn ctrevc(
                             let w2_ = vwin(
                                 vl,
                                 (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                vl.len() as i32 - (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                i32::min(
+                                    vl.len() as i32
+                                        - (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
                             );
                             let r_ = icamax(((n - ki) + 1), &w2_, 1);
                             r_
@@ -4804,14 +6586,23 @@ pub fn ctrevc(
                         remax = (one / (vl[(ii, is)]).abs1());
                         {
                             let w2_n = (1 + ((((n - ki) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(vl, (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                vl,
+                                (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                i32::min(
+                                    w2_n,
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
+                            );
                             let w2_o = w2_.clone();
                             csscal(((n - ki) + 1), remax, &mut w2_, 1);
                             vput_(
                                 vl,
                                 (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(
+                                    w2_n,
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
                                 &w2_,
                                 &w2_o,
                             );
@@ -4833,18 +6624,31 @@ pub fn ctrevc(
                                     vl,
                                     (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
                                     w2_ld,
-                                    ((vl.len() as i32
-                                        - (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
+                                    i32::min(
+                                        ((vl.len() as i32
+                                            - (1 - 1
+                                                + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (n - ki)),
+                                    ),
                                 );
-                                let w4_ =
-                                    vwin(work, ((ki + 1) - 1), work.len() as i32 - ((ki + 1) - 1));
+                                let w4_ = vwin(
+                                    work,
+                                    ((ki + 1) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((ki + 1) - 1),
+                                        i32::max(1, 1 + ((n - ki) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w6_n = (1 + ((imax((n), (n - ki)) - 1) * i32::abs((1)))).max(1);
-                                let mut w6_ =
-                                    vwin(vl, (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)), w6_n);
+                                let mut w6_ = vwin(
+                                    vl,
+                                    (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w6_o = w6_.clone();
                                 cgemv(
                                     Trans::NoTranspose,
@@ -4862,7 +6666,7 @@ pub fn ctrevc(
                                 vput_(
                                     vl,
                                     (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                    w6_n,
+                                    i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w6_,
                                     &w6_o,
                                 );
@@ -4872,7 +6676,11 @@ pub fn ctrevc(
                             let w2_ = vwin(
                                 vl,
                                 (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                vl.len() as i32 - (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                i32::min(
+                                    vl.len() as i32
+                                        - (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                ),
                             );
                             let r_ = icamax(n, &w2_, 1);
                             r_
@@ -4880,14 +6688,17 @@ pub fn ctrevc(
                         remax = (one / (vl[(ii, ki)]).abs1());
                         {
                             let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(vl, (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                vl,
+                                (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             csscal(n, remax, &mut w2_, 1);
                             vput_(
                                 vl,
                                 (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -5047,7 +6858,10 @@ pub fn ztrevc(
                 let w2_ = vwin(
                     t_,
                     (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
-                    t_.len() as i32 - (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
+                    i32::min(
+                        t_.len() as i32 - (1 - 1 + (j - 1) * (t_.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let r_ = dzasum((j - 1), &w2_, 1);
                 r_
@@ -5094,7 +6908,8 @@ pub fn ztrevc(
                     if (ki > 1) {
                         {
                             let w2_n = (ki - 1).max(1);
-                            let mut w2_ = vwin(work, (1 - 1), w2_n);
+                            let mut w2_ =
+                                vwin(work, (1 - 1), i32::min(w2_n, i32::max(1, (ki - 1))));
                             let w2_o = w2_.clone();
                             let r_ = zlatrs(
                                 Uplo::Upper,
@@ -5109,22 +6924,38 @@ pub fn ztrevc(
                             )?;
                             scale = r_;
                             info = 0;
-                            vput_(work, (1 - 1), w2_n, &w2_, &w2_o);
+                            vput_(
+                                work,
+                                (1 - 1),
+                                i32::min(w2_n, i32::max(1, (ki - 1))),
+                                &w2_,
+                                &w2_o,
+                            );
                         }
                         work[ki] = T::from_real(scale);
                     }
                     if !(over) {
                         {
-                            let w2_ = vwin(work, (1 - 1), work.len() as i32 - (1 - 1));
+                            let w2_ = vwin(
+                                work,
+                                (1 - 1),
+                                i32::min(
+                                    work.len() as i32 - (1 - 1),
+                                    i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                ),
+                            );
                             let w4_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ =
-                                vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w4_n);
+                            let mut w4_ = vwin(
+                                vr,
+                                (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                            );
                             let w4_o = w4_.clone();
                             zcopy(ki, &w2_, 1, &mut w4_, 1);
                             vput_(
                                 vr,
                                 (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                w4_n,
+                                i32::min(w4_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                 &w4_,
                                 &w4_o,
                             );
@@ -5133,7 +6964,11 @@ pub fn ztrevc(
                             let w2_ = vwin(
                                 vr,
                                 (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                vr.len() as i32 - (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                i32::min(
+                                    vr.len() as i32
+                                        - (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::max(1, 1 + ((ki) - 1) * i32::abs((1))),
+                                ),
                             );
                             let r_ = izamax(ki, &w2_, 1);
                             r_
@@ -5141,14 +6976,17 @@ pub fn ztrevc(
                         remax = (one / (vr[(ii, is)]).abs1());
                         {
                             let w2_n = (1 + (((ki) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(vr, (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                vr,
+                                (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             zdscal(ki, remax, &mut w2_, 1);
                             vput_(
                                 vr,
                                 (1 - 1 + (is - 1) * (vr.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((ki) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -5165,10 +7003,20 @@ pub fn ztrevc(
                     } else {
                         if (ki > 1) {
                             {
-                                let w2_ = vwin(work, (1 - 1), work.len() as i32 - (1 - 1));
+                                let w2_ = vwin(
+                                    work,
+                                    (1 - 1),
+                                    i32::min(
+                                        work.len() as i32 - (1 - 1),
+                                        i32::max(1, 1 + ((ki - 1) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w4_n = (1 + ((imax((n), (ki - 1)) - 1) * i32::abs((1)))).max(1);
-                                let mut w4_ =
-                                    vwin(vr, (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)), w4_n);
+                                let mut w4_ = vwin(
+                                    vr,
+                                    (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w4_o = w4_.clone();
                                 zgemv(
                                     Trans::NoTranspose,
@@ -5186,7 +7034,7 @@ pub fn ztrevc(
                                 vput_(
                                     vr,
                                     (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                    w4_n,
+                                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w4_,
                                     &w4_o,
                                 );
@@ -5196,7 +7044,11 @@ pub fn ztrevc(
                             let w2_ = vwin(
                                 vr,
                                 (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                vr.len() as i32 - (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                i32::min(
+                                    vr.len() as i32
+                                        - (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                ),
                             );
                             let r_ = izamax(n, &w2_, 1);
                             r_
@@ -5204,14 +7056,17 @@ pub fn ztrevc(
                         remax = (one / (vr[(ii, ki)]).abs1());
                         {
                             let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(vr, (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                vr,
+                                (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             zdscal(n, remax, &mut w2_, 1);
                             vput_(
                                 vr,
                                 (1 - 1 + (ki - 1) * (vr.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -5275,16 +7130,20 @@ pub fn ztrevc(
                                 t_,
                                 ((ki + 1) - 1 + ((ki + 1) - 1) * (t_.get_shape()[0] as i32)),
                                 w2_ld,
-                                ((t_.len() as i32
-                                    - ((ki + 1) - 1
-                                        + ((ki + 1) - 1) * (t_.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
+                                i32::min(
+                                    ((t_.len() as i32
+                                        - ((ki + 1) - 1
+                                            + ((ki + 1) - 1) * (t_.get_shape()[0] as i32)))
+                                        .max(1)
+                                        + w2_ld
+                                        - 1)
+                                        / w2_ld,
+                                    i32::max(1, (n - ki)),
+                                ),
                             );
                             let w4_n = (n - ki).max(1);
-                            let mut w4_ = vwin(work, ((ki + 1) - 1), w4_n);
+                            let mut w4_ =
+                                vwin(work, ((ki + 1) - 1), i32::min(w4_n, i32::max(1, (n - ki))));
                             let w4_o = w4_.clone();
                             let r_ = zlatrs(
                                 Uplo::Upper,
@@ -5299,22 +7158,44 @@ pub fn ztrevc(
                             )?;
                             scale = r_;
                             info = 0;
-                            vput_(work, ((ki + 1) - 1), w4_n, &w4_, &w4_o);
+                            vput_(
+                                work,
+                                ((ki + 1) - 1),
+                                i32::min(w4_n, i32::max(1, (n - ki))),
+                                &w4_,
+                                &w4_o,
+                            );
                         }
                         work[ki] = T::from_real(scale);
                     }
                     if !(over) {
                         {
-                            let w2_ = vwin(work, (ki - 1), work.len() as i32 - (ki - 1));
+                            let w2_ = vwin(
+                                work,
+                                (ki - 1),
+                                i32::min(
+                                    work.len() as i32 - (ki - 1),
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
+                            );
                             let w4_n = (1 + ((((n - ki) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ =
-                                vwin(vl, (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)), w4_n);
+                            let mut w4_ = vwin(
+                                vl,
+                                (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                i32::min(
+                                    w4_n,
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
+                            );
                             let w4_o = w4_.clone();
                             zcopy(((n - ki) + 1), &w2_, 1, &mut w4_, 1);
                             vput_(
                                 vl,
                                 (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                w4_n,
+                                i32::min(
+                                    w4_n,
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
                                 &w4_,
                                 &w4_o,
                             );
@@ -5323,7 +7204,11 @@ pub fn ztrevc(
                             let w2_ = vwin(
                                 vl,
                                 (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                vl.len() as i32 - (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                i32::min(
+                                    vl.len() as i32
+                                        - (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
                             );
                             let r_ = izamax(((n - ki) + 1), &w2_, 1);
                             r_
@@ -5332,14 +7217,23 @@ pub fn ztrevc(
                         remax = (one / (vl[(ii, is)]).abs1());
                         {
                             let w2_n = (1 + ((((n - ki) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(vl, (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                vl,
+                                (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
+                                i32::min(
+                                    w2_n,
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
+                            );
                             let w2_o = w2_.clone();
                             zdscal(((n - ki) + 1), remax, &mut w2_, 1);
                             vput_(
                                 vl,
                                 (ki - 1 + (is - 1) * (vl.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(
+                                    w2_n,
+                                    i32::max(1, 1 + (((n - ki) + 1) - 1) * i32::abs((1))),
+                                ),
                                 &w2_,
                                 &w2_o,
                             );
@@ -5361,18 +7255,31 @@ pub fn ztrevc(
                                     vl,
                                     (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)),
                                     w2_ld,
-                                    ((vl.len() as i32
-                                        - (1 - 1 + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
+                                    i32::min(
+                                        ((vl.len() as i32
+                                            - (1 - 1
+                                                + ((ki + 1) - 1) * (vl.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (n - ki)),
+                                    ),
                                 );
-                                let w4_ =
-                                    vwin(work, ((ki + 1) - 1), work.len() as i32 - ((ki + 1) - 1));
+                                let w4_ = vwin(
+                                    work,
+                                    ((ki + 1) - 1),
+                                    i32::min(
+                                        work.len() as i32 - ((ki + 1) - 1),
+                                        i32::max(1, 1 + ((n - ki) - 1) * i32::abs((1))),
+                                    ),
+                                );
                                 let w6_n = (1 + ((imax((n), (n - ki)) - 1) * i32::abs((1)))).max(1);
-                                let mut w6_ =
-                                    vwin(vl, (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)), w6_n);
+                                let mut w6_ = vwin(
+                                    vl,
+                                    (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                                );
                                 let w6_o = w6_.clone();
                                 zgemv(
                                     Trans::NoTranspose,
@@ -5390,7 +7297,7 @@ pub fn ztrevc(
                                 vput_(
                                     vl,
                                     (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                    w6_n,
+                                    i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                     &w6_,
                                     &w6_o,
                                 );
@@ -5400,7 +7307,11 @@ pub fn ztrevc(
                             let w2_ = vwin(
                                 vl,
                                 (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                vl.len() as i32 - (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                i32::min(
+                                    vl.len() as i32
+                                        - (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                                ),
                             );
                             let r_ = izamax(n, &w2_, 1);
                             r_
@@ -5408,14 +7319,17 @@ pub fn ztrevc(
                         remax = (one / (vl[(ii, ki)]).abs1());
                         {
                             let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(vl, (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                vl,
+                                (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             zdscal(n, remax, &mut w2_, 1);
                             vput_(
                                 vl,
                                 (1 - 1 + (ki - 1) * (vl.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -5630,11 +7544,15 @@ pub fn shsein(
                             h,
                             (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)),
                             w2_ld,
-                            ((h.len() as i32 - (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((h.len() as i32
+                                    - (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, ((kr - kl) + 1)),
+                            ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, w4_n);
@@ -6028,11 +7946,15 @@ pub fn dhsein(
                             h,
                             (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)),
                             w2_ld,
-                            ((h.len() as i32 - (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((h.len() as i32
+                                    - (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, ((kr - kl) + 1)),
+                            ),
                         );
                         let w4_n = (work.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(work, 0, w4_n);
@@ -6409,11 +8331,15 @@ pub fn chsein(
                             h,
                             (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)),
                             w2_ld,
-                            ((h.len() as i32 - (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((h.len() as i32
+                                    - (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, ((kr - kl) + 1)),
+                            ),
                         );
                         let w4_n = (rwork.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(rwork, 0, w4_n);
@@ -6729,11 +8655,15 @@ pub fn zhsein(
                             h,
                             (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)),
                             w2_ld,
-                            ((h.len() as i32 - (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((h.len() as i32
+                                    - (kl - 1 + (kl - 1) * (h.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, ((kr - kl) + 1)),
+                            ),
                         );
                         let w4_n = (rwork.len() as i32 - 0).max(1);
                         let mut w4_ = vwin(rwork, 0, w4_n);

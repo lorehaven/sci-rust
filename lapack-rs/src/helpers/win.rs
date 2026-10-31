@@ -49,10 +49,11 @@ impl SameBits for Complex<f64> {
 pub(crate) fn vwin<X: Number>(a: &FortranArray<X>, off: i32, len: i32) -> FortranArray<X> {
     let (off, len) = (off.max(0) as usize, len.max(1) as usize);
     let d = a.get_data();
-    let mut v = vec![X::zero(); len];
     let n = d.len().saturating_sub(off).min(len);
-    v[..n].copy_from_slice(&d[off.min(d.len())..off.min(d.len()) + n]);
-    FortranArray::new(&v, &[len])
+    let mut v = Vec::with_capacity(len);
+    v.extend_from_slice(&d[off.min(d.len())..off.min(d.len()) + n]);
+    v.resize(len, X::zero());
+    FortranArray::from_vec(v, &[len])
 }
 
 /// Writes back the entries of the window that the call changed (`orig` is the window as copied out),
@@ -67,9 +68,53 @@ pub(crate) fn vput_<X: Number + SameBits>(
     let (off, len) = (off.max(0) as usize, len.max(1) as usize);
     let d = a.get_data_mut();
     let (wd, od) = (w.get_data(), orig.get_data());
-    for k in 0..len {
-        if off + k < d.len() && !wd[k].same_bits(&od[k]) {
-            d[off + k] = wd[k];
+    let dl = d.len();
+    let m = len.min(dl.saturating_sub(off));
+    let at = off.min(dl);
+    for ((dst, x), o) in d[at..at + m].iter_mut().zip(&wd[..m]).zip(&od[..m]) {
+        if !x.same_bits(o) {
+            *dst = *x;
+        }
+    }
+}
+
+/// The `n` entries `a[off + k*|inc|]`, `k = 0..n`, gathered into a compact
+/// array (zeros past the end of `a`). A vector routine given this window and
+/// the increment `signum(inc)` sees exactly the elements it would have
+/// visited through `inc`.
+pub(crate) fn swin<X: Number>(a: &FortranArray<X>, off: i32, n: i32, inc: i32) -> FortranArray<X> {
+    let (off, n, step) = (
+        off.max(0) as usize,
+        n.max(1) as usize,
+        inc.unsigned_abs() as usize,
+    );
+    let d = a.get_data();
+    let v: Vec<X> = (0..n)
+        .map(|k| d.get(off + k * step).copied().unwrap_or_else(X::zero))
+        .collect();
+    FortranArray::from_vec(v, &[n])
+}
+
+/// Scatters the entries of a [`swin`] window the call changed back to `a`.
+pub(crate) fn sput_<X: Number + SameBits>(
+    a: &mut FortranArray<X>,
+    off: i32,
+    n: i32,
+    inc: i32,
+    w: &FortranArray<X>,
+    orig: &FortranArray<X>,
+) {
+    let (off, n, step) = (
+        off.max(0) as usize,
+        n.max(1) as usize,
+        inc.unsigned_abs() as usize,
+    );
+    let d = a.get_data_mut();
+    let (wd, od) = (w.get_data(), orig.get_data());
+    for k in 0..n {
+        let at = off + k * step;
+        if at < d.len() && !wd[k].same_bits(&od[k]) {
+            d[at] = wd[k];
         }
     }
 }
@@ -84,10 +129,11 @@ pub(crate) fn mwin<X: Number>(
     let (ld, cols) = (ld.max(1) as usize, cols.max(1) as usize);
     let d = a.get_data();
     let off = off.max(0) as usize;
-    let mut v = vec![X::zero(); ld * cols];
     let n = d.len().saturating_sub(off).min(ld * cols);
-    v[..n].copy_from_slice(&d[off.min(d.len())..off.min(d.len()) + n]);
-    FortranArray::new(&v, &[ld, cols])
+    let mut v = Vec::with_capacity(ld * cols);
+    v.extend_from_slice(&d[off.min(d.len())..off.min(d.len()) + n]);
+    v.resize(ld * cols, X::zero());
+    FortranArray::from_vec(v, &[ld, cols])
 }
 
 /// Writes back the entries of the matrix window that the call changed.
@@ -103,9 +149,12 @@ pub(crate) fn mput_<X: Number + SameBits>(
     let d = a.get_data_mut();
     let off = off.max(0) as usize;
     let (wd, od) = (w.get_data(), orig.get_data());
-    for k in 0..ld * cols {
-        if off + k < d.len() && !wd[k].same_bits(&od[k]) {
-            d[off + k] = wd[k];
+    let dl = d.len();
+    let m = (ld * cols).min(dl.saturating_sub(off));
+    let at = off.min(dl);
+    for ((dst, x), o) in d[at..at + m].iter_mut().zip(&wd[..m]).zip(&od[..m]) {
+        if !x.same_bits(o) {
+            *dst = *x;
         }
     }
 }

@@ -6,6 +6,7 @@ macro_rules! impl_index_trait {
         impl<N: Number> std::ops::Index<$type> for FortranArray<N> {
             type Output = N;
 
+            #[inline]
             fn index(&self, idx: $type) -> &Self::Output {
                 assert_eq!(
                     self.get_shape().len(),
@@ -18,6 +19,7 @@ macro_rules! impl_index_trait {
         }
 
         impl<N: Number> std::ops::IndexMut<$type> for FortranArray<N> {
+            #[inline]
             fn index_mut(&mut self, idx: $type) -> &mut Self::Output {
                 assert_eq!(
                     self.get_shape().len(),
@@ -32,6 +34,7 @@ macro_rules! impl_index_trait {
         impl<N: Number> std::ops::Index<($type, $type)> for FortranArray<N> {
             type Output = N;
 
+            #[inline]
             fn index(&self, idx: ($type, $type)) -> &Self::Output {
                 assert_eq!(
                     self.get_shape().len(),
@@ -45,6 +48,7 @@ macro_rules! impl_index_trait {
         }
 
         impl<N: Number> std::ops::IndexMut<($type, $type)> for FortranArray<N> {
+            #[inline]
             fn index_mut(&mut self, idx: ($type, $type)) -> &mut Self::Output {
                 assert_eq!(
                     self.get_shape().len(),

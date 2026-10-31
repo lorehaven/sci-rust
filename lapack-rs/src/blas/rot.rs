@@ -37,6 +37,7 @@
 //! (`CROT`/`ZROT`); [`csrot`]/[`zdrot`] are the BLAS Level 1 extensions
 //! (`CSROT`/`ZDROT`).
 
+use crate::helpers::cells::Vec1;
 use fortran_array::prelude::*;
 
 use super::start_index;
@@ -132,6 +133,32 @@ pub fn zdrot(
     rot(n, x, incx, y, incy, c, num::complex::Complex::new(s, 0.0));
 }
 
+/// [`rot`] on in-place views (`helpers::cells`), for callers that would otherwise
+/// copy two strided sub-vectors out of one array.
+pub(crate) fn rot_v<N, X, Y>(n: i32, x: &mut X, incx: i32, y: &mut Y, incy: i32, c: N::Real, s: N)
+where
+    N: Number + Scalar,
+    X: Vec1<N>,
+    Y: Vec1<N>,
+{
+    if n <= 0 {
+        return;
+    }
+    let cc = N::from_real(c);
+    let sconj = s.conjugate();
+    let mut ix = start_index(n, incx);
+    let mut iy = start_index(n, incy);
+    for _ in 1..=n {
+        let xi = x.at(ix);
+        let yi = y.at(iy);
+        let temp = cc * xi + s * yi;
+        y.put(iy, cc * yi - sconj * xi);
+        x.put(ix, temp);
+        ix += incx;
+        iy += incy;
+    }
+}
+
 pub(crate) fn rot<N: Number + Scalar>(
     n: i32,
     x: &mut FortranArray<N>,
@@ -183,4 +210,25 @@ pub(crate) fn rot<N: Number + Scalar>(
         ix += incx;
         iy += incy;
     }
+}
+
+/// [`rot_v`] for two strided vectors that live in one array of cells.
+pub(crate) fn rot_cells<N: Number + Scalar + Default>(
+    n: i32,
+    a: &[std::cell::Cell<N>],
+    (xo, incx): (i32, i32),
+    (yo, incy): (i32, i32),
+    c: N::Real,
+    s: N,
+) {
+    use crate::helpers::cells::CellView;
+    rot_v(
+        n,
+        &mut CellView::new(a, xo),
+        incx,
+        &mut CellView::new(a, yo),
+        incy,
+        c,
+        s,
+    );
 }

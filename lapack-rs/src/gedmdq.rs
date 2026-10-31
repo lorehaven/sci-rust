@@ -433,8 +433,12 @@ pub fn sgedmdq_work_size(
             f,
             (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
             w2_ld,
-            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (n - 1)),
+            ),
         );
         slacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
     }
@@ -452,7 +456,7 @@ pub fn sgedmdq_work_size(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
             );
             let w2_o = w2_.clone();
             slaset(
@@ -468,7 +472,7 @@ pub fn sgedmdq_work_size(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
                 &w2_,
                 &w2_o,
             );
@@ -689,7 +693,7 @@ pub fn sgedmdq_work_size(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 slaset(None, (m - minmn), k, zero, zero, &mut w2_, ldz);
@@ -697,7 +701,7 @@ pub fn sgedmdq_work_size(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -742,7 +746,7 @@ pub fn sgedmdq_work_size(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 slaset(None, (m - n), k, zero, zero, &mut w2_, ldz);
@@ -750,7 +754,7 @@ pub fn sgedmdq_work_size(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -788,11 +792,21 @@ pub fn sgedmdq_work_size(
     if wantq {
         {
             let w2_n = (lwork - ((minmn + n) - 1)).max(1);
-            let mut w2_ = vwin(work, ((minmn + n) - 1), w2_n);
+            let mut w2_ = vwin(
+                work,
+                ((minmn + n) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+            );
             let w2_o = w2_.clone();
             sorgqr(m, minmn, minmn, f, ldf, work, &mut w2_)?;
             info1 = 0;
-            vput_(work, ((minmn + n) - 1), w2_n, &w2_, &w2_o);
+            vput_(
+                work,
+                ((minmn + n) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+                &w2_,
+                &w2_o,
+            );
         }
     }
     {
@@ -1093,8 +1107,12 @@ pub fn sgedmdq(
             f,
             (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
             w2_ld,
-            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (n - 1)),
+            ),
         );
         slacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
     }
@@ -1112,7 +1130,7 @@ pub fn sgedmdq(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
             );
             let w2_o = w2_.clone();
             slaset(
@@ -1128,7 +1146,7 @@ pub fn sgedmdq(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
                 &w2_,
                 &w2_o,
             );
@@ -1349,7 +1367,7 @@ pub fn sgedmdq(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 slaset(None, (m - minmn), k, zero, zero, &mut w2_, ldz);
@@ -1357,7 +1375,7 @@ pub fn sgedmdq(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -1402,7 +1420,7 @@ pub fn sgedmdq(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 slaset(None, (m - n), k, zero, zero, &mut w2_, ldz);
@@ -1410,7 +1428,7 @@ pub fn sgedmdq(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -1448,11 +1466,21 @@ pub fn sgedmdq(
     if wantq {
         {
             let w2_n = (lwork - ((minmn + n) - 1)).max(1);
-            let mut w2_ = vwin(work, ((minmn + n) - 1), w2_n);
+            let mut w2_ = vwin(
+                work,
+                ((minmn + n) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+            );
             let w2_o = w2_.clone();
             sorgqr(m, minmn, minmn, f, ldf, work, &mut w2_)?;
             info1 = 0;
-            vput_(work, ((minmn + n) - 1), w2_n, &w2_, &w2_o);
+            vput_(
+                work,
+                ((minmn + n) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+                &w2_,
+                &w2_o,
+            );
         }
     }
     {
@@ -1765,8 +1793,12 @@ pub fn dgedmdq_work_size(
             f,
             (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
             w2_ld,
-            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (n - 1)),
+            ),
         );
         dlacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
     }
@@ -1784,7 +1816,7 @@ pub fn dgedmdq_work_size(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
             );
             let w2_o = w2_.clone();
             dlaset(
@@ -1800,7 +1832,7 @@ pub fn dgedmdq_work_size(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
                 &w2_,
                 &w2_o,
             );
@@ -2021,7 +2053,7 @@ pub fn dgedmdq_work_size(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 dlaset(None, (m - minmn), k, zero, zero, &mut w2_, ldz);
@@ -2029,7 +2061,7 @@ pub fn dgedmdq_work_size(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -2074,7 +2106,7 @@ pub fn dgedmdq_work_size(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 dlaset(None, (m - n), k, zero, zero, &mut w2_, ldz);
@@ -2082,7 +2114,7 @@ pub fn dgedmdq_work_size(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -2120,11 +2152,21 @@ pub fn dgedmdq_work_size(
     if wantq {
         {
             let w2_n = (lwork - ((minmn + n) - 1)).max(1);
-            let mut w2_ = vwin(work, ((minmn + n) - 1), w2_n);
+            let mut w2_ = vwin(
+                work,
+                ((minmn + n) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+            );
             let w2_o = w2_.clone();
             dorgqr(m, minmn, minmn, f, ldf, work, &mut w2_)?;
             info1 = 0;
-            vput_(work, ((minmn + n) - 1), w2_n, &w2_, &w2_o);
+            vput_(
+                work,
+                ((minmn + n) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+                &w2_,
+                &w2_o,
+            );
         }
     }
     {
@@ -2425,8 +2467,12 @@ pub fn dgedmdq(
             f,
             (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
             w2_ld,
-            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (n - 1)),
+            ),
         );
         dlacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
     }
@@ -2444,7 +2490,7 @@ pub fn dgedmdq(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
             );
             let w2_o = w2_.clone();
             dlaset(
@@ -2460,7 +2506,7 @@ pub fn dgedmdq(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
                 &w2_,
                 &w2_o,
             );
@@ -2681,7 +2727,7 @@ pub fn dgedmdq(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 dlaset(None, (m - minmn), k, zero, zero, &mut w2_, ldz);
@@ -2689,7 +2735,7 @@ pub fn dgedmdq(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -2734,7 +2780,7 @@ pub fn dgedmdq(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 dlaset(None, (m - n), k, zero, zero, &mut w2_, ldz);
@@ -2742,7 +2788,7 @@ pub fn dgedmdq(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -2780,11 +2826,21 @@ pub fn dgedmdq(
     if wantq {
         {
             let w2_n = (lwork - ((minmn + n) - 1)).max(1);
-            let mut w2_ = vwin(work, ((minmn + n) - 1), w2_n);
+            let mut w2_ = vwin(
+                work,
+                ((minmn + n) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+            );
             let w2_o = w2_.clone();
             dorgqr(m, minmn, minmn, f, ldf, work, &mut w2_)?;
             info1 = 0;
-            vput_(work, ((minmn + n) - 1), w2_n, &w2_, &w2_o);
+            vput_(
+                work,
+                ((minmn + n) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+                &w2_,
+                &w2_o,
+            );
         }
     }
     {
@@ -3110,8 +3166,12 @@ pub fn cgedmdq_work_size(
             f,
             (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
             w2_ld,
-            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (n - 1)),
+            ),
         );
         clacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
     }
@@ -3129,7 +3189,7 @@ pub fn cgedmdq_work_size(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
             );
             let w2_o = w2_.clone();
             claset(
@@ -3145,7 +3205,7 @@ pub fn cgedmdq_work_size(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
                 &w2_,
                 &w2_o,
             );
@@ -3366,7 +3426,7 @@ pub fn cgedmdq_work_size(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 claset(None, (m - minmn), k, czero, czero, &mut w2_, ldz);
@@ -3374,7 +3434,7 @@ pub fn cgedmdq_work_size(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -3419,7 +3479,7 @@ pub fn cgedmdq_work_size(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 claset(None, (m - n), k, czero, czero, &mut w2_, ldz);
@@ -3427,7 +3487,7 @@ pub fn cgedmdq_work_size(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -3465,11 +3525,21 @@ pub fn cgedmdq_work_size(
     if wantq {
         {
             let w2_n = (lzwork - minmn).max(1);
-            let mut w2_ = vwin(zwork, ((minmn + 1) - 1), w2_n);
+            let mut w2_ = vwin(
+                zwork,
+                ((minmn + 1) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+            );
             let w2_o = w2_.clone();
             cungqr(m, minmn, minmn, f, ldf, zwork, &mut w2_)?;
             info1 = 0;
-            vput_(zwork, ((minmn + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(
+                zwork,
+                ((minmn + 1) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+                &w2_,
+                &w2_o,
+            );
         }
     }
     {
@@ -3783,8 +3853,12 @@ pub fn cgedmdq(
             f,
             (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
             w2_ld,
-            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (n - 1)),
+            ),
         );
         clacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
     }
@@ -3802,7 +3876,7 @@ pub fn cgedmdq(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
             );
             let w2_o = w2_.clone();
             claset(
@@ -3818,7 +3892,7 @@ pub fn cgedmdq(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
                 &w2_,
                 &w2_o,
             );
@@ -4039,7 +4113,7 @@ pub fn cgedmdq(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 claset(None, (m - minmn), k, czero, czero, &mut w2_, ldz);
@@ -4047,7 +4121,7 @@ pub fn cgedmdq(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -4092,7 +4166,7 @@ pub fn cgedmdq(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 claset(None, (m - n), k, czero, czero, &mut w2_, ldz);
@@ -4100,7 +4174,7 @@ pub fn cgedmdq(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -4138,11 +4212,21 @@ pub fn cgedmdq(
     if wantq {
         {
             let w2_n = (lzwork - minmn).max(1);
-            let mut w2_ = vwin(zwork, ((minmn + 1) - 1), w2_n);
+            let mut w2_ = vwin(
+                zwork,
+                ((minmn + 1) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+            );
             let w2_o = w2_.clone();
             cungqr(m, minmn, minmn, f, ldf, zwork, &mut w2_)?;
             info1 = 0;
-            vput_(zwork, ((minmn + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(
+                zwork,
+                ((minmn + 1) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+                &w2_,
+                &w2_o,
+            );
         }
     }
     {
@@ -4470,8 +4554,12 @@ pub fn zgedmdq_work_size(
             f,
             (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
             w2_ld,
-            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (n - 1)),
+            ),
         );
         zlacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
     }
@@ -4489,7 +4577,7 @@ pub fn zgedmdq_work_size(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
             );
             let w2_o = w2_.clone();
             zlaset(
@@ -4505,7 +4593,7 @@ pub fn zgedmdq_work_size(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
                 &w2_,
                 &w2_o,
             );
@@ -4726,7 +4814,7 @@ pub fn zgedmdq_work_size(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 zlaset(None, (m - minmn), k, czero, czero, &mut w2_, ldz);
@@ -4734,7 +4822,7 @@ pub fn zgedmdq_work_size(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -4779,7 +4867,7 @@ pub fn zgedmdq_work_size(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 zlaset(None, (m - n), k, czero, czero, &mut w2_, ldz);
@@ -4787,7 +4875,7 @@ pub fn zgedmdq_work_size(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -4825,11 +4913,21 @@ pub fn zgedmdq_work_size(
     if wantq {
         {
             let w2_n = (lzwork - minmn).max(1);
-            let mut w2_ = vwin(zwork, ((minmn + 1) - 1), w2_n);
+            let mut w2_ = vwin(
+                zwork,
+                ((minmn + 1) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+            );
             let w2_o = w2_.clone();
             zungqr(m, minmn, minmn, f, ldf, zwork, &mut w2_)?;
             info1 = 0;
-            vput_(zwork, ((minmn + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(
+                zwork,
+                ((minmn + 1) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+                &w2_,
+                &w2_o,
+            );
         }
     }
     {
@@ -5145,8 +5243,12 @@ pub fn zgedmdq(
             f,
             (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
             w2_ld,
-            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (n - 1)),
+            ),
         );
         zlacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
     }
@@ -5164,7 +5266,7 @@ pub fn zgedmdq(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
             );
             let w2_o = w2_.clone();
             zlaset(
@@ -5180,7 +5282,7 @@ pub fn zgedmdq(
                 y,
                 (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
                 w2_ld,
-                w2_c,
+                i32::min(w2_c, i32::max(1, (n - 2))),
                 &w2_,
                 &w2_o,
             );
@@ -5401,7 +5503,7 @@ pub fn zgedmdq(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 zlaset(None, (m - minmn), k, czero, czero, &mut w2_, ldz);
@@ -5409,7 +5511,7 @@ pub fn zgedmdq(
                     z,
                     ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -5454,7 +5556,7 @@ pub fn zgedmdq(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                 );
                 let w2_o = w2_.clone();
                 zlaset(None, (m - n), k, czero, czero, &mut w2_, ldz);
@@ -5462,7 +5564,7 @@ pub fn zgedmdq(
                     z,
                     ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
                     w2_ld,
-                    w2_c,
+                    i32::min(w2_c, i32::max(1, (k))),
                     &w2_,
                     &w2_o,
                 );
@@ -5500,11 +5602,21 @@ pub fn zgedmdq(
     if wantq {
         {
             let w2_n = (lzwork - minmn).max(1);
-            let mut w2_ = vwin(zwork, ((minmn + 1) - 1), w2_n);
+            let mut w2_ = vwin(
+                zwork,
+                ((minmn + 1) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+            );
             let w2_o = w2_.clone();
             zungqr(m, minmn, minmn, f, ldf, zwork, &mut w2_)?;
             info1 = 0;
-            vput_(zwork, ((minmn + 1) - 1), w2_n, &w2_, &w2_o);
+            vput_(
+                zwork,
+                ((minmn + 1) - 1),
+                i32::min(w2_n, i32::max(1, i32::max(1, (minmn)) * 64)),
+                &w2_,
+                &w2_o,
+            );
         }
     }
     {

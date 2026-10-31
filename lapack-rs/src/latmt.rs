@@ -256,6 +256,7 @@
     clippy::useless_let_if_seq
 )]
 
+use crate::helpers::cells::{CellView, cells_of};
 use fortran_array::prelude::*;
 use num::complex::Complex;
 use num::{One, Zero};
@@ -264,7 +265,7 @@ use crate::blas::copy::{dcopy, scopy};
 use crate::blas::lsame::lsame;
 use crate::blas::scal::{dscal, sscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin};
 use crate::ilaenv::ilaenv;
 use crate::lagge::{clagge, dlagge, slagge, zlagge};
 use crate::laghe::{claghe, zlaghe};
@@ -602,17 +603,19 @@ pub fn slatmt(
     if ((llb == 0) && (uub == 0)) {
         {
             let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-            let mut w2_ = vwin(
+            let mut w2_ = swin(
                 a,
                 (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                w2_n,
+                mnmin,
+                (ilda + 1),
             );
             let w2_o = w2_.clone();
-            scopy(mnmin, d, 1, &mut w2_, (ilda + 1));
-            vput_(
+            scopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
+            sput_(
                 a,
                 (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                w2_n,
+                mnmin,
+                (ilda + 1),
                 &w2_,
                 &w2_o,
             );
@@ -629,17 +632,19 @@ pub fn slatmt(
             }
             {
                 let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                let mut w2_ = vwin(
+                let mut w2_ = swin(
                     a,
                     (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w2_n,
+                    mnmin,
+                    (ilda + 1),
                 );
                 let w2_o = w2_.clone();
-                scopy(mnmin, d, 1, &mut w2_, (ilda + 1));
-                vput_(
+                scopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
+                sput_(
                     a,
                     (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w2_n,
+                    mnmin,
+                    (ilda + 1),
                     &w2_,
                     &w2_o,
                 );
@@ -670,33 +675,24 @@ pub fn slatmt(
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        slarot(
-                                            true,
-                                            (jr > jkl),
-                                            false,
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut extra,
-                                            &mut dummy,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                true,
+                                                (jr > jkl),
+                                                false,
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut extra,
+                                                &mut dummy,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ir = jr;
@@ -729,33 +725,24 @@ pub fn slatmt(
                                                 - (((irow - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            slarot(
-                                                false,
-                                                iltemp,
-                                                true,
-                                                il,
-                                                c,
-                                                -(s),
-                                                &mut w2_,
-                                                ilda,
-                                                &mut temp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((irow - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    iltemp,
+                                                    true,
+                                                    il,
+                                                    c,
+                                                    -(s),
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut temp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -779,33 +766,25 @@ pub fn slatmt(
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                slarot(
-                                                    true,
-                                                    (jch > (jku + jkl)),
-                                                    true,
-                                                    il,
-                                                    c,
-                                                    -(s),
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut extra,
-                                                    &mut temp,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        true,
+                                                        (jch > (jku + jkl)),
+                                                        true,
+                                                        il,
+                                                        c,
+                                                        -(s),
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut extra,
+                                                        &mut temp,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                             ir = irow;
@@ -847,33 +826,24 @@ pub fn slatmt(
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        slarot(
-                                            false,
-                                            (jc > jku),
-                                            false,
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut extra,
-                                            &mut dummy,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                false,
+                                                (jc > jku),
+                                                false,
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut extra,
+                                                &mut dummy,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ic = jc;
@@ -906,33 +876,24 @@ pub fn slatmt(
                                                 - (((ir - (iskew * icol)) + ioffst) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            slarot(
-                                                true,
-                                                iltemp,
-                                                true,
-                                                il,
-                                                c,
-                                                -(s),
-                                                &mut w2_,
-                                                ilda,
-                                                &mut temp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((ir - (iskew * icol)) + ioffst) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    iltemp,
+                                                    true,
+                                                    il,
+                                                    c,
+                                                    -(s),
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut temp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -956,33 +917,25 @@ pub fn slatmt(
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                slarot(
-                                                    false,
-                                                    (jch > (jkl + jku)),
-                                                    true,
-                                                    il,
-                                                    c,
-                                                    -(s),
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut extra,
-                                                    &mut temp,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        false,
+                                                        (jch > (jkl + jku)),
+                                                        true,
+                                                        il,
+                                                        c,
+                                                        -(s),
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut extra,
+                                                        &mut temp,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                             ir = irow;
@@ -1026,33 +979,24 @@ pub fn slatmt(
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        slarot(
-                                            false,
-                                            false,
-                                            ((jc + jkl) < m),
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut dummy,
-                                            &mut extra,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                false,
+                                                false,
+                                                ((jc + jkl) < m),
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut dummy,
+                                                &mut extra,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ic = jc;
@@ -1082,33 +1026,24 @@ pub fn slatmt(
                                                 - (((jch - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            slarot(
-                                                true,
-                                                ilextr,
-                                                iltemp,
-                                                ((icol + 2) - ic),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut temp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((jch - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    ilextr,
+                                                    iltemp,
+                                                    ((icol + 2) - ic),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut temp,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -1127,33 +1062,25 @@ pub fn slatmt(
                                                     - (((jch - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((jch - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                slarot(
-                                                    false,
-                                                    true,
-                                                    (((jch + jkl) + jku) <= iendch),
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut temp,
-                                                    &mut extra,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((jch - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((jch - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        false,
+                                                        true,
+                                                        (((jch + jkl) + jku) <= iendch),
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut temp,
+                                                        &mut extra,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                         }
@@ -1195,33 +1122,24 @@ pub fn slatmt(
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        slarot(
-                                            true,
-                                            false,
-                                            ((jr + jku) < n),
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut dummy,
-                                            &mut extra,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                true,
+                                                false,
+                                                ((jr + jku) < n),
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut dummy,
+                                                &mut extra,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ir = jr;
@@ -1251,33 +1169,24 @@ pub fn slatmt(
                                                 - (((ir - (iskew * jch)) + ioffst) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            slarot(
-                                                false,
-                                                ilextr,
-                                                iltemp,
-                                                ((irow + 2) - ir),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut temp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((ir - (iskew * jch)) + ioffst) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    ilextr,
+                                                    iltemp,
+                                                    ((irow + 2) - ir),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut temp,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -1296,33 +1205,25 @@ pub fn slatmt(
                                                     - (((irow - (iskew * jch)) + ioffst) - 1
                                                         + (jch - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * jch)) + ioffst) - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                slarot(
-                                                    true,
-                                                    true,
-                                                    (((jch + jkl) + jku) <= iendch),
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut temp,
-                                                    &mut extra,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * jch)) + ioffst) - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * jch)) + ioffst)
+                                                        - 1
+                                                        + (jch - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        true,
+                                                        true,
+                                                        (((jch + jkl) + jku) <= iendch),
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut temp,
+                                                        &mut extra,
+                                                    )?;
+                                                }
                                             }
                                             ir = irow;
                                         }
@@ -1351,17 +1252,19 @@ pub fn slatmt(
                 }
                 {
                     let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                    let mut w2_ = vwin(
+                    let mut w2_ = swin(
                         a,
                         (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        mnmin,
+                        (ilda + 1),
                     );
                     let w2_o = w2_.clone();
-                    scopy(mnmin, d, 1, &mut w2_, (ilda + 1));
-                    vput_(
+                    scopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
+                    sput_(
                         a,
                         (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        mnmin,
+                        (ilda + 1),
                         &w2_,
                         &w2_o,
                     );
@@ -1389,66 +1292,48 @@ pub fn slatmt(
                                         - (((irow - (iskew * jc)) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    slarot(
-                                        false,
-                                        (jc > k),
-                                        true,
-                                        il,
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut extra,
-                                        &mut temp,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = (((irow - (iskew * jc)) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            false,
+                                            (jc > k),
+                                            true,
+                                            il,
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut extra,
+                                            &mut temp,
+                                        )?;
+                                    }
                                 }
                                 {
                                     let w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    slarot(
-                                        true,
-                                        true,
-                                        false,
-                                        (imin(k, (n - jc)) + 1),
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut temp,
-                                        &mut dummy,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            true,
+                                            true,
+                                            false,
+                                            (imin(k, (n - jc)) + 1),
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut temp,
+                                            &mut dummy,
+                                        )?;
+                                    }
                                 }
                                 icol = jc;
                                 {
@@ -1474,33 +1359,24 @@ pub fn slatmt(
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            slarot(
-                                                true,
-                                                true,
-                                                true,
-                                                (k + 2),
-                                                c,
-                                                -(s),
-                                                &mut w2_,
-                                                ilda,
-                                                &mut temp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    true,
+                                                    true,
+                                                    (k + 2),
+                                                    c,
+                                                    -(s),
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut temp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         irow = imax(1, (jch - k));
                                         il = imin((jch + 1), (k + 2));
@@ -1510,33 +1386,24 @@ pub fn slatmt(
                                                 - (((irow - (iskew * jch)) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            slarot(
-                                                false,
-                                                (jch > k),
-                                                true,
-                                                il,
-                                                c,
-                                                -(s),
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut temp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((irow - (iskew * jch)) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    (jch > k),
+                                                    true,
+                                                    il,
+                                                    c,
+                                                    -(s),
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut temp,
+                                                )?;
+                                            }
                                         }
                                         icol = jch;
 
@@ -1607,17 +1474,19 @@ pub fn slatmt(
                 }
                 {
                     let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                    let mut w2_ = vwin(
+                    let mut w2_ = swin(
                         a,
                         (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        mnmin,
+                        (ilda + 1),
                     );
                     let w2_o = w2_.clone();
-                    scopy(mnmin, d, 1, &mut w2_, (ilda + 1));
-                    vput_(
+                    scopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
+                    sput_(
                         a,
                         (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        mnmin,
+                        (ilda + 1),
                         &w2_,
                         &w2_o,
                     );
@@ -1644,33 +1513,24 @@ pub fn slatmt(
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    slarot(
-                                        false,
-                                        true,
-                                        ((n - jc) > k),
-                                        il,
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut temp,
-                                        &mut extra,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            false,
+                                            true,
+                                            ((n - jc) > k),
+                                            il,
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut temp,
+                                            &mut extra,
+                                        )?;
+                                    }
                                 }
                                 icol = imax(1, ((jc - k) + 1));
                                 {
@@ -1678,33 +1538,24 @@ pub fn slatmt(
                                         - (((jc - (iskew * icol)) + ioffg) - 1
                                             + (icol - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    slarot(
-                                        true,
-                                        false,
-                                        true,
-                                        ((jc + 2) - icol),
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut dummy,
-                                        &mut temp,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = (((jc - (iskew * icol)) + ioffg) - 1
+                                            + (icol - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            true,
+                                            false,
+                                            true,
+                                            ((jc + 2) - icol),
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut dummy,
+                                            &mut temp,
+                                        )?;
+                                    }
                                 }
                                 icol = jc;
                                 {
@@ -1726,33 +1577,24 @@ pub fn slatmt(
                                                 - (((jch - (iskew * icol)) + ioffg) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            slarot(
-                                                true,
-                                                true,
-                                                true,
-                                                (k + 2),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut temp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((jch - (iskew * icol)) + ioffg) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    true,
+                                                    true,
+                                                    (k + 2),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut temp,
+                                                )?;
+                                            }
                                         }
                                         il = imin(((n + 1) - jch), (k + 2));
                                         extra = zero;
@@ -1761,33 +1603,24 @@ pub fn slatmt(
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            slarot(
-                                                false,
-                                                true,
-                                                ((n - jch) > k),
-                                                il,
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut temp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    true,
+                                                    ((n - jch) > k),
+                                                    il,
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut temp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         icol = jch;
 
@@ -1853,20 +1686,26 @@ pub fn slatmt(
         if (isym == 1) {
             {
                 let w2_n = (work.len() as i32 - 0).max(1);
-                let mut w2_ = vwin(work, 0, w2_n);
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (mr) + (nc))));
                 let w2_o = w2_.clone();
                 slagge(mr, nc, llb, uub, d, a, lda, iseed, &mut w2_)?;
                 iinfo = 0;
-                vput_(work, 0, w2_n, &w2_, &w2_o);
+                vput_(
+                    work,
+                    0,
+                    i32::min(w2_n, i32::max(1, (mr) + (nc))),
+                    &w2_,
+                    &w2_o,
+                );
             }
         } else {
             {
                 let w2_n = (work.len() as i32 - 0).max(1);
-                let mut w2_ = vwin(work, 0, w2_n);
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))));
                 let w2_o = w2_.clone();
                 slagsy(m, llb, d, a, lda, iseed, &mut w2_)?;
                 iinfo = 0;
-                vput_(work, 0, w2_n, &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))), &w2_, &w2_o);
             }
         }
         if (iinfo != 0) {
@@ -2332,17 +2171,19 @@ pub fn dlatmt(
     if ((llb == 0) && (uub == 0)) {
         {
             let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-            let mut w2_ = vwin(
+            let mut w2_ = swin(
                 a,
                 (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                w2_n,
+                mnmin,
+                (ilda + 1),
             );
             let w2_o = w2_.clone();
-            dcopy(mnmin, d, 1, &mut w2_, (ilda + 1));
-            vput_(
+            dcopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
+            sput_(
                 a,
                 (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                w2_n,
+                mnmin,
+                (ilda + 1),
                 &w2_,
                 &w2_o,
             );
@@ -2359,17 +2200,19 @@ pub fn dlatmt(
             }
             {
                 let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                let mut w2_ = vwin(
+                let mut w2_ = swin(
                     a,
                     (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w2_n,
+                    mnmin,
+                    (ilda + 1),
                 );
                 let w2_o = w2_.clone();
-                dcopy(mnmin, d, 1, &mut w2_, (ilda + 1));
-                vput_(
+                dcopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
+                sput_(
                     a,
                     (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w2_n,
+                    mnmin,
+                    (ilda + 1),
                     &w2_,
                     &w2_o,
                 );
@@ -2400,33 +2243,24 @@ pub fn dlatmt(
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        dlarot(
-                                            true,
-                                            (jr > jkl),
-                                            false,
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut extra,
-                                            &mut dummy,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                true,
+                                                (jr > jkl),
+                                                false,
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut extra,
+                                                &mut dummy,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ir = jr;
@@ -2459,33 +2293,24 @@ pub fn dlatmt(
                                                 - (((irow - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            dlarot(
-                                                false,
-                                                iltemp,
-                                                true,
-                                                il,
-                                                c,
-                                                -(s),
-                                                &mut w2_,
-                                                ilda,
-                                                &mut temp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((irow - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    iltemp,
+                                                    true,
+                                                    il,
+                                                    c,
+                                                    -(s),
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut temp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -2509,33 +2334,25 @@ pub fn dlatmt(
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dlarot(
-                                                    true,
-                                                    (jch > (jku + jkl)),
-                                                    true,
-                                                    il,
-                                                    c,
-                                                    -(s),
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut extra,
-                                                    &mut temp,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        true,
+                                                        (jch > (jku + jkl)),
+                                                        true,
+                                                        il,
+                                                        c,
+                                                        -(s),
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut extra,
+                                                        &mut temp,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                             ir = irow;
@@ -2577,33 +2394,24 @@ pub fn dlatmt(
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        dlarot(
-                                            false,
-                                            (jc > jku),
-                                            false,
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut extra,
-                                            &mut dummy,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                false,
+                                                (jc > jku),
+                                                false,
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut extra,
+                                                &mut dummy,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ic = jc;
@@ -2636,33 +2444,24 @@ pub fn dlatmt(
                                                 - (((ir - (iskew * icol)) + ioffst) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            dlarot(
-                                                true,
-                                                iltemp,
-                                                true,
-                                                il,
-                                                c,
-                                                -(s),
-                                                &mut w2_,
-                                                ilda,
-                                                &mut temp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((ir - (iskew * icol)) + ioffst) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    iltemp,
+                                                    true,
+                                                    il,
+                                                    c,
+                                                    -(s),
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut temp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -2686,33 +2485,25 @@ pub fn dlatmt(
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dlarot(
-                                                    false,
-                                                    (jch > (jkl + jku)),
-                                                    true,
-                                                    il,
-                                                    c,
-                                                    -(s),
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut extra,
-                                                    &mut temp,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        false,
+                                                        (jch > (jkl + jku)),
+                                                        true,
+                                                        il,
+                                                        c,
+                                                        -(s),
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut extra,
+                                                        &mut temp,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                             ir = irow;
@@ -2756,33 +2547,24 @@ pub fn dlatmt(
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        dlarot(
-                                            false,
-                                            false,
-                                            ((jc + jkl) < m),
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut dummy,
-                                            &mut extra,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                false,
+                                                false,
+                                                ((jc + jkl) < m),
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut dummy,
+                                                &mut extra,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ic = jc;
@@ -2812,33 +2594,24 @@ pub fn dlatmt(
                                                 - (((jch - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            dlarot(
-                                                true,
-                                                ilextr,
-                                                iltemp,
-                                                ((icol + 2) - ic),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut temp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((jch - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    ilextr,
+                                                    iltemp,
+                                                    ((icol + 2) - ic),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut temp,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -2857,33 +2630,25 @@ pub fn dlatmt(
                                                     - (((jch - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((jch - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dlarot(
-                                                    false,
-                                                    true,
-                                                    (((jch + jkl) + jku) <= iendch),
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut temp,
-                                                    &mut extra,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((jch - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((jch - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        false,
+                                                        true,
+                                                        (((jch + jkl) + jku) <= iendch),
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut temp,
+                                                        &mut extra,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                         }
@@ -2925,33 +2690,24 @@ pub fn dlatmt(
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        dlarot(
-                                            true,
-                                            false,
-                                            ((jr + jku) < n),
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut dummy,
-                                            &mut extra,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                true,
+                                                false,
+                                                ((jr + jku) < n),
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut dummy,
+                                                &mut extra,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ir = jr;
@@ -2981,33 +2737,24 @@ pub fn dlatmt(
                                                 - (((ir - (iskew * jch)) + ioffst) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            dlarot(
-                                                false,
-                                                ilextr,
-                                                iltemp,
-                                                ((irow + 2) - ir),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut temp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((ir - (iskew * jch)) + ioffst) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    ilextr,
+                                                    iltemp,
+                                                    ((irow + 2) - ir),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut temp,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -3026,33 +2773,25 @@ pub fn dlatmt(
                                                     - (((irow - (iskew * jch)) + ioffst) - 1
                                                         + (jch - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * jch)) + ioffst) - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dlarot(
-                                                    true,
-                                                    true,
-                                                    (((jch + jkl) + jku) <= iendch),
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut temp,
-                                                    &mut extra,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * jch)) + ioffst) - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * jch)) + ioffst)
+                                                        - 1
+                                                        + (jch - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        true,
+                                                        true,
+                                                        (((jch + jkl) + jku) <= iendch),
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut temp,
+                                                        &mut extra,
+                                                    )?;
+                                                }
                                             }
                                             ir = irow;
                                         }
@@ -3081,17 +2820,19 @@ pub fn dlatmt(
                 }
                 {
                     let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                    let mut w2_ = vwin(
+                    let mut w2_ = swin(
                         a,
                         (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        mnmin,
+                        (ilda + 1),
                     );
                     let w2_o = w2_.clone();
-                    dcopy(mnmin, d, 1, &mut w2_, (ilda + 1));
-                    vput_(
+                    dcopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
+                    sput_(
                         a,
                         (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        mnmin,
+                        (ilda + 1),
                         &w2_,
                         &w2_o,
                     );
@@ -3119,66 +2860,48 @@ pub fn dlatmt(
                                         - (((irow - (iskew * jc)) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    dlarot(
-                                        false,
-                                        (jc > k),
-                                        true,
-                                        il,
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut extra,
-                                        &mut temp,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = (((irow - (iskew * jc)) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            false,
+                                            (jc > k),
+                                            true,
+                                            il,
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut extra,
+                                            &mut temp,
+                                        )?;
+                                    }
                                 }
                                 {
                                     let w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    dlarot(
-                                        true,
-                                        true,
-                                        false,
-                                        (imin(k, (n - jc)) + 1),
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut temp,
-                                        &mut dummy,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            true,
+                                            true,
+                                            false,
+                                            (imin(k, (n - jc)) + 1),
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut temp,
+                                            &mut dummy,
+                                        )?;
+                                    }
                                 }
                                 icol = jc;
                                 {
@@ -3204,33 +2927,24 @@ pub fn dlatmt(
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            dlarot(
-                                                true,
-                                                true,
-                                                true,
-                                                (k + 2),
-                                                c,
-                                                -(s),
-                                                &mut w2_,
-                                                ilda,
-                                                &mut temp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    true,
+                                                    true,
+                                                    (k + 2),
+                                                    c,
+                                                    -(s),
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut temp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         irow = imax(1, (jch - k));
                                         il = imin((jch + 1), (k + 2));
@@ -3240,33 +2954,24 @@ pub fn dlatmt(
                                                 - (((irow - (iskew * jch)) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            dlarot(
-                                                false,
-                                                (jch > k),
-                                                true,
-                                                il,
-                                                c,
-                                                -(s),
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut temp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((irow - (iskew * jch)) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    (jch > k),
+                                                    true,
+                                                    il,
+                                                    c,
+                                                    -(s),
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut temp,
+                                                )?;
+                                            }
                                         }
                                         icol = jch;
 
@@ -3337,17 +3042,19 @@ pub fn dlatmt(
                 }
                 {
                     let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                    let mut w2_ = vwin(
+                    let mut w2_ = swin(
                         a,
                         (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        mnmin,
+                        (ilda + 1),
                     );
                     let w2_o = w2_.clone();
-                    dcopy(mnmin, d, 1, &mut w2_, (ilda + 1));
-                    vput_(
+                    dcopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
+                    sput_(
                         a,
                         (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        mnmin,
+                        (ilda + 1),
                         &w2_,
                         &w2_o,
                     );
@@ -3374,33 +3081,24 @@ pub fn dlatmt(
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    dlarot(
-                                        false,
-                                        true,
-                                        ((n - jc) > k),
-                                        il,
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut temp,
-                                        &mut extra,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            false,
+                                            true,
+                                            ((n - jc) > k),
+                                            il,
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut temp,
+                                            &mut extra,
+                                        )?;
+                                    }
                                 }
                                 icol = imax(1, ((jc - k) + 1));
                                 {
@@ -3408,33 +3106,24 @@ pub fn dlatmt(
                                         - (((jc - (iskew * icol)) + ioffg) - 1
                                             + (icol - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    dlarot(
-                                        true,
-                                        false,
-                                        true,
-                                        ((jc + 2) - icol),
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut dummy,
-                                        &mut temp,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = (((jc - (iskew * icol)) + ioffg) - 1
+                                            + (icol - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            true,
+                                            false,
+                                            true,
+                                            ((jc + 2) - icol),
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut dummy,
+                                            &mut temp,
+                                        )?;
+                                    }
                                 }
                                 icol = jc;
                                 {
@@ -3456,33 +3145,24 @@ pub fn dlatmt(
                                                 - (((jch - (iskew * icol)) + ioffg) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            dlarot(
-                                                true,
-                                                true,
-                                                true,
-                                                (k + 2),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut temp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((jch - (iskew * icol)) + ioffg) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    true,
+                                                    true,
+                                                    (k + 2),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut temp,
+                                                )?;
+                                            }
                                         }
                                         il = imin(((n + 1) - jch), (k + 2));
                                         extra = zero;
@@ -3491,33 +3171,24 @@ pub fn dlatmt(
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            dlarot(
-                                                false,
-                                                true,
-                                                ((n - jch) > k),
-                                                il,
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut temp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    true,
+                                                    ((n - jch) > k),
+                                                    il,
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut temp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         icol = jch;
 
@@ -3583,20 +3254,26 @@ pub fn dlatmt(
         if (isym == 1) {
             {
                 let w2_n = (work.len() as i32 - 0).max(1);
-                let mut w2_ = vwin(work, 0, w2_n);
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (mr) + (nc))));
                 let w2_o = w2_.clone();
                 dlagge(mr, nc, llb, uub, d, a, lda, iseed, &mut w2_)?;
                 iinfo = 0;
-                vput_(work, 0, w2_n, &w2_, &w2_o);
+                vput_(
+                    work,
+                    0,
+                    i32::min(w2_n, i32::max(1, (mr) + (nc))),
+                    &w2_,
+                    &w2_o,
+                );
             }
         } else {
             {
                 let w2_n = (work.len() as i32 - 0).max(1);
-                let mut w2_ = vwin(work, 0, w2_n);
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))));
                 let w2_o = w2_.clone();
                 dlagsy(m, llb, d, a, lda, iseed, &mut w2_)?;
                 iinfo = 0;
-                vput_(work, 0, w2_n, &w2_, &w2_o);
+                vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))), &w2_, &w2_o);
             }
         }
         if (iinfo != 0) {
@@ -4129,33 +3806,24 @@ pub fn clatmt(
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        clarot(
-                                            true,
-                                            (jr > jkl),
-                                            false,
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut extra,
-                                            &mut dummy,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                true,
+                                                (jr > jkl),
+                                                false,
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut extra,
+                                                &mut dummy,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ir = jr;
@@ -4194,25 +3862,15 @@ pub fn clatmt(
                                                 - (((irow - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            clarot(
-                                                false, iltemp, true, il, c, s, &mut w2_, ilda,
-                                                &mut ctemp, &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((irow - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false, iltemp, true, il, c, s, a_c, w2_o, ilda,
+                                                    &mut ctemp, &mut extra,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -4242,33 +3900,25 @@ pub fn clatmt(
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                clarot(
-                                                    true,
-                                                    (jch > (jku + jkl)),
-                                                    true,
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut extra,
-                                                    &mut ctemp,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        true,
+                                                        (jch > (jku + jkl)),
+                                                        true,
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut extra,
+                                                        &mut ctemp,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                             ir = irow;
@@ -4316,33 +3966,24 @@ pub fn clatmt(
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        clarot(
-                                            false,
-                                            (jc > jku),
-                                            false,
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut extra,
-                                            &mut dummy,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                false,
+                                                (jc > jku),
+                                                false,
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut extra,
+                                                &mut dummy,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ic = jc;
@@ -4381,25 +4022,15 @@ pub fn clatmt(
                                                 - (((ir - (iskew * icol)) + ioffst) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            clarot(
-                                                true, iltemp, true, il, c, s, &mut w2_, ilda,
-                                                &mut ctemp, &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((ir - (iskew * icol)) + ioffst) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true, iltemp, true, il, c, s, a_c, w2_o, ilda,
+                                                    &mut ctemp, &mut extra,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -4429,33 +4060,25 @@ pub fn clatmt(
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                clarot(
-                                                    false,
-                                                    (jch > (jkl + jku)),
-                                                    true,
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut extra,
-                                                    &mut ctemp,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        false,
+                                                        (jch > (jkl + jku)),
+                                                        true,
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut extra,
+                                                        &mut ctemp,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                             ir = irow;
@@ -4505,33 +4128,24 @@ pub fn clatmt(
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        clarot(
-                                            false,
-                                            false,
-                                            ((jc + jkl) < m),
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut dummy,
-                                            &mut extra,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                false,
+                                                false,
+                                                ((jc + jkl) < m),
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut dummy,
+                                                &mut extra,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ic = jc;
@@ -4567,33 +4181,24 @@ pub fn clatmt(
                                                 - (((jch - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            clarot(
-                                                true,
-                                                ilextr,
-                                                iltemp,
-                                                ((icol + 2) - ic),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut ctemp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((jch - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    ilextr,
+                                                    iltemp,
+                                                    ((icol + 2) - ic),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut ctemp,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -4618,33 +4223,25 @@ pub fn clatmt(
                                                     - (((jch - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((jch - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                clarot(
-                                                    false,
-                                                    true,
-                                                    (((jch + jkl) + jku) <= iendch),
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut ctemp,
-                                                    &mut extra,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((jch - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((jch - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        false,
+                                                        true,
+                                                        (((jch + jkl) + jku) <= iendch),
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut ctemp,
+                                                        &mut extra,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                         }
@@ -4692,33 +4289,24 @@ pub fn clatmt(
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        clarot(
-                                            true,
-                                            false,
-                                            ((jr + jku) < n),
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut dummy,
-                                            &mut extra,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                true,
+                                                false,
+                                                ((jr + jku) < n),
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut dummy,
+                                                &mut extra,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ir = jr;
@@ -4754,33 +4342,24 @@ pub fn clatmt(
                                                 - (((ir - (iskew * jch)) + ioffst) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            clarot(
-                                                false,
-                                                ilextr,
-                                                iltemp,
-                                                ((irow + 2) - ir),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut ctemp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((ir - (iskew * jch)) + ioffst) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    ilextr,
+                                                    iltemp,
+                                                    ((irow + 2) - ir),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut ctemp,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -4805,33 +4384,25 @@ pub fn clatmt(
                                                     - (((irow - (iskew * jch)) + ioffst) - 1
                                                         + (jch - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * jch)) + ioffst) - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                clarot(
-                                                    true,
-                                                    true,
-                                                    (((jch + jkl) + jku) <= iendch),
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut ctemp,
-                                                    &mut extra,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * jch)) + ioffst) - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * jch)) + ioffst)
+                                                        - 1
+                                                        + (jch - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        true,
+                                                        true,
+                                                        (((jch + jkl) + jku) <= iendch),
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut ctemp,
+                                                        &mut extra,
+                                                    )?;
+                                                }
                                             }
                                             ir = irow;
                                         }
@@ -4904,66 +4475,48 @@ pub fn clatmt(
                                         - (((irow - (iskew * jc)) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    clarot(
-                                        false,
-                                        (jc > k),
-                                        true,
-                                        il,
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut extra,
-                                        &mut ctemp,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = (((irow - (iskew * jc)) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            false,
+                                            (jc > k),
+                                            true,
+                                            il,
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut extra,
+                                            &mut ctemp,
+                                        )?;
+                                    }
                                 }
                                 {
                                     let w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    clarot(
-                                        true,
-                                        true,
-                                        false,
-                                        (imin(k, (n - jc)) + 1),
-                                        ct,
-                                        st,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut ctemp,
-                                        &mut dummy,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            true,
+                                            true,
+                                            false,
+                                            (imin(k, (n - jc)) + 1),
+                                            ct,
+                                            st,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut ctemp,
+                                            &mut dummy,
+                                        )?;
+                                    }
                                 }
                                 icol = jc;
                                 {
@@ -5003,33 +4556,24 @@ pub fn clatmt(
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            clarot(
-                                                true,
-                                                true,
-                                                true,
-                                                (k + 2),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut ctemp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    true,
+                                                    true,
+                                                    (k + 2),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut ctemp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         irow = imax(1, (jch - k));
                                         il = imin((jch + 1), (k + 2));
@@ -5039,33 +4583,24 @@ pub fn clatmt(
                                                 - (((irow - (iskew * jch)) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            clarot(
-                                                false,
-                                                (jch > k),
-                                                true,
-                                                il,
-                                                ct,
-                                                st,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut ctemp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((irow - (iskew * jch)) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    (jch > k),
+                                                    true,
+                                                    il,
+                                                    ct,
+                                                    st,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut ctemp,
+                                                )?;
+                                            }
                                         }
                                         icol = jch;
 
@@ -5195,33 +4730,24 @@ pub fn clatmt(
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    clarot(
-                                        false,
-                                        true,
-                                        ((n - jc) > k),
-                                        il,
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut ctemp,
-                                        &mut extra,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            false,
+                                            true,
+                                            ((n - jc) > k),
+                                            il,
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut ctemp,
+                                            &mut extra,
+                                        )?;
+                                    }
                                 }
                                 icol = imax(1, ((jc - k) + 1));
                                 {
@@ -5229,33 +4755,24 @@ pub fn clatmt(
                                         - (((jc - (iskew * icol)) + ioffg) - 1
                                             + (icol - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    clarot(
-                                        true,
-                                        false,
-                                        true,
-                                        ((jc + 2) - icol),
-                                        ct,
-                                        st,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut dummy,
-                                        &mut ctemp,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = (((jc - (iskew * icol)) + ioffg) - 1
+                                            + (icol - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            true,
+                                            false,
+                                            true,
+                                            ((jc + 2) - icol),
+                                            ct,
+                                            st,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut dummy,
+                                            &mut ctemp,
+                                        )?;
+                                    }
                                 }
                                 icol = jc;
                                 {
@@ -5291,33 +4808,24 @@ pub fn clatmt(
                                                 - (((jch - (iskew * icol)) + ioffg) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            clarot(
-                                                true,
-                                                true,
-                                                true,
-                                                (k + 2),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut ctemp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((jch - (iskew * icol)) + ioffg) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    true,
+                                                    true,
+                                                    (k + 2),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut ctemp,
+                                                )?;
+                                            }
                                         }
                                         il = imin(((n + 1) - jch), (k + 2));
                                         extra = czero;
@@ -5326,33 +4834,24 @@ pub fn clatmt(
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            clarot(
-                                                false,
-                                                true,
-                                                ((n - jch) > k),
-                                                il,
-                                                ct,
-                                                st,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut ctemp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    true,
+                                                    ((n - jch) > k),
+                                                    il,
+                                                    ct,
+                                                    st,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut ctemp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         icol = jch;
 
@@ -5445,30 +4944,36 @@ pub fn clatmt(
         if (isym == 1) {
             {
                 let w2_n = (work.len() as i32 - 0).max(1);
-                let mut w2_ = vwin(work, 0, w2_n);
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (mr) + (nc))));
                 let w2_o = w2_.clone();
                 clagge(mr, nc, llb, uub, d, a, lda, iseed, &mut w2_)?;
                 iinfo = 0;
-                vput_(work, 0, w2_n, &w2_, &w2_o);
+                vput_(
+                    work,
+                    0,
+                    i32::min(w2_n, i32::max(1, (mr) + (nc))),
+                    &w2_,
+                    &w2_o,
+                );
             }
         } else {
             if csym {
                 {
                     let w2_n = (work.len() as i32 - 0).max(1);
-                    let mut w2_ = vwin(work, 0, w2_n);
+                    let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))));
                     let w2_o = w2_.clone();
                     clagsy(m, llb, d, a, lda, iseed, &mut w2_)?;
                     iinfo = 0;
-                    vput_(work, 0, w2_n, &w2_, &w2_o);
+                    vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))), &w2_, &w2_o);
                 }
             } else {
                 {
                     let w2_n = (work.len() as i32 - 0).max(1);
-                    let mut w2_ = vwin(work, 0, w2_n);
+                    let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))));
                     let w2_o = w2_.clone();
                     claghe(m, llb, d, a, lda, iseed, &mut w2_)?;
                     iinfo = 0;
-                    vput_(work, 0, w2_n, &w2_, &w2_o);
+                    vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))), &w2_, &w2_o);
                 }
             }
         }
@@ -6002,33 +5507,24 @@ pub fn zlatmt(
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        zlarot(
-                                            true,
-                                            (jr > jkl),
-                                            false,
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut extra,
-                                            &mut dummy,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                true,
+                                                (jr > jkl),
+                                                false,
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut extra,
+                                                &mut dummy,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ir = jr;
@@ -6067,25 +5563,15 @@ pub fn zlatmt(
                                                 - (((irow - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            zlarot(
-                                                false, iltemp, true, il, c, s, &mut w2_, ilda,
-                                                &mut ztemp, &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((irow - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((irow - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false, iltemp, true, il, c, s, a_c, w2_o, ilda,
+                                                    &mut ztemp, &mut extra,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -6115,33 +5601,25 @@ pub fn zlatmt(
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zlarot(
-                                                    true,
-                                                    (jch > (jku + jkl)),
-                                                    true,
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut extra,
-                                                    &mut ztemp,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        true,
+                                                        (jch > (jku + jkl)),
+                                                        true,
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut extra,
+                                                        &mut ztemp,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                             ir = irow;
@@ -6189,33 +5667,24 @@ pub fn zlatmt(
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        zlarot(
-                                            false,
-                                            (jc > jku),
-                                            false,
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut extra,
-                                            &mut dummy,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                false,
+                                                (jc > jku),
+                                                false,
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut extra,
+                                                &mut dummy,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ic = jc;
@@ -6254,25 +5723,15 @@ pub fn zlatmt(
                                                 - (((ir - (iskew * icol)) + ioffst) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            zlarot(
-                                                true, iltemp, true, il, c, s, &mut w2_, ilda,
-                                                &mut ztemp, &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((ir - (iskew * icol)) + ioffst) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((ir - (iskew * icol)) + ioffst) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true, iltemp, true, il, c, s, a_c, w2_o, ilda,
+                                                    &mut ztemp, &mut extra,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -6302,33 +5761,25 @@ pub fn zlatmt(
                                                     - (((irow - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zlarot(
-                                                    false,
-                                                    (jch > (jkl + jku)),
-                                                    true,
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut extra,
-                                                    &mut ztemp,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        false,
+                                                        (jch > (jkl + jku)),
+                                                        true,
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut extra,
+                                                        &mut ztemp,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                             ir = irow;
@@ -6378,33 +5829,24 @@ pub fn zlatmt(
                                             - (((irow - (iskew * jc)) + ioffst) - 1
                                                 + (jc - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        zlarot(
-                                            false,
-                                            false,
-                                            ((jc + jkl) < m),
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut dummy,
-                                            &mut extra,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((irow - (iskew * jc)) + ioffst) - 1
-                                                + (jc - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((irow - (iskew * jc)) + ioffst) - 1
+                                                + (jc - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                false,
+                                                false,
+                                                ((jc + jkl) < m),
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut dummy,
+                                                &mut extra,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ic = jc;
@@ -6440,33 +5882,24 @@ pub fn zlatmt(
                                                 - (((jch - (iskew * ic)) + ioffst) - 1
                                                     + (ic - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            zlarot(
-                                                true,
-                                                ilextr,
-                                                iltemp,
-                                                ((icol + 2) - ic),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut ztemp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((jch - (iskew * ic)) + ioffst) - 1
-                                                    + (ic - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((jch - (iskew * ic)) + ioffst) - 1
+                                                    + (ic - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    ilextr,
+                                                    iltemp,
+                                                    ((icol + 2) - ic),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut ztemp,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -6491,33 +5924,25 @@ pub fn zlatmt(
                                                     - (((jch - (iskew * icol)) + ioffst) - 1
                                                         + (icol - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((jch - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zlarot(
-                                                    false,
-                                                    true,
-                                                    (((jch + jkl) + jku) <= iendch),
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut ztemp,
-                                                    &mut extra,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((jch - (iskew * icol)) + ioffst) - 1
-                                                        + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((jch - (iskew * icol)) + ioffst)
+                                                        - 1
+                                                        + (icol - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        false,
+                                                        true,
+                                                        (((jch + jkl) + jku) <= iendch),
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut ztemp,
+                                                        &mut extra,
+                                                    )?;
+                                                }
                                             }
                                             ic = icol;
                                         }
@@ -6565,33 +5990,24 @@ pub fn zlatmt(
                                             - (((jr - (iskew * icol)) + ioffst) - 1
                                                 + (icol - 1) * (a.get_shape()[0] as i32)))
                                             .max(1);
-                                        let mut w2_ = vwin(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        zlarot(
-                                            true,
-                                            false,
-                                            ((jr + jku) < n),
-                                            il,
-                                            c,
-                                            s,
-                                            &mut w2_,
-                                            ilda,
-                                            &mut dummy,
-                                            &mut extra,
-                                        )?;
-                                        vput_(
-                                            a,
-                                            (((jr - (iskew * icol)) + ioffst) - 1
-                                                + (icol - 1) * (a.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
+                                        {
+                                            let w2_o = (((jr - (iskew * icol)) + ioffst) - 1
+                                                + (icol - 1) * (a.get_shape()[0] as i32));
+                                            let a_c = cells_of(a.get_data_mut());
+                                            crate::larot::larot_k(
+                                                true,
+                                                false,
+                                                ((jr + jku) < n),
+                                                il,
+                                                c,
+                                                s,
+                                                a_c,
+                                                w2_o,
+                                                ilda,
+                                                &mut dummy,
+                                                &mut extra,
+                                            )?;
+                                        }
                                     }
                                 }
                                 ir = jr;
@@ -6627,33 +6043,24 @@ pub fn zlatmt(
                                                 - (((ir - (iskew * jch)) + ioffst) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            zlarot(
-                                                false,
-                                                ilextr,
-                                                iltemp,
-                                                ((irow + 2) - ir),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut ztemp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((ir - (iskew * jch)) + ioffst) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((ir - (iskew * jch)) + ioffst) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    ilextr,
+                                                    iltemp,
+                                                    ((irow + 2) - ir),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut ztemp,
+                                                )?;
+                                            }
                                         }
                                         if iltemp {
                                             {
@@ -6678,33 +6085,25 @@ pub fn zlatmt(
                                                     - (((irow - (iskew * jch)) + ioffst) - 1
                                                         + (jch - 1) * (a.get_shape()[0] as i32)))
                                                     .max(1);
-                                                let mut w2_ = vwin(
-                                                    a,
-                                                    (((irow - (iskew * jch)) + ioffst) - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zlarot(
-                                                    true,
-                                                    true,
-                                                    (((jch + jkl) + jku) <= iendch),
-                                                    il,
-                                                    c,
-                                                    s,
-                                                    &mut w2_,
-                                                    ilda,
-                                                    &mut ztemp,
-                                                    &mut extra,
-                                                )?;
-                                                vput_(
-                                                    a,
-                                                    (((irow - (iskew * jch)) + ioffst) - 1
-                                                        + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                    w2_n,
-                                                    &w2_,
-                                                    &w2_o,
-                                                );
+                                                {
+                                                    let w2_o = (((irow - (iskew * jch)) + ioffst)
+                                                        - 1
+                                                        + (jch - 1) * (a.get_shape()[0] as i32));
+                                                    let a_c = cells_of(a.get_data_mut());
+                                                    crate::larot::larot_k(
+                                                        true,
+                                                        true,
+                                                        (((jch + jkl) + jku) <= iendch),
+                                                        il,
+                                                        c,
+                                                        s,
+                                                        a_c,
+                                                        w2_o,
+                                                        ilda,
+                                                        &mut ztemp,
+                                                        &mut extra,
+                                                    )?;
+                                                }
                                             }
                                             ir = irow;
                                         }
@@ -6777,66 +6176,48 @@ pub fn zlatmt(
                                         - (((irow - (iskew * jc)) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    zlarot(
-                                        false,
-                                        (jc > k),
-                                        true,
-                                        il,
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut extra,
-                                        &mut ztemp,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        (((irow - (iskew * jc)) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = (((irow - (iskew * jc)) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            false,
+                                            (jc > k),
+                                            true,
+                                            il,
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut extra,
+                                            &mut ztemp,
+                                        )?;
+                                    }
                                 }
                                 {
                                     let w2_n = (a.len() as i32
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    zlarot(
-                                        true,
-                                        true,
-                                        false,
-                                        (imin(k, (n - jc)) + 1),
-                                        ct,
-                                        st,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut ztemp,
-                                        &mut dummy,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            true,
+                                            true,
+                                            false,
+                                            (imin(k, (n - jc)) + 1),
+                                            ct,
+                                            st,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut ztemp,
+                                            &mut dummy,
+                                        )?;
+                                    }
                                 }
                                 icol = jc;
                                 {
@@ -6876,33 +6257,24 @@ pub fn zlatmt(
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            zlarot(
-                                                true,
-                                                true,
-                                                true,
-                                                (k + 2),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut ztemp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    true,
+                                                    true,
+                                                    (k + 2),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut ztemp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         irow = imax(1, (jch - k));
                                         il = imin((jch + 1), (k + 2));
@@ -6912,33 +6284,24 @@ pub fn zlatmt(
                                                 - (((irow - (iskew * jch)) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            zlarot(
-                                                false,
-                                                (jch > k),
-                                                true,
-                                                il,
-                                                ct,
-                                                st,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut ztemp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((irow - (iskew * jch)) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((irow - (iskew * jch)) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    (jch > k),
+                                                    true,
+                                                    il,
+                                                    ct,
+                                                    st,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut ztemp,
+                                                )?;
+                                            }
                                         }
                                         icol = jch;
 
@@ -7068,33 +6431,24 @@ pub fn zlatmt(
                                         - ((((1 - iskew) * jc) + ioffg) - 1
                                             + (jc - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    zlarot(
-                                        false,
-                                        true,
-                                        ((n - jc) > k),
-                                        il,
-                                        c,
-                                        s,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut ztemp,
-                                        &mut extra,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        ((((1 - iskew) * jc) + ioffg) - 1
-                                            + (jc - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = ((((1 - iskew) * jc) + ioffg) - 1
+                                            + (jc - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            false,
+                                            true,
+                                            ((n - jc) > k),
+                                            il,
+                                            c,
+                                            s,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut ztemp,
+                                            &mut extra,
+                                        )?;
+                                    }
                                 }
                                 icol = imax(1, ((jc - k) + 1));
                                 {
@@ -7102,33 +6456,24 @@ pub fn zlatmt(
                                         - (((jc - (iskew * icol)) + ioffg) - 1
                                             + (icol - 1) * (a.get_shape()[0] as i32)))
                                         .max(1);
-                                    let mut w2_ = vwin(
-                                        a,
-                                        (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    zlarot(
-                                        true,
-                                        false,
-                                        true,
-                                        ((jc + 2) - icol),
-                                        ct,
-                                        st,
-                                        &mut w2_,
-                                        ilda,
-                                        &mut dummy,
-                                        &mut ztemp,
-                                    )?;
-                                    vput_(
-                                        a,
-                                        (((jc - (iskew * icol)) + ioffg) - 1
-                                            + (icol - 1) * (a.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    {
+                                        let w2_o = (((jc - (iskew * icol)) + ioffg) - 1
+                                            + (icol - 1) * (a.get_shape()[0] as i32));
+                                        let a_c = cells_of(a.get_data_mut());
+                                        crate::larot::larot_k(
+                                            true,
+                                            false,
+                                            true,
+                                            ((jc + 2) - icol),
+                                            ct,
+                                            st,
+                                            a_c,
+                                            w2_o,
+                                            ilda,
+                                            &mut dummy,
+                                            &mut ztemp,
+                                        )?;
+                                    }
                                 }
                                 icol = jc;
                                 {
@@ -7164,33 +6509,24 @@ pub fn zlatmt(
                                                 - (((jch - (iskew * icol)) + ioffg) - 1
                                                     + (icol - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            zlarot(
-                                                true,
-                                                true,
-                                                true,
-                                                (k + 2),
-                                                c,
-                                                s,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut extra,
-                                                &mut ztemp,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                (((jch - (iskew * icol)) + ioffg) - 1
-                                                    + (icol - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = (((jch - (iskew * icol)) + ioffg) - 1
+                                                    + (icol - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    true,
+                                                    true,
+                                                    true,
+                                                    (k + 2),
+                                                    c,
+                                                    s,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut extra,
+                                                    &mut ztemp,
+                                                )?;
+                                            }
                                         }
                                         il = imin(((n + 1) - jch), (k + 2));
                                         extra = czero;
@@ -7199,33 +6535,24 @@ pub fn zlatmt(
                                                 - ((((1 - iskew) * jch) + ioffg) - 1
                                                     + (jch - 1) * (a.get_shape()[0] as i32)))
                                                 .max(1);
-                                            let mut w2_ = vwin(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                            );
-                                            let w2_o = w2_.clone();
-                                            zlarot(
-                                                false,
-                                                true,
-                                                ((n - jch) > k),
-                                                il,
-                                                ct,
-                                                st,
-                                                &mut w2_,
-                                                ilda,
-                                                &mut ztemp,
-                                                &mut extra,
-                                            )?;
-                                            vput_(
-                                                a,
-                                                ((((1 - iskew) * jch) + ioffg) - 1
-                                                    + (jch - 1) * (a.get_shape()[0] as i32)),
-                                                w2_n,
-                                                &w2_,
-                                                &w2_o,
-                                            );
+                                            {
+                                                let w2_o = ((((1 - iskew) * jch) + ioffg) - 1
+                                                    + (jch - 1) * (a.get_shape()[0] as i32));
+                                                let a_c = cells_of(a.get_data_mut());
+                                                crate::larot::larot_k(
+                                                    false,
+                                                    true,
+                                                    ((n - jch) > k),
+                                                    il,
+                                                    ct,
+                                                    st,
+                                                    a_c,
+                                                    w2_o,
+                                                    ilda,
+                                                    &mut ztemp,
+                                                    &mut extra,
+                                                )?;
+                                            }
                                         }
                                         icol = jch;
 
@@ -7318,30 +6645,36 @@ pub fn zlatmt(
         if (isym == 1) {
             {
                 let w2_n = (work.len() as i32 - 0).max(1);
-                let mut w2_ = vwin(work, 0, w2_n);
+                let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (mr) + (nc))));
                 let w2_o = w2_.clone();
                 zlagge(mr, nc, llb, uub, d, a, lda, iseed, &mut w2_)?;
                 iinfo = 0;
-                vput_(work, 0, w2_n, &w2_, &w2_o);
+                vput_(
+                    work,
+                    0,
+                    i32::min(w2_n, i32::max(1, (mr) + (nc))),
+                    &w2_,
+                    &w2_o,
+                );
             }
         } else {
             if csym {
                 {
                     let w2_n = (work.len() as i32 - 0).max(1);
-                    let mut w2_ = vwin(work, 0, w2_n);
+                    let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))));
                     let w2_o = w2_.clone();
                     zlagsy(m, llb, d, a, lda, iseed, &mut w2_)?;
                     iinfo = 0;
-                    vput_(work, 0, w2_n, &w2_, &w2_o);
+                    vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))), &w2_, &w2_o);
                 }
             } else {
                 {
                     let w2_n = (work.len() as i32 - 0).max(1);
-                    let mut w2_ = vwin(work, 0, w2_n);
+                    let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))));
                     let w2_o = w2_.clone();
                     zlaghe(m, llb, d, a, lda, iseed, &mut w2_)?;
                     iinfo = 0;
-                    vput_(work, 0, w2_n, &w2_, &w2_o);
+                    vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (m))), &w2_, &w2_o);
                 }
             }
         }

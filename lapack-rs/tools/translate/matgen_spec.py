@@ -1,5 +1,4 @@
 SPEC = {
- 'larot': ('sdcz', 'Applies a (Givens) rotation to two adjacent rows or columns, with the corner elements held in separate variables.', dict(out_scalars=('XLEFT', 'XRIGHT'))),
  'lahilb': ('sd', 'Generates a scaled Hilbert matrix and its right-hand side with a known exact solution.', dict(drop=(), returns=('INFO',))),
  'lakf2': ('sdcz', 'Forms a matrix of Kronecker products for the generalized Sylvester test problems.', dict()),
  'latm1': ('sdcz', 'Computes the entries of `D(1..n)` as specified by `mode`, `cond` and `irsign`, for the test-matrix generators.', dict()),

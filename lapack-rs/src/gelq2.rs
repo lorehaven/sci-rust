@@ -71,26 +71,13 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
-use crate::larf1f::{clarf1f, dlarf1f, slarf1f, zlarf1f};
+use crate::larf1f::larf1f_s;
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
-use crate::larft_lvl2::{gather_strided, with_slice_mut2d, with_strided_slice_mut};
-use crate::options::Side;
+use crate::larft_lvl2::{gather_strided, with_strided_slice_mut};
+use crate::options::{Side, Trans};
 
 /// A precision-specific `larfg`.
 type Larfg<T> = fn(i32, &mut T, &mut FortranArray<T>, i32, &mut T);
-/// A precision-specific `larf1f`.
-type Larf1f<T> = fn(
-    Side,
-    i32,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-) -> Result<()>;
-
 /// Real Single Precision implementation of `gelq2`
 ///
 /// # Errors
@@ -104,7 +91,7 @@ pub fn sgelq2(
     tau: &mut FortranArray<f32>,
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
-    gelq2(m, n, a, lda, tau, work, slarfg, slarf1f)
+    gelq2(m, n, a, lda, tau, work, slarfg)
 }
 
 /// Real Double Precision implementation of `gelq2`
@@ -120,7 +107,7 @@ pub fn dgelq2(
     tau: &mut FortranArray<f64>,
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
-    gelq2(m, n, a, lda, tau, work, dlarfg, dlarf1f)
+    gelq2(m, n, a, lda, tau, work, dlarfg)
 }
 
 /// Complex Single Precision implementation of `gelq2`
@@ -136,7 +123,7 @@ pub fn cgelq2(
     tau: &mut FortranArray<num::complex::Complex<f32>>,
     work: &mut FortranArray<num::complex::Complex<f32>>,
 ) -> Result<()> {
-    gelq2(m, n, a, lda, tau, work, clarfg, clarf1f)
+    gelq2(m, n, a, lda, tau, work, clarfg)
 }
 
 /// Complex Double Precision implementation of `gelq2`
@@ -152,7 +139,7 @@ pub fn zgelq2(
     tau: &mut FortranArray<num::complex::Complex<f64>>,
     work: &mut FortranArray<num::complex::Complex<f64>>,
 ) -> Result<()> {
-    gelq2(m, n, a, lda, tau, work, zlarfg, zlarf1f)
+    gelq2(m, n, a, lda, tau, work, zlarfg)
 }
 
 /// Generic kernel, shared by all four precisions.
@@ -170,7 +157,6 @@ fn gelq2<T: Scalar<Real = R> + Number, R: RealScalar>(
     tau: &mut FortranArray<T>,
     work: &mut FortranArray<T>,
     larfg: Larfg<T>,
-    larf1f: Larf1f<T>,
 ) -> Result<()> {
     if m < 0 {
         return Err(LapackError::invalid_argument(1, "M must be non-negative"));
@@ -227,11 +213,25 @@ fn gelq2<T: Scalar<Real = R> + Number, R: RealScalar>(
             let v = gather_strided(a_data, idx(i, i), span, ldau);
             let mi = (mu - i - 1) as i32;
             let ni = span as i32;
-            let c_offset = idx(i + 1, i);
-            let c_len = ldau * (span - 1) + (mu - i - 1);
-            with_slice_mut2d(a_data, c_offset, c_len, ldau, |c| {
-                larf1f(Side::Right, mi, ni, &v, 1, taui, c, lda, work)
-            })?;
+            let trans = if size_of::<T>() == size_of::<R>() {
+                Trans::Transpose
+            } else {
+                Trans::ConjugateTranspose
+            };
+            larf1f_s(
+                Side::Right,
+                mi,
+                ni,
+                v.get_data(),
+                0,
+                1,
+                taui,
+                a_data,
+                idx(i + 1, i),
+                lda,
+                work.get_data_mut(),
+                trans,
+            )?;
         }
 
         // Conjugate A(i, i..n) back.

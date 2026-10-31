@@ -124,6 +124,22 @@ pub fn ztrmm(
     trmm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
 }
 
+/// `B(:, dst) += temp * B(:, src)` over the first `m` rows (`dst != src`).
+#[allow(clippy::cast_sign_loss)]
+fn axpy_cols<N: Number>(b: &mut [N], ld: usize, m: usize, dst: usize, src: usize, temp: N) {
+    let (d, s): (&mut [N], &[N]) = if dst < src {
+        let (lo, hi) = b.split_at_mut(src * ld);
+        (&mut lo[dst * ld..dst * ld + m], &hi[..m])
+    } else {
+        let (lo, hi) = b.split_at_mut(dst * ld);
+        (&mut hi[..m], &lo[src * ld..src * ld + m])
+    };
+    for (x, &y) in d.iter_mut().zip(s) {
+        *x += temp * y;
+    }
+}
+
+#[allow(clippy::cast_sign_loss)]
 pub(crate) fn trmm<N: Number + Scalar>(
     side: Side,
     uplo: Uplo,
@@ -234,111 +250,82 @@ pub(crate) fn trmm<N: Number + Scalar>(
                 }
             }
         } else {
-            // Form B := alpha*op(A)*B.
-            if upper {
-                for j in 1..=n {
-                    for i in (1..=m).rev() {
-                        let mut temp = b[(i, j)];
+            // Form B := alpha*op(A)*B: each B(i,j) is a dot product of two columns.
+            let (ldau, ldbu, mu) = (lda as usize, ldb as usize, m as usize);
+            let a_data = a.get_data();
+            let b_data = b.get_data_mut();
+            for j in 0..n as usize {
+                let col = &mut b_data[j * ldbu..j * ldbu + mu];
+                if upper {
+                    for i in (0..mu).rev() {
+                        let mut temp = col[i];
                         if nounit {
-                            temp *= ca(a[(i, i)]);
+                            temp *= ca(a_data[i + i * ldau]);
                         }
-                        for k in 1..i {
-                            temp += ca(a[(k, i)]) * b[(k, j)];
+                        for (k, &bk) in col[..i].iter().enumerate() {
+                            temp += ca(a_data[k + i * ldau]) * bk;
                         }
-                        b[(i, j)] = alpha * temp;
+                        col[i] = alpha * temp;
                     }
-                }
-            } else {
-                for j in 1..=n {
-                    for i in 1..=m {
-                        let mut temp = b[(i, j)];
+                } else {
+                    for i in 0..mu {
+                        let mut temp = col[i];
                         if nounit {
-                            temp *= ca(a[(i, i)]);
+                            temp *= ca(a_data[i + i * ldau]);
                         }
-                        for k in i + 1..=m {
-                            temp += ca(a[(k, i)]) * b[(k, j)];
+                        for k in i + 1..mu {
+                            temp += ca(a_data[k + i * ldau]) * col[k];
                         }
-                        b[(i, j)] = alpha * temp;
+                        col[i] = alpha * temp;
                     }
                 }
             }
         }
     } else {
+        let (ldau, ldbu, mu, nu) = (lda as usize, ldb as usize, m as usize, n as usize);
+        let a_data = a.get_data();
+        let b_data = b.get_data_mut();
         if transa == Trans::NoTranspose {
             // Form B := alpha*B*A.
-            if upper {
-                for j in (1..=n).rev() {
-                    let mut temp = alpha;
-                    if nounit {
-                        temp *= a[(j, j)];
-                    }
-                    for i in 1..=m {
-                        b[(i, j)] = temp * b[(i, j)];
-                    }
-                    for k in 1..j {
-                        let temp = alpha * a[(k, j)];
-                        for i in 1..=m {
-                            let bik = b[(i, k)];
-                            b[(i, j)] += temp * bik;
-                        }
-                    }
-                }
+            let order: Vec<usize> = if upper {
+                (0..nu).rev().collect()
             } else {
-                for j in 1..=n {
-                    let mut temp = alpha;
-                    if nounit {
-                        temp *= a[(j, j)];
-                    }
-                    for i in 1..=m {
-                        b[(i, j)] = temp * b[(i, j)];
-                    }
-                    for k in j + 1..=n {
-                        let temp = alpha * a[(k, j)];
-                        for i in 1..=m {
-                            let bik = b[(i, k)];
-                            b[(i, j)] += temp * bik;
-                        }
-                    }
+                (0..nu).collect()
+            };
+            for j in order {
+                let mut temp = alpha;
+                if nounit {
+                    temp *= a_data[j + j * ldau];
+                }
+                for x in &mut b_data[j * ldbu..j * ldbu + mu] {
+                    *x = temp * *x;
+                }
+                let ks = if upper { 0..j } else { j + 1..nu };
+                for k in ks {
+                    let temp = alpha * a_data[k + j * ldau];
+                    axpy_cols(b_data, ldbu, mu, j, k, temp);
                 }
             }
         } else {
             // Form B := alpha*B*op(A).
-            if upper {
-                for k in 1..=n {
-                    for j in 1..k {
-                        let temp = alpha * ca(a[(j, k)]);
-                        for i in 1..=m {
-                            let bik = b[(i, k)];
-                            b[(i, j)] += temp * bik;
-                        }
-                    }
-                    let mut temp = alpha;
-                    if nounit {
-                        temp *= ca(a[(k, k)]);
-                    }
-                    if temp != N::one() {
-                        for i in 1..=m {
-                            b[(i, k)] = temp * b[(i, k)];
-                        }
-                    }
-                }
+            let order: Vec<usize> = if upper {
+                (0..nu).collect()
             } else {
-                for k in (1..=n).rev() {
-                    for j in k + 1..=n {
-                        let temp = alpha * ca(a[(j, k)]);
-                        for i in 1..=m {
-                            let bik = b[(i, k)];
-                            b[(i, j)] += temp * bik;
-                        }
-                    }
-                    let mut temp = alpha;
-                    if nounit {
-                        temp *= ca(a[(k, k)]);
-                    }
-                    if temp != N::one() {
-                        for i in 1..=m {
-                            b[(i, k)] = temp * b[(i, k)];
-                        }
+                (0..nu).rev().collect()
+            };
+            for k in order {
+                let js = if upper { 0..k } else { k + 1..nu };
+                for j in js {
+                    let temp = alpha * ca(a_data[j + k * ldau]);
+                    axpy_cols(b_data, ldbu, mu, j, k, temp);
+                }
+                let mut temp = alpha;
+                if nounit {
+                    temp *= ca(a_data[k + k * ldau]);
+                }
+                if temp != N::one() {
+                    for x in &mut b_data[k * ldbu..k * ldbu + mu] {
+                        *x = temp * *x;
                     }
                 }
             }

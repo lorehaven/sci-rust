@@ -43,31 +43,44 @@
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
-use crate::blas::rot::{crot, drot, srot, zrot};
+use crate::blas::rot::rot_cells;
 use crate::blas::scal::{cscal, dscal, sscal, zscal};
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::{vget, vput};
+use crate::helpers::cells::cells_of;
 use crate::largv::{
-    clar2v, clargv, clartv, dlar2v, dlargv, dlartv, slar2v, slargv, slartv, zlar2v, zlargv, zlartv,
+    clar2v_c, clargv_c, clartv_c, dlar2v_c, dlargv_c, dlartv_c, slar2v_c, slargv_c, slartv_c,
+    zlar2v_c, zlargv_c, zlartv_c,
 };
 use crate::lartg::{clartg, dlartg, slartg, zlartg};
 use crate::options::{BandVect, Uplo};
+use std::cell::Cell;
 
 type Fa<T> = FortranArray<T>;
+type CellVec<'a, T> = (&'a [Cell<T>], i32, i32);
 
 struct Kit<T: Number, R: Number> {
     lartg: fn(T, T, &mut R, &mut T, &mut T),
-    largv: fn(i32, &mut Fa<T>, i32, &mut Fa<T>, i32, &mut Fa<R>, i32),
-    lartv: fn(i32, &mut Fa<T>, i32, &mut Fa<T>, i32, &Fa<R>, &Fa<T>, i32),
-    lar2v: fn(i32, &mut Fa<T>, &mut Fa<T>, &mut Fa<T>, i32, &Fa<R>, &Fa<T>, i32),
-    rot: fn(i32, &mut Fa<T>, i32, &mut Fa<T>, i32, R, T),
+    largv_c: fn(i32, CellVec<'_, T>, CellVec<'_, T>, CellVec<'_, R>),
+    lartv_c: fn(i32, CellVec<'_, T>, CellVec<'_, T>, (&[Cell<R>], i32), (&[Cell<T>], i32), i32),
+    lar2v_c: fn(
+        i32,
+        (&[Cell<T>], i32),
+        (&[Cell<T>], i32),
+        (&[Cell<T>], i32),
+        i32,
+        (&[Cell<R>], i32),
+        (&[Cell<T>], i32),
+        i32,
+    ),
+    rot_c: fn(i32, &[Cell<T>], (i32, i32), (i32, i32), R, T),
     scal: fn(i32, T, &mut Fa<T>, i32),
     herm: bool,
 }
 
 macro_rules! sbtrd_wrapper {
     ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty, $herm:expr, $lartg:ident, $largv:ident,
-     $lartv:ident, $lar2v:ident, $rot:ident, $scal:ident) => {
+     $lartv:ident, $lar2v:ident, $rot:ident, $scal:ident, $largv_c:ident, $lartv_c:ident, $lar2v_c:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -80,10 +93,10 @@ macro_rules! sbtrd_wrapper {
         ) -> Result<()> {
             let kit = Kit::<$t, $r> {
                 lartg: $lartg,
-                largv: $largv,
-                lartv: $lartv,
-                lar2v: $lar2v,
-                rot: $rot,
+                largv_c: $largv_c,
+                lartv_c: $lartv_c,
+                lar2v_c: $lar2v_c,
+                rot_c: rot_cells::<$t>,
                 scal: $scal,
                 herm: $herm,
             };
@@ -94,19 +107,19 @@ macro_rules! sbtrd_wrapper {
 
 sbtrd_wrapper!(
     /// Real Single Precision implementation of `sbtrd`
-    ssbtrd, f32, f32, false, slartg, slargv, slartv, slar2v, srot, sscal
+    ssbtrd, f32, f32, false, slartg, slargv, slartv, slar2v, srot, sscal, slargv_c, slartv_c, slar2v_c
 );
 sbtrd_wrapper!(
     /// Real Double Precision implementation of `sbtrd`
-    dsbtrd, f64, f64, false, dlartg, dlargv, dlartv, dlar2v, drot, dscal
+    dsbtrd, f64, f64, false, dlartg, dlargv, dlartv, dlar2v, drot, dscal, dlargv_c, dlartv_c, dlar2v_c
 );
 sbtrd_wrapper!(
     /// Complex Single Precision implementation of `hbtrd`
-    chbtrd, Complex<f32>, f32, true, clartg, clargv, clartv, clar2v, crot, cscal
+    chbtrd, Complex<f32>, f32, true, clartg, clargv, clartv, clar2v, crot, cscal, clargv_c, clartv_c, clar2v_c
 );
 sbtrd_wrapper!(
     /// Complex Double Precision implementation of `hbtrd`
-    zhbtrd, Complex<f64>, f64, true, zlartg, zlargv, zlartv, zlar2v, zrot, zscal
+    zhbtrd, Complex<f64>, f64, true, zlartg, zlargv, zlartv, zlar2v, zrot, zscal, zlargv_c, zlartv_c, zlar2v_c
 );
 
 fn sbtrd<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
@@ -177,64 +190,57 @@ fn sbtrd<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
     let pv = |data: &mut [T], off: usize, inc: i32, cnt: i32, v: &Fa<T>| {
         vput(data, off, inc as usize, cnt.max(0) as usize, v)
     };
-    let gr = |data: &[R], off: usize, inc: i32, cnt: i32| {
-        vget(data, off, inc as usize, cnt.max(0) as usize)
-    };
-    let pr = |data: &mut [R], off: usize, inc: i32, cnt: i32, v: &Fa<R>| {
-        vput(data, off, inc as usize, cnt.max(0) as usize, v)
-    };
 
     // ROT(cnt, a-window(off1,inc1), b-window(off2,inc2), c, s) on a slice
     let rot_ab = |abd: &mut [T], cnt: i32, o1: usize, i1: i32, o2: usize, i2: i32, c: R, s: T| {
-        if cnt <= 0 {
-            return;
-        }
-        let mut xa = gv(abd, o1, i1, cnt);
-        let mut ya = gv(abd, o2, i2, cnt);
-        (kit.rot)(cnt, &mut xa, 1, &mut ya, 1, c, s);
-        pv(abd, o1, i1, cnt, &xa);
-        pv(abd, o2, i2, cnt, &ya);
+        (kit.rot_c)(cnt, cells_of(abd), (o1 as i32, i1), (o2 as i32, i2), c, s);
     };
     let rot_q = |qd: &mut [T], cnt: i32, o1: usize, o2: usize, c: R, s: T| {
-        let mut xa = gv(qd, o1, 1, cnt);
-        let mut ya = gv(qd, o2, 1, cnt);
-        (kit.rot)(cnt, &mut xa, 1, &mut ya, 1, c, s);
-        pv(qd, o1, 1, cnt, &xa);
-        pv(qd, o2, 1, cnt, &ya);
+        (kit.rot_c)(cnt, cells_of(qd), (o1 as i32, 1), (o2 as i32, 1), c, s);
     };
     // LARGV(nr, ab(ox), inca, work(j1), kd1, d(j1), kd1)
     let call_largv = |abd: &mut [T], wd: &mut [T], dd: &mut [R], nr: i32, ox: usize, j1: i32| {
-        let mut xa = gv(abd, ox, inca, nr);
-        let mut ya = gv(wd, x(j1), kd1, nr);
-        let mut ca = gr(dd, x(j1), kd1, nr);
-        (kit.largv)(nr, &mut xa, 1, &mut ya, 1, &mut ca, 1);
-        pv(abd, ox, inca, nr, &xa);
-        pv(wd, x(j1), kd1, nr, &ya);
-        pr(dd, x(j1), kd1, nr, &ca);
+        (kit.largv_c)(
+            nr,
+            (cells_of(abd), ox as i32, inca),
+            (cells_of(wd), x(j1) as i32, kd1),
+            (cells_of(dd), x(j1) as i32, kd1),
+        );
     };
     // LARTV(nr, ab(ox), inca, ab(oy), inca, d(j1), work(j1), kd1)
-    let call_lartv = |abd: &mut [T], wd: &[T], dd: &[R], nr: i32, ox: usize, oy: usize, j1: i32| {
-        let mut xa = gv(abd, ox, inca, nr);
-        let mut ya = gv(abd, oy, inca, nr);
-        let ca = gr(dd, x(j1), kd1, nr);
-        let sa = gv(wd, x(j1), kd1, nr);
-        (kit.lartv)(nr, &mut xa, 1, &mut ya, 1, &ca, &sa, 1);
-        pv(abd, ox, inca, nr, &xa);
-        pv(abd, oy, inca, nr, &ya);
-    };
-    // LAR2V(nr, ab(ox), ab(oy), ab(oz), inca, d(j1), work(j1), kd1)
-    let call_lar2v =
-        |abd: &mut [T], wd: &[T], dd: &[R], nr: i32, ox: usize, oy: usize, oz: usize, j1: i32| {
-            let mut xa = gv(abd, ox, inca, nr);
-            let mut ya = gv(abd, oy, inca, nr);
-            let mut za = gv(abd, oz, inca, nr);
-            let ca = gr(dd, x(j1), kd1, nr);
-            let sa = gv(wd, x(j1), kd1, nr);
-            (kit.lar2v)(nr, &mut xa, &mut ya, &mut za, 1, &ca, &sa, 1);
-            pv(abd, ox, inca, nr, &xa);
-            pv(abd, oy, inca, nr, &ya);
-            pv(abd, oz, inca, nr, &za);
+    let call_lartv =
+        |abd: &mut [T], wd: &mut [T], dd: &mut [R], nr: i32, ox: usize, oy: usize, j1: i32| {
+            let ac = cells_of(abd);
+            (kit.lartv_c)(
+                nr,
+                (ac, ox as i32, inca),
+                (ac, oy as i32, inca),
+                (cells_of(dd), x(j1) as i32),
+                (cells_of(wd), x(j1) as i32),
+                kd1,
+            );
         };
+    // LAR2V(nr, ab(ox), ab(oy), ab(oz), inca, d(j1), work(j1), kd1)
+    let call_lar2v = |abd: &mut [T],
+                      wd: &mut [T],
+                      dd: &mut [R],
+                      nr: i32,
+                      ox: usize,
+                      oy: usize,
+                      oz: usize,
+                      j1: i32| {
+        let ac = cells_of(abd);
+        (kit.lar2v_c)(
+            nr,
+            (ac, ox as i32),
+            (ac, oy as i32),
+            (ac, oz as i32),
+            inca,
+            (cells_of(dd), x(j1) as i32),
+            (cells_of(wd), x(j1) as i32),
+            kd1,
+        );
+    };
     let conj_work = |wd: &mut [T], nr: i32, j1: i32| {
         if kit.herm {
             for k in 0..nr as usize {

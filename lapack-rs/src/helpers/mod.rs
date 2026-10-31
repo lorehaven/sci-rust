@@ -36,6 +36,7 @@ pub(crate) mod jsv;
 
 pub(crate) mod lu;
 
+pub mod cells;
 pub(crate) mod packed;
 pub(crate) mod rfpwin;
 pub(crate) mod rfs;

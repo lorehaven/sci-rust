@@ -60,23 +60,36 @@ use fortran_array::prelude::*;
 use num::complex::Complex;
 
 use crate::blas::ger::ger;
-use crate::blas::rot::{crot, drot, srot, zrot};
+use crate::blas::rot::rot_cells;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block, vget, vput};
+use crate::helpers::blocks::{block, put_block, vget};
+use crate::helpers::cells::cells_of;
 use crate::largv::{
-    clar2v, clargv, clartv, dlar2v, dlargv, dlartv, slar2v, slargv, slartv, zlar2v, zlargv, zlartv,
+    clar2v_c, clargv_c, clartv_c, dlar2v_c, dlargv_c, dlartv_c, slar2v_c, slargv_c, slartv_c,
+    zlar2v_c, zlargv_c, zlartv_c,
 };
 use crate::lartg::{clartg, dlartg, slartg, zlartg};
 use crate::options::{BandVect, Uplo};
+use std::cell::Cell;
 
 type Fa<T> = FortranArray<T>;
+type CellVec<'a, T> = (&'a [Cell<T>], i32, i32);
 
 struct Kit<T: Number, R: Number> {
     lartg: fn(T, T, &mut R, &mut T, &mut T),
-    largv: fn(i32, &mut Fa<T>, i32, &mut Fa<T>, i32, &mut Fa<R>, i32),
-    lartv: fn(i32, &mut Fa<T>, i32, &mut Fa<T>, i32, &Fa<R>, &Fa<T>, i32),
-    lar2v: fn(i32, &mut Fa<T>, &mut Fa<T>, &mut Fa<T>, i32, &Fa<R>, &Fa<T>, i32),
-    rot: fn(i32, &mut Fa<T>, i32, &mut Fa<T>, i32, R, T),
+    largv_c: fn(i32, CellVec<'_, T>, CellVec<'_, T>, CellVec<'_, R>),
+    lartv_c: fn(i32, CellVec<'_, T>, CellVec<'_, T>, (&[Cell<R>], i32), (&[Cell<T>], i32), i32),
+    lar2v_c: fn(
+        i32,
+        (&[Cell<T>], i32),
+        (&[Cell<T>], i32),
+        (&[Cell<T>], i32),
+        i32,
+        (&[Cell<R>], i32),
+        (&[Cell<T>], i32),
+        i32,
+    ),
+    rot_c: fn(i32, &[Cell<T>], (i32, i32), (i32, i32), R, T),
 }
 
 fn o1(i: i32) -> usize {
@@ -99,6 +112,58 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
 }
 
+fn lartv_ws<R: Number>(
+    kit: &Kit<R, R>,
+    n: i32,
+    ab: &mut Fa<R>,
+    ox: usize,
+    incx: i32,
+    oy: usize,
+    incy: i32,
+    w: &mut Fa<R>,
+    oc: usize,
+    os: usize,
+    incc: i32,
+) {
+    let ac = cells_of(ab.get_data_mut());
+    let wc = cells_of(w.get_data_mut());
+    (kit.lartv_c)(
+        n,
+        (ac, ox as i32, incx),
+        (ac, oy as i32, incy),
+        (wc, oc as i32),
+        (wc, os as i32),
+        incc,
+    );
+}
+
+fn lar2v_ws<R: Number>(
+    kit: &Kit<R, R>,
+    n: i32,
+    ab: &mut Fa<R>,
+    ox: usize,
+    oy: usize,
+    oz: usize,
+    inc: i32,
+    w: &mut Fa<R>,
+    oc: usize,
+    os: usize,
+    incc: i32,
+) {
+    let ac = cells_of(ab.get_data_mut());
+    let wc = cells_of(w.get_data_mut());
+    (kit.lar2v_c)(
+        n,
+        (ac, ox as i32),
+        (ac, oy as i32),
+        (ac, oz as i32),
+        inc,
+        (wc, oc as i32),
+        (wc, os as i32),
+        incc,
+    );
+}
+
 fn lartv_w<T: Number, R: Number>(
     kit: &Kit<T, R>,
     n: i32,
@@ -107,23 +172,21 @@ fn lartv_w<T: Number, R: Number>(
     incx: i32,
     oy: usize,
     incy: i32,
-    c: &Fa<R>,
+    c: &mut Fa<R>,
     oc: usize,
-    s: &Fa<T>,
+    s: &mut Fa<T>,
     os: usize,
     incc: i32,
 ) {
-    if n <= 0 {
-        return;
-    }
-    let nu = n as usize;
-    let mut xa = vget(ab.get_data(), ox, incx as usize, nu);
-    let mut ya = vget(ab.get_data(), oy, incy as usize, nu);
-    let ca = vget(c.get_data(), oc, incc as usize, nu);
-    let sa = vget(s.get_data(), os, incc as usize, nu);
-    (kit.lartv)(n, &mut xa, 1, &mut ya, 1, &ca, &sa, 1);
-    vput(ab.get_data_mut(), ox, incx as usize, nu, &xa);
-    vput(ab.get_data_mut(), oy, incy as usize, nu, &ya);
+    let ac = cells_of(ab.get_data_mut());
+    (kit.lartv_c)(
+        n,
+        (ac, ox as i32, incx),
+        (ac, oy as i32, incy),
+        (cells_of(c.get_data_mut()), oc as i32),
+        (cells_of(s.get_data_mut()), os as i32),
+        incc,
+    );
 }
 
 /// `y` and `c` live in one array (the real routines).
@@ -139,17 +202,13 @@ fn largv_w<R: Number>(
     oc: usize,
     incc: i32,
 ) {
-    if n <= 0 {
-        return;
-    }
-    let nu = n as usize;
-    let mut xa = vget(x.get_data(), ox, incx as usize, nu);
-    let mut ya = vget(y.get_data(), oy, incy as usize, nu);
-    let mut ca = vget(y.get_data(), oc, incc as usize, nu);
-    (kit.largv)(n, &mut xa, 1, &mut ya, 1, &mut ca, 1);
-    vput(x.get_data_mut(), ox, incx as usize, nu, &xa);
-    vput(y.get_data_mut(), oy, incy as usize, nu, &ya);
-    vput(y.get_data_mut(), oc, incc as usize, nu, &ca);
+    let yc = cells_of(y.get_data_mut());
+    (kit.largv_c)(
+        n,
+        (cells_of(x.get_data_mut()), ox as i32, incx),
+        (yc, oy as i32, incy),
+        (yc, oc as i32, incc),
+    );
 }
 
 /// `y` and `c` in different arrays (the complex routines).
@@ -166,17 +225,12 @@ fn largv_w2<T: Number, R: Number>(
     oc: usize,
     incc: i32,
 ) {
-    if n <= 0 {
-        return;
-    }
-    let nu = n as usize;
-    let mut xa = vget(x.get_data(), ox, incx as usize, nu);
-    let mut ya = vget(y.get_data(), oy, incy as usize, nu);
-    let mut ca = vget(c.get_data(), oc, incc as usize, nu);
-    (kit.largv)(n, &mut xa, 1, &mut ya, 1, &mut ca, 1);
-    vput(x.get_data_mut(), ox, incx as usize, nu, &xa);
-    vput(y.get_data_mut(), oy, incy as usize, nu, &ya);
-    vput(c.get_data_mut(), oc, incc as usize, nu, &ca);
+    (kit.largv_c)(
+        n,
+        (cells_of(x.get_data_mut()), ox as i32, incx),
+        (cells_of(y.get_data_mut()), oy as i32, incy),
+        (cells_of(c.get_data_mut()), oc as i32, incc),
+    );
 }
 
 fn lar2v_w<T: Number, R: Number>(
@@ -187,25 +241,23 @@ fn lar2v_w<T: Number, R: Number>(
     oy: usize,
     oz: usize,
     inc: i32,
-    c: &Fa<R>,
+    c: &mut Fa<R>,
     oc: usize,
-    s: &Fa<T>,
+    s: &mut Fa<T>,
     os: usize,
     incc: i32,
 ) {
-    if n <= 0 {
-        return;
-    }
-    let nu = n as usize;
-    let mut xa = vget(ab.get_data(), ox, inc as usize, nu);
-    let mut ya = vget(ab.get_data(), oy, inc as usize, nu);
-    let mut za = vget(ab.get_data(), oz, inc as usize, nu);
-    let ca = vget(c.get_data(), oc, incc as usize, nu);
-    let sa = vget(s.get_data(), os, incc as usize, nu);
-    (kit.lar2v)(n, &mut xa, &mut ya, &mut za, 1, &ca, &sa, 1);
-    vput(ab.get_data_mut(), ox, inc as usize, nu, &xa);
-    vput(ab.get_data_mut(), oy, inc as usize, nu, &ya);
-    vput(ab.get_data_mut(), oz, inc as usize, nu, &za);
+    let ac = cells_of(ab.get_data_mut());
+    (kit.lar2v_c)(
+        n,
+        (ac, ox as i32),
+        (ac, oy as i32),
+        (ac, oz as i32),
+        inc,
+        (cells_of(c.get_data_mut()), oc as i32),
+        (cells_of(s.get_data_mut()), os as i32),
+        incc,
+    );
 }
 
 fn rot_w<T: Number, R: Number>(
@@ -219,15 +271,14 @@ fn rot_w<T: Number, R: Number>(
     c: R,
     s: T,
 ) {
-    if n <= 0 {
-        return;
-    }
-    let nu = n as usize;
-    let mut xa = vget(x.get_data(), ox, incx as usize, nu);
-    let mut ya = vget(x.get_data(), oy, incy as usize, nu);
-    (kit.rot)(n, &mut xa, 1, &mut ya, 1, c, s);
-    vput(x.get_data_mut(), ox, incx as usize, nu, &xa);
-    vput(x.get_data_mut(), oy, incy as usize, nu, &ya);
+    (kit.rot_c)(
+        n,
+        cells_of(x.get_data_mut()),
+        (ox as i32, incx),
+        (oy as i32, incy),
+        c,
+        s,
+    );
 }
 
 fn scal_w<T: Scalar<Real = R> + Number, R: RealScalar>(
@@ -503,8 +554,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1(((n + j2) - m)),
                                             o1((j2 - m)),
                                         );
-                                        lartv_w(
-                                            kit, nr, &mut ab, ox, inca, oy, inca, &work, oc, &work,
+                                        lartv_ws(
+                                            kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc,
                                             os, ka1,
                                         );
                                     }
@@ -519,8 +570,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                     o1(((n + j2) - m)),
                                     o1((j2 - m)),
                                 );
-                                lar2v_w(
-                                    kit, nr, &mut ab, ox, oy, oz, inca, &work, oc, &work, os, ka1,
+                                lar2v_ws(
+                                    kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1,
                                 );
                             }
                         }
@@ -537,9 +588,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1(((n + j2) - m)),
                                             o1((j2 - m)),
                                         );
-                                        lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc,
-                                            &work, os, ka1,
+                                        lartv_ws(
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -591,9 +642,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1(((n + j2) - ka)),
                                             o1((j2 - ka)),
                                         );
-                                        lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc,
-                                            &work, os, ka1,
+                                        lartv_ws(
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -651,8 +702,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1((n + j2)),
                                             o1(j2),
                                         );
-                                        lartv_w(
-                                            kit, nr, &mut ab, ox, inca, oy, inca, &work, oc, &work,
+                                        lartv_ws(
+                                            kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc,
                                             os, ka1,
                                         );
                                     }
@@ -667,8 +718,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                     o1((n + j2)),
                                     o1(j2),
                                 );
-                                lar2v_w(
-                                    kit, nr, &mut ab, ox, oy, oz, inca, &work, oc, &work, os, ka1,
+                                lar2v_ws(
+                                    kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1,
                                 );
                             }
                         }
@@ -685,9 +736,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1((n + j2)),
                                             o1(j2),
                                         );
-                                        lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc,
-                                            &work, os, ka1,
+                                        lartv_ws(
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -730,9 +781,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1(((n + j2) - m)),
                                             o1((j2 - m)),
                                         );
-                                        lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc,
-                                            &work, os, ka1,
+                                        lartv_ws(
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -912,8 +963,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1(((n + j2) - m)),
                                             o1((j2 - m)),
                                         );
-                                        lartv_w(
-                                            kit, nr, &mut ab, ox, inca, oy, inca, &work, oc, &work,
+                                        lartv_ws(
+                                            kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc,
                                             os, ka1,
                                         );
                                     }
@@ -928,8 +979,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                     o1(((n + j2) - m)),
                                     o1((j2 - m)),
                                 );
-                                lar2v_w(
-                                    kit, nr, &mut ab, ox, oy, oz, inca, &work, oc, &work, os, ka1,
+                                lar2v_ws(
+                                    kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1,
                                 );
                             }
                         }
@@ -946,9 +997,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1(((n + j2) - m)),
                                             o1((j2 - m)),
                                         );
-                                        lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc,
-                                            &work, os, ka1,
+                                        lartv_ws(
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -1000,9 +1051,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1(((n + j2) - ka)),
                                             o1((j2 - ka)),
                                         );
-                                        lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc,
-                                            &work, os, ka1,
+                                        lartv_ws(
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -1061,8 +1112,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1((n + j2)),
                                             o1(j2),
                                         );
-                                        lartv_w(
-                                            kit, nr, &mut ab, ox, inca, oy, inca, &work, oc, &work,
+                                        lartv_ws(
+                                            kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc,
                                             os, ka1,
                                         );
                                     }
@@ -1077,8 +1128,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                     o1((n + j2)),
                                     o1(j2),
                                 );
-                                lar2v_w(
-                                    kit, nr, &mut ab, ox, oy, oz, inca, &work, oc, &work, os, ka1,
+                                lar2v_ws(
+                                    kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1,
                                 );
                             }
                         }
@@ -1095,9 +1146,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1((n + j2)),
                                             o1(j2),
                                         );
-                                        lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc,
-                                            &work, os, ka1,
+                                        lartv_ws(
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -1140,9 +1191,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                             o1(((n + j2) - m)),
                                             o1((j2 - m)),
                                         );
-                                        lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc,
-                                            &work, os, ka1,
+                                        lartv_ws(
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -1352,8 +1403,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1((n + j1)),
                                         o1(j1),
                                     );
-                                    lartv_w(
-                                        kit, nr, &mut ab, ox, inca, oy, inca, &work, oc, &work, os,
+                                    lartv_ws(
+                                        kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
                                         ka1,
                                     );
                                 }
@@ -1368,9 +1419,7 @@ fn sbgst_real<R: RealScalar + Number>(
                                 o1((n + j1)),
                                 o1(j1),
                             );
-                            lar2v_w(
-                                kit, nr, &mut ab, ox, oy, oz, inca, &work, oc, &work, os, ka1,
-                            );
+                            lar2v_ws(kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1);
                         }
                     }
                     {
@@ -1387,9 +1436,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1((n + j1t)),
                                         o1(j1t),
                                     );
-                                    lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc, &work,
-                                        os, ka1,
+                                    lartv_ws(
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -1441,9 +1490,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1(((((n + m) - kb) + j1t) + ka)),
                                         o1((((m - kb) + j1t) + ka)),
                                     );
-                                    lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc, &work,
-                                        os, ka1,
+                                    lartv_ws(
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -1506,8 +1555,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1((((n + m) - kb) + j1)),
                                         o1(((m - kb) + j1)),
                                     );
-                                    lartv_w(
-                                        kit, nr, &mut ab, ox, inca, oy, inca, &work, oc, &work, os,
+                                    lartv_ws(
+                                        kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
                                         ka1,
                                     );
                                 }
@@ -1522,9 +1571,7 @@ fn sbgst_real<R: RealScalar + Number>(
                                 o1((((n + m) - kb) + j1)),
                                 o1(((m - kb) + j1)),
                             );
-                            lar2v_w(
-                                kit, nr, &mut ab, ox, oy, oz, inca, &work, oc, &work, os, ka1,
-                            );
+                            lar2v_ws(kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1);
                         }
                     }
                     {
@@ -1541,9 +1588,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1((((n + m) - kb) + j1t)),
                                         o1(((m - kb) + j1t)),
                                     );
-                                    lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc, &work,
-                                        os, ka1,
+                                    lartv_ws(
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -1587,9 +1634,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1((n + j1t)),
                                         o1(j1t),
                                     );
-                                    lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc, &work,
-                                        os, ka1,
+                                    lartv_ws(
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -1750,8 +1797,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1((n + j1)),
                                         o1(j1),
                                     );
-                                    lartv_w(
-                                        kit, nr, &mut ab, ox, inca, oy, inca, &work, oc, &work, os,
+                                    lartv_ws(
+                                        kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
                                         ka1,
                                     );
                                 }
@@ -1766,9 +1813,7 @@ fn sbgst_real<R: RealScalar + Number>(
                                 o1((n + j1)),
                                 o1(j1),
                             );
-                            lar2v_w(
-                                kit, nr, &mut ab, ox, oy, oz, inca, &work, oc, &work, os, ka1,
-                            );
+                            lar2v_ws(kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1);
                         }
                     }
                     {
@@ -1785,9 +1830,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1((n + j1t)),
                                         o1(j1t),
                                     );
-                                    lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc, &work,
-                                        os, ka1,
+                                    lartv_ws(
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -1839,9 +1884,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1(((((n + m) - kb) + j1t) + ka)),
                                         o1((((m - kb) + j1t) + ka)),
                                     );
-                                    lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc, &work,
-                                        os, ka1,
+                                    lartv_ws(
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -1903,8 +1948,8 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1((((n + m) - kb) + j1)),
                                         o1(((m - kb) + j1)),
                                     );
-                                    lartv_w(
-                                        kit, nr, &mut ab, ox, inca, oy, inca, &work, oc, &work, os,
+                                    lartv_ws(
+                                        kit, nr, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
                                         ka1,
                                     );
                                 }
@@ -1919,9 +1964,7 @@ fn sbgst_real<R: RealScalar + Number>(
                                 o1((((n + m) - kb) + j1)),
                                 o1(((m - kb) + j1)),
                             );
-                            lar2v_w(
-                                kit, nr, &mut ab, ox, oy, oz, inca, &work, oc, &work, os, ka1,
-                            );
+                            lar2v_ws(kit, nr, &mut ab, ox, oy, oz, inca, &mut work, oc, os, ka1);
                         }
                     }
                     {
@@ -1938,9 +1981,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1((((n + m) - kb) + j1t)),
                                         o1(((m - kb) + j1t)),
                                     );
-                                    lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc, &work,
-                                        os, ka1,
+                                    lartv_ws(
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -1984,9 +2027,9 @@ fn sbgst_real<R: RealScalar + Number>(
                                         o1((n + j1t)),
                                         o1(j1t),
                                     );
-                                    lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &work, oc, &work,
-                                        os, ka1,
+                                    lartv_ws(
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, &mut work, oc, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -2257,8 +2300,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1((j2 - m)),
                                         );
                                         lartv_w(
-                                            kit, nr, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                     l += st_;
@@ -2273,7 +2316,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                     o1((j2 - m)),
                                 );
                                 lar2v_w(
-                                    kit, nr, &mut ab, ox, oy, oz, inca, &rwork, oc, &work, os, ka1,
+                                    kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1,
                                 );
                             }
                             {
@@ -2295,8 +2338,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1((j2 - m)),
                                         );
                                         lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -2350,8 +2393,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1((j2 - ka)),
                                         );
                                         lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -2413,8 +2456,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1(j2),
                                         );
                                         lartv_w(
-                                            kit, nr, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                     l += st_;
@@ -2429,7 +2472,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                     o1(j2),
                                 );
                                 lar2v_w(
-                                    kit, nr, &mut ab, ox, oy, oz, inca, &rwork, oc, &work, os, ka1,
+                                    kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1,
                                 );
                             }
                             {
@@ -2451,8 +2494,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1(j2),
                                         );
                                         lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -2496,8 +2539,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1((j2 - m)),
                                         );
                                         lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -2689,8 +2732,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1((j2 - m)),
                                         );
                                         lartv_w(
-                                            kit, nr, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                     l += st_;
@@ -2705,7 +2748,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                     o1((j2 - m)),
                                 );
                                 lar2v_w(
-                                    kit, nr, &mut ab, ox, oy, oz, inca, &rwork, oc, &work, os, ka1,
+                                    kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1,
                                 );
                             }
                             {
@@ -2727,8 +2770,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1((j2 - m)),
                                         );
                                         lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -2781,8 +2824,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1((j2 - ka)),
                                         );
                                         lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -2845,8 +2888,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1(j2),
                                         );
                                         lartv_w(
-                                            kit, nr, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                     l += st_;
@@ -2861,7 +2904,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                     o1(j2),
                                 );
                                 lar2v_w(
-                                    kit, nr, &mut ab, ox, oy, oz, inca, &rwork, oc, &work, os, ka1,
+                                    kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1,
                                 );
                             }
                             {
@@ -2883,8 +2926,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1(j2),
                                         );
                                         lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -2928,8 +2971,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                             o1((j2 - m)),
                                         );
                                         lartv_w(
-                                            kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc,
-                                            &work, os, ka1,
+                                            kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work,
+                                            os, ka1,
                                         );
                                     }
                                 }
@@ -3151,8 +3194,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1(j1),
                                     );
                                     lartv_w(
-                                        kit, nr, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                                 l += st_;
@@ -3166,9 +3209,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 o1(j1),
                                 o1(j1),
                             );
-                            lar2v_w(
-                                kit, nr, &mut ab, ox, oy, oz, inca, &rwork, oc, &work, os, ka1,
-                            );
+                            lar2v_w(kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1);
                         }
                         {
                             let ox = o1(j1);
@@ -3190,8 +3231,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1(j1t),
                                     );
                                     lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -3244,8 +3285,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1((((m - kb) + j1t) + ka)),
                                     );
                                     lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -3311,8 +3352,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1(((m - kb) + j1)),
                                     );
                                     lartv_w(
-                                        kit, nr, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                                 l += st_;
@@ -3326,9 +3367,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 o1(((m - kb) + j1)),
                                 o1(((m - kb) + j1)),
                             );
-                            lar2v_w(
-                                kit, nr, &mut ab, ox, oy, oz, inca, &rwork, oc, &work, os, ka1,
-                            );
+                            lar2v_w(kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1);
                         }
                         {
                             let ox = o1(((m - kb) + j1));
@@ -3350,8 +3389,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1(((m - kb) + j1t)),
                                     );
                                     lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -3395,8 +3434,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1(j1t),
                                     );
                                     lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -3569,8 +3608,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1(j1),
                                     );
                                     lartv_w(
-                                        kit, nr, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                                 l += st_;
@@ -3584,9 +3623,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 o1(j1),
                                 o1(j1),
                             );
-                            lar2v_w(
-                                kit, nr, &mut ab, ox, oy, oz, inca, &rwork, oc, &work, os, ka1,
-                            );
+                            lar2v_w(kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1);
                         }
                         {
                             let ox = o1(j1);
@@ -3608,8 +3645,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1(j1t),
                                     );
                                     lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -3662,8 +3699,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1((((m - kb) + j1t) + ka)),
                                     );
                                     lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -3726,8 +3763,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1(((m - kb) + j1)),
                                     );
                                     lartv_w(
-                                        kit, nr, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nr, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                                 l += st_;
@@ -3741,9 +3778,7 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                 o1(((m - kb) + j1)),
                                 o1(((m - kb) + j1)),
                             );
-                            lar2v_w(
-                                kit, nr, &mut ab, ox, oy, oz, inca, &rwork, oc, &work, os, ka1,
-                            );
+                            lar2v_w(kit, nr, &mut ab, ox, oy, oz, inca, rwork, oc, work, os, ka1);
                         }
                         {
                             let ox = o1(((m - kb) + j1));
@@ -3765,8 +3800,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1(((m - kb) + j1t)),
                                     );
                                     lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -3811,8 +3846,8 @@ fn hbgst_cplx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
                                         o1(j1t),
                                     );
                                     lartv_w(
-                                        kit, nrt, &mut ab, ox, inca, oy, inca, &rwork, oc, &work,
-                                        os, ka1,
+                                        kit, nrt, &mut ab, ox, inca, oy, inca, rwork, oc, work, os,
+                                        ka1,
                                     );
                                 }
                             }
@@ -3866,7 +3901,7 @@ fn check(vect: BandVect, n: i32, ka: i32, kb: i32, ldab: i32, ldbb: i32, ldx: i3
 }
 
 macro_rules! sbgst_real {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $lartg:ident, $largv:ident, $lartv:ident, $lar2v:ident, $rot:ident) => {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $lartg:ident, $largv:ident, $lartv:ident, $lar2v:ident, $rot:ident, $largv_c:ident, $lartv_c:ident, $lar2v_c:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -3881,7 +3916,7 @@ macro_rules! sbgst_real {
             if n == 0 {
                 return Ok(());
             }
-            let kit = Kit::<$t, $t> { lartg: $lartg, largv: $largv, lartv: $lartv, lar2v: $lar2v, rot: $rot };
+            let kit = Kit::<$t, $t> { lartg: $lartg, largv_c: $largv_c, lartv_c: $lartv_c, lar2v_c: $lar2v_c, rot_c: rot_cells::<$t> };
             sbgst_real(&kit, wantx, uplo == Uplo::Upper, n, ka, kb, ab, bb, ldbb, x, ldx, work, ldab);
             Ok(())
         }
@@ -3890,15 +3925,15 @@ macro_rules! sbgst_real {
 
 sbgst_real!(
     /// Real Single Precision implementation of `sbgst`
-    ssbgst, f32, slartg, slargv, slartv, slar2v, srot
+    ssbgst, f32, slartg, slargv, slartv, slar2v, srot, slargv_c, slartv_c, slar2v_c
 );
 sbgst_real!(
     /// Real Double Precision implementation of `sbgst`
-    dsbgst, f64, dlartg, dlargv, dlartv, dlar2v, drot
+    dsbgst, f64, dlartg, dlargv, dlartv, dlar2v, drot, dlargv_c, dlartv_c, dlar2v_c
 );
 
 macro_rules! hbgst_wrapper {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty, $lartg:ident, $largv:ident, $lartv:ident, $lar2v:ident, $rot:ident) => {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty, $lartg:ident, $largv:ident, $lartv:ident, $lar2v:ident, $rot:ident, $largv_c:ident, $lartv_c:ident, $lar2v_c:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -3913,7 +3948,7 @@ macro_rules! hbgst_wrapper {
             if n == 0 {
                 return Ok(());
             }
-            let kit = Kit::<$t, $r> { lartg: $lartg, largv: $largv, lartv: $lartv, lar2v: $lar2v, rot: $rot };
+            let kit = Kit::<$t, $r> { lartg: $lartg, largv_c: $largv_c, lartv_c: $lartv_c, lar2v_c: $lar2v_c, rot_c: rot_cells::<$t> };
             hbgst_cplx(&kit, wantx, uplo == Uplo::Upper, n, ka, kb, ab, bb, ldbb, x, ldx, work, rwork, ldab);
             Ok(())
         }
@@ -3922,9 +3957,9 @@ macro_rules! hbgst_wrapper {
 
 hbgst_wrapper!(
     /// Complex Single Precision implementation of `hbgst`
-    chbgst, Complex<f32>, f32, clartg, clargv, clartv, clar2v, crot
+    chbgst, Complex<f32>, f32, clartg, clargv, clartv, clar2v, crot, clargv_c, clartv_c, clar2v_c
 );
 hbgst_wrapper!(
     /// Complex Double Precision implementation of `hbgst`
-    zhbgst, Complex<f64>, f64, zlartg, zlargv, zlartv, zlar2v, zrot
+    zhbgst, Complex<f64>, f64, zlartg, zlargv, zlartv, zlar2v, zrot, zlargv_c, zlartv_c, zlar2v_c
 );

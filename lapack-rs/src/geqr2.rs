@@ -57,26 +57,13 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
-use crate::larf1f::{clarf1f, dlarf1f, slarf1f, zlarf1f};
+use crate::larf1f::larf1f_s;
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
-use crate::larft_lvl2::{view, with_slice_mut, with_slice_mut2d};
-use crate::options::Side;
+use crate::larft_lvl2::with_slice_mut;
+use crate::options::{Side, Trans};
 
 /// A precision-specific `larfg`.
 type Larfg<T> = fn(i32, &mut T, &mut FortranArray<T>, i32, &mut T);
-/// A precision-specific `larf1f`.
-type Larf1f<T> = fn(
-    Side,
-    i32,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-) -> Result<()>;
-
 /// Real Single Precision implementation of `geqr2`
 ///
 /// # Errors
@@ -90,7 +77,7 @@ pub fn sgeqr2(
     tau: &mut FortranArray<f32>,
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
-    geqr2(m, n, a, lda, tau, work, slarfg, slarf1f)
+    geqr2(m, n, a, lda, tau, work, slarfg, Trans::Transpose)
 }
 
 /// Real Double Precision implementation of `geqr2`
@@ -106,7 +93,7 @@ pub fn dgeqr2(
     tau: &mut FortranArray<f64>,
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
-    geqr2(m, n, a, lda, tau, work, dlarfg, dlarf1f)
+    geqr2(m, n, a, lda, tau, work, dlarfg, Trans::Transpose)
 }
 
 /// Complex Single Precision implementation of `geqr2`
@@ -122,7 +109,7 @@ pub fn cgeqr2(
     tau: &mut FortranArray<num::complex::Complex<f32>>,
     work: &mut FortranArray<num::complex::Complex<f32>>,
 ) -> Result<()> {
-    geqr2(m, n, a, lda, tau, work, clarfg, clarf1f)
+    geqr2(m, n, a, lda, tau, work, clarfg, Trans::ConjugateTranspose)
 }
 
 /// Complex Double Precision implementation of `geqr2`
@@ -138,7 +125,7 @@ pub fn zgeqr2(
     tau: &mut FortranArray<num::complex::Complex<f64>>,
     work: &mut FortranArray<num::complex::Complex<f64>>,
 ) -> Result<()> {
-    geqr2(m, n, a, lda, tau, work, zlarfg, zlarf1f)
+    geqr2(m, n, a, lda, tau, work, zlarfg, Trans::ConjugateTranspose)
 }
 
 /// Generic kernel, shared by all four precisions.
@@ -148,7 +135,7 @@ pub fn zgeqr2(
     clippy::cast_possible_wrap,
     clippy::cast_possible_truncation
 )]
-fn geqr2<T: Scalar<Real = R> + Number, R: RealScalar>(
+fn geqr2<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar>(
     m: i32,
     n: i32,
     a: &mut FortranArray<T>,
@@ -156,7 +143,7 @@ fn geqr2<T: Scalar<Real = R> + Number, R: RealScalar>(
     tau: &mut FortranArray<T>,
     work: &mut FortranArray<T>,
     larfg: Larfg<T>,
-    larf1f: Larf1f<T>,
+    trans: Trans,
 ) -> Result<()> {
     if m < 0 {
         return Err(LapackError::invalid_argument(1, "M must be non-negative"));
@@ -196,25 +183,23 @@ fn geqr2<T: Scalar<Real = R> + Number, R: RealScalar>(
             // Apply H(i) (or H(i)^H, for complex) to A(i:m, i+1:n) from the
             // left. `v`'s first entry (A(i,i), holding R's freshly-computed
             // diagonal, not 1) is included but never read by `larf1f`.
-            let vlen = mu - i;
-            let v = view(a_data, idx(i, i), vlen);
             let m_left = (mu - i) as i32;
             let n_left = (nu - i - 1) as i32;
-            let c_offset = idx(i, i + 1);
-            let c_len = ldau * (nu - i - 2) + vlen; // true footprint, not `ldau * n_left`
-            with_slice_mut2d(a_data, c_offset, c_len, ldau, |c| {
-                larf1f(
-                    Side::Left,
-                    m_left,
-                    n_left,
-                    &v,
-                    1,
-                    taui.conjugate(),
-                    c,
-                    lda,
-                    work,
-                )
-            })?;
+            let (head, tail) = a_data.split_at_mut(idx(i, i + 1));
+            larf1f_s(
+                Side::Left,
+                m_left,
+                n_left,
+                head,
+                idx(i, i),
+                1,
+                taui.conjugate(),
+                tail,
+                0,
+                lda,
+                work.get_data_mut(),
+                trans,
+            )?;
         }
     }
 

@@ -343,18 +343,26 @@ pub fn slatm6(
                 a,
                 (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32)),
                 w2_ld,
-                ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
+                i32::min(
+                    ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1)
+                        + w2_ld
+                        - 1)
+                        / w2_ld,
+                    i32::max(1, (4)),
+                ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
                 (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32)),
                 w4_ld,
-                ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
-                    - 1)
-                    / w4_ld,
+                i32::min(
+                    ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1)
+                        + w4_ld
+                        - 1)
+                        / w4_ld,
+                    i32::max(1, (4)),
+                ),
             );
             slakf2(1, 4, a, lda, &w2_, b, &w4_, z, 12)?;
         }
@@ -400,18 +408,26 @@ pub fn slatm6(
                 a,
                 (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32)),
                 w2_ld,
-                ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
+                i32::min(
+                    ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1)
+                        + w2_ld
+                        - 1)
+                        / w2_ld,
+                    i32::max(1, (1)),
+                ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
                 (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32)),
                 w4_ld,
-                ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
-                    - 1)
-                    / w4_ld,
+                i32::min(
+                    ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1)
+                        + w4_ld
+                        - 1)
+                        / w4_ld,
+                    i32::max(1, (1)),
+                ),
             );
             slakf2(4, 1, a, lda, &w2_, b, &w4_, z, 12)?;
         }
@@ -466,18 +482,26 @@ pub fn slatm6(
                 a,
                 (3 - 1 + (3 - 1) * (a.get_shape()[0] as i32)),
                 w2_ld,
-                ((a.len() as i32 - (3 - 1 + (3 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
+                i32::min(
+                    ((a.len() as i32 - (3 - 1 + (3 - 1) * (a.get_shape()[0] as i32))).max(1)
+                        + w2_ld
+                        - 1)
+                        / w2_ld,
+                    i32::max(1, (3)),
+                ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
                 (3 - 1 + (3 - 1) * (b.get_shape()[0] as i32)),
                 w4_ld,
-                ((b.len() as i32 - (3 - 1 + (3 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
-                    - 1)
-                    / w4_ld,
+                i32::min(
+                    ((b.len() as i32 - (3 - 1 + (3 - 1) * (b.get_shape()[0] as i32))).max(1)
+                        + w4_ld
+                        - 1)
+                        / w4_ld,
+                    i32::max(1, (3)),
+                ),
             );
             slakf2(2, 3, a, lda, &w2_, b, &w4_, z, 12)?;
         }
@@ -523,18 +547,26 @@ pub fn slatm6(
                 a,
                 (4 - 1 + (4 - 1) * (a.get_shape()[0] as i32)),
                 w2_ld,
-                ((a.len() as i32 - (4 - 1 + (4 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
+                i32::min(
+                    ((a.len() as i32 - (4 - 1 + (4 - 1) * (a.get_shape()[0] as i32))).max(1)
+                        + w2_ld
+                        - 1)
+                        / w2_ld,
+                    i32::max(1, (2)),
+                ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
                 (4 - 1 + (4 - 1) * (b.get_shape()[0] as i32)),
                 w4_ld,
-                ((b.len() as i32 - (4 - 1 + (4 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
-                    - 1)
-                    / w4_ld,
+                i32::min(
+                    ((b.len() as i32 - (4 - 1 + (4 - 1) * (b.get_shape()[0] as i32))).max(1)
+                        + w4_ld
+                        - 1)
+                        / w4_ld,
+                    i32::max(1, (2)),
+                ),
             );
             slakf2(3, 2, a, lda, &w2_, b, &w4_, z, 12)?;
         }
@@ -724,18 +756,26 @@ pub fn dlatm6(
                 a,
                 (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32)),
                 w2_ld,
-                ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
+                i32::min(
+                    ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1)
+                        + w2_ld
+                        - 1)
+                        / w2_ld,
+                    i32::max(1, (4)),
+                ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
                 (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32)),
                 w4_ld,
-                ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
-                    - 1)
-                    / w4_ld,
+                i32::min(
+                    ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1)
+                        + w4_ld
+                        - 1)
+                        / w4_ld,
+                    i32::max(1, (4)),
+                ),
             );
             dlakf2(1, 4, a, lda, &w2_, b, &w4_, z, 12)?;
         }
@@ -781,18 +821,26 @@ pub fn dlatm6(
                 a,
                 (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32)),
                 w2_ld,
-                ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
+                i32::min(
+                    ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1)
+                        + w2_ld
+                        - 1)
+                        / w2_ld,
+                    i32::max(1, (1)),
+                ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
                 (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32)),
                 w4_ld,
-                ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
-                    - 1)
-                    / w4_ld,
+                i32::min(
+                    ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1)
+                        + w4_ld
+                        - 1)
+                        / w4_ld,
+                    i32::max(1, (1)),
+                ),
             );
             dlakf2(4, 1, a, lda, &w2_, b, &w4_, z, 12)?;
         }
@@ -847,18 +895,26 @@ pub fn dlatm6(
                 a,
                 (3 - 1 + (3 - 1) * (a.get_shape()[0] as i32)),
                 w2_ld,
-                ((a.len() as i32 - (3 - 1 + (3 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
+                i32::min(
+                    ((a.len() as i32 - (3 - 1 + (3 - 1) * (a.get_shape()[0] as i32))).max(1)
+                        + w2_ld
+                        - 1)
+                        / w2_ld,
+                    i32::max(1, (3)),
+                ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
                 (3 - 1 + (3 - 1) * (b.get_shape()[0] as i32)),
                 w4_ld,
-                ((b.len() as i32 - (3 - 1 + (3 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
-                    - 1)
-                    / w4_ld,
+                i32::min(
+                    ((b.len() as i32 - (3 - 1 + (3 - 1) * (b.get_shape()[0] as i32))).max(1)
+                        + w4_ld
+                        - 1)
+                        / w4_ld,
+                    i32::max(1, (3)),
+                ),
             );
             dlakf2(2, 3, a, lda, &w2_, b, &w4_, z, 12)?;
         }
@@ -904,18 +960,26 @@ pub fn dlatm6(
                 a,
                 (4 - 1 + (4 - 1) * (a.get_shape()[0] as i32)),
                 w2_ld,
-                ((a.len() as i32 - (4 - 1 + (4 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
+                i32::min(
+                    ((a.len() as i32 - (4 - 1 + (4 - 1) * (a.get_shape()[0] as i32))).max(1)
+                        + w2_ld
+                        - 1)
+                        / w2_ld,
+                    i32::max(1, (2)),
+                ),
             );
             let w4_ld = (lda).max(1);
             let w4_ = mwin(
                 b,
                 (4 - 1 + (4 - 1) * (b.get_shape()[0] as i32)),
                 w4_ld,
-                ((b.len() as i32 - (4 - 1 + (4 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
-                    - 1)
-                    / w4_ld,
+                i32::min(
+                    ((b.len() as i32 - (4 - 1 + (4 - 1) * (b.get_shape()[0] as i32))).max(1)
+                        + w4_ld
+                        - 1)
+                        / w4_ld,
+                    i32::max(1, (2)),
+                ),
             );
             dlakf2(3, 2, a, lda, &w2_, b, &w4_, z, 12)?;
         }
@@ -1101,16 +1165,24 @@ pub fn clatm6(
             a,
             (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32)),
             w2_ld,
-            ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (4)),
+            ),
         );
         let w4_ld = (lda).max(1);
         let w4_ = mwin(
             b,
             (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32)),
             w4_ld,
-            ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld - 1)
-                / w4_ld,
+            i32::min(
+                ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
+                    - 1)
+                    / w4_ld,
+                i32::max(1, (4)),
+            ),
         );
         clakf2(1, 4, a, lda, &w2_, b, &w4_, z, 8)?;
     }
@@ -1131,7 +1203,11 @@ pub fn clatm6(
         let mut w6_ = vwin(work, (3 - 1), w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
-        let mut w8_ = vwin(rwork, (9 - 1), w8_n);
+        let mut w8_ = vwin(
+            rwork,
+            (9 - 1),
+            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+        );
         let w8_o = w8_.clone();
         let r_ = cgesvd(
             SvdJob::NoVectors,
@@ -1152,7 +1228,13 @@ pub fn clatm6(
         mput_(work, 0, w2_ld, w2_c, &w2_, &w2_o);
         mput_(work, (2 - 1), w4_ld, w4_c, &w4_, &w4_o);
         vput_(work, (3 - 1), w6_n, &w6_, &w6_o);
-        vput_(rwork, (9 - 1), w8_n, &w8_, &w8_o);
+        vput_(
+            rwork,
+            (9 - 1),
+            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            &w8_,
+            &w8_o,
+        );
     }
     dif[1_i32] = rwork[8_i32];
     {
@@ -1161,16 +1243,24 @@ pub fn clatm6(
             a,
             (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32)),
             w2_ld,
-            ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (1)),
+            ),
         );
         let w4_ld = (lda).max(1);
         let w4_ = mwin(
             b,
             (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32)),
             w4_ld,
-            ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld - 1)
-                / w4_ld,
+            i32::min(
+                ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
+                    - 1)
+                    / w4_ld,
+                i32::max(1, (1)),
+            ),
         );
         clakf2(4, 1, a, lda, &w2_, b, &w4_, z, 8)?;
     }
@@ -1191,7 +1281,11 @@ pub fn clatm6(
         let mut w6_ = vwin(work, (3 - 1), w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
-        let mut w8_ = vwin(rwork, (9 - 1), w8_n);
+        let mut w8_ = vwin(
+            rwork,
+            (9 - 1),
+            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+        );
         let w8_o = w8_.clone();
         let r_ = cgesvd(
             SvdJob::NoVectors,
@@ -1212,7 +1306,13 @@ pub fn clatm6(
         mput_(work, 0, w2_ld, w2_c, &w2_, &w2_o);
         mput_(work, (2 - 1), w4_ld, w4_c, &w4_, &w4_o);
         vput_(work, (3 - 1), w6_n, &w6_, &w6_o);
-        vput_(rwork, (9 - 1), w8_n, &w8_, &w8_o);
+        vput_(
+            rwork,
+            (9 - 1),
+            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            &w8_,
+            &w8_o,
+        );
     }
     dif[5_i32] = rwork[8_i32];
     {
@@ -1360,16 +1460,24 @@ pub fn zlatm6(
             a,
             (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32)),
             w2_ld,
-            ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((a.len() as i32 - (2 - 1 + (2 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (4)),
+            ),
         );
         let w4_ld = (lda).max(1);
         let w4_ = mwin(
             b,
             (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32)),
             w4_ld,
-            ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld - 1)
-                / w4_ld,
+            i32::min(
+                ((b.len() as i32 - (2 - 1 + (2 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
+                    - 1)
+                    / w4_ld,
+                i32::max(1, (4)),
+            ),
         );
         zlakf2(1, 4, a, lda, &w2_, b, &w4_, z, 8)?;
     }
@@ -1390,7 +1498,11 @@ pub fn zlatm6(
         let mut w6_ = vwin(work, (3 - 1), w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
-        let mut w8_ = vwin(rwork, (9 - 1), w8_n);
+        let mut w8_ = vwin(
+            rwork,
+            (9 - 1),
+            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+        );
         let w8_o = w8_.clone();
         let r_ = zgesvd(
             SvdJob::NoVectors,
@@ -1411,7 +1523,13 @@ pub fn zlatm6(
         mput_(work, 0, w2_ld, w2_c, &w2_, &w2_o);
         mput_(work, (2 - 1), w4_ld, w4_c, &w4_, &w4_o);
         vput_(work, (3 - 1), w6_n, &w6_, &w6_o);
-        vput_(rwork, (9 - 1), w8_n, &w8_, &w8_o);
+        vput_(
+            rwork,
+            (9 - 1),
+            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            &w8_,
+            &w8_o,
+        );
     }
     dif[1_i32] = rwork[8_i32];
     {
@@ -1420,16 +1538,24 @@ pub fn zlatm6(
             a,
             (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32)),
             w2_ld,
-            ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld - 1)
-                / w2_ld,
+            i32::min(
+                ((a.len() as i32 - (5 - 1 + (5 - 1) * (a.get_shape()[0] as i32))).max(1) + w2_ld
+                    - 1)
+                    / w2_ld,
+                i32::max(1, (1)),
+            ),
         );
         let w4_ld = (lda).max(1);
         let w4_ = mwin(
             b,
             (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32)),
             w4_ld,
-            ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld - 1)
-                / w4_ld,
+            i32::min(
+                ((b.len() as i32 - (5 - 1 + (5 - 1) * (b.get_shape()[0] as i32))).max(1) + w4_ld
+                    - 1)
+                    / w4_ld,
+                i32::max(1, (1)),
+            ),
         );
         zlakf2(4, 1, a, lda, &w2_, b, &w4_, z, 8)?;
     }
@@ -1450,7 +1576,11 @@ pub fn zlatm6(
         let mut w6_ = vwin(work, (3 - 1), w6_n);
         let w6_o = w6_.clone();
         let w8_n = (rwork.len() as i32 - (9 - 1)).max(1);
-        let mut w8_ = vwin(rwork, (9 - 1), w8_n);
+        let mut w8_ = vwin(
+            rwork,
+            (9 - 1),
+            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+        );
         let w8_o = w8_.clone();
         let r_ = zgesvd(
             SvdJob::NoVectors,
@@ -1471,7 +1601,13 @@ pub fn zlatm6(
         mput_(work, 0, w2_ld, w2_c, &w2_, &w2_o);
         mput_(work, (2 - 1), w4_ld, w4_c, &w4_, &w4_o);
         vput_(work, (3 - 1), w6_n, &w6_, &w6_o);
-        vput_(rwork, (9 - 1), w8_n, &w8_, &w8_o);
+        vput_(
+            rwork,
+            (9 - 1),
+            i32::min(w8_n, i32::max(1, 5 * i32::min((8), (8)))),
+            &w8_,
+            &w8_o,
+        );
     }
     dif[5_i32] = rwork[8_i32];
     {

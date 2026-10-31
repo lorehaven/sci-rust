@@ -83,7 +83,7 @@ operands were generated, so it cannot be reproduced by one rule. `lasq1` and
 `perf/report.html` (summary in `perf/report.md`, data in `perf/results.csv`
 and `perf/raw.tsv`) compares every routine a call could be generated for
 against the reference built with `gfortran -O3`: 1608 of 2073 cases timed on
-both sides with agreeing results (geometric mean Rust/Fortran 2.5x; the BLAS
+both sides with agreeing results (geometric mean Rust/Fortran 1.7x; the BLAS
 is within a few percent of the reference, the LAPACK drivers are mostly 2-4x
 slower, and a few routines are two to four orders of magnitude slower).
 
@@ -102,3 +102,22 @@ Each (routine, side) runs in its own child process, so a case that stops in
 for. Timings under 50 ns are reported but not used. The older criterion
 benchmark (`benches/fortran_vs_rust.rs`, `tools/bench_report.py`) is kept for
 a fixed set of kernels at several sizes.
+
+### Sub-array windows
+
+The translated routines pass a callee the sub-array it would have received as
+a Fortran address by copying it (`helpers/win.rs`). Two passes keep that from
+dominating:
+
+- `tools/tighten_windows.py` sizes each copy from the callee's documented
+  dimensions and gathers strided vectors compactly instead of copying the gaps;
+- `tools/view_windows.py` goes further for the plane-rotation kernels of
+  `gbbrd` and the `?larot` calls of `latms`/`latmt` (`?largv`, `?lartv`, `?rot`, `larot`): they run on in-place views of the
+  parent array (`helpers/cells.rs`) with no copy at all.
+
+Together with inline array indexing and an allocation-free shape in
+`fortran_array`, `dgbbrd` went from about 17,000x to 2.4x the reference time
+(`zgbbrd` 1.3x), `dlalsd` from about 380x to 3.4x, and the 61 routines of the
+affected families from a geometric mean of 55x to 3.7x. `perf/` holds the full run after these
+changes: 1607 of 2073 cases compared, geometric mean 1.67x (was 2.5x), no routine
+above 10x (was 100), the slowest being `sla_porpvgrw` at about 8x.

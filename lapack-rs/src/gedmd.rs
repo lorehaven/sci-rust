@@ -429,7 +429,10 @@ pub fn sgedmd_work_size(
                     let w2_ = vwin(
                         x,
                         (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                        x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                        i32::min(
+                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     slassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -466,7 +469,7 @@ pub fn sgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             slascl(
@@ -485,7 +488,7 @@ pub fn sgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -508,7 +511,7 @@ pub fn sgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             slascl(MatrixType::General, 0, 0, work[i], one, m, 1, &mut w2_, m)?;
@@ -517,7 +520,7 @@ pub fn sgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -545,13 +548,17 @@ pub fn sgedmd_work_size(
                 if (work[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         sscal(m, (one / work[i]), &mut w2_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -571,7 +578,7 @@ pub fn sgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         slascl(
@@ -590,7 +597,7 @@ pub fn sgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -600,7 +607,10 @@ pub fn sgedmd_work_size(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = isamax(m, &w2_, 1);
                         r_
@@ -612,14 +622,17 @@ pub fn sgedmd_work_size(
                     if lsame(jobs, 'C') {
                         {
                             let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                y,
+                                (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             sscal(m, zero, &mut w2_, 1);
                             vput_(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -641,7 +654,10 @@ pub fn sgedmd_work_size(
                     let w2_ = vwin(
                         y,
                         (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                        y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                        i32::min(
+                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     slassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -678,7 +694,7 @@ pub fn sgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             slascl(
@@ -697,7 +713,7 @@ pub fn sgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -720,7 +736,7 @@ pub fn sgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             slascl(MatrixType::General, 0, 0, work[i], one, m, 1, &mut w2_, m)?;
@@ -729,7 +745,7 @@ pub fn sgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -748,13 +764,17 @@ pub fn sgedmd_work_size(
                 if (work[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(x, (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            x,
+                            (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         sscal(m, (one / work[i]), &mut w2_, 1);
                         vput_(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -774,7 +794,7 @@ pub fn sgedmd_work_size(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         slascl(
@@ -793,7 +813,7 @@ pub fn sgedmd_work_size(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -803,7 +823,10 @@ pub fn sgedmd_work_size(
                         let w2_ = vwin(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(
+                                x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = isamax(m, &w2_, 1);
                         r_
@@ -847,7 +870,11 @@ pub fn sgedmd_work_size(
             let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
             let w2_o = w2_.clone();
             let w4_n = (iwork.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(iwork, 0, w4_n);
+            let mut w4_ = vwin(
+                iwork,
+                0,
+                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+            );
             let w4_o = w4_.clone();
             let r_ = sgesdd(
                 SvdJob::Overwrite,
@@ -865,7 +892,13 @@ pub fn sgedmd_work_size(
             )?;
             info1 = r_;
             vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
-            vput_(iwork, 0, w4_n, &w4_, &w4_o);
+            vput_(
+                iwork,
+                0,
+                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+                &w4_,
+                &w4_o,
+            );
         }
         transt = Trans::Transpose;
     } else if (whtsvd == 3) {
@@ -1020,13 +1053,17 @@ pub fn sgedmd_work_size(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(w, (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(
+                        w,
+                        (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     sscal(n, (one / work[i]), &mut w2_, 1);
                     vput_(
                         w,
                         (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -1336,16 +1373,23 @@ pub fn sgedmd_work_size(
                         let w2_ = vwin(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
-                            z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                            i32::min(
+                                z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w4_n);
+                        let mut w4_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w4_o = w4_.clone();
                         saxpy(m, -(reig[i]), &w2_, 1, &mut w4_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w4_n,
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w4_,
                             &w4_o,
                         );
@@ -1354,7 +1398,10 @@ pub fn sgedmd_work_size(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = snrm2(m, &w2_, 1);
                         r_
@@ -1371,11 +1418,14 @@ pub fn sgedmd_work_size(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
                             w2_ld,
-                            ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, i32::max((m), (2))),
+                            ),
                         );
                         let (w4_ld, w4_c) = (
                             (ldy).max(1),
@@ -1390,7 +1440,7 @@ pub fn sgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w4_ld,
-                            w4_c,
+                            i32::min(w4_c, i32::max(1, (2))),
                         );
                         let w4_o = w4_.clone();
                         sgemm(
@@ -1412,7 +1462,7 @@ pub fn sgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w4_ld,
-                            w4_c,
+                            i32::min(w4_c, i32::max(1, (2))),
                             &w4_,
                             &w4_o,
                         );
@@ -1423,17 +1473,30 @@ pub fn sgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            ((y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, (2)),
+                            ),
                         );
                         let w4_n = (work.len() as i32 - ((n + 1) - 1)).max(1);
-                        let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                        let mut w4_ = vwin(
+                            work,
+                            ((n + 1) - 1),
+                            i32::min(w4_n, i32::max(1, i32::max((m), (2)))),
+                        );
                         let w4_o = w4_.clone();
                         let r_ = slange(Norm::Frobenius, m, 2, &w2_, ldy, &mut w4_);
-                        vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(
+                            work,
+                            ((n + 1) - 1),
+                            i32::min(w4_n, i32::max(1, i32::max((m), (2)))),
+                            &w4_,
+                            &w4_o,
+                        );
                         r_
                     };
                     res[(i + 1)] = res[i];
@@ -1734,7 +1797,10 @@ pub fn sgedmd(
                     let w2_ = vwin(
                         x,
                         (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                        x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                        i32::min(
+                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     slassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -1771,7 +1837,7 @@ pub fn sgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             slascl(
@@ -1790,7 +1856,7 @@ pub fn sgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -1813,7 +1879,7 @@ pub fn sgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             slascl(MatrixType::General, 0, 0, work[i], one, m, 1, &mut w2_, m)?;
@@ -1822,7 +1888,7 @@ pub fn sgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -1850,13 +1916,17 @@ pub fn sgedmd(
                 if (work[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         sscal(m, (one / work[i]), &mut w2_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -1876,7 +1946,7 @@ pub fn sgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         slascl(
@@ -1895,7 +1965,7 @@ pub fn sgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -1905,7 +1975,10 @@ pub fn sgedmd(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = isamax(m, &w2_, 1);
                         r_
@@ -1917,14 +1990,17 @@ pub fn sgedmd(
                     if lsame(jobs, 'C') {
                         {
                             let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                y,
+                                (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             sscal(m, zero, &mut w2_, 1);
                             vput_(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -1946,7 +2022,10 @@ pub fn sgedmd(
                     let w2_ = vwin(
                         y,
                         (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                        y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                        i32::min(
+                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     slassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -1983,7 +2062,7 @@ pub fn sgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             slascl(
@@ -2002,7 +2081,7 @@ pub fn sgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -2025,7 +2104,7 @@ pub fn sgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             slascl(MatrixType::General, 0, 0, work[i], one, m, 1, &mut w2_, m)?;
@@ -2034,7 +2113,7 @@ pub fn sgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -2053,13 +2132,17 @@ pub fn sgedmd(
                 if (work[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(x, (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            x,
+                            (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         sscal(m, (one / work[i]), &mut w2_, 1);
                         vput_(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -2079,7 +2162,7 @@ pub fn sgedmd(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         slascl(
@@ -2098,7 +2181,7 @@ pub fn sgedmd(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -2108,7 +2191,10 @@ pub fn sgedmd(
                         let w2_ = vwin(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(
+                                x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = isamax(m, &w2_, 1);
                         r_
@@ -2152,7 +2238,11 @@ pub fn sgedmd(
             let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
             let w2_o = w2_.clone();
             let w4_n = (iwork.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(iwork, 0, w4_n);
+            let mut w4_ = vwin(
+                iwork,
+                0,
+                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+            );
             let w4_o = w4_.clone();
             let r_ = sgesdd(
                 SvdJob::Overwrite,
@@ -2170,7 +2260,13 @@ pub fn sgedmd(
             )?;
             info1 = r_;
             vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
-            vput_(iwork, 0, w4_n, &w4_, &w4_o);
+            vput_(
+                iwork,
+                0,
+                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+                &w4_,
+                &w4_o,
+            );
         }
         transt = Trans::Transpose;
     } else if (whtsvd == 3) {
@@ -2325,13 +2421,17 @@ pub fn sgedmd(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(w, (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(
+                        w,
+                        (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     sscal(n, (one / work[i]), &mut w2_, 1);
                     vput_(
                         w,
                         (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -2641,16 +2741,23 @@ pub fn sgedmd(
                         let w2_ = vwin(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
-                            z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                            i32::min(
+                                z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w4_n);
+                        let mut w4_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w4_o = w4_.clone();
                         saxpy(m, -(reig[i]), &w2_, 1, &mut w4_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w4_n,
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w4_,
                             &w4_o,
                         );
@@ -2659,7 +2766,10 @@ pub fn sgedmd(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = snrm2(m, &w2_, 1);
                         r_
@@ -2676,11 +2786,14 @@ pub fn sgedmd(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
                             w2_ld,
-                            ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, i32::max((m), (2))),
+                            ),
                         );
                         let (w4_ld, w4_c) = (
                             (ldy).max(1),
@@ -2695,7 +2808,7 @@ pub fn sgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w4_ld,
-                            w4_c,
+                            i32::min(w4_c, i32::max(1, (2))),
                         );
                         let w4_o = w4_.clone();
                         sgemm(
@@ -2717,7 +2830,7 @@ pub fn sgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w4_ld,
-                            w4_c,
+                            i32::min(w4_c, i32::max(1, (2))),
                             &w4_,
                             &w4_o,
                         );
@@ -2728,17 +2841,30 @@ pub fn sgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            ((y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, (2)),
+                            ),
                         );
                         let w4_n = (work.len() as i32 - ((n + 1) - 1)).max(1);
-                        let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                        let mut w4_ = vwin(
+                            work,
+                            ((n + 1) - 1),
+                            i32::min(w4_n, i32::max(1, i32::max((m), (2)))),
+                        );
                         let w4_o = w4_.clone();
                         let r_ = slange(Norm::Frobenius, m, 2, &w2_, ldy, &mut w4_);
-                        vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(
+                            work,
+                            ((n + 1) - 1),
+                            i32::min(w4_n, i32::max(1, i32::max((m), (2)))),
+                            &w4_,
+                            &w4_o,
+                        );
                         r_
                     };
                     res[(i + 1)] = res[i];
@@ -3050,7 +3176,10 @@ pub fn dgedmd_work_size(
                     let w2_ = vwin(
                         x,
                         (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                        x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                        i32::min(
+                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     dlassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -3087,7 +3216,7 @@ pub fn dgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             dlascl(
@@ -3106,7 +3235,7 @@ pub fn dgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -3129,7 +3258,7 @@ pub fn dgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             dlascl(MatrixType::General, 0, 0, work[i], one, m, 1, &mut w2_, m)?;
@@ -3138,7 +3267,7 @@ pub fn dgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -3166,13 +3295,17 @@ pub fn dgedmd_work_size(
                 if (work[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         dscal(m, (one / work[i]), &mut w2_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -3192,7 +3325,7 @@ pub fn dgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         dlascl(
@@ -3211,7 +3344,7 @@ pub fn dgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -3221,7 +3354,10 @@ pub fn dgedmd_work_size(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = idamax(m, &w2_, 1);
                         r_
@@ -3233,14 +3369,17 @@ pub fn dgedmd_work_size(
                     if lsame(jobs, 'C') {
                         {
                             let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                y,
+                                (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             dscal(m, zero, &mut w2_, 1);
                             vput_(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -3262,7 +3401,10 @@ pub fn dgedmd_work_size(
                     let w2_ = vwin(
                         y,
                         (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                        y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                        i32::min(
+                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     dlassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -3299,7 +3441,7 @@ pub fn dgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             dlascl(
@@ -3318,7 +3460,7 @@ pub fn dgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -3341,7 +3483,7 @@ pub fn dgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             dlascl(MatrixType::General, 0, 0, work[i], one, m, 1, &mut w2_, m)?;
@@ -3350,7 +3492,7 @@ pub fn dgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -3369,13 +3511,17 @@ pub fn dgedmd_work_size(
                 if (work[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(x, (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            x,
+                            (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         dscal(m, (one / work[i]), &mut w2_, 1);
                         vput_(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -3395,7 +3541,7 @@ pub fn dgedmd_work_size(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         dlascl(
@@ -3414,7 +3560,7 @@ pub fn dgedmd_work_size(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -3424,7 +3570,10 @@ pub fn dgedmd_work_size(
                         let w2_ = vwin(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(
+                                x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = idamax(m, &w2_, 1);
                         r_
@@ -3468,7 +3617,11 @@ pub fn dgedmd_work_size(
             let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
             let w2_o = w2_.clone();
             let w4_n = (iwork.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(iwork, 0, w4_n);
+            let mut w4_ = vwin(
+                iwork,
+                0,
+                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+            );
             let w4_o = w4_.clone();
             let r_ = dgesdd(
                 SvdJob::Overwrite,
@@ -3486,7 +3639,13 @@ pub fn dgedmd_work_size(
             )?;
             info1 = r_;
             vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
-            vput_(iwork, 0, w4_n, &w4_, &w4_o);
+            vput_(
+                iwork,
+                0,
+                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+                &w4_,
+                &w4_o,
+            );
         }
         transt = Trans::Transpose;
     } else if (whtsvd == 3) {
@@ -3641,13 +3800,17 @@ pub fn dgedmd_work_size(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(w, (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(
+                        w,
+                        (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     dscal(n, (one / work[i]), &mut w2_, 1);
                     vput_(
                         w,
                         (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -3957,16 +4120,23 @@ pub fn dgedmd_work_size(
                         let w2_ = vwin(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
-                            z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                            i32::min(
+                                z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w4_n);
+                        let mut w4_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w4_o = w4_.clone();
                         daxpy(m, -(reig[i]), &w2_, 1, &mut w4_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w4_n,
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w4_,
                             &w4_o,
                         );
@@ -3975,7 +4145,10 @@ pub fn dgedmd_work_size(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = dnrm2(m, &w2_, 1);
                         r_
@@ -3992,11 +4165,14 @@ pub fn dgedmd_work_size(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
                             w2_ld,
-                            ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, i32::max((m), (2))),
+                            ),
                         );
                         let (w4_ld, w4_c) = (
                             (ldy).max(1),
@@ -4011,7 +4187,7 @@ pub fn dgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w4_ld,
-                            w4_c,
+                            i32::min(w4_c, i32::max(1, (2))),
                         );
                         let w4_o = w4_.clone();
                         dgemm(
@@ -4033,7 +4209,7 @@ pub fn dgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w4_ld,
-                            w4_c,
+                            i32::min(w4_c, i32::max(1, (2))),
                             &w4_,
                             &w4_o,
                         );
@@ -4044,17 +4220,30 @@ pub fn dgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            ((y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, (2)),
+                            ),
                         );
                         let w4_n = (work.len() as i32 - ((n + 1) - 1)).max(1);
-                        let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                        let mut w4_ = vwin(
+                            work,
+                            ((n + 1) - 1),
+                            i32::min(w4_n, i32::max(1, i32::max((m), (2)))),
+                        );
                         let w4_o = w4_.clone();
                         let r_ = dlange(Norm::Frobenius, m, 2, &w2_, ldy, &mut w4_);
-                        vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(
+                            work,
+                            ((n + 1) - 1),
+                            i32::min(w4_n, i32::max(1, i32::max((m), (2)))),
+                            &w4_,
+                            &w4_o,
+                        );
                         r_
                     };
                     res[(i + 1)] = res[i];
@@ -4355,7 +4544,10 @@ pub fn dgedmd(
                     let w2_ = vwin(
                         x,
                         (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                        x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                        i32::min(
+                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     dlassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -4392,7 +4584,7 @@ pub fn dgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             dlascl(
@@ -4411,7 +4603,7 @@ pub fn dgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -4434,7 +4626,7 @@ pub fn dgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             dlascl(MatrixType::General, 0, 0, work[i], one, m, 1, &mut w2_, m)?;
@@ -4443,7 +4635,7 @@ pub fn dgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -4471,13 +4663,17 @@ pub fn dgedmd(
                 if (work[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         dscal(m, (one / work[i]), &mut w2_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -4497,7 +4693,7 @@ pub fn dgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         dlascl(
@@ -4516,7 +4712,7 @@ pub fn dgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -4526,7 +4722,10 @@ pub fn dgedmd(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = idamax(m, &w2_, 1);
                         r_
@@ -4538,14 +4737,17 @@ pub fn dgedmd(
                     if lsame(jobs, 'C') {
                         {
                             let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                y,
+                                (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             dscal(m, zero, &mut w2_, 1);
                             vput_(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -4567,7 +4769,10 @@ pub fn dgedmd(
                     let w2_ = vwin(
                         y,
                         (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                        y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                        i32::min(
+                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     dlassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -4604,7 +4809,7 @@ pub fn dgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             dlascl(
@@ -4623,7 +4828,7 @@ pub fn dgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -4646,7 +4851,7 @@ pub fn dgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             dlascl(MatrixType::General, 0, 0, work[i], one, m, 1, &mut w2_, m)?;
@@ -4655,7 +4860,7 @@ pub fn dgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -4674,13 +4879,17 @@ pub fn dgedmd(
                 if (work[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(x, (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            x,
+                            (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         dscal(m, (one / work[i]), &mut w2_, 1);
                         vput_(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -4700,7 +4909,7 @@ pub fn dgedmd(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         dlascl(
@@ -4719,7 +4928,7 @@ pub fn dgedmd(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -4729,7 +4938,10 @@ pub fn dgedmd(
                         let w2_ = vwin(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(
+                                x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = idamax(m, &w2_, 1);
                         r_
@@ -4773,7 +4985,11 @@ pub fn dgedmd(
             let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
             let w2_o = w2_.clone();
             let w4_n = (iwork.len() as i32 - 0).max(1);
-            let mut w4_ = vwin(iwork, 0, w4_n);
+            let mut w4_ = vwin(
+                iwork,
+                0,
+                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+            );
             let w4_o = w4_.clone();
             let r_ = dgesdd(
                 SvdJob::Overwrite,
@@ -4791,7 +5007,13 @@ pub fn dgedmd(
             )?;
             info1 = r_;
             vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
-            vput_(iwork, 0, w4_n, &w4_, &w4_o);
+            vput_(
+                iwork,
+                0,
+                i32::min(w4_n, i32::max(1, 8 * i32::min((m), (n)))),
+                &w4_,
+                &w4_o,
+            );
         }
         transt = Trans::Transpose;
     } else if (whtsvd == 3) {
@@ -4946,13 +5168,17 @@ pub fn dgedmd(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(w, (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(
+                        w,
+                        (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     dscal(n, (one / work[i]), &mut w2_, 1);
                     vput_(
                         w,
                         (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -5262,16 +5488,23 @@ pub fn dgedmd(
                         let w2_ = vwin(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
-                            z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                            i32::min(
+                                z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w4_n);
+                        let mut w4_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w4_o = w4_.clone();
                         daxpy(m, -(reig[i]), &w2_, 1, &mut w4_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w4_n,
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w4_,
                             &w4_o,
                         );
@@ -5280,7 +5513,10 @@ pub fn dgedmd(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = dnrm2(m, &w2_, 1);
                         r_
@@ -5297,11 +5533,14 @@ pub fn dgedmd(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
                             w2_ld,
-                            ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, i32::max((m), (2))),
+                            ),
                         );
                         let (w4_ld, w4_c) = (
                             (ldy).max(1),
@@ -5316,7 +5555,7 @@ pub fn dgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w4_ld,
-                            w4_c,
+                            i32::min(w4_c, i32::max(1, (2))),
                         );
                         let w4_o = w4_.clone();
                         dgemm(
@@ -5338,7 +5577,7 @@ pub fn dgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w4_ld,
-                            w4_c,
+                            i32::min(w4_c, i32::max(1, (2))),
                             &w4_,
                             &w4_o,
                         );
@@ -5349,17 +5588,30 @@ pub fn dgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            ((y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
+                            i32::min(
+                                ((y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)))
+                                    .max(1)
+                                    + w2_ld
+                                    - 1)
+                                    / w2_ld,
+                                i32::max(1, (2)),
+                            ),
                         );
                         let w4_n = (work.len() as i32 - ((n + 1) - 1)).max(1);
-                        let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                        let mut w4_ = vwin(
+                            work,
+                            ((n + 1) - 1),
+                            i32::min(w4_n, i32::max(1, i32::max((m), (2)))),
+                        );
                         let w4_o = w4_.clone();
                         let r_ = dlange(Norm::Frobenius, m, 2, &w2_, ldy, &mut w4_);
-                        vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                        vput_(
+                            work,
+                            ((n + 1) - 1),
+                            i32::min(w4_n, i32::max(1, i32::max((m), (2)))),
+                            &w4_,
+                            &w4_o,
+                        );
                         r_
                     };
                     res[(i + 1)] = res[i];
@@ -5695,7 +5947,10 @@ pub fn cgedmd_work_size(
                     let w2_ = vwin(
                         x,
                         (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                        x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                        i32::min(
+                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     classq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -5732,7 +5987,7 @@ pub fn cgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             clascl(
@@ -5751,7 +6006,7 @@ pub fn cgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -5774,7 +6029,7 @@ pub fn cgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             clascl(
@@ -5793,7 +6048,7 @@ pub fn cgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -5821,13 +6076,17 @@ pub fn cgedmd_work_size(
                 if (rwork[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         csscal(m, (one / rwork[i]), &mut w2_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -5847,7 +6106,7 @@ pub fn cgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         clascl(
@@ -5866,7 +6125,7 @@ pub fn cgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -5876,7 +6135,10 @@ pub fn cgedmd_work_size(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = icamax(m, &w2_, 1);
                         r_
@@ -5890,14 +6152,17 @@ pub fn cgedmd_work_size(
                     if lsame(jobs, 'C') {
                         {
                             let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                y,
+                                (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             csscal(m, zero, &mut w2_, 1);
                             vput_(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -5919,7 +6184,10 @@ pub fn cgedmd_work_size(
                     let w2_ = vwin(
                         y,
                         (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                        y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                        i32::min(
+                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     classq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -5956,7 +6224,7 @@ pub fn cgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             clascl(
@@ -5975,7 +6243,7 @@ pub fn cgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -5998,7 +6266,7 @@ pub fn cgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             clascl(
@@ -6017,7 +6285,7 @@ pub fn cgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -6036,13 +6304,17 @@ pub fn cgedmd_work_size(
                 if (rwork[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(x, (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            x,
+                            (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         csscal(m, (one / rwork[i]), &mut w2_, 1);
                         vput_(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -6062,7 +6334,7 @@ pub fn cgedmd_work_size(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         clascl(
@@ -6081,7 +6353,7 @@ pub fn cgedmd_work_size(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -6091,7 +6363,10 @@ pub fn cgedmd_work_size(
                         let w2_ = vwin(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(
+                                x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = icamax(m, &w2_, 1);
                         r_
@@ -6114,7 +6389,11 @@ pub fn cgedmd_work_size(
             let mut w2_ = vwin(zwork, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+            );
             let w4_o = w4_.clone();
             let r_ = cgesvd(
                 SvdJob::Overwrite,
@@ -6133,7 +6412,13 @@ pub fn cgedmd_work_size(
             )?;
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
-            vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                &w4_,
+                &w4_o,
+            );
         }
         transt = Trans::ConjugateTranspose;
     } else if (whtsvd == 2) {
@@ -6145,7 +6430,11 @@ pub fn cgedmd_work_size(
             let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             let w6_n = (iwork.len() as i32 - 0).max(1);
-            let mut w6_ = vwin(iwork, 0, w6_n);
+            let mut w6_ = vwin(
+                iwork,
+                0,
+                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+            );
             let w6_o = w6_.clone();
             let r_ = cgesdd(
                 SvdJob::Overwrite,
@@ -6165,7 +6454,13 @@ pub fn cgedmd_work_size(
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
             vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
-            vput_(iwork, 0, w6_n, &w6_, &w6_o);
+            vput_(
+                iwork,
+                0,
+                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+                &w6_,
+                &w6_o,
+            );
         }
         transt = Trans::ConjugateTranspose;
     } else if (whtsvd == 3) {
@@ -6317,13 +6612,17 @@ pub fn cgedmd_work_size(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(w, (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(
+                        w,
+                        (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     csscal(n, (one / rwork[i]), &mut w2_, 1);
                     vput_(
                         w,
                         (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -6453,7 +6752,7 @@ pub fn cgedmd_work_size(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), w6_n);
+            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = cgeev(
                 EigJob::NoVectors,
@@ -6472,7 +6771,13 @@ pub fn cgedmd_work_size(
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
-            vput_(rwork, ((n + 1) - 1), w6_n, &w6_, &w6_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w6_n, i32::max(1, 2 * (k))),
+                &w6_,
+                &w6_o,
+            );
         }
     } else {
         {
@@ -6486,7 +6791,7 @@ pub fn cgedmd_work_size(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), w6_n);
+            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = cgeev(
                 EigJob::NoVectors,
@@ -6505,7 +6810,13 @@ pub fn cgedmd_work_size(
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
-            vput_(rwork, ((n + 1) - 1), w6_n, &w6_, &w6_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w6_n, i32::max(1, 2 * (k))),
+                &w6_,
+                &w6_o,
+            );
         }
     }
     if (info1 > 0) {
@@ -6642,16 +6953,23 @@ pub fn cgedmd_work_size(
                         let w2_ = vwin(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
-                            z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                            i32::min(
+                                z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w4_n);
+                        let mut w4_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w4_o = w4_.clone();
                         caxpy(m, neg(eigs[i]), &w2_, 1, &mut w4_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w4_n,
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w4_,
                             &w4_o,
                         );
@@ -6660,7 +6978,10 @@ pub fn cgedmd_work_size(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = scnrm2(m, &w2_, 1);
                         r_
@@ -6986,7 +7307,10 @@ pub fn cgedmd(
                     let w2_ = vwin(
                         x,
                         (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                        x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                        i32::min(
+                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     classq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -7023,7 +7347,7 @@ pub fn cgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             clascl(
@@ -7042,7 +7366,7 @@ pub fn cgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -7065,7 +7389,7 @@ pub fn cgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             clascl(
@@ -7084,7 +7408,7 @@ pub fn cgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -7112,13 +7436,17 @@ pub fn cgedmd(
                 if (rwork[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         csscal(m, (one / rwork[i]), &mut w2_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -7138,7 +7466,7 @@ pub fn cgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         clascl(
@@ -7157,7 +7485,7 @@ pub fn cgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -7167,7 +7495,10 @@ pub fn cgedmd(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = icamax(m, &w2_, 1);
                         r_
@@ -7181,14 +7512,17 @@ pub fn cgedmd(
                     if lsame(jobs, 'C') {
                         {
                             let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                y,
+                                (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             csscal(m, zero, &mut w2_, 1);
                             vput_(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -7210,7 +7544,10 @@ pub fn cgedmd(
                     let w2_ = vwin(
                         y,
                         (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                        y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                        i32::min(
+                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     classq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -7247,7 +7584,7 @@ pub fn cgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             clascl(
@@ -7266,7 +7603,7 @@ pub fn cgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -7289,7 +7626,7 @@ pub fn cgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             clascl(
@@ -7308,7 +7645,7 @@ pub fn cgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -7327,13 +7664,17 @@ pub fn cgedmd(
                 if (rwork[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(x, (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            x,
+                            (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         csscal(m, (one / rwork[i]), &mut w2_, 1);
                         vput_(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -7353,7 +7694,7 @@ pub fn cgedmd(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         clascl(
@@ -7372,7 +7713,7 @@ pub fn cgedmd(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -7382,7 +7723,10 @@ pub fn cgedmd(
                         let w2_ = vwin(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(
+                                x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = icamax(m, &w2_, 1);
                         r_
@@ -7405,7 +7749,11 @@ pub fn cgedmd(
             let mut w2_ = vwin(zwork, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+            );
             let w4_o = w4_.clone();
             let r_ = cgesvd(
                 SvdJob::Overwrite,
@@ -7424,7 +7772,13 @@ pub fn cgedmd(
             )?;
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
-            vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                &w4_,
+                &w4_o,
+            );
         }
         transt = Trans::ConjugateTranspose;
     } else if (whtsvd == 2) {
@@ -7436,7 +7790,11 @@ pub fn cgedmd(
             let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             let w6_n = (iwork.len() as i32 - 0).max(1);
-            let mut w6_ = vwin(iwork, 0, w6_n);
+            let mut w6_ = vwin(
+                iwork,
+                0,
+                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+            );
             let w6_o = w6_.clone();
             let r_ = cgesdd(
                 SvdJob::Overwrite,
@@ -7456,7 +7814,13 @@ pub fn cgedmd(
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
             vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
-            vput_(iwork, 0, w6_n, &w6_, &w6_o);
+            vput_(
+                iwork,
+                0,
+                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+                &w6_,
+                &w6_o,
+            );
         }
         transt = Trans::ConjugateTranspose;
     } else if (whtsvd == 3) {
@@ -7608,13 +7972,17 @@ pub fn cgedmd(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(w, (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(
+                        w,
+                        (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     csscal(n, (one / rwork[i]), &mut w2_, 1);
                     vput_(
                         w,
                         (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -7744,7 +8112,7 @@ pub fn cgedmd(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), w6_n);
+            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = cgeev(
                 EigJob::NoVectors,
@@ -7763,7 +8131,13 @@ pub fn cgedmd(
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
-            vput_(rwork, ((n + 1) - 1), w6_n, &w6_, &w6_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w6_n, i32::max(1, 2 * (k))),
+                &w6_,
+                &w6_o,
+            );
         }
     } else {
         {
@@ -7777,7 +8151,7 @@ pub fn cgedmd(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), w6_n);
+            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = cgeev(
                 EigJob::NoVectors,
@@ -7796,7 +8170,13 @@ pub fn cgedmd(
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
-            vput_(rwork, ((n + 1) - 1), w6_n, &w6_, &w6_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w6_n, i32::max(1, 2 * (k))),
+                &w6_,
+                &w6_o,
+            );
         }
     }
     if (info1 > 0) {
@@ -7933,16 +8313,23 @@ pub fn cgedmd(
                         let w2_ = vwin(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
-                            z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                            i32::min(
+                                z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w4_n);
+                        let mut w4_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w4_o = w4_.clone();
                         caxpy(m, neg(eigs[i]), &w2_, 1, &mut w4_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w4_n,
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w4_,
                             &w4_o,
                         );
@@ -7951,7 +8338,10 @@ pub fn cgedmd(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = scnrm2(m, &w2_, 1);
                         r_
@@ -8287,7 +8677,10 @@ pub fn zgedmd_work_size(
                     let w2_ = vwin(
                         x,
                         (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                        x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                        i32::min(
+                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     zlassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -8324,7 +8717,7 @@ pub fn zgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             zlascl(
@@ -8343,7 +8736,7 @@ pub fn zgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -8366,7 +8759,7 @@ pub fn zgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             zlascl(
@@ -8385,7 +8778,7 @@ pub fn zgedmd_work_size(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -8413,13 +8806,17 @@ pub fn zgedmd_work_size(
                 if (rwork[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         zdscal(m, (one / rwork[i]), &mut w2_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -8439,7 +8836,7 @@ pub fn zgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         zlascl(
@@ -8458,7 +8855,7 @@ pub fn zgedmd_work_size(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -8468,7 +8865,10 @@ pub fn zgedmd_work_size(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = izamax(m, &w2_, 1);
                         r_
@@ -8482,14 +8882,17 @@ pub fn zgedmd_work_size(
                     if lsame(jobs, 'C') {
                         {
                             let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                y,
+                                (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             zdscal(m, zero, &mut w2_, 1);
                             vput_(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -8511,7 +8914,10 @@ pub fn zgedmd_work_size(
                     let w2_ = vwin(
                         y,
                         (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                        y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                        i32::min(
+                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     zlassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -8548,7 +8954,7 @@ pub fn zgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             zlascl(
@@ -8567,7 +8973,7 @@ pub fn zgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -8590,7 +8996,7 @@ pub fn zgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             zlascl(
@@ -8609,7 +9015,7 @@ pub fn zgedmd_work_size(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -8628,13 +9034,17 @@ pub fn zgedmd_work_size(
                 if (rwork[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(x, (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            x,
+                            (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         zdscal(m, (one / rwork[i]), &mut w2_, 1);
                         vput_(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -8654,7 +9064,7 @@ pub fn zgedmd_work_size(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         zlascl(
@@ -8673,7 +9083,7 @@ pub fn zgedmd_work_size(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -8683,7 +9093,10 @@ pub fn zgedmd_work_size(
                         let w2_ = vwin(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(
+                                x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = izamax(m, &w2_, 1);
                         r_
@@ -8706,7 +9119,11 @@ pub fn zgedmd_work_size(
             let mut w2_ = vwin(zwork, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+            );
             let w4_o = w4_.clone();
             let r_ = zgesvd(
                 SvdJob::Overwrite,
@@ -8725,7 +9142,13 @@ pub fn zgedmd_work_size(
             )?;
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
-            vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                &w4_,
+                &w4_o,
+            );
         }
         transt = Trans::ConjugateTranspose;
     } else if (whtsvd == 2) {
@@ -8737,7 +9160,11 @@ pub fn zgedmd_work_size(
             let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             let w6_n = (iwork.len() as i32 - 0).max(1);
-            let mut w6_ = vwin(iwork, 0, w6_n);
+            let mut w6_ = vwin(
+                iwork,
+                0,
+                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+            );
             let w6_o = w6_.clone();
             let r_ = zgesdd(
                 SvdJob::Overwrite,
@@ -8757,7 +9184,13 @@ pub fn zgedmd_work_size(
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
             vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
-            vput_(iwork, 0, w6_n, &w6_, &w6_o);
+            vput_(
+                iwork,
+                0,
+                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+                &w6_,
+                &w6_o,
+            );
         }
         transt = Trans::ConjugateTranspose;
     } else if (whtsvd == 3) {
@@ -8909,13 +9342,17 @@ pub fn zgedmd_work_size(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(w, (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(
+                        w,
+                        (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     zdscal(n, (one / rwork[i]), &mut w2_, 1);
                     vput_(
                         w,
                         (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -9045,7 +9482,7 @@ pub fn zgedmd_work_size(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), w6_n);
+            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = zgeev(
                 EigJob::NoVectors,
@@ -9064,7 +9501,13 @@ pub fn zgedmd_work_size(
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
-            vput_(rwork, ((n + 1) - 1), w6_n, &w6_, &w6_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w6_n, i32::max(1, 2 * (k))),
+                &w6_,
+                &w6_o,
+            );
         }
     } else {
         {
@@ -9078,7 +9521,7 @@ pub fn zgedmd_work_size(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), w6_n);
+            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = zgeev(
                 EigJob::NoVectors,
@@ -9097,7 +9540,13 @@ pub fn zgedmd_work_size(
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
-            vput_(rwork, ((n + 1) - 1), w6_n, &w6_, &w6_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w6_n, i32::max(1, 2 * (k))),
+                &w6_,
+                &w6_o,
+            );
         }
     }
     if (info1 > 0) {
@@ -9234,16 +9683,23 @@ pub fn zgedmd_work_size(
                         let w2_ = vwin(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
-                            z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                            i32::min(
+                                z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w4_n);
+                        let mut w4_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w4_o = w4_.clone();
                         zaxpy(m, neg(eigs[i]), &w2_, 1, &mut w4_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w4_n,
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w4_,
                             &w4_o,
                         );
@@ -9252,7 +9708,10 @@ pub fn zgedmd_work_size(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = dznrm2(m, &w2_, 1);
                         r_
@@ -9577,7 +10036,10 @@ pub fn zgedmd(
                     let w2_ = vwin(
                         x,
                         (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                        x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                        i32::min(
+                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     zlassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -9614,7 +10076,7 @@ pub fn zgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             zlascl(
@@ -9633,7 +10095,7 @@ pub fn zgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -9656,7 +10118,7 @@ pub fn zgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             zlascl(
@@ -9675,7 +10137,7 @@ pub fn zgedmd(
                                 x,
                                 (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -9703,13 +10165,17 @@ pub fn zgedmd(
                 if (rwork[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         zdscal(m, (one / rwork[i]), &mut w2_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -9729,7 +10195,7 @@ pub fn zgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         zlascl(
@@ -9748,7 +10214,7 @@ pub fn zgedmd(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -9758,7 +10224,10 @@ pub fn zgedmd(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = izamax(m, &w2_, 1);
                         r_
@@ -9772,14 +10241,17 @@ pub fn zgedmd(
                     if lsame(jobs, 'C') {
                         {
                             let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ =
-                                vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w2_n);
+                            let mut w2_ = vwin(
+                                y,
+                                (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                            );
                             let w2_o = w2_.clone();
                             zdscal(m, zero, &mut w2_, 1);
                             vput_(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                                w2_n,
+                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -9801,7 +10273,10 @@ pub fn zgedmd(
                     let w2_ = vwin(
                         y,
                         (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                        y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                        i32::min(
+                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                        ),
                     );
                     zlassq(m, &w2_, 1, &mut scale, &mut ssum);
                 }
@@ -9838,7 +10313,7 @@ pub fn zgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             zlascl(
@@ -9857,7 +10332,7 @@ pub fn zgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -9880,7 +10355,7 @@ pub fn zgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                             );
                             let w2_o = w2_.clone();
                             zlascl(
@@ -9899,7 +10374,7 @@ pub fn zgedmd(
                                 y,
                                 (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
                                 w2_ld,
-                                w2_c,
+                                i32::min(w2_c, i32::max(1, (1))),
                                 &w2_,
                                 &w2_o,
                             );
@@ -9918,13 +10393,17 @@ pub fn zgedmd(
                 if (rwork[i] > zero) {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(x, (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)), w2_n);
+                        let mut w2_ = vwin(
+                            x,
+                            (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w2_o = w2_.clone();
                         zdscal(m, (one / rwork[i]), &mut w2_, 1);
                         vput_(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            w2_n,
+                            i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w2_,
                             &w2_o,
                         );
@@ -9944,7 +10423,7 @@ pub fn zgedmd(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                         );
                         let w2_o = w2_.clone();
                         zlascl(
@@ -9963,7 +10442,7 @@ pub fn zgedmd(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
                             w2_ld,
-                            w2_c,
+                            i32::min(w2_c, i32::max(1, (1))),
                             &w2_,
                             &w2_o,
                         );
@@ -9973,7 +10452,10 @@ pub fn zgedmd(
                         let w2_ = vwin(
                             x,
                             (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                            x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                            i32::min(
+                                x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = izamax(m, &w2_, 1);
                         r_
@@ -9996,7 +10478,11 @@ pub fn zgedmd(
             let mut w2_ = vwin(zwork, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
+            let mut w4_ = vwin(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+            );
             let w4_o = w4_.clone();
             let r_ = zgesvd(
                 SvdJob::Overwrite,
@@ -10015,7 +10501,13 @@ pub fn zgedmd(
             )?;
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
-            vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w4_n, i32::max(1, 5 * i32::min((m), (n)))),
+                &w4_,
+                &w4_o,
+            );
         }
         transt = Trans::ConjugateTranspose;
     } else if (whtsvd == 2) {
@@ -10027,7 +10519,11 @@ pub fn zgedmd(
             let mut w4_ = vwin(rwork, ((n + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             let w6_n = (iwork.len() as i32 - 0).max(1);
-            let mut w6_ = vwin(iwork, 0, w6_n);
+            let mut w6_ = vwin(
+                iwork,
+                0,
+                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+            );
             let w6_o = w6_.clone();
             let r_ = zgesdd(
                 SvdJob::Overwrite,
@@ -10047,7 +10543,13 @@ pub fn zgedmd(
             info1 = r_;
             vput_(zwork, 0, w2_n, &w2_, &w2_o);
             vput_(rwork, ((n + 1) - 1), w4_n, &w4_, &w4_o);
-            vput_(iwork, 0, w6_n, &w6_, &w6_o);
+            vput_(
+                iwork,
+                0,
+                i32::min(w6_n, i32::max(1, 8 * i32::min((m), (n)))),
+                &w6_,
+                &w6_o,
+            );
         }
         transt = Trans::ConjugateTranspose;
     } else if (whtsvd == 3) {
@@ -10199,13 +10701,17 @@ pub fn zgedmd(
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
                     let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(w, (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(
+                        w,
+                        (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     zdscal(n, (one / rwork[i]), &mut w2_, 1);
                     vput_(
                         w,
                         (1 - 1 + (i - 1) * (w.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -10335,7 +10841,7 @@ pub fn zgedmd(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), w6_n);
+            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = zgeev(
                 EigJob::NoVectors,
@@ -10354,7 +10860,13 @@ pub fn zgedmd(
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
-            vput_(rwork, ((n + 1) - 1), w6_n, &w6_, &w6_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w6_n, i32::max(1, 2 * (k))),
+                &w6_,
+                &w6_o,
+            );
         }
     } else {
         {
@@ -10368,7 +10880,7 @@ pub fn zgedmd(
             let mut w4_ = vwin(zwork, 0, w4_n);
             let w4_o = w4_.clone();
             let w6_n = (rwork.len() as i32 - ((n + 1) - 1)).max(1);
-            let mut w6_ = vwin(rwork, ((n + 1) - 1), w6_n);
+            let mut w6_ = vwin(rwork, ((n + 1) - 1), i32::min(w6_n, i32::max(1, 2 * (k))));
             let w6_o = w6_.clone();
             let r_ = zgeev(
                 EigJob::NoVectors,
@@ -10387,7 +10899,13 @@ pub fn zgedmd(
             info1 = r_;
             mput_(w, 0, w2_ld, w2_c, &w2_, &w2_o);
             vput_(zwork, 0, w4_n, &w4_, &w4_o);
-            vput_(rwork, ((n + 1) - 1), w6_n, &w6_, &w6_o);
+            vput_(
+                rwork,
+                ((n + 1) - 1),
+                i32::min(w6_n, i32::max(1, 2 * (k))),
+                &w6_,
+                &w6_o,
+            );
         }
     }
     if (info1 > 0) {
@@ -10524,16 +11042,23 @@ pub fn zgedmd(
                         let w2_ = vwin(
                             z,
                             (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
-                            z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                            i32::min(
+                                z.len() as i32 - (1 - 1 + (i - 1) * (z.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(y, (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)), w4_n);
+                        let mut w4_ = vwin(
+                            y,
+                            (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                        );
                         let w4_o = w4_.clone();
                         zaxpy(m, neg(eigs[i]), &w2_, 1, &mut w4_, 1);
                         vput_(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            w4_n,
+                            i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                             &w4_,
                             &w4_o,
                         );
@@ -10542,7 +11067,10 @@ pub fn zgedmd(
                         let w2_ = vwin(
                             y,
                             (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
-                            y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                            i32::min(
+                                y.len() as i32 - (1 - 1 + (i - 1) * (y.get_shape()[0] as i32)),
+                                i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
+                            ),
                         );
                         let r_ = dznrm2(m, &w2_, 1);
                         r_

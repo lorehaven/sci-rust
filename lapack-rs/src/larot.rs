@@ -188,604 +188,148 @@
 //! An illegal argument is reported as `Err(LapackError::invalid_argument(i, ..))`, where `i` is the
 //! position the reference reports through `INFO = -i` (and `XERBLA`).
 
+//!
+//! # Implementation
+//! The rotation itself is [`larot_k`], one generic kernel for all four precisions that works
+//! on a flat array of cells (`helpers::cells`), so a caller holding a matrix can rotate a row or
+//! column pair in place at an offset instead of copying a window out. For real data the formulas
+//! reduce exactly to `?ROT`'s, as the reference's `SLAROT`/`DLAROT` call it.
+
 #![allow(
-    redundant_semicolons,
-    non_snake_case,
-    clippy::all,
-    clippy::pedantic,
-    clippy::nursery,
-    unused_imports,
-    dead_code,
-    clippy::wildcard_imports,
-    unreachable_code,
-    clippy::assign_op_pattern,
-    clippy::branches_sharing_code,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_precision_loss,
-    clippy::cast_sign_loss,
-    clippy::cognitive_complexity,
-    clippy::float_cmp,
-    clippy::if_not_else,
-    clippy::if_same_then_else,
-    clippy::many_single_char_names,
-    clippy::missing_const_for_fn,
-    clippy::needless_late_init,
-    clippy::needless_range_loop,
-    clippy::range_minus_one,
-    clippy::range_plus_one,
-    clippy::semicolon_if_nothing_returned,
-    clippy::similar_names,
-    clippy::suboptimal_flops,
     clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::type_complexity,
-    clippy::unnecessary_wraps,
-    clippy::useless_let_if_seq
+    clippy::many_single_char_names,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap
 )]
+
+use std::cell::Cell;
 
 use fortran_array::prelude::*;
 use num::complex::Complex;
-use num::{One, Zero};
 
-use crate::blas::lsame::lsame;
-use crate::blas::rot::{drot, srot};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
-use crate::ilaenv::ilaenv;
-use crate::lamch::MachineParam;
-use crate::options::*;
+use crate::helpers::cells::{CellView, Vec1, cells_of};
 
-type Fa<T> = FortranArray<T>;
-
-/// Fortran `MAX(a, b)`.
-#[allow(dead_code)]
-fn fmax<X: PartialOrd>(a: X, b: X) -> X {
-    if b > a { b } else { a }
+/// Fortran unary minus (keeps the sign of a zero part).
+fn neg<T: Scalar>(x: T) -> T {
+    x.scale_real(-<T::Real as num::One>::one())
 }
 
-/// Fortran `MIN(a, b)`.
-#[allow(dead_code)]
-fn fmin<X: PartialOrd>(a: X, b: X) -> X {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imax(a: i32, b: i32) -> i32 {
-    if b > a { b } else { a }
-}
-
-#[allow(dead_code)]
-const fn imin(a: i32, b: i32) -> i32 {
-    if b < a { b } else { a }
-}
-
-#[allow(dead_code)]
-fn fsign<R: RealScalar>(a: R, b: R) -> R {
-    a.abs().copysign(b)
-}
-
-/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
-#[allow(dead_code)]
-fn fexponent<R: RealScalar>(x: R) -> i32 {
-    if x == R::zero() || !x.is_finite() {
-        return 0;
-    }
-    let (m, e, _) = num::Float::integer_decode(x);
-    i32::from(e) + (64 - m.leading_zeros() as i32)
-}
-
-/// Complex `SIN`, as glibc's `csin` evaluates it for finite arguments.
-#[allow(dead_code)]
-fn csin_<R: RealScalar>(z: Complex<R>) -> Complex<R> {
-    Complex::new(z.im.cosh() * z.re.sin(), z.im.sinh() * z.re.cos())
-}
-
-/// Fortran `INT(x)` of a real.
-#[allow(dead_code)]
-fn toi<R: RealScalar>(x: R) -> i32 {
-    num::ToPrimitive::to_i32(&x).unwrap_or(0)
-}
-
-#[allow(dead_code)]
-fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
-    x.scale_real(-R::one())
-}
-
-/// Real Single Precision implementation of `slarot`
+/// The rotation on the cells of a flat array, `a(1)` being `cells[off]`.
+///
+/// `lrows`, `lleft`, `lright`, `nl`, `c`, `s`, `lda`, `xleft`, `xright` are the reference's
+/// arguments.
 ///
 /// # Errors
 ///
-/// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
-pub fn slarot(
+/// `nl` smaller than the number of corner elements (argument 4), or an unusable `lda`
+/// (argument 8).
+pub(crate) fn larot_k<T>(
     lrows: bool,
     lleft: bool,
     lright: bool,
     nl: i32,
-    c: f32,
-    s: f32,
-    mut a: &mut Fa<f32>,
+    c: T,
+    s: T,
+    cells: &[Cell<T>],
+    off: i32,
     lda: i32,
-    xleft_out: &mut f32,
-    xright_out: &mut f32,
-) -> Result<()> {
-    type R = f32;
-    type T = f32;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let mut xleft = *xleft_out;
-    let mut xright = *xright_out;
-    let mut iinc: i32 = 0;
-    let mut inext: i32 = 0;
-    let mut ix: i32 = 0;
-    let mut iy: i32 = 0;
-    let mut iyt: i32 = 0;
-    let mut nt: i32 = 0;
-    let mut xt_s: Fa<f32> = FortranArray::new(&vec![zero; (2) as usize], &[(2) as usize]);
-    let xt = &mut xt_s;
-    let mut yt_s: Fa<f32> = FortranArray::new(&vec![zero; (2) as usize], &[(2) as usize]);
-    let yt = &mut yt_s;
-    if lrows {
-        iinc = lda;
-        inext = 1;
-    } else {
-        iinc = 1;
-        inext = lda;
-    }
+    xleft: &mut T,
+    xright: &mut T,
+) -> Result<()>
+where
+    T: Number + Scalar + Default,
+{
+    let mut a = CellView::new(cells, off);
+    let (iinc, inext) = if lrows { (lda, 1) } else { (1, lda) };
+    let mut xt = [T::zero(); 2];
+    let mut yt = [T::zero(); 2];
+    let (mut nt, ix, iy);
     if lleft {
-        nt = 1;
-        ix = (1 + iinc);
-        iy = (2 + lda);
-        xt[1_i32] = a[1_i32];
-        yt[1_i32] = xleft;
+        nt = 1usize;
+        ix = 1 + iinc;
+        iy = 2 + lda;
+        xt[0] = a.at(1);
+        yt[0] = *xleft;
     } else {
-        nt = 0;
+        nt = 0usize;
         ix = 1;
-        iy = (1 + inext);
+        iy = 1 + inext;
     }
+    let mut iyt = 0;
     if lright {
-        iyt = ((1 + inext) + ((nl - 1) * iinc));
-        nt = (nt + 1);
-        xt[nt] = xright;
-        yt[nt] = a[iyt];
+        iyt = 1 + inext + (nl - 1) * iinc;
+        nt += 1;
+        xt[nt - 1] = *xright;
+        yt[nt - 1] = a.at(iyt);
     }
-    if (nl < nt) {
+    if i64::from(nl) < nt as i64 {
         return Err(LapackError::invalid_argument(4, "invalid argument"));
-        {
-            *xleft_out = xleft;
-            *xright_out = xright;
-            return Ok(());
-        }
     }
-    if ((lda <= 0) || (!(lrows) && (lda < (nl - nt)))) {
+    if lda <= 0 || (!lrows && lda < nl - nt as i32) {
         return Err(LapackError::invalid_argument(8, "invalid argument"));
-        {
-            *xleft_out = xleft;
-            *xright_out = xright;
-            return Ok(());
-        }
     }
-    {
-        let w2_n = (1 + (((nl - nt) - 1) * i32::abs((iinc)))).max(1);
-        let mut w2_ = vwin(a, (ix - 1), w2_n);
-        let w2_o = w2_.clone();
-        let w4_n = (1 + (((nl - nt) - 1) * i32::abs((iinc)))).max(1);
-        let mut w4_ = vwin(a, (iy - 1), w4_n);
-        let w4_o = w4_.clone();
-        srot((nl - nt), &mut w2_, iinc, &mut w4_, iinc, c, s);
-        vput_(a, (ix - 1), w2_n, &w2_, &w2_o);
-        vput_(a, (iy - 1), w4_n, &w4_, &w4_o);
+    let (cc, sc) = (c.conjugate(), s.conjugate());
+    for j in 0..(nl - nt as i32) {
+        let (px, py) = (ix + j * iinc, iy + j * iinc);
+        let (xv, yv) = (a.at(px), a.at(py));
+        let tempx = c * xv + s * yv;
+        a.put(py, neg(sc * xv) + cc * yv);
+        a.put(px, tempx);
     }
-    {
-        srot(nt, xt, 1, yt, 1, c, s);
+    for j in 0..nt {
+        let tempx = c * xt[j] + s * yt[j];
+        yt[j] = neg(sc * xt[j]) + cc * yt[j];
+        xt[j] = tempx;
     }
     if lleft {
-        a[1_i32] = xt[1_i32];
-        xleft = yt[1_i32];
+        a.put(1, xt[0]);
+        *xleft = yt[0];
     }
     if lright {
-        xright = xt[nt];
-        a[iyt] = yt[nt];
+        *xright = xt[nt - 1];
+        a.put(iyt, yt[nt - 1]);
     }
-    {
-        *xleft_out = xleft;
-        *xright_out = xright;
-        return Ok(());
-    }
-
-    *xleft_out = xleft;
-    *xright_out = xright;
     Ok(())
 }
 
-/// Real Double Precision implementation of `dlarot`
-///
-/// # Errors
-///
-/// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
-pub fn dlarot(
-    lrows: bool,
-    lleft: bool,
-    lright: bool,
-    nl: i32,
-    c: f64,
-    s: f64,
-    mut a: &mut Fa<f64>,
-    lda: i32,
-    xleft_out: &mut f64,
-    xright_out: &mut f64,
-) -> Result<()> {
-    type R = f64;
-    type T = f64;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let mut xleft = *xleft_out;
-    let mut xright = *xright_out;
-    let mut iinc: i32 = 0;
-    let mut inext: i32 = 0;
-    let mut ix: i32 = 0;
-    let mut iy: i32 = 0;
-    let mut iyt: i32 = 0;
-    let mut nt: i32 = 0;
-    let mut xt_s: Fa<f64> = FortranArray::new(&vec![zero; (2) as usize], &[(2) as usize]);
-    let xt = &mut xt_s;
-    let mut yt_s: Fa<f64> = FortranArray::new(&vec![zero; (2) as usize], &[(2) as usize]);
-    let yt = &mut yt_s;
-    if lrows {
-        iinc = lda;
-        inext = 1;
-    } else {
-        iinc = 1;
-        inext = lda;
-    }
-    if lleft {
-        nt = 1;
-        ix = (1 + iinc);
-        iy = (2 + lda);
-        xt[1_i32] = a[1_i32];
-        yt[1_i32] = xleft;
-    } else {
-        nt = 0;
-        ix = 1;
-        iy = (1 + inext);
-    }
-    if lright {
-        iyt = ((1 + inext) + ((nl - 1) * iinc));
-        nt = (nt + 1);
-        xt[nt] = xright;
-        yt[nt] = a[iyt];
-    }
-    if (nl < nt) {
-        return Err(LapackError::invalid_argument(4, "invalid argument"));
-        {
-            *xleft_out = xleft;
-            *xright_out = xright;
-            return Ok(());
+macro_rules! larot {
+    ($(#[$doc:meta])* $name:ident, $t:ty) => {
+        $(#[$doc])*
+        ///
+        /// # Errors
+        ///
+        /// See the module docs.
+        pub fn $name(
+            lrows: bool,
+            lleft: bool,
+            lright: bool,
+            nl: i32,
+            c: $t,
+            s: $t,
+            a: &mut FortranArray<$t>,
+            lda: i32,
+            xleft_out: &mut $t,
+            xright_out: &mut $t,
+        ) -> Result<()> {
+            larot_k(lrows, lleft, lright, nl, c, s, cells_of(a.get_data_mut()), 0, lda, xleft_out, xright_out)
         }
-    }
-    if ((lda <= 0) || (!(lrows) && (lda < (nl - nt)))) {
-        return Err(LapackError::invalid_argument(8, "invalid argument"));
-        {
-            *xleft_out = xleft;
-            *xright_out = xright;
-            return Ok(());
-        }
-    }
-    {
-        let w2_n = (1 + (((nl - nt) - 1) * i32::abs((iinc)))).max(1);
-        let mut w2_ = vwin(a, (ix - 1), w2_n);
-        let w2_o = w2_.clone();
-        let w4_n = (1 + (((nl - nt) - 1) * i32::abs((iinc)))).max(1);
-        let mut w4_ = vwin(a, (iy - 1), w4_n);
-        let w4_o = w4_.clone();
-        drot((nl - nt), &mut w2_, iinc, &mut w4_, iinc, c, s);
-        vput_(a, (ix - 1), w2_n, &w2_, &w2_o);
-        vput_(a, (iy - 1), w4_n, &w4_, &w4_o);
-    }
-    {
-        drot(nt, xt, 1, yt, 1, c, s);
-    }
-    if lleft {
-        a[1_i32] = xt[1_i32];
-        xleft = yt[1_i32];
-    }
-    if lright {
-        xright = xt[nt];
-        a[iyt] = yt[nt];
-    }
-    {
-        *xleft_out = xleft;
-        *xright_out = xright;
-        return Ok(());
-    }
-
-    *xleft_out = xleft;
-    *xright_out = xright;
-    Ok(())
+    };
 }
 
-/// Complex Single Precision implementation of `clarot`
-///
-/// # Errors
-///
-/// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
-pub fn clarot(
-    lrows: bool,
-    lleft: bool,
-    lright: bool,
-    nl: i32,
-    mut c: Complex<f32>,
-    mut s: Complex<f32>,
-    mut a: &mut Fa<Complex<f32>>,
-    lda: i32,
-    xleft_out: &mut Complex<f32>,
-    xright_out: &mut Complex<f32>,
-) -> Result<()> {
-    type R = f32;
-    type T = Complex<f32>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let mut xleft = *xleft_out;
-    let mut xright = *xright_out;
-    let mut iinc: i32 = 0;
-    let mut inext: i32 = 0;
-    let mut ix: i32 = 0;
-    let mut iy: i32 = 0;
-    let mut iyt: i32 = 0;
-    let mut j: i32 = 0;
-    let mut nt: i32 = 0;
-    let mut tempx: Complex<f32> = czero;
-    let mut xt_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; (2) as usize], &[(2) as usize]);
-    let xt = &mut xt_s;
-    let mut yt_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; (2) as usize], &[(2) as usize]);
-    let yt = &mut yt_s;
-    if lrows {
-        iinc = lda;
-        inext = 1;
-    } else {
-        iinc = 1;
-        inext = lda;
-    }
-    if lleft {
-        nt = 1;
-        ix = (1 + iinc);
-        iy = (2 + lda);
-        xt[1_i32] = a[1_i32];
-        yt[1_i32] = xleft;
-    } else {
-        nt = 0;
-        ix = 1;
-        iy = (1 + inext);
-    }
-    if lright {
-        iyt = ((1 + inext) + ((nl - 1) * iinc));
-        nt = (nt + 1);
-        xt[nt] = xright;
-        yt[nt] = a[iyt];
-    }
-    if (nl < nt) {
-        return Err(LapackError::invalid_argument(4, "invalid argument"));
-        {
-            *xleft_out = xleft;
-            *xright_out = xright;
-            return Ok(());
-        }
-    }
-    if ((lda <= 0) || (!(lrows) && (lda < (nl - nt)))) {
-        return Err(LapackError::invalid_argument(8, "invalid argument"));
-        {
-            *xleft_out = xleft;
-            *xright_out = xright;
-            return Ok(());
-        }
-    }
-    {
-        let (lo_, hi_, st_): (i32, i32, i32) = (0, ((nl - nt) - 1), 1);
-        j = lo_;
-        while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-            tempx = ((c * a[(ix + (j * iinc))]) + (s * a[(iy + (j * iinc))]));
-            a[(iy + (j * iinc))] = (neg(((s).conjugate() * a[(ix + (j * iinc))]))
-                + ((c).conjugate() * a[(iy + (j * iinc))]));
-            a[(ix + (j * iinc))] = tempx;
-
-            j += st_;
-        }
-    }
-    {
-        let (lo_, hi_, st_): (i32, i32, i32) = (1, nt, 1);
-        j = lo_;
-        while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-            tempx = ((c * xt[j]) + (s * yt[j]));
-            yt[j] = (neg(((s).conjugate() * xt[j])) + ((c).conjugate() * yt[j]));
-            xt[j] = tempx;
-
-            j += st_;
-        }
-    }
-    if lleft {
-        a[1_i32] = xt[1_i32];
-        xleft = yt[1_i32];
-    }
-    if lright {
-        xright = xt[nt];
-        a[iyt] = yt[nt];
-    }
-    {
-        *xleft_out = xleft;
-        *xright_out = xright;
-        return Ok(());
-    }
-
-    *xleft_out = xleft;
-    *xright_out = xright;
-    Ok(())
-}
-
-/// Complex Double Precision implementation of `zlarot`
-///
-/// # Errors
-///
-/// Returns an error when an argument is invalid.
-#[allow(
-    unused_variables,
-    unused_assignments,
-    unused_mut,
-    unused_parens,
-    unused_imports,
-    clippy::too_many_arguments,
-    clippy::cognitive_complexity,
-    clippy::needless_late_init,
-    unreachable_code
-)]
-pub fn zlarot(
-    lrows: bool,
-    lleft: bool,
-    lright: bool,
-    nl: i32,
-    mut c: Complex<f64>,
-    mut s: Complex<f64>,
-    mut a: &mut Fa<Complex<f64>>,
-    lda: i32,
-    xleft_out: &mut Complex<f64>,
-    xright_out: &mut Complex<f64>,
-) -> Result<()> {
-    type R = f64;
-    type T = Complex<f64>;
-    let (zero, one) = (R::zero(), R::one());
-    let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let mut xleft = *xleft_out;
-    let mut xright = *xright_out;
-    let mut iinc: i32 = 0;
-    let mut inext: i32 = 0;
-    let mut ix: i32 = 0;
-    let mut iy: i32 = 0;
-    let mut iyt: i32 = 0;
-    let mut j: i32 = 0;
-    let mut nt: i32 = 0;
-    let mut tempx: Complex<f64> = czero;
-    let mut xt_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; (2) as usize], &[(2) as usize]);
-    let xt = &mut xt_s;
-    let mut yt_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; (2) as usize], &[(2) as usize]);
-    let yt = &mut yt_s;
-    if lrows {
-        iinc = lda;
-        inext = 1;
-    } else {
-        iinc = 1;
-        inext = lda;
-    }
-    if lleft {
-        nt = 1;
-        ix = (1 + iinc);
-        iy = (2 + lda);
-        xt[1_i32] = a[1_i32];
-        yt[1_i32] = xleft;
-    } else {
-        nt = 0;
-        ix = 1;
-        iy = (1 + inext);
-    }
-    if lright {
-        iyt = ((1 + inext) + ((nl - 1) * iinc));
-        nt = (nt + 1);
-        xt[nt] = xright;
-        yt[nt] = a[iyt];
-    }
-    if (nl < nt) {
-        return Err(LapackError::invalid_argument(4, "invalid argument"));
-        {
-            *xleft_out = xleft;
-            *xright_out = xright;
-            return Ok(());
-        }
-    }
-    if ((lda <= 0) || (!(lrows) && (lda < (nl - nt)))) {
-        return Err(LapackError::invalid_argument(8, "invalid argument"));
-        {
-            *xleft_out = xleft;
-            *xright_out = xright;
-            return Ok(());
-        }
-    }
-    {
-        let (lo_, hi_, st_): (i32, i32, i32) = (0, ((nl - nt) - 1), 1);
-        j = lo_;
-        while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-            tempx = ((c * a[(ix + (j * iinc))]) + (s * a[(iy + (j * iinc))]));
-            a[(iy + (j * iinc))] = (neg(((s).conjugate() * a[(ix + (j * iinc))]))
-                + ((c).conjugate() * a[(iy + (j * iinc))]));
-            a[(ix + (j * iinc))] = tempx;
-
-            j += st_;
-        }
-    }
-    {
-        let (lo_, hi_, st_): (i32, i32, i32) = (1, nt, 1);
-        j = lo_;
-        while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
-            tempx = ((c * xt[j]) + (s * yt[j]));
-            yt[j] = (neg(((s).conjugate() * xt[j])) + ((c).conjugate() * yt[j]));
-            xt[j] = tempx;
-
-            j += st_;
-        }
-    }
-    if lleft {
-        a[1_i32] = xt[1_i32];
-        xleft = yt[1_i32];
-    }
-    if lright {
-        xright = xt[nt];
-        a[iyt] = yt[nt];
-    }
-    {
-        *xleft_out = xleft;
-        *xright_out = xright;
-        return Ok(());
-    }
-
-    *xleft_out = xleft;
-    *xright_out = xright;
-    Ok(())
-}
+larot!(
+    /// Real Single Precision implementation of `larot`
+    slarot, f32
+);
+larot!(
+    /// Real Double Precision implementation of `larot`
+    dlarot, f64
+);
+larot!(
+    /// Complex Single Precision implementation of `larot`
+    clarot, Complex<f32>
+);
+larot!(
+    /// Complex Double Precision implementation of `larot`
+    zlarot, Complex<f64>
+);

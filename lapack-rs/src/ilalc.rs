@@ -54,24 +54,39 @@ pub fn ilazlc(m: i32, n: i32, a: &FortranArray<num::complex::Complex<f64>>, lda:
     ilalc(m, n, a, lda)
 }
 
+#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
 fn ilalc<N: Number>(m: i32, n: i32, a: &FortranArray<N>, _lda: i32) -> i32 {
+    // the array's own leading dimension, as the indexing it replaces used
+    let ld = a.get_shape().first().copied().unwrap_or(1);
+    ilalc_s(m, n, a.get_data(), 0, ld as i32)
+}
+
+/// Slice-level `ilalc`: `A(1,1)` is `ad[ao]`.
+#[allow(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap
+)]
+pub(crate) fn ilalc_s<N: Number>(m: i32, n: i32, ad: &[N], ao: usize, lda: i32) -> i32 {
     let zero = N::zero();
     // An empty matrix has no non-zero column; the reference returns N (0).
     if n == 0 {
         return n;
     }
+    let ld = lda.unsigned_abs() as usize;
+    let mu = m.unsigned_abs() as usize;
+    let col = |j: i32| &ad[ao + (j - 1) as usize * ld..];
     // Fast path: if the last column has a non-zero corner it is the answer.
-    if a[(1, n)] != zero || a[(m, n)] != zero {
+    let last = col(n);
+    if last[0] != zero || last[mu - 1] != zero {
         return n;
     }
     // Otherwise scan columns from the right; the first with any non-zero wins.
     // If none is found the loop falls through to 0, matching the reference's
     // exhausted DO-loop counter.
-    for col in (1..=n).rev() {
-        for i in 1..=m {
-            if a[(i, col)] != zero {
-                return col;
-            }
+    for j in (1..=n).rev() {
+        if col(j)[..mu].iter().any(|x| *x != zero) {
+            return j;
         }
     }
     0

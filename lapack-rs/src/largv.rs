@@ -36,14 +36,16 @@
 )]
 
 use crate::helpers::GfMaxMin;
+use crate::helpers::cells::{CellView, Vec1};
 use fortran_array::prelude::*;
 use num::complex::Complex;
+use std::cell::Cell;
 
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::lapy2::{dlapy2, slapy2};
 
 macro_rules! real_rot {
-    ($largv:ident, $lartv:ident, $lar2v:ident, $t:ty) => {
+    ($largv:ident, $lartv:ident, $lar2v:ident, $largv_k:ident, $lartv_k:ident, $lar2v_k:ident, $t:ty) => {
         /// Generates a vector of real plane rotations.
         pub fn $largv(
             n: i32,
@@ -54,29 +56,42 @@ macro_rules! real_rot {
             c: &mut FortranArray<$t>,
             incc: i32,
         ) {
+            $largv_k(n, x, incx, y, incy, c, incc);
+        }
+
+        /// Generates a vector of real plane rotations.
+        pub(crate) fn $largv_k<X: Vec1<$t>, Y: Vec1<$t>, C: Vec1<$t>>(
+            n: i32,
+            x: &mut X,
+            incx: i32,
+            y: &mut Y,
+            incy: i32,
+            c: &mut C,
+            incc: i32,
+        ) {
             let (zero, one) = (0.0 as $t, 1.0 as $t);
             let (mut ix, mut iy, mut ic) = (1i32, 1i32, 1i32);
             for _ in 0..n.max(0) {
-                let f = x[ix];
-                let g = y[iy];
+                let f = x.at(ix);
+                let g = y.at(iy);
                 if g == zero {
-                    c[ic] = one;
+                    c.put(ic, one);
                 } else if f == zero {
-                    c[ic] = zero;
-                    y[iy] = one;
-                    x[ix] = g;
+                    c.put(ic, zero);
+                    y.put(iy, one);
+                    x.put(ix, g);
                 } else if f.abs() > g.abs() {
                     let t = g / f;
                     let tt = (one + t * t).sqrt();
-                    c[ic] = one / tt;
-                    y[iy] = t * c[ic];
-                    x[ix] = f * tt;
+                    c.put(ic, one / tt);
+                    y.put(iy, t * c.at(ic));
+                    x.put(ix, f * tt);
                 } else {
                     let t = f / g;
                     let tt = (one + t * t).sqrt();
-                    y[iy] = one / tt;
-                    c[ic] = t * y[iy];
-                    x[ix] = g * tt;
+                    y.put(iy, one / tt);
+                    c.put(ic, t * y.at(iy));
+                    x.put(ix, g * tt);
                 }
                 ic += incc;
                 iy += incy;
@@ -95,12 +110,26 @@ macro_rules! real_rot {
             s: &FortranArray<$t>,
             incc: i32,
         ) {
+            $lartv_k(n, x, incx, y, incy, c, s, incc);
+        }
+
+        /// Applies a vector of real plane rotations to elements of two vectors.
+        pub(crate) fn $lartv_k<X: Vec1<$t>, Y: Vec1<$t>, C: Vec1<$t>, S: Vec1<$t>>(
+            n: i32,
+            x: &mut X,
+            incx: i32,
+            y: &mut Y,
+            incy: i32,
+            c: &C,
+            s: &S,
+            incc: i32,
+        ) {
             let (mut ix, mut iy, mut ic) = (1i32, 1i32, 1i32);
             for _ in 0..n.max(0) {
-                let xi = x[ix];
-                let yi = y[iy];
-                x[ix] = c[ic] * xi + s[ic] * yi;
-                y[iy] = c[ic] * yi - s[ic] * xi;
+                let xi = x.at(ix);
+                let yi = y.at(iy);
+                x.put(ix, c.at(ic) * xi + s.at(ic) * yi);
+                y.put(iy, c.at(ic) * yi - s.at(ic) * xi);
                 ix += incx;
                 iy += incy;
                 ic += incc;
@@ -118,22 +147,36 @@ macro_rules! real_rot {
             s: &FortranArray<$t>,
             incc: i32,
         ) {
+            $lar2v_k(n, x, y, z, incx, c, s, incc);
+        }
+
+        /// Applies a vector of real plane rotations from both sides to 2-by-2 symmetric matrices.
+        pub(crate) fn $lar2v_k<X: Vec1<$t>, Y: Vec1<$t>, Z: Vec1<$t>, C: Vec1<$t>, S: Vec1<$t>>(
+            n: i32,
+            x: &mut X,
+            y: &mut Y,
+            z: &mut Z,
+            incx: i32,
+            c: &C,
+            s: &S,
+            incc: i32,
+        ) {
             let (mut ix, mut ic) = (1i32, 1i32);
             for _ in 0..n.max(0) {
-                let xi = x[ix];
-                let yi = y[ix];
-                let zi = z[ix];
-                let ci = c[ic];
-                let si = s[ic];
+                let xi = x.at(ix);
+                let yi = y.at(ix);
+                let zi = z.at(ix);
+                let ci = c.at(ic);
+                let si = s.at(ic);
                 let t1 = si * zi;
                 let t2 = ci * zi;
                 let t3 = t2 - si * xi;
                 let t4 = t2 + si * yi;
                 let t5 = ci * xi + t1;
                 let t6 = ci * yi - t1;
-                x[ix] = ci * t5 + si * t4;
-                y[ix] = ci * t6 - si * t3;
-                z[ix] = ci * t4 - si * t5;
+                x.put(ix, ci * t5 + si * t4);
+                y.put(ix, ci * t6 - si * t3);
+                z.put(ix, ci * t4 - si * t5);
                 ix += incx;
                 ic += incc;
             }
@@ -141,11 +184,11 @@ macro_rules! real_rot {
     };
 }
 
-real_rot!(slargv, slartv, slar2v, f32);
-real_rot!(dlargv, dlartv, dlar2v, f64);
+real_rot!(slargv, slartv, slar2v, slargv_k, slartv_k, slar2v_k, f32);
+real_rot!(dlargv, dlartv, dlar2v, dlargv_k, dlartv_k, dlar2v_k, f64);
 
 macro_rules! cplx_rot {
-    ($largv:ident, $lartv:ident, $lar2v:ident, $r:ty, $lam:ident, $lapy2:ident) => {
+    ($largv:ident, $lartv:ident, $lar2v:ident, $largv_k:ident, $lartv_k:ident, $lar2v_k:ident, $r:ty, $lam:ident, $lapy2:ident) => {
         /// Generates a vector of complex plane rotations with real cosines.
         pub fn $largv(
             n: i32,
@@ -154,6 +197,19 @@ macro_rules! cplx_rot {
             y: &mut FortranArray<Complex<$r>>,
             incy: i32,
             c: &mut FortranArray<$r>,
+            incc: i32,
+        ) {
+            $largv_k(n, x, incx, y, incy, c, incc);
+        }
+
+        /// Generates a vector of complex plane rotations with real cosines.
+        pub(crate) fn $largv_k<X: Vec1<Complex<$r>>, Y: Vec1<Complex<$r>>, C: Vec1<$r>>(
+            n: i32,
+            x: &mut X,
+            incx: i32,
+            y: &mut Y,
+            incy: i32,
+            c: &mut C,
             incc: i32,
         ) {
             type C = Complex<$r>;
@@ -170,8 +226,8 @@ macro_rules! cplx_rot {
             let safmx2 = one / safmn2;
             let (mut ix, mut iy, mut ic) = (1i32, 1i32, 1i32);
             for _ in 0..n.max(0) {
-                let f = x[ix];
-                let g = y[iy];
+                let f = x.at(ix);
+                let g = y.at(iy);
                 let mut scale = cabsmax(f).max(cabsmax(g));
                 let mut fs = f;
                 let mut gs = g;
@@ -252,9 +308,9 @@ macro_rules! cplx_rot {
                         r = rr;
                     }
                 }
-                c[ic] = cs;
-                y[iy] = sn;
-                x[ix] = r;
+                c.put(ic, cs);
+                y.put(iy, sn);
+                x.put(ix, r);
                 ic += incc;
                 iy += incy;
                 ix += incx;
@@ -272,13 +328,32 @@ macro_rules! cplx_rot {
             s: &FortranArray<Complex<$r>>,
             incc: i32,
         ) {
+            $lartv_k(n, x, incx, y, incy, c, s, incc);
+        }
+
+        /// Applies a vector of complex plane rotations to elements of two vectors.
+        pub(crate) fn $lartv_k<
+            X: Vec1<Complex<$r>>,
+            Y: Vec1<Complex<$r>>,
+            C: Vec1<$r>,
+            S: Vec1<Complex<$r>>,
+        >(
+            n: i32,
+            x: &mut X,
+            incx: i32,
+            y: &mut Y,
+            incy: i32,
+            c: &C,
+            s: &S,
+            incc: i32,
+        ) {
             let (mut ix, mut iy, mut ic) = (1i32, 1i32, 1i32);
             for _ in 0..n.max(0) {
-                let xi = x[ix];
-                let yi = y[iy];
-                let cc = Complex::new(c[ic], 0.0 as $r);
-                x[ix] = cc * xi + s[ic] * yi;
-                y[iy] = cc * yi - s[ic].conj() * xi;
+                let xi = x.at(ix);
+                let yi = y.at(iy);
+                let cc = Complex::new(c.at(ic), 0.0 as $r);
+                x.put(ix, cc * xi + s.at(ic) * yi);
+                y.put(iy, cc * yi - s.at(ic).conj() * xi);
                 ix += incx;
                 iy += incy;
                 ic += incc;
@@ -296,16 +371,36 @@ macro_rules! cplx_rot {
             s: &FortranArray<Complex<$r>>,
             incc: i32,
         ) {
+            $lar2v_k(n, x, y, z, incx, c, s, incc);
+        }
+
+        /// Applies a vector of complex plane rotations from both sides to 2-by-2 Hermitian matrices.
+        pub(crate) fn $lar2v_k<
+            X: Vec1<Complex<$r>>,
+            Y: Vec1<Complex<$r>>,
+            Z: Vec1<Complex<$r>>,
+            C: Vec1<$r>,
+            S: Vec1<Complex<$r>>,
+        >(
+            n: i32,
+            x: &mut X,
+            y: &mut Y,
+            z: &mut Z,
+            incx: i32,
+            c: &C,
+            s: &S,
+            incc: i32,
+        ) {
             type C = Complex<$r>;
             let cr = |v: $r| C::new(v, 0.0 as $r);
             let (mut ix, mut ic) = (1i32, 1i32);
             for _ in 0..n.max(0) {
-                let xi = x[ix].re;
-                let yi = y[ix].re;
-                let zi = z[ix];
+                let xi = x.at(ix).re;
+                let yi = y.at(ix).re;
+                let zi = z.at(ix);
                 let (zir, zii) = (zi.re, zi.im);
-                let ci = c[ic];
-                let si = s[ic];
+                let ci = c.at(ic);
+                let si = s.at(ic);
                 let (sir, sii) = (si.re, si.im);
                 let t1r = sir * zir - sii * zii;
                 let t1i = sir * zii + sii * zir;
@@ -314,9 +409,9 @@ macro_rules! cplx_rot {
                 let t4 = t2.conj() + si * cr(yi);
                 let t5 = ci * xi + t1r;
                 let t6 = ci * yi - t1r;
-                x[ix] = cr(ci * t5 + (sir * t4.re + sii * t4.im));
-                y[ix] = cr(ci * t6 - (sir * t3.re - sii * t3.im));
-                z[ix] = cr(ci) * t3 + si.conj() * C::new(t6, t1i);
+                x.put(ix, cr(ci * t5 + (sir * t4.re + sii * t4.im)));
+                y.put(ix, cr(ci * t6 - (sir * t3.re - sii * t3.im)));
+                z.put(ix, cr(ci) * t3 + si.conj() * C::new(t6, t1i));
                 ix += incx;
                 ic += incc;
             }
@@ -324,5 +419,102 @@ macro_rules! cplx_rot {
     };
 }
 
-cplx_rot!(clargv, clartv, clar2v, f32, slamch, slapy2);
-cplx_rot!(zlargv, zlartv, zlar2v, f64, dlamch, dlapy2);
+cplx_rot!(
+    clargv, clartv, clar2v, clargv_k, clartv_k, clar2v_k, f32, slamch, slapy2
+);
+cplx_rot!(
+    zlargv, zlartv, zlar2v, zlargv_k, zlartv_k, zlar2v_k, f64, dlamch, dlapy2
+);
+
+macro_rules! cell_kernels {
+    ($t:ty, $r:ty, $largv_c:ident, $lartv_c:ident, $lar2v_c:ident, $largv_k:ident, $lartv_k:ident, $lar2v_k:ident) => {
+        /// [`$largv_k`] on cells of flat arrays, each vector given by its array and offset.
+        pub(crate) fn $largv_c(
+            n: i32,
+            (x, xo, incx): (&[Cell<$t>], i32, i32),
+            (y, yo, incy): (&[Cell<$t>], i32, i32),
+            (c, co, incc): (&[Cell<$r>], i32, i32),
+        ) {
+            $largv_k(
+                n,
+                &mut CellView::new(x, xo),
+                incx,
+                &mut CellView::new(y, yo),
+                incy,
+                &mut CellView::new(c, co),
+                incc,
+            );
+        }
+
+        /// [`$lartv_k`] on cells of flat arrays.
+        pub(crate) fn $lartv_c(
+            n: i32,
+            (x, xo, incx): (&[Cell<$t>], i32, i32),
+            (y, yo, incy): (&[Cell<$t>], i32, i32),
+            (c, co): (&[Cell<$r>], i32),
+            (s, so): (&[Cell<$t>], i32),
+            incc: i32,
+        ) {
+            $lartv_k(
+                n,
+                &mut CellView::new(x, xo),
+                incx,
+                &mut CellView::new(y, yo),
+                incy,
+                &CellView::new(c, co),
+                &CellView::new(s, so),
+                incc,
+            );
+        }
+
+        /// [`$lar2v_k`] on cells of flat arrays (`x`, `y`, `z` share the increment).
+        pub(crate) fn $lar2v_c(
+            n: i32,
+            (x, xo): (&[Cell<$t>], i32),
+            (y, yo): (&[Cell<$t>], i32),
+            (z, zo): (&[Cell<$t>], i32),
+            incx: i32,
+            (c, co): (&[Cell<$r>], i32),
+            (s, so): (&[Cell<$t>], i32),
+            incc: i32,
+        ) {
+            $lar2v_k(
+                n,
+                &mut CellView::new(x, xo),
+                &mut CellView::new(y, yo),
+                &mut CellView::new(z, zo),
+                incx,
+                &CellView::new(c, co),
+                &CellView::new(s, so),
+                incc,
+            );
+        }
+    };
+}
+
+cell_kernels!(
+    f32, f32, slargv_c, slartv_c, slar2v_c, slargv_k, slartv_k, slar2v_k
+);
+cell_kernels!(
+    f64, f64, dlargv_c, dlartv_c, dlar2v_c, dlargv_k, dlartv_k, dlar2v_k
+);
+cell_kernels!(
+    Complex<f32>,
+    f32,
+    clargv_c,
+    clartv_c,
+    clar2v_c,
+    clargv_k,
+    clartv_k,
+    clar2v_k
+);
+cell_kernels!(
+    Complex<f64>,
+    f64,
+    zlargv_c,
+    zlartv_c,
+    zlar2v_c,
+    zlargv_k,
+    zlartv_k,
+    zlar2v_k
+);

@@ -168,6 +168,45 @@ pub(crate) fn ger<N: Number + Scalar>(
     a: &mut FortranArray<N>,
     lda: i32,
 ) -> Result<()> {
+    ger_s(
+        conj_y,
+        m,
+        n,
+        alpha,
+        x.get_data(),
+        0,
+        incx,
+        y.get_data(),
+        0,
+        incy,
+        a.get_data_mut(),
+        0,
+        lda,
+    )
+}
+
+/// [`ger`] on slices: `x` starts at `xo`, `y` at `yo`, `a` at `ao` (leading dimension `lda`).
+#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap
+)]
+pub(crate) fn ger_s<N: Number + Scalar>(
+    conj_y: bool,
+    m: i32,
+    n: i32,
+    alpha: N,
+    xd: &[N],
+    xo: usize,
+    incx: i32,
+    yd: &[N],
+    yo: usize,
+    incy: i32,
+    ad: &mut [N],
+    ao: usize,
+    lda: i32,
+) -> Result<()> {
     // Argument validation, matching the reference's argument numbering.
     if m < 0 {
         return Err(LapackError::invalid_argument(1, "M must be non-negative"));
@@ -196,18 +235,18 @@ pub(crate) fn ger<N: Number + Scalar>(
     if incx == 1 {
         // Unit-stride fast path: column j of A and x are contiguous, so the
         // rank-1 update is an element-wise AXPY the optimiser vectorises. The
-        // `y[jy] != 0` guard (which preserves a stored `-0.0`) is kept.
+        // `yd[yo + (jy - 1) as usize] != 0` guard (which preserves a stored `-0.0`) is kept.
         let mu = m.unsigned_abs() as usize;
         let ldau = lda.unsigned_abs() as usize;
-        let x_data = x.get_data();
-        let a_data = a.get_data_mut();
+        let x_data = &xd[xo..];
+        let a_data = &mut ad[ao..];
         let mut jy = start_index(n, incy);
         for j in 1..=n {
-            if y[jy] != N::zero() {
+            if yd[yo + (jy - 1) as usize] != N::zero() {
                 let temp = if conj_y {
-                    alpha * y[jy].conjugate()
+                    alpha * yd[yo + (jy - 1) as usize].conjugate()
                 } else {
-                    alpha * y[jy]
+                    alpha * yd[yo + (jy - 1) as usize]
                 };
                 let ja = (j - 1).unsigned_abs() as usize * ldau;
                 for (ai, &xi) in a_data[ja..ja + mu].iter_mut().zip(&x_data[..mu]) {
@@ -226,15 +265,16 @@ pub(crate) fn ger<N: Number + Scalar>(
         // zero. This is *not* an optimisation that can be dropped: adding
         // `x*0` to a stored `-0.0` would flip it to `+0.0`, whereas skipping
         // leaves A(i,j) exactly as it was.
-        if y[jy] != N::zero() {
+        if yd[yo + (jy - 1) as usize] != N::zero() {
             let temp = if conj_y {
-                alpha * y[jy].conjugate()
+                alpha * yd[yo + (jy - 1) as usize].conjugate()
             } else {
-                alpha * y[jy]
+                alpha * yd[yo + (jy - 1) as usize]
             };
             let mut ix = kx;
             for i in 1..=m {
-                a[(i, j)] += x[ix] * temp;
+                ad[ao + (i - 1) as usize + (j - 1) as usize * lda.unsigned_abs() as usize] +=
+                    xd[xo + (ix - 1) as usize] * temp;
                 ix += incx;
             }
         }

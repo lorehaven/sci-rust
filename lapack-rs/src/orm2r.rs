@@ -57,8 +57,7 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
-use crate::larf1f::{clarf1f, dlarf1f, slarf1f, zlarf1f};
-use crate::larft_lvl2::view;
+use crate::larf1f::larf1f_s;
 use crate::options::{Side, Trans};
 
 /// Real Single Precision implementation of `orm2r`
@@ -86,7 +85,7 @@ pub fn sorm2r(
             "TRANS must be N or T for real ORM2R",
         ));
     }
-    orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work, slarf1f)
+    orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work)
 }
 
 /// Real Double Precision implementation of `orm2r`
@@ -114,7 +113,7 @@ pub fn dorm2r(
             "TRANS must be N or T for real ORM2R",
         ));
     }
-    orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work, dlarf1f)
+    orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work)
 }
 
 /// Complex Single Precision implementation of `unm2r`
@@ -142,7 +141,7 @@ pub fn cunm2r(
             "TRANS must be N or C for complex UNM2R",
         ));
     }
-    orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work, clarf1f)
+    orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work)
 }
 
 /// Complex Double Precision implementation of `unm2r`
@@ -170,42 +169,7 @@ pub fn zunm2r(
             "TRANS must be N or C for complex UNM2R",
         ));
     }
-    orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work, zlarf1f)
-}
-
-/// A precision-specific `larf1f`.
-type Larf1f<T> = fn(
-    Side,
-    i32,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-) -> Result<()>;
-
-/// Applies `f` to the `(ld, cols)`-shaped block of `data` starting at 0-based
-/// `offset`, through a copy (`larf1f`'s `c` needs to be an owned
-/// `&mut FortranArray`, and `FortranArray::new` only ever copies), writing
-/// the result back afterward. `offset`/the copied span are clamped to
-/// `data.len()`, matching [`crate::larft_lvl2::view`]'s established
-/// one-past-the-end safety.
-fn with_block_mut<T: Number>(
-    data: &mut [T],
-    offset: usize,
-    ld: usize,
-    cols: usize,
-    f: impl FnOnce(&mut FortranArray<T>) -> Result<()>,
-) -> Result<()> {
-    let offset = offset.min(data.len());
-    let span = ld * cols.max(1);
-    let end = (offset + span).min(data.len());
-    let mut buf = FortranArray::new(&data[offset..end], &[ld, cols.max(1)]);
-    f(&mut buf)?;
-    data[offset..end].copy_from_slice(buf.get_data());
-    Ok(())
+    orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work)
 }
 
 /// Generic kernel, shared by all four precisions.
@@ -227,7 +191,6 @@ fn orm2r<T: Scalar<Real = R> + Number, R: RealScalar>(
     c: &mut FortranArray<T>,
     ldc: i32,
     work: &mut FortranArray<T>,
-    larf1f: Larf1f<T>,
 ) -> Result<()> {
     let left = side == Side::Left;
     let notran = trans == Trans::NoTranspose;
@@ -290,11 +253,25 @@ fn orm2r<T: Scalar<Real = R> + Number, R: RealScalar>(
         } else {
             (mu, nu - ii, 0, ii)
         };
-        let vlen = if left { mi } else { ni };
-        let v = view(a_data, vidx(ii, ii), vlen);
-        with_block_mut(c.get_data_mut(), cidx(ic, jc), ldcu, ni, |cblk| {
-            larf1f(side, mi as i32, ni as i32, &v, 1, taui, cblk, ldc, work)
-        })?;
+        let trans = if size_of::<T>() == size_of::<R>() {
+            Trans::Transpose
+        } else {
+            Trans::ConjugateTranspose
+        };
+        larf1f_s(
+            side,
+            mi as i32,
+            ni as i32,
+            a_data,
+            vidx(ii, ii),
+            1,
+            taui,
+            c.get_data_mut(),
+            cidx(ic, jc),
+            ldc,
+            work.get_data_mut(),
+            trans,
+        )?;
     }
     Ok(())
 }

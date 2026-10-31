@@ -330,26 +330,6 @@ pub(crate) fn with_slice_mut<T: Number>(
     Ok(())
 }
 
-/// Applies `f` to the length-`len` contiguous slice of `data` starting at
-/// 0-based `offset`, as a 2D `(ld, 1)`-shaped array — for `gemm`'s single-
-/// column `C` argument, whose `(i, j)` indexing needs a declared shape (see
-/// [`view2d`]) even though only the `j = 1` column is ever touched here.
-pub(crate) fn with_slice_mut2d<T: Number>(
-    data: &mut [T],
-    offset: usize,
-    len: usize,
-    ld: usize,
-    f: impl FnOnce(&mut FortranArray<T>) -> Result<()>,
-) -> Result<()> {
-    // See `with_slice_mut`'s clamp for why: a `len == 0` call can carry an
-    // `offset` one past `data`'s end.
-    let offset = offset.min(data.len());
-    let mut buf = FortranArray::new(&data[offset..][..len], &[ld, 1]);
-    f(&mut buf)?;
-    data[offset..][..len].copy_from_slice(buf.get_data());
-    Ok(())
-}
-
 type Gemv<T> = fn(
     Trans,
     i32,

@@ -55,22 +55,9 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
-use crate::larf1f::{clarf1f, dlarf1f, slarf1f, zlarf1f};
-use crate::larft_lvl2::{gather_strided, with_slice_mut2d};
-use crate::options::Side;
-
-/// A precision-specific `larf1f`.
-type Larf1f<T> = fn(
-    Side,
-    i32,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-) -> Result<()>;
+use crate::larf1f::larf1f_s;
+use crate::larft_lvl2::gather_strided;
+use crate::options::{Side, Trans};
 
 /// Real Single Precision implementation of `orgl2`
 ///
@@ -86,7 +73,7 @@ pub fn sorgl2(
     tau: &FortranArray<f32>,
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
-    orgl2(m, n, k, a, lda, tau, work, slarf1f)
+    orgl2(m, n, k, a, lda, tau, work)
 }
 
 /// Real Double Precision implementation of `orgl2`
@@ -103,7 +90,7 @@ pub fn dorgl2(
     tau: &FortranArray<f64>,
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
-    orgl2(m, n, k, a, lda, tau, work, dlarf1f)
+    orgl2(m, n, k, a, lda, tau, work)
 }
 
 /// Complex Single Precision implementation of `ungl2`
@@ -120,7 +107,7 @@ pub fn cungl2(
     tau: &FortranArray<num::complex::Complex<f32>>,
     work: &mut FortranArray<num::complex::Complex<f32>>,
 ) -> Result<()> {
-    orgl2(m, n, k, a, lda, tau, work, clarf1f)
+    orgl2(m, n, k, a, lda, tau, work)
 }
 
 /// Complex Double Precision implementation of `ungl2`
@@ -137,7 +124,7 @@ pub fn zungl2(
     tau: &FortranArray<num::complex::Complex<f64>>,
     work: &mut FortranArray<num::complex::Complex<f64>>,
 ) -> Result<()> {
-    orgl2(m, n, k, a, lda, tau, work, zlarf1f)
+    orgl2(m, n, k, a, lda, tau, work)
 }
 
 /// Generic kernel, shared by all four precisions.
@@ -155,7 +142,6 @@ fn orgl2<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
     lda: i32,
     tau: &FortranArray<T>,
     work: &mut FortranArray<T>,
-    larf1f: Larf1f<T>,
 ) -> Result<()> {
     if m < 0 {
         return Err(LapackError::invalid_argument(1, "M must be non-negative"));
@@ -220,11 +206,25 @@ fn orgl2<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
             if i1 < mu {
                 let mm = (mu - i1) as i32;
                 let nn = vlen as i32;
-                let c_offset = vidx(i1, ii);
-                let c_len = ldau * (vlen - 1) + (mu - i1);
-                with_slice_mut2d(a.get_data_mut(), c_offset, c_len, ldau, |c| {
-                    larf1f(Side::Right, mm, nn, &buf, 1, taui_conj, c, lda, work)
-                })?;
+                let trans = if size_of::<T>() == size_of::<R>() {
+                    Trans::Transpose
+                } else {
+                    Trans::ConjugateTranspose
+                };
+                larf1f_s(
+                    Side::Right,
+                    mm,
+                    nn,
+                    buf.get_data(),
+                    0,
+                    1,
+                    taui_conj,
+                    a.get_data_mut(),
+                    vidx(i1, ii),
+                    lda,
+                    work.get_data_mut(),
+                    trans,
+                )?;
             }
 
             // Unary negation, not `zero - taui`: `taui` can be exactly zero

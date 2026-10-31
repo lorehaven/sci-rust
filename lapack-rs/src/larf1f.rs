@@ -66,11 +66,11 @@
 
 use fortran_array::prelude::*;
 
-use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
-use crate::blas::ger::{cgerc, dger, sger, zgerc};
+use crate::blas::gemv::gemv_s;
+use crate::blas::ger::ger_s;
 use crate::error::Result;
-use crate::ilalc::{ilaclc, iladlc, ilaslc, ilazlc};
-use crate::ilalr::{ilaclr, iladlr, ilaslr, ilazlr};
+use crate::ilalc::ilalc_s;
+use crate::ilalr::ilalr_s;
 use crate::options::{Side, Trans};
 
 /// Real Single Precision implementation of `larf1f`
@@ -90,22 +90,7 @@ pub fn slarf1f(
     ldc: i32,
     work: &mut FortranArray<f32>,
 ) -> Result<()> {
-    larf1f(
-        side,
-        m,
-        n,
-        v,
-        incv,
-        tau,
-        c,
-        ldc,
-        work,
-        ilaslc,
-        ilaslr,
-        Trans::Transpose,
-        sgemv,
-        sger,
-    )
+    larf1f(side, m, n, v, incv, tau, c, ldc, work, Trans::Transpose)
 }
 
 /// Real Double Precision implementation of `larf1f`
@@ -125,22 +110,7 @@ pub fn dlarf1f(
     ldc: i32,
     work: &mut FortranArray<f64>,
 ) -> Result<()> {
-    larf1f(
-        side,
-        m,
-        n,
-        v,
-        incv,
-        tau,
-        c,
-        ldc,
-        work,
-        iladlc,
-        iladlr,
-        Trans::Transpose,
-        dgemv,
-        dger,
-    )
+    larf1f(side, m, n, v, incv, tau, c, ldc, work, Trans::Transpose)
 }
 
 /// Complex Single Precision implementation of `larf1f`
@@ -170,11 +140,7 @@ pub fn clarf1f(
         c,
         ldc,
         work,
-        ilaclc,
-        ilaclr,
         Trans::ConjugateTranspose,
-        cgemv,
-        cgerc,
     )
 }
 
@@ -205,95 +171,9 @@ pub fn zlarf1f(
         c,
         ldc,
         work,
-        ilazlc,
-        ilazlr,
         Trans::ConjugateTranspose,
-        zgemv,
-        zgerc,
     )
 }
-
-/// A read-only offset view into `data`, covering exactly `len` elements —
-/// see `crate::larft_lvl2`'s identically-named helper for why the length is
-/// bounded rather than "everything from `offset` to the end of `data`", and
-/// why `offset` is clamped to `data.len()` rather than trusted (the same
-/// "compute an address one past the end, but never dereference it" pattern
-/// the reference relies on shows up here too, for `lastv == 1`).
-fn view<T: Number>(data: &[T], offset: usize, len: usize) -> FortranArray<T> {
-    let offset = offset.min(data.len());
-    let end = (offset + len).min(data.len());
-    FortranArray::new(&data[offset..end], &[end - offset])
-}
-
-/// The number of elements spanned by `count` entries spaced `stride` apart,
-/// starting from the first. See `crate::larft_lvl2`'s identical helper.
-#[allow(clippy::cast_sign_loss)]
-const fn strided_len(count: i32, stride: usize) -> usize {
-    if count <= 0 {
-        0
-    } else {
-        (count as usize - 1) * stride + 1
-    }
-}
-
-/// A read-only offset view suitable for `gemv`'s matrix argument, `cols`
-/// columns wide with a declared leading dimension of `lda` (matching the
-/// `lda` the caller passes alongside it, since `FortranArray`'s `(i, j)`
-/// indexing computes offsets from the view's own declared shape, not from
-/// whatever `lda` happens to be passed next to it). See [`view`] for why the
-/// size is bounded and the offset clamped.
-#[allow(clippy::cast_sign_loss)]
-fn view2d<T: Number>(data: &[T], offset: usize, lda: usize, cols: i32) -> FortranArray<T> {
-    let offset = offset.min(data.len());
-    let cols = cols.max(0) as usize;
-    let end = (offset + lda * cols).min(data.len());
-    FortranArray::new(&data[offset..end], &[lda, cols.max(1)])
-}
-
-/// The mutable counterpart to [`view2d`]: copies `lda * cols` elements
-/// starting at 0-based `offset` out into a `(lda, cols)`-shaped array,
-/// applies `f`, and writes the result back.
-#[allow(clippy::cast_sign_loss)]
-fn with_slice_mut2d<T: Number>(
-    data: &mut [T],
-    offset: usize,
-    lda: usize,
-    cols: i32,
-    f: impl FnOnce(&mut FortranArray<T>) -> Result<()>,
-) -> Result<()> {
-    let offset = offset.min(data.len());
-    let cols = cols.max(0) as usize;
-    let end = (offset + lda * cols).min(data.len());
-    let mut buf = FortranArray::new(&data[offset..end], &[lda, cols.max(1)]);
-    f(&mut buf)?;
-    data[offset..end].copy_from_slice(buf.get_data());
-    Ok(())
-}
-
-type Gemv<T> = fn(
-    Trans,
-    i32,
-    i32,
-    T,
-    &FortranArray<T>,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-) -> Result<()>;
-type Ger<T> = fn(
-    i32,
-    i32,
-    T,
-    &FortranArray<T>,
-    i32,
-    &FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-    i32,
-) -> Result<()>;
 
 /// Generic kernel, shared by all four precisions.
 ///
@@ -303,13 +183,7 @@ type Ger<T> = fn(
 /// choice for the `side = Left` `*GEMV` call; `gemv`/`ger` are the
 /// precision-specific BLAS routines (`ger` conjugating its `y` operand for
 /// the complex forms, i.e. `*GERC`).
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    clippy::cast_possible_truncation,
-    clippy::cast_possible_wrap,
-    clippy::cast_sign_loss
-)]
+#[allow(clippy::too_many_arguments)]
 fn larf1f<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar>(
     side: Side,
     m: i32,
@@ -320,17 +194,54 @@ fn larf1f<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScala
     c: &mut FortranArray<T>,
     ldc: i32,
     work: &mut FortranArray<T>,
-    ilalc: fn(i32, i32, &FortranArray<T>, i32) -> i32,
-    ilalr: fn(i32, i32, &FortranArray<T>, i32) -> i32,
     trans: Trans,
-    gemv: Gemv<T>,
-    ger: Ger<T>,
+) -> Result<()> {
+    larf1f_s(
+        side,
+        m,
+        n,
+        v.get_data(),
+        0,
+        incv,
+        tau,
+        c.get_data_mut(),
+        0,
+        ldc,
+        work.get_data_mut(),
+        trans,
+    )
+}
+
+/// Slice-level core: `v(1)`, `C(1,1)` are `v[vo]`, `c[co]`; `work` starts at 0.
+#[allow(
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss
+)]
+pub(crate) fn larf1f_s<T: Scalar<Real = R> + Number, R: RealScalar>(
+    side: Side,
+    m: i32,
+    n: i32,
+    v: &[T],
+    vo: usize,
+    incv: i32,
+    tau: T,
+    c: &mut [T],
+    co: usize,
+    ldc: i32,
+    work: &mut [T],
+    trans: Trans,
 ) -> Result<()> {
     let zero = T::zero();
     let one = T::one();
+    // `tau != 0` past the early exit, so `0 - tau` is exactly `-tau`
+    let ntau = zero - tau;
     let apply_left = side == Side::Left;
+    // the complex forms use GERC (conjugated y)
+    let conj = trans == Trans::ConjugateTranspose;
     let ldcu = ldc.unsigned_abs() as usize;
-    let incvu = incv.unsigned_abs() as usize;
 
     let mut lastv = 1;
     let mut lastc = 0;
@@ -339,14 +250,14 @@ fn larf1f<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScala
     if tau != zero {
         lastv = if apply_left { m } else { n };
         i = if incv > 0 { 1 + (lastv - 1) * incv } else { 1 };
-        while lastv > 1 && v[i] == zero {
+        while lastv > 1 && v[vo + (i - 1) as usize] == zero {
             lastv -= 1;
             i -= incv;
         }
         lastc = if apply_left {
-            ilalc(lastv, n, c, ldc)
+            ilalc_s(lastv, n, c, co, ldc)
         } else {
-            ilalr(m, lastv, c, ldc)
+            ilalr_s(m, lastv, c, co, ldc)
         };
         if incv > 0 {
             i = 1 + incv;
@@ -364,26 +275,37 @@ fn larf1f<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScala
         if lastv == 1 {
             // C(1,1:lastc) := (1 - tau) * C(1,1:lastc)
             let alpha = one - tau;
-            let c_data = c.get_data_mut();
+            let c_data = &mut c[co..];
             let mut idx = 0usize;
             for _ in 0..lastcu {
                 c_data[idx] = alpha * c_data[idx];
                 idx += ldcu;
             }
         } else {
-            let voff = (i - 1).unsigned_abs() as usize;
-            let v_i = view(v.get_data(), voff, strided_len(lastvm1, incvu));
+            let voff = (vo + (i - 1).unsigned_abs() as usize).min(v.len());
 
             // w(1:lastc) := C(2:lastv,1:lastc)^{T/H} * v(2:lastv)
-            let a = view2d(c.get_data(), 1, ldcu, lastc);
-            gemv(
-                trans, lastvm1, lastc, one, &a, ldc, &v_i, incv, zero, work, 1,
+            gemv_s(
+                trans,
+                lastvm1,
+                lastc,
+                one,
+                &*c,
+                co + 1,
+                ldc,
+                v,
+                voff,
+                incv,
+                zero,
+                work,
+                0,
+                1,
             )?;
 
             // w(1:lastc) += conj(C(1,1:lastc))
             {
-                let c_data = c.get_data();
-                let w_data = work.get_data_mut();
+                let c_data = &c[co..];
+                let w_data = &mut *work;
                 for (w_j, c_1j) in w_data
                     .iter_mut()
                     .zip(c_data.iter().step_by(ldcu.max(1)))
@@ -395,8 +317,8 @@ fn larf1f<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScala
 
             // C(1,1:lastc) := C(...) - tau * conj(w(1:lastc))
             {
-                let w_data = work.get_data();
-                let c_data = c.get_data_mut();
+                let w_data = &*work;
+                let c_data = &mut c[co..];
                 for (c_1j, w_j) in c_data
                     .iter_mut()
                     .step_by(ldcu.max(1))
@@ -408,42 +330,55 @@ fn larf1f<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScala
             }
 
             // C(2:lastv,1:lastc) -= tau * v(2:lastv) * w(1:lastc)^H
-            with_slice_mut2d(c.get_data_mut(), 1, ldcu, lastc, |a| {
-                ger(lastvm1, lastc, -tau, &v_i, incv, work, 1, a, ldc)
-            })?;
+            ger_s(
+                conj,
+                lastvm1,
+                lastc,
+                ntau,
+                v,
+                voff,
+                incv,
+                &*work,
+                0,
+                1,
+                c,
+                co + 1,
+                ldc,
+            )?;
         }
     } else {
         if lastv == 1 {
             // C(1:lastc,1) := (1 - tau) * C(1:lastc,1)
             let alpha = one - tau;
-            let c_data = c.get_data_mut();
+            let c_data = &mut c[co..];
             for c_ij in c_data.iter_mut().take(lastcu) {
                 *c_ij = alpha * *c_ij;
             }
         } else {
-            let voff = (i - 1).unsigned_abs() as usize;
-            let v_i = view(v.get_data(), voff, strided_len(lastvm1, incvu));
+            let voff = (vo + (i - 1).unsigned_abs() as usize).min(v.len());
 
             // w(1:lastc) := C(1:lastc,2:lastv) * v(2:lastv)
-            let a = view2d(c.get_data(), ldcu, ldcu, lastvm1);
-            gemv(
+            gemv_s(
                 Trans::NoTranspose,
                 lastc,
                 lastvm1,
                 one,
-                &a,
+                &*c,
+                co + ldcu,
                 ldc,
-                &v_i,
+                v,
+                voff,
                 incv,
                 zero,
                 work,
+                0,
                 1,
             )?;
 
             // w(1:lastc) += C(1:lastc,1)
             {
-                let c_data = c.get_data();
-                let w_data = work.get_data_mut();
+                let c_data = &c[co..];
+                let w_data = &mut *work;
                 for (w_j, c_j1) in w_data.iter_mut().zip(c_data).take(lastcu) {
                     *w_j += one * *c_j1;
                 }
@@ -451,17 +386,29 @@ fn larf1f<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScala
 
             // C(1:lastc,1) := C(...) - tau * w(1:lastc)
             {
-                let w_data = work.get_data();
-                let c_data = c.get_data_mut();
+                let w_data = &*work;
+                let c_data = &mut c[co..];
                 for (c_j1, w_j) in c_data.iter_mut().zip(w_data).take(lastcu) {
-                    *c_j1 += (-tau) * *w_j;
+                    *c_j1 += ntau * *w_j;
                 }
             }
 
             // C(1:lastc,2:lastv) -= tau * w(1:lastc) * v(2:lastv)^H
-            with_slice_mut2d(c.get_data_mut(), ldcu, ldcu, lastvm1, |a| {
-                ger(lastc, lastvm1, -tau, work, 1, &v_i, incv, a, ldc)
-            })?;
+            ger_s(
+                conj,
+                lastc,
+                lastvm1,
+                ntau,
+                &*work,
+                0,
+                1,
+                v,
+                voff,
+                incv,
+                c,
+                co + ldcu,
+                ldc,
+            )?;
         }
     }
     Ok(())

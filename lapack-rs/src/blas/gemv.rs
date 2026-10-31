@@ -142,6 +142,47 @@ pub(crate) fn gemv<N: Number + Scalar>(
     y: &mut FortranArray<N>,
     incy: i32,
 ) -> Result<()> {
+    gemv_s(
+        trans,
+        m,
+        n,
+        alpha,
+        a.get_data(),
+        0,
+        lda,
+        x.get_data(),
+        0,
+        incx,
+        beta,
+        y.get_data_mut(),
+        0,
+        incy,
+    )
+}
+
+/// [`gemv`] on slices: `a` starts at `ao` (leading dimension `lda`), `x` at `xo`, `y` at `yo`.
+#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::cast_sign_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap
+)]
+pub(crate) fn gemv_s<N: Number + Scalar>(
+    trans: Trans,
+    m: i32,
+    n: i32,
+    alpha: N,
+    ad: &[N],
+    ao: usize,
+    lda: i32,
+    xd: &[N],
+    xo: usize,
+    incx: i32,
+    beta: N,
+    yd: &mut [N],
+    yo: usize,
+    incy: i32,
+) -> Result<()> {
     // Argument validation. The reference also checks TRANS (argument 1); that
     // check is absent because the `Trans` enum makes an invalid option
     // impossible to construct. Positions of the remaining checks still match
@@ -189,10 +230,10 @@ pub(crate) fn gemv<N: Number + Scalar>(
     if beta != N::one() {
         let mut iy = ky;
         for _ in 1..=leny {
-            y[iy] = if beta == N::zero() {
+            yd[yo + (iy - 1) as usize] = if beta == N::zero() {
                 N::zero()
             } else {
-                beta * y[iy]
+                beta * yd[yo + (iy - 1) as usize]
             };
             iy += incy;
         }
@@ -211,11 +252,11 @@ pub(crate) fn gemv<N: Number + Scalar>(
             // below, so the result is bit-for-bit identical -- the parity
             // sweep exercises both paths.
             let (mu, ldau) = (m.unsigned_abs() as usize, lda.unsigned_abs() as usize);
-            let a_data = a.get_data();
-            let y_slice = &mut y.get_data_mut()[..mu];
+            let a_data = &ad[ao..];
+            let y_slice = &mut yd[yo..yo + mu];
             let mut jx = kx;
             for j in 0..n.unsigned_abs() as usize {
-                let temp = alpha * x[jx];
+                let temp = alpha * xd[xo + (jx - 1) as usize];
                 let a_col = &a_data[j * ldau..][..mu];
                 // Manual 8-wide unroll (each y[i] independent -> bit-exact).
                 let mut yc = y_slice.chunks_exact_mut(8);
@@ -233,10 +274,13 @@ pub(crate) fn gemv<N: Number + Scalar>(
         } else {
             let mut jx = kx;
             for j in 1..=n {
-                let temp = alpha * x[jx];
+                let temp = alpha * xd[xo + (jx - 1) as usize];
                 let mut iy = ky;
                 for i in 1..=m {
-                    y[iy] += temp * a[(i, j)];
+                    yd[yo + (iy - 1) as usize] += temp
+                        * ad[ao
+                            + (i - 1) as usize
+                            + (j - 1) as usize * lda.unsigned_abs() as usize];
                     iy += incy;
                 }
                 jx += incx;
@@ -244,21 +288,43 @@ pub(crate) fn gemv<N: Number + Scalar>(
         }
     } else {
         // Form y := alpha*Aᵀ*x + y  or  y := alpha*Aᴴ*x + y.
+        let (mu, ldau) = (m.unsigned_abs() as usize, lda.unsigned_abs() as usize);
         let mut jy = ky;
-        for j in 1..=n {
-            let mut temp = N::zero();
-            let mut ix = kx;
-            for i in 1..=m {
-                let aij = if noconj {
-                    a[(i, j)]
+        if incx == 1 {
+            // Unit-stride x: each dot product runs over two contiguous slices,
+            // accumulated left to right exactly as in the strided path below.
+            let xs = &xd[xo..xo + mu];
+            for j in 0..n.unsigned_abs() as usize {
+                let a_col = &ad[ao + j * ldau..][..mu];
+                let mut temp = N::zero();
+                if noconj {
+                    for (&aij, &xi) in a_col.iter().zip(xs) {
+                        temp += aij * xi;
+                    }
                 } else {
-                    a[(i, j)].conjugate()
-                };
-                temp += aij * x[ix];
-                ix += incx;
+                    for (&aij, &xi) in a_col.iter().zip(xs) {
+                        temp += aij.conjugate() * xi;
+                    }
+                }
+                yd[yo + (jy - 1) as usize] += alpha * temp;
+                jy += incy;
             }
-            y[jy] += alpha * temp;
-            jy += incy;
+        } else {
+            for j in 1..=n {
+                let mut temp = N::zero();
+                let mut ix = kx;
+                for i in 1..=m {
+                    let aij = if noconj {
+                        ad[ao + (i - 1) as usize + (j - 1) as usize * ldau]
+                    } else {
+                        ad[ao + (i - 1) as usize + (j - 1) as usize * ldau].conjugate()
+                    };
+                    temp += aij * xd[xo + (ix - 1) as usize];
+                    ix += incx;
+                }
+                yd[yo + (jy - 1) as usize] += alpha * temp;
+                jy += incy;
+            }
         }
     }
 

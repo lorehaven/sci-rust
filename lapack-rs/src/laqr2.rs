@@ -742,7 +742,9 @@ fn laqr2<R: RealScalar>(
             // dgehrd(jw, 1, ns, T, ldt, WORK, WORK(jw+1), lwork-jw, info)
             let mut tauw =
                 FortranArray::new(&work.get_data()[..jw as usize].to_vec(), &[jw as usize]);
-            let tail_len = (lwork - jw).max(1) as usize;
+            // GEHRD/ORMHR only look at LWORK to choose their block size, and the optimal
+            // workspace is below N*64 + 65*64: more room changes nothing, so do not copy it
+            let tail_len = (lwork - jw).min(jw * 64 + 65 * 64).max(1) as usize;
             let mut tail = FortranArray::new(
                 &work.get_data()[jw as usize..jw as usize + tail_len].to_vec(),
                 &[tail_len],
@@ -773,7 +775,9 @@ fn laqr2<R: RealScalar>(
         // requested. ====
         if *ns > 1 && s != zero {
             let tauw = FortranArray::new(&work.get_data()[..jw as usize].to_vec(), &[jw as usize]);
-            let tail_len = (lwork - jw).max(1) as usize;
+            // GEHRD/ORMHR only look at LWORK to choose their block size, and the optimal
+            // workspace is below N*64 + 65*64: more room changes nothing, so do not copy it
+            let tail_len = (lwork - jw).min(jw * 64 + 65 * 64).max(1) as usize;
             let mut tail = FortranArray::new(
                 &work.get_data()[jw as usize..jw as usize + tail_len].to_vec(),
                 &[tail_len],
@@ -891,11 +895,13 @@ fn apply_larf1f<R: RealScalar>(
     woff: usize,
 ) -> Result<()> {
     let mut c = block(data, coff, ld, m as usize, n as usize);
-    let len = work.get_data().len() - woff;
-    let mut w = FortranArray::new(&work.get_data()[woff..].to_vec(), &[len.max(1)]);
+    // LARF1F's workspace is N long from the left, M long from the right
+    let need = if side == Side::Left { n } else { m }.max(1) as usize;
+    let len = (work.get_data().len() - woff).min(need);
+    let mut w = FortranArray::new(&work.get_data()[woff..woff + len], &[len.max(1)]);
     (kit.larf1f)(side, m, n, v, 1, tau, &mut c, m.max(1), &mut w)?;
     put_block(data, coff, ld, m as usize, n as usize, &c);
-    work.get_data_mut()[woff..].copy_from_slice(&w.get_data()[..len]);
+    work.get_data_mut()[woff..woff + len].copy_from_slice(&w.get_data()[..len]);
     Ok(())
 }
 
@@ -1389,7 +1395,9 @@ fn laqr2_complex<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: Re
             )?;
             let mut tauw =
                 FortranArray::new(&work.get_data()[..jw as usize].to_vec(), &[jw as usize]);
-            let tail_len = (lwork - jw).max(1) as usize;
+            // GEHRD/ORMHR only look at LWORK to choose their block size, and the optimal
+            // workspace is below N*64 + 65*64: more room changes nothing, so do not copy it
+            let tail_len = (lwork - jw).min(jw * 64 + 65 * 64).max(1) as usize;
             let mut tail = FortranArray::new(
                 &work.get_data()[jw as usize..jw as usize + tail_len].to_vec(),
                 &[tail_len],
@@ -1420,7 +1428,9 @@ fn laqr2_complex<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: Re
         // requested. ====
         if *ns > 1 && s != zero {
             let tauw = FortranArray::new(&work.get_data()[..jw as usize].to_vec(), &[jw as usize]);
-            let tail_len = (lwork - jw).max(1) as usize;
+            // GEHRD/ORMHR only look at LWORK to choose their block size, and the optimal
+            // workspace is below N*64 + 65*64: more room changes nothing, so do not copy it
+            let tail_len = (lwork - jw).min(jw * 64 + 65 * 64).max(1) as usize;
             let mut tail = FortranArray::new(
                 &work.get_data()[jw as usize..jw as usize + tail_len].to_vec(),
                 &[tail_len],
@@ -1533,10 +1543,12 @@ fn capply_larf1f<T: Scalar<Real = R> + Number, R: RealScalar>(
     woff: usize,
 ) -> Result<()> {
     let mut c = block(data, coff, ld, m as usize, n as usize);
-    let len = work.get_data().len() - woff;
-    let mut w = FortranArray::new(&work.get_data()[woff..].to_vec(), &[len.max(1)]);
+    // LARF1F's workspace is N long from the left, M long from the right
+    let need = if side == Side::Left { n } else { m }.max(1) as usize;
+    let len = (work.get_data().len() - woff).min(need);
+    let mut w = FortranArray::new(&work.get_data()[woff..woff + len], &[len.max(1)]);
     (kit.larf1f)(side, m, n, v, 1, tau, &mut c, m.max(1), &mut w)?;
     put_block(data, coff, ld, m as usize, n as usize, &c);
-    work.get_data_mut()[woff..].copy_from_slice(&w.get_data()[..len]);
+    work.get_data_mut()[woff..woff + len].copy_from_slice(&w.get_data()[..len]);
     Ok(())
 }

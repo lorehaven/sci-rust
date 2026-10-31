@@ -42,7 +42,7 @@ pub(crate) fn block<T: Number>(
     if v.is_empty() {
         return FortranArray::new(&[T::zero()], &[1, 1]);
     }
-    FortranArray::new(&v, &[rows, cols])
+    FortranArray::from_vec(v, &[rows, cols])
 }
 
 /// Writes a compact `rows x cols` array back into the block at `off`.
@@ -173,8 +173,11 @@ pub(crate) fn rank2k_same_blk<T: Scalar + Number>(
 /// `n` entries of `data` from 0-based `off`, `inc` apart, as a dense vector
 /// (zero-padded to length one when `n == 0`).
 pub(crate) fn vget<T: Number>(data: &[T], off: usize, inc: usize, n: usize) -> FortranArray<T> {
+    if n == 0 {
+        return FortranArray::new(&[T::zero()], &[1]);
+    }
     let v: Vec<T> = (0..n).map(|k| data[off + k * inc]).collect();
-    vector(&v)
+    FortranArray::from_vec(v, &[n])
 }
 
 /// Writes the first `n` entries of `v` back to the strided positions.

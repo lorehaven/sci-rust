@@ -378,10 +378,10 @@ pub fn sgesvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (iwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(iwork, 0, w6_n);
+        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
         let w6_o = w6_.clone();
         let t_ = sgerfsx(
             trans,
@@ -411,8 +411,8 @@ pub fn sgesvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(iwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
     }
     if (colequ && notran) {
         {
@@ -668,10 +668,10 @@ pub fn dgesvxx(
     }
     {
         let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, w2_n);
+        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, w4_n);
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
         let w4_o = w4_.clone();
         let t_ = dgerfsx(
             trans,
@@ -700,8 +700,8 @@ pub fn dgesvxx(
         )?;
         rcond = t_.0;
         info = t_.1;
-        vput_(work, 0, w2_n, &w2_, &w2_o);
-        vput_(iwork, 0, w4_n, &w4_, &w4_o);
+        vput_(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))), &w2_, &w2_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
     }
     if (colequ && notran) {
         {
@@ -960,10 +960,10 @@ pub fn cgesvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (rwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(rwork, 0, w6_n);
+        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))));
         let w6_o = w6_.clone();
         let t_ = cgerfsx(
             trans,
@@ -993,8 +993,8 @@ pub fn cgesvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(rwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
     if (colequ && notran) {
         {
@@ -1253,10 +1253,10 @@ pub fn zgesvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (rwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(rwork, 0, w6_n);
+        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))));
         let w6_o = w6_.clone();
         let t_ = zgerfsx(
             trans,
@@ -1286,8 +1286,8 @@ pub fn zgesvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(rwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
     if (colequ && notran) {
         {
@@ -1579,10 +1579,10 @@ pub fn sgbsvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (iwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(iwork, 0, w6_n);
+        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
         let w6_o = w6_.clone();
         let t_ = sgbrfsx(
             trans,
@@ -1614,8 +1614,8 @@ pub fn sgbsvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(iwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
     }
     if (colequ && notran) {
         {
@@ -1904,10 +1904,10 @@ pub fn dgbsvxx(
     }
     {
         let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, w2_n);
+        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, w4_n);
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
         let w4_o = w4_.clone();
         let t_ = dgbrfsx(
             trans,
@@ -1938,8 +1938,8 @@ pub fn dgbsvxx(
         )?;
         rcond = t_.0;
         info = t_.1;
-        vput_(work, 0, w2_n, &w2_, &w2_o);
-        vput_(iwork, 0, w4_n, &w4_, &w4_o);
+        vput_(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))), &w2_, &w2_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
     }
     if (colequ && notran) {
         {
@@ -2231,10 +2231,10 @@ pub fn cgbsvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (rwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(rwork, 0, w6_n);
+        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))));
         let w6_o = w6_.clone();
         let t_ = cgbrfsx(
             trans,
@@ -2266,8 +2266,8 @@ pub fn cgbsvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(rwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
     if (colequ && notran) {
         {
@@ -2559,10 +2559,10 @@ pub fn zgbsvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (rwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(rwork, 0, w6_n);
+        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))));
         let w6_o = w6_.clone();
         let t_ = zgbrfsx(
             trans,
@@ -2594,8 +2594,8 @@ pub fn zgbsvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(rwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
     if (colequ && notran) {
         {
@@ -2802,10 +2802,10 @@ pub fn sposvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (iwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(iwork, 0, w6_n);
+        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
         let w6_o = w6_.clone();
         let t_ = sporfsx(
             uplo,
@@ -2833,8 +2833,8 @@ pub fn sposvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(iwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
     }
     if rcequ {
         {
@@ -3033,10 +3033,10 @@ pub fn dposvxx(
     }
     {
         let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, w2_n);
+        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, w4_n);
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
         let w4_o = w4_.clone();
         let t_ = dporfsx(
             uplo,
@@ -3063,8 +3063,8 @@ pub fn dposvxx(
         )?;
         rcond = t_.0;
         info = t_.1;
-        vput_(work, 0, w2_n, &w2_, &w2_o);
-        vput_(iwork, 0, w4_n, &w4_, &w4_o);
+        vput_(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))), &w2_, &w2_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
     }
     if rcequ {
         {
@@ -3266,10 +3266,10 @@ pub fn cposvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (rwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(rwork, 0, w6_n);
+        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))));
         let w6_o = w6_.clone();
         let t_ = cporfsx(
             uplo,
@@ -3297,8 +3297,8 @@ pub fn cposvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(rwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
     if rcequ {
         {
@@ -3500,10 +3500,10 @@ pub fn zposvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (rwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(rwork, 0, w6_n);
+        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))));
         let w6_o = w6_.clone();
         let t_ = zporfsx(
             uplo,
@@ -3531,8 +3531,8 @@ pub fn zposvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(rwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
     if rcequ {
         {
@@ -3677,11 +3677,11 @@ pub fn ssysvxx(
     if equil {
         {
             let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, w2_n);
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
             let w2_o = w2_.clone();
             let r_ = ssyequb(uplo, n, a, lda, s, &mut scond, &mut amax, &mut w2_)?;
             infequ = r_;
-            vput_(work, 0, w2_n, &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
         if (infequ == 0) {
             {
@@ -3712,10 +3712,10 @@ pub fn ssysvxx(
             if (n > 0) {
                 rpvgrw = {
                     let w2_n = (work.len() as i32 - 0).max(1);
-                    let mut w2_ = vwin(work, 0, w2_n);
+                    let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                     let w2_o = w2_.clone();
                     let r_ = sla_syrpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-                    vput_(work, 0, w2_n, &w2_, &w2_o);
+                    vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
                     r_
                 };
             }
@@ -3728,10 +3728,10 @@ pub fn ssysvxx(
     if (n > 0) {
         rpvgrw = {
             let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, w2_n);
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
             let w2_o = w2_.clone();
             let r_ = sla_syrpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-            vput_(work, 0, w2_n, &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
             r_
         };
     }
@@ -3747,10 +3747,10 @@ pub fn ssysvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (iwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(iwork, 0, w6_n);
+        let mut w6_ = vwin(iwork, 0, i32::min(w6_n, i32::max(1, (n))));
         let w6_o = w6_.clone();
         let t_ = ssyrfsx(
             uplo,
@@ -3779,8 +3779,8 @@ pub fn ssysvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(iwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 4 * (n))), &w4_, &w4_o);
+        vput_(iwork, 0, i32::min(w6_n, i32::max(1, (n))), &w6_, &w6_o);
     }
     if rcequ {
         {
@@ -3925,11 +3925,11 @@ pub fn dsysvxx(
     if equil {
         {
             let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, w2_n);
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
             let w2_o = w2_.clone();
             let r_ = dsyequb(uplo, n, a, lda, s, &mut scond, &mut amax, &mut w2_)?;
             infequ = r_;
-            vput_(work, 0, w2_n, &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
         }
         if (infequ == 0) {
             {
@@ -3960,10 +3960,10 @@ pub fn dsysvxx(
             if (n > 0) {
                 rpvgrw = {
                     let w2_n = (work.len() as i32 - 0).max(1);
-                    let mut w2_ = vwin(work, 0, w2_n);
+                    let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                     let w2_o = w2_.clone();
                     let r_ = dla_syrpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-                    vput_(work, 0, w2_n, &w2_, &w2_o);
+                    vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
                     r_
                 };
             }
@@ -3976,10 +3976,10 @@ pub fn dsysvxx(
     if (n > 0) {
         rpvgrw = {
             let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, w2_n);
+            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
             let w2_o = w2_.clone();
             let r_ = dla_syrpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-            vput_(work, 0, w2_n, &w2_, &w2_o);
+            vput_(work, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
             r_
         };
     }
@@ -3992,10 +3992,10 @@ pub fn dsysvxx(
     }
     {
         let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, w2_n);
+        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(iwork, 0, w4_n);
+        let mut w4_ = vwin(iwork, 0, i32::min(w4_n, i32::max(1, (n))));
         let w4_o = w4_.clone();
         let t_ = dsyrfsx(
             uplo,
@@ -4023,8 +4023,8 @@ pub fn dsysvxx(
         )?;
         rcond = t_.0;
         info = t_.1;
-        vput_(work, 0, w2_n, &w2_, &w2_o);
-        vput_(iwork, 0, w4_n, &w4_, &w4_o);
+        vput_(work, 0, i32::min(w2_n, i32::max(1, 4 * (n))), &w2_, &w2_o);
+        vput_(iwork, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
     }
     if rcequ {
         {
@@ -4216,10 +4216,10 @@ pub fn csysvxx(
             if (n > 0) {
                 rpvgrw = {
                     let w2_n = (rwork.len() as i32 - 0).max(1);
-                    let mut w2_ = vwin(rwork, 0, w2_n);
+                    let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                     let w2_o = w2_.clone();
                     let r_ = cla_syrpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-                    vput_(rwork, 0, w2_n, &w2_, &w2_o);
+                    vput_(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
                     r_
                 };
             }
@@ -4232,10 +4232,10 @@ pub fn csysvxx(
     if (n > 0) {
         rpvgrw = {
             let w2_n = (rwork.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(rwork, 0, w2_n);
+            let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
             let w2_o = w2_.clone();
             let r_ = cla_syrpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-            vput_(rwork, 0, w2_n, &w2_, &w2_o);
+            vput_(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
             r_
         };
     }
@@ -4251,10 +4251,10 @@ pub fn csysvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (rwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(rwork, 0, w6_n);
+        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))));
         let w6_o = w6_.clone();
         let t_ = csyrfsx(
             uplo,
@@ -4283,8 +4283,8 @@ pub fn csysvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(rwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
     if rcequ {
         {
@@ -4476,10 +4476,10 @@ pub fn zsysvxx(
             if (n > 0) {
                 rpvgrw = {
                     let w2_n = (rwork.len() as i32 - 0).max(1);
-                    let mut w2_ = vwin(rwork, 0, w2_n);
+                    let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                     let w2_o = w2_.clone();
                     let r_ = zla_syrpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-                    vput_(rwork, 0, w2_n, &w2_, &w2_o);
+                    vput_(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
                     r_
                 };
             }
@@ -4492,10 +4492,10 @@ pub fn zsysvxx(
     if (n > 0) {
         rpvgrw = {
             let w2_n = (rwork.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(rwork, 0, w2_n);
+            let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
             let w2_o = w2_.clone();
             let r_ = zla_syrpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-            vput_(rwork, 0, w2_n, &w2_, &w2_o);
+            vput_(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
             r_
         };
     }
@@ -4511,10 +4511,10 @@ pub fn zsysvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (rwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(rwork, 0, w6_n);
+        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))));
         let w6_o = w6_.clone();
         let t_ = zsyrfsx(
             uplo,
@@ -4543,8 +4543,8 @@ pub fn zsysvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(rwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
     if rcequ {
         {
@@ -4736,10 +4736,10 @@ pub fn chesvxx(
             if (n > 0) {
                 rpvgrw = {
                     let w2_n = (rwork.len() as i32 - 0).max(1);
-                    let mut w2_ = vwin(rwork, 0, w2_n);
+                    let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                     let w2_o = w2_.clone();
                     let r_ = cla_herpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-                    vput_(rwork, 0, w2_n, &w2_, &w2_o);
+                    vput_(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
                     r_
                 };
             }
@@ -4752,10 +4752,10 @@ pub fn chesvxx(
     if (n > 0) {
         rpvgrw = {
             let w2_n = (rwork.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(rwork, 0, w2_n);
+            let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
             let w2_o = w2_.clone();
             let r_ = cla_herpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-            vput_(rwork, 0, w2_n, &w2_, &w2_o);
+            vput_(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
             r_
         };
     }
@@ -4771,10 +4771,10 @@ pub fn chesvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (rwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(rwork, 0, w6_n);
+        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))));
         let w6_o = w6_.clone();
         let t_ = cherfsx(
             uplo,
@@ -4803,8 +4803,8 @@ pub fn chesvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(rwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
     if rcequ {
         {
@@ -4996,10 +4996,10 @@ pub fn zhesvxx(
             if (n > 0) {
                 rpvgrw = {
                     let w2_n = (rwork.len() as i32 - 0).max(1);
-                    let mut w2_ = vwin(rwork, 0, w2_n);
+                    let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
                     let w2_o = w2_.clone();
                     let r_ = zla_herpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-                    vput_(rwork, 0, w2_n, &w2_, &w2_o);
+                    vput_(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
                     r_
                 };
             }
@@ -5012,10 +5012,10 @@ pub fn zhesvxx(
     if (n > 0) {
         rpvgrw = {
             let w2_n = (rwork.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(rwork, 0, w2_n);
+            let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))));
             let w2_o = w2_.clone();
             let r_ = zla_herpvgrw(uplo, n, info, a, lda, af, ldaf, ipiv, &mut w2_);
-            vput_(rwork, 0, w2_n, &w2_, &w2_o);
+            vput_(rwork, 0, i32::min(w2_n, i32::max(1, 2 * (n))), &w2_, &w2_o);
             r_
         };
     }
@@ -5031,10 +5031,10 @@ pub fn zhesvxx(
         let mut w2_ = vwin(params, 0, w2_n);
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
-        let mut w4_ = vwin(work, 0, w4_n);
+        let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         let w6_n = (rwork.len() as i32 - 0).max(1);
-        let mut w6_ = vwin(rwork, 0, w6_n);
+        let mut w6_ = vwin(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))));
         let w6_o = w6_.clone();
         let t_ = zherfsx(
             uplo,
@@ -5063,8 +5063,8 @@ pub fn zhesvxx(
         rcond = t_.0;
         info = t_.1;
         vput_(params, 0, w2_n, &w2_, &w2_o);
-        vput_(work, 0, w4_n, &w4_, &w4_o);
-        vput_(rwork, 0, w6_n, &w6_, &w6_o);
+        vput_(work, 0, i32::min(w4_n, i32::max(1, 2 * (n))), &w4_, &w4_o);
+        vput_(rwork, 0, i32::min(w6_n, i32::max(1, 2 * (n))), &w6_, &w6_o);
     }
     if rcequ {
         {

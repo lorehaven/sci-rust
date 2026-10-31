@@ -47,6 +47,7 @@
     clippy::useless_let_if_seq
 )]
 
+use crate::helpers::cells::{CellView, cells_of};
 use fortran_array::prelude::*;
 use num::complex::Complex;
 use num::{One, Zero};
@@ -54,7 +55,7 @@ use num::{One, Zero};
 use crate::blas::rot::{crot, drot, srot, zrot};
 use crate::blas::scal::{cscal, zscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin};
 use crate::ilaenv::ilaenv;
 use crate::lamch::MachineParam;
 use crate::largv::{clargv, clartv, dlargv, dlartv, slargv, slartv, zlargv, zlartv};
@@ -253,30 +254,20 @@ pub fn sgbbrd(
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
-                                let mut w2_ = vwin(
-                                    ab,
-                                    (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                );
-                                let w2_o = w2_.clone();
-                                let w4_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w4_ = vwin(work, (j1 - 1), w4_n);
-                                let w4_o = w4_.clone();
-                                let w6_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w6_ = vwin(work, ((mn + j1) - 1), w6_n);
-                                let w6_o = w6_.clone();
-                                slargv(nr, &mut w2_, inca, &mut w4_, kb1, &mut w6_, kb1);
-                                vput_(
-                                    ab,
-                                    (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                    &w2_,
-                                    &w2_o,
-                                );
-                                vput_(work, (j1 - 1), w4_n, &w4_, &w4_o);
-                                vput_(work, ((mn + j1) - 1), w6_n, &w6_, &w6_o);
+                                {
+                                    let w2_o = (klu1 - 1
+                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                    let w4_o = (j1 - 1);
+                                    let w6_o = ((mn + j1) - 1);
+                                    let ab_c = cells_of(ab.get_data_mut());
+                                    let work_c = cells_of(work.get_data_mut());
+                                    let mut w2_v = CellView::new(ab_c, w2_o);
+                                    let mut w4_v = CellView::new(work_c, w4_o);
+                                    let mut w6_v = CellView::new(work_c, w6_o);
+                                    crate::largv::slargv_k(
+                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+                                    );
+                                }
                             }
                         }
                         {
@@ -291,51 +282,26 @@ pub fn sgbbrd(
                                 if (nrt > 0) {
                                     {
                                         let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            ((klu1 - l) - 1
+                                        {
+                                            let w2_o = ((klu1 - l) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (((klu1 - l) + 1) - 1
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w4_o = (((klu1 - l) + 1) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let w6_ = vwin(
-                                            work,
-                                            ((mn + j1) - 1),
-                                            work.len() as i32 - ((mn + j1) - 1),
-                                        );
-                                        let w8_ =
-                                            vwin(work, (j1 - 1), work.len() as i32 - (j1 - 1));
-                                        slartv(
-                                            nrt, &mut w2_, inca, &mut w4_, inca, &w6_, &w8_, kb1,
-                                        );
-                                        vput_(
-                                            ab,
-                                            ((klu1 - l) - 1
-                                                + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((klu1 - l) + 1) - 1
-                                                + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w6_o = ((mn + j1) - 1);
+                                            let w8_o = (j1 - 1);
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let work_c = cells_of(work.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            let mut w6_v = CellView::new(work_c, w6_o);
+                                            let mut w8_v = CellView::new(work_c, w8_o);
+                                            crate::largv::slartv_k(
+                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
+                                                &w8_v, kb1,
+                                            );
+                                        }
                                     }
                                 }
                                 l += st_;
@@ -363,49 +329,24 @@ pub fn sgbbrd(
                                             + (((imin(((ku + ml) - 2), (n - i))) - 1)
                                                 * i32::abs((ldab - 1))))
                                         .max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1
-                                            + (((imin(((ku + ml) - 2), (n - i))) - 1)
-                                                * i32::abs((ldab - 1))))
-                                        .max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        srot(
-                                            imin(((ku + ml) - 2), (n - i)),
-                                            &mut w2_,
-                                            (ldab - 1),
-                                            &mut w4_,
-                                            (ldab - 1),
-                                            work[(((mn + i) + ml) - 1)],
-                                            work[((i + ml) - 1)],
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o = (((ku + ml) - 2) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let w4_o = (((ku + ml) - 1) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                imin(((ku + ml) - 2), (n - i)),
+                                                &mut w2_v,
+                                                (ldab - 1),
+                                                &mut w4_v,
+                                                (ldab - 1),
+                                                work[(((mn + i) + ml) - 1)],
+                                                work[((i + ml) - 1)],
+                                            );
+                                        }
                                     }
                                 }
                             }
@@ -419,34 +360,24 @@ pub fn sgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            q,
-                                            (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                                        let mut w4_ = vwin(
-                                            q,
-                                            (1 - 1 + (j - 1) * (q.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        srot(m, &mut w2_, 1, &mut w4_, 1, work[(mn + j)], work[j]);
-                                        vput_(
-                                            q,
-                                            (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            q,
-                                            (1 - 1 + (j - 1) * (q.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o =
+                                                (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
+                                            let w4_o =
+                                                (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
+                                            let q_c = cells_of(q.get_data_mut());
+                                            let mut w2_v = CellView::new(q_c, w2_o);
+                                            let mut w4_v = CellView::new(q_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                m,
+                                                &mut w2_v,
+                                                1,
+                                                &mut w4_v,
+                                                1,
+                                                work[(mn + j)],
+                                                work[j],
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -459,42 +390,24 @@ pub fn sgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                                        let mut w2_ = vwin(
-                                            c,
-                                            ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                                        let mut w4_ = vwin(
-                                            c,
-                                            (j - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        srot(
-                                            ncc,
-                                            &mut w2_,
-                                            ldc,
-                                            &mut w4_,
-                                            ldc,
-                                            work[(mn + j)],
-                                            work[j],
-                                        );
-                                        vput_(
-                                            c,
-                                            ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            c,
-                                            (j - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o =
+                                                ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                            let w4_o =
+                                                (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                            let c_c = cells_of(c.get_data_mut());
+                                            let mut w2_v = CellView::new(c_c, w2_o);
+                                            let mut w4_v = CellView::new(c_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                ncc,
+                                                &mut w2_v,
+                                                ldc,
+                                                &mut w4_v,
+                                                ldc,
+                                                work[(mn + j)],
+                                                work[j],
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -516,28 +429,20 @@ pub fn sgbbrd(
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
-                                let mut w2_ = vwin(
-                                    ab,
-                                    (1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                );
-                                let w2_o = w2_.clone();
-                                let w4_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w4_ = vwin(work, ((j1 + kun) - 1), w4_n);
-                                let w4_o = w4_.clone();
-                                let w6_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w6_ = vwin(work, (((mn + j1) + kun) - 1), w6_n);
-                                let w6_o = w6_.clone();
-                                slargv(nr, &mut w2_, inca, &mut w4_, kb1, &mut w6_, kb1);
-                                vput_(
-                                    ab,
-                                    (1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                    &w2_,
-                                    &w2_o,
-                                );
-                                vput_(work, ((j1 + kun) - 1), w4_n, &w4_, &w4_o);
-                                vput_(work, (((mn + j1) + kun) - 1), w6_n, &w6_, &w6_o);
+                                {
+                                    let w2_o = (1 - 1
+                                        + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                    let w4_o = ((j1 + kun) - 1);
+                                    let w6_o = (((mn + j1) + kun) - 1);
+                                    let ab_c = cells_of(ab.get_data_mut());
+                                    let work_c = cells_of(work.get_data_mut());
+                                    let mut w2_v = CellView::new(ab_c, w2_o);
+                                    let mut w4_v = CellView::new(work_c, w4_o);
+                                    let mut w6_v = CellView::new(work_c, w6_o);
+                                    crate::largv::slargv_k(
+                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+                                    );
+                                }
                             }
                         }
                         {
@@ -552,50 +457,25 @@ pub fn sgbbrd(
                                 if (nrt > 0) {
                                     {
                                         let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            ((l + 1) - 1
+                                        {
+                                            let w2_o = ((l + 1) - 1
                                                 + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (l - 1 + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let w6_ = vwin(
-                                            work,
-                                            (((mn + j1) + kun) - 1),
-                                            work.len() as i32 - (((mn + j1) + kun) - 1),
-                                        );
-                                        let w8_ = vwin(
-                                            work,
-                                            ((j1 + kun) - 1),
-                                            work.len() as i32 - ((j1 + kun) - 1),
-                                        );
-                                        slartv(
-                                            nrt, &mut w2_, inca, &mut w4_, inca, &w6_, &w8_, kb1,
-                                        );
-                                        vput_(
-                                            ab,
-                                            ((l + 1) - 1
-                                                + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (l - 1 + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w4_o = (l - 1
+                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32));
+                                            let w6_o = (((mn + j1) + kun) - 1);
+                                            let w8_o = ((j1 + kun) - 1);
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let work_c = cells_of(work.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            let mut w6_v = CellView::new(work_c, w6_o);
+                                            let mut w8_v = CellView::new(work_c, w8_o);
+                                            crate::largv::slartv_k(
+                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
+                                                &w8_v, kb1,
+                                            );
+                                        }
                                     }
                                 }
                                 l += st_;
@@ -621,48 +501,24 @@ pub fn sgbbrd(
                                     let w2_n = (1
                                         + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
                                     .max(1);
-                                    let mut w2_ = vwin(
-                                        ab,
-                                        (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    let w4_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
-                                    .max(1);
-                                    let mut w4_ = vwin(
-                                        ab,
-                                        (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                        w4_n,
-                                    );
-                                    let w4_o = w4_.clone();
-                                    srot(
-                                        imin(((kl + mu) - 2), (m - i)),
-                                        &mut w2_,
-                                        1,
-                                        &mut w4_,
-                                        1,
-                                        work[(((mn + i) + mu) - 1)],
-                                        work[((i + mu) - 1)],
-                                    );
-                                    vput_(
-                                        ab,
-                                        (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
-                                    vput_(
-                                        ab,
-                                        (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                        w4_n,
-                                        &w4_,
-                                        &w4_o,
-                                    );
+                                    {
+                                        let w2_o = (((ku - mu) + 4) - 1
+                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32));
+                                        let w4_o = (((ku - mu) + 3) - 1
+                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                        let ab_c = cells_of(ab.get_data_mut());
+                                        let mut w2_v = CellView::new(ab_c, w2_o);
+                                        let mut w4_v = CellView::new(ab_c, w4_o);
+                                        crate::blas::rot::rot_v(
+                                            imin(((kl + mu) - 2), (m - i)),
+                                            &mut w2_v,
+                                            1,
+                                            &mut w4_v,
+                                            1,
+                                            work[(((mn + i) + mu) - 1)],
+                                            work[((i + mu) - 1)],
+                                        );
+                                    }
                                 }
                             }
                             nr = (nr + 1);
@@ -675,44 +531,24 @@ pub fn sgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                                        let mut w2_ = vwin(
-                                            pt,
-                                            (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                                        let mut w4_ = vwin(
-                                            pt,
-                                            ((j + kun) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        srot(
-                                            n,
-                                            &mut w2_,
-                                            ldpt,
-                                            &mut w4_,
-                                            ldpt,
-                                            work[((mn + j) + kun)],
-                                            work[(j + kun)],
-                                        );
-                                        vput_(
-                                            pt,
-                                            (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            pt,
-                                            ((j + kun) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o = (((j + kun) - 1) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let w4_o = ((j + kun) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let pt_c = cells_of(pt.get_data_mut());
+                                            let mut w2_v = CellView::new(pt_c, w2_o);
+                                            let mut w4_v = CellView::new(pt_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                n,
+                                                &mut w2_v,
+                                                ldpt,
+                                                &mut w4_v,
+                                                ldpt,
+                                                work[((mn + j) + kun)],
+                                                work[(j + kun)],
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -760,53 +596,27 @@ pub fn sgbbrd(
                 if wantq {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(q, (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)), w2_n);
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ =
-                            vwin(q, (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32)), w4_n);
-                        let w4_o = w4_.clone();
-                        srot(m, &mut w2_, 1, &mut w4_, 1, rc, rs);
-                        vput_(
-                            q,
-                            (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
-                            w2_n,
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            q,
-                            (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32)),
-                            w4_n,
-                            &w4_,
-                            &w4_o,
-                        );
+                        {
+                            let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
+                            let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
+                            let q_c = cells_of(q.get_data_mut());
+                            let mut w2_v = CellView::new(q_c, w2_o);
+                            let mut w4_v = CellView::new(q_c, w4_o);
+                            crate::blas::rot::rot_v(m, &mut w2_v, 1, &mut w4_v, 1, rc, rs);
+                        }
                     }
                 }
                 if wantc {
                     {
                         let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                        let mut w2_ = vwin(c, (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)), w2_n);
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                        let mut w4_ =
-                            vwin(c, ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)), w4_n);
-                        let w4_o = w4_.clone();
-                        srot(ncc, &mut w2_, ldc, &mut w4_, ldc, rc, rs);
-                        vput_(
-                            c,
-                            (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                            w2_n,
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            c,
-                            ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                            w4_n,
-                            &w4_,
-                            &w4_o,
-                        );
+                        {
+                            let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let c_c = cells_of(c.get_data_mut());
+                            let mut w2_v = CellView::new(c_c, w2_o);
+                            let mut w4_v = CellView::new(c_c, w4_o);
+                            crate::blas::rot::rot_v(ncc, &mut w2_v, ldc, &mut w4_v, ldc, rc, rs);
+                        }
                     }
                 }
                 i += st_;
@@ -833,31 +643,16 @@ pub fn sgbbrd(
                     if wantpt {
                         {
                             let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w2_ =
-                                vwin(pt, (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32)), w2_n);
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w4_ = vwin(
-                                pt,
-                                ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w4_n,
-                            );
-                            let w4_o = w4_.clone();
-                            srot(n, &mut w2_, ldpt, &mut w4_, ldpt, rc, rs);
-                            vput_(
-                                pt,
-                                (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w2_n,
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                pt,
-                                ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w4_n,
-                                &w4_,
-                                &w4_o,
-                            );
+                            {
+                                let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let pt_c = cells_of(pt.get_data_mut());
+                                let mut w2_v = CellView::new(pt_c, w2_o);
+                                let mut w4_v = CellView::new(pt_c, w4_o);
+                                crate::blas::rot::rot_v(
+                                    n, &mut w2_v, ldpt, &mut w4_v, ldpt, rc, rs,
+                                );
+                            }
                         }
                     }
                     i += st_;
@@ -1057,30 +852,20 @@ pub fn dgbbrd(
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
-                                let mut w2_ = vwin(
-                                    ab,
-                                    (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                );
-                                let w2_o = w2_.clone();
-                                let w4_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w4_ = vwin(work, (j1 - 1), w4_n);
-                                let w4_o = w4_.clone();
-                                let w6_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w6_ = vwin(work, ((mn + j1) - 1), w6_n);
-                                let w6_o = w6_.clone();
-                                dlargv(nr, &mut w2_, inca, &mut w4_, kb1, &mut w6_, kb1);
-                                vput_(
-                                    ab,
-                                    (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                    &w2_,
-                                    &w2_o,
-                                );
-                                vput_(work, (j1 - 1), w4_n, &w4_, &w4_o);
-                                vput_(work, ((mn + j1) - 1), w6_n, &w6_, &w6_o);
+                                {
+                                    let w2_o = (klu1 - 1
+                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                    let w4_o = (j1 - 1);
+                                    let w6_o = ((mn + j1) - 1);
+                                    let ab_c = cells_of(ab.get_data_mut());
+                                    let work_c = cells_of(work.get_data_mut());
+                                    let mut w2_v = CellView::new(ab_c, w2_o);
+                                    let mut w4_v = CellView::new(work_c, w4_o);
+                                    let mut w6_v = CellView::new(work_c, w6_o);
+                                    crate::largv::dlargv_k(
+                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+                                    );
+                                }
                             }
                         }
                         {
@@ -1095,51 +880,26 @@ pub fn dgbbrd(
                                 if (nrt > 0) {
                                     {
                                         let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            ((klu1 - l) - 1
+                                        {
+                                            let w2_o = ((klu1 - l) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (((klu1 - l) + 1) - 1
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w4_o = (((klu1 - l) + 1) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let w6_ = vwin(
-                                            work,
-                                            ((mn + j1) - 1),
-                                            work.len() as i32 - ((mn + j1) - 1),
-                                        );
-                                        let w8_ =
-                                            vwin(work, (j1 - 1), work.len() as i32 - (j1 - 1));
-                                        dlartv(
-                                            nrt, &mut w2_, inca, &mut w4_, inca, &w6_, &w8_, kb1,
-                                        );
-                                        vput_(
-                                            ab,
-                                            ((klu1 - l) - 1
-                                                + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((klu1 - l) + 1) - 1
-                                                + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w6_o = ((mn + j1) - 1);
+                                            let w8_o = (j1 - 1);
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let work_c = cells_of(work.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            let mut w6_v = CellView::new(work_c, w6_o);
+                                            let mut w8_v = CellView::new(work_c, w8_o);
+                                            crate::largv::dlartv_k(
+                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
+                                                &w8_v, kb1,
+                                            );
+                                        }
                                     }
                                 }
                                 l += st_;
@@ -1167,49 +927,24 @@ pub fn dgbbrd(
                                             + (((imin(((ku + ml) - 2), (n - i))) - 1)
                                                 * i32::abs((ldab - 1))))
                                         .max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1
-                                            + (((imin(((ku + ml) - 2), (n - i))) - 1)
-                                                * i32::abs((ldab - 1))))
-                                        .max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        drot(
-                                            imin(((ku + ml) - 2), (n - i)),
-                                            &mut w2_,
-                                            (ldab - 1),
-                                            &mut w4_,
-                                            (ldab - 1),
-                                            work[(((mn + i) + ml) - 1)],
-                                            work[((i + ml) - 1)],
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o = (((ku + ml) - 2) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let w4_o = (((ku + ml) - 1) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                imin(((ku + ml) - 2), (n - i)),
+                                                &mut w2_v,
+                                                (ldab - 1),
+                                                &mut w4_v,
+                                                (ldab - 1),
+                                                work[(((mn + i) + ml) - 1)],
+                                                work[((i + ml) - 1)],
+                                            );
+                                        }
                                     }
                                 }
                             }
@@ -1223,34 +958,24 @@ pub fn dgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            q,
-                                            (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                                        let mut w4_ = vwin(
-                                            q,
-                                            (1 - 1 + (j - 1) * (q.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        drot(m, &mut w2_, 1, &mut w4_, 1, work[(mn + j)], work[j]);
-                                        vput_(
-                                            q,
-                                            (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            q,
-                                            (1 - 1 + (j - 1) * (q.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o =
+                                                (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
+                                            let w4_o =
+                                                (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
+                                            let q_c = cells_of(q.get_data_mut());
+                                            let mut w2_v = CellView::new(q_c, w2_o);
+                                            let mut w4_v = CellView::new(q_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                m,
+                                                &mut w2_v,
+                                                1,
+                                                &mut w4_v,
+                                                1,
+                                                work[(mn + j)],
+                                                work[j],
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -1263,42 +988,24 @@ pub fn dgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                                        let mut w2_ = vwin(
-                                            c,
-                                            ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                                        let mut w4_ = vwin(
-                                            c,
-                                            (j - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        drot(
-                                            ncc,
-                                            &mut w2_,
-                                            ldc,
-                                            &mut w4_,
-                                            ldc,
-                                            work[(mn + j)],
-                                            work[j],
-                                        );
-                                        vput_(
-                                            c,
-                                            ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            c,
-                                            (j - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o =
+                                                ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                            let w4_o =
+                                                (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                            let c_c = cells_of(c.get_data_mut());
+                                            let mut w2_v = CellView::new(c_c, w2_o);
+                                            let mut w4_v = CellView::new(c_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                ncc,
+                                                &mut w2_v,
+                                                ldc,
+                                                &mut w4_v,
+                                                ldc,
+                                                work[(mn + j)],
+                                                work[j],
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -1320,28 +1027,20 @@ pub fn dgbbrd(
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
-                                let mut w2_ = vwin(
-                                    ab,
-                                    (1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                );
-                                let w2_o = w2_.clone();
-                                let w4_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w4_ = vwin(work, ((j1 + kun) - 1), w4_n);
-                                let w4_o = w4_.clone();
-                                let w6_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w6_ = vwin(work, (((mn + j1) + kun) - 1), w6_n);
-                                let w6_o = w6_.clone();
-                                dlargv(nr, &mut w2_, inca, &mut w4_, kb1, &mut w6_, kb1);
-                                vput_(
-                                    ab,
-                                    (1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                    &w2_,
-                                    &w2_o,
-                                );
-                                vput_(work, ((j1 + kun) - 1), w4_n, &w4_, &w4_o);
-                                vput_(work, (((mn + j1) + kun) - 1), w6_n, &w6_, &w6_o);
+                                {
+                                    let w2_o = (1 - 1
+                                        + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                    let w4_o = ((j1 + kun) - 1);
+                                    let w6_o = (((mn + j1) + kun) - 1);
+                                    let ab_c = cells_of(ab.get_data_mut());
+                                    let work_c = cells_of(work.get_data_mut());
+                                    let mut w2_v = CellView::new(ab_c, w2_o);
+                                    let mut w4_v = CellView::new(work_c, w4_o);
+                                    let mut w6_v = CellView::new(work_c, w6_o);
+                                    crate::largv::dlargv_k(
+                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+                                    );
+                                }
                             }
                         }
                         {
@@ -1356,50 +1055,25 @@ pub fn dgbbrd(
                                 if (nrt > 0) {
                                     {
                                         let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            ((l + 1) - 1
+                                        {
+                                            let w2_o = ((l + 1) - 1
                                                 + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (l - 1 + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let w6_ = vwin(
-                                            work,
-                                            (((mn + j1) + kun) - 1),
-                                            work.len() as i32 - (((mn + j1) + kun) - 1),
-                                        );
-                                        let w8_ = vwin(
-                                            work,
-                                            ((j1 + kun) - 1),
-                                            work.len() as i32 - ((j1 + kun) - 1),
-                                        );
-                                        dlartv(
-                                            nrt, &mut w2_, inca, &mut w4_, inca, &w6_, &w8_, kb1,
-                                        );
-                                        vput_(
-                                            ab,
-                                            ((l + 1) - 1
-                                                + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (l - 1 + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w4_o = (l - 1
+                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32));
+                                            let w6_o = (((mn + j1) + kun) - 1);
+                                            let w8_o = ((j1 + kun) - 1);
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let work_c = cells_of(work.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            let mut w6_v = CellView::new(work_c, w6_o);
+                                            let mut w8_v = CellView::new(work_c, w8_o);
+                                            crate::largv::dlartv_k(
+                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
+                                                &w8_v, kb1,
+                                            );
+                                        }
                                     }
                                 }
                                 l += st_;
@@ -1425,48 +1099,24 @@ pub fn dgbbrd(
                                     let w2_n = (1
                                         + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
                                     .max(1);
-                                    let mut w2_ = vwin(
-                                        ab,
-                                        (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    let w4_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
-                                    .max(1);
-                                    let mut w4_ = vwin(
-                                        ab,
-                                        (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                        w4_n,
-                                    );
-                                    let w4_o = w4_.clone();
-                                    drot(
-                                        imin(((kl + mu) - 2), (m - i)),
-                                        &mut w2_,
-                                        1,
-                                        &mut w4_,
-                                        1,
-                                        work[(((mn + i) + mu) - 1)],
-                                        work[((i + mu) - 1)],
-                                    );
-                                    vput_(
-                                        ab,
-                                        (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
-                                    vput_(
-                                        ab,
-                                        (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                        w4_n,
-                                        &w4_,
-                                        &w4_o,
-                                    );
+                                    {
+                                        let w2_o = (((ku - mu) + 4) - 1
+                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32));
+                                        let w4_o = (((ku - mu) + 3) - 1
+                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                        let ab_c = cells_of(ab.get_data_mut());
+                                        let mut w2_v = CellView::new(ab_c, w2_o);
+                                        let mut w4_v = CellView::new(ab_c, w4_o);
+                                        crate::blas::rot::rot_v(
+                                            imin(((kl + mu) - 2), (m - i)),
+                                            &mut w2_v,
+                                            1,
+                                            &mut w4_v,
+                                            1,
+                                            work[(((mn + i) + mu) - 1)],
+                                            work[((i + mu) - 1)],
+                                        );
+                                    }
                                 }
                             }
                             nr = (nr + 1);
@@ -1479,44 +1129,24 @@ pub fn dgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                                        let mut w2_ = vwin(
-                                            pt,
-                                            (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                                        let mut w4_ = vwin(
-                                            pt,
-                                            ((j + kun) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        drot(
-                                            n,
-                                            &mut w2_,
-                                            ldpt,
-                                            &mut w4_,
-                                            ldpt,
-                                            work[((mn + j) + kun)],
-                                            work[(j + kun)],
-                                        );
-                                        vput_(
-                                            pt,
-                                            (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            pt,
-                                            ((j + kun) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o = (((j + kun) - 1) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let w4_o = ((j + kun) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let pt_c = cells_of(pt.get_data_mut());
+                                            let mut w2_v = CellView::new(pt_c, w2_o);
+                                            let mut w4_v = CellView::new(pt_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                n,
+                                                &mut w2_v,
+                                                ldpt,
+                                                &mut w4_v,
+                                                ldpt,
+                                                work[((mn + j) + kun)],
+                                                work[(j + kun)],
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -1564,53 +1194,27 @@ pub fn dgbbrd(
                 if wantq {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(q, (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)), w2_n);
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ =
-                            vwin(q, (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32)), w4_n);
-                        let w4_o = w4_.clone();
-                        drot(m, &mut w2_, 1, &mut w4_, 1, rc, rs);
-                        vput_(
-                            q,
-                            (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
-                            w2_n,
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            q,
-                            (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32)),
-                            w4_n,
-                            &w4_,
-                            &w4_o,
-                        );
+                        {
+                            let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
+                            let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
+                            let q_c = cells_of(q.get_data_mut());
+                            let mut w2_v = CellView::new(q_c, w2_o);
+                            let mut w4_v = CellView::new(q_c, w4_o);
+                            crate::blas::rot::rot_v(m, &mut w2_v, 1, &mut w4_v, 1, rc, rs);
+                        }
                     }
                 }
                 if wantc {
                     {
                         let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                        let mut w2_ = vwin(c, (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)), w2_n);
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                        let mut w4_ =
-                            vwin(c, ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)), w4_n);
-                        let w4_o = w4_.clone();
-                        drot(ncc, &mut w2_, ldc, &mut w4_, ldc, rc, rs);
-                        vput_(
-                            c,
-                            (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                            w2_n,
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            c,
-                            ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                            w4_n,
-                            &w4_,
-                            &w4_o,
-                        );
+                        {
+                            let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let c_c = cells_of(c.get_data_mut());
+                            let mut w2_v = CellView::new(c_c, w2_o);
+                            let mut w4_v = CellView::new(c_c, w4_o);
+                            crate::blas::rot::rot_v(ncc, &mut w2_v, ldc, &mut w4_v, ldc, rc, rs);
+                        }
                     }
                 }
                 i += st_;
@@ -1637,31 +1241,16 @@ pub fn dgbbrd(
                     if wantpt {
                         {
                             let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w2_ =
-                                vwin(pt, (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32)), w2_n);
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w4_ = vwin(
-                                pt,
-                                ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w4_n,
-                            );
-                            let w4_o = w4_.clone();
-                            drot(n, &mut w2_, ldpt, &mut w4_, ldpt, rc, rs);
-                            vput_(
-                                pt,
-                                (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w2_n,
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                pt,
-                                ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w4_n,
-                                &w4_,
-                                &w4_o,
-                            );
+                            {
+                                let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let pt_c = cells_of(pt.get_data_mut());
+                                let mut w2_v = CellView::new(pt_c, w2_o);
+                                let mut w4_v = CellView::new(pt_c, w4_o);
+                                crate::blas::rot::rot_v(
+                                    n, &mut w2_v, ldpt, &mut w4_v, ldpt, rc, rs,
+                                );
+                            }
                         }
                     }
                     i += st_;
@@ -1862,30 +1451,21 @@ pub fn cgbbrd(
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
-                                let mut w2_ = vwin(
-                                    ab,
-                                    (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                );
-                                let w2_o = w2_.clone();
-                                let w4_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w4_ = vwin(work, (j1 - 1), w4_n);
-                                let w4_o = w4_.clone();
-                                let w6_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w6_ = vwin(rwork, (j1 - 1), w6_n);
-                                let w6_o = w6_.clone();
-                                clargv(nr, &mut w2_, inca, &mut w4_, kb1, &mut w6_, kb1);
-                                vput_(
-                                    ab,
-                                    (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                    &w2_,
-                                    &w2_o,
-                                );
-                                vput_(work, (j1 - 1), w4_n, &w4_, &w4_o);
-                                vput_(rwork, (j1 - 1), w6_n, &w6_, &w6_o);
+                                {
+                                    let w2_o = (klu1 - 1
+                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                    let w4_o = (j1 - 1);
+                                    let w6_o = (j1 - 1);
+                                    let ab_c = cells_of(ab.get_data_mut());
+                                    let work_c = cells_of(work.get_data_mut());
+                                    let rwork_c = cells_of(rwork.get_data_mut());
+                                    let mut w2_v = CellView::new(ab_c, w2_o);
+                                    let mut w4_v = CellView::new(work_c, w4_o);
+                                    let mut w6_v = CellView::new(rwork_c, w6_o);
+                                    crate::largv::clargv_k(
+                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+                                    );
+                                }
                             }
                         }
                         {
@@ -1900,48 +1480,27 @@ pub fn cgbbrd(
                                 if (nrt > 0) {
                                     {
                                         let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            ((klu1 - l) - 1
+                                        {
+                                            let w2_o = ((klu1 - l) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (((klu1 - l) + 1) - 1
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w4_o = (((klu1 - l) + 1) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let w6_ =
-                                            vwin(rwork, (j1 - 1), rwork.len() as i32 - (j1 - 1));
-                                        let w8_ =
-                                            vwin(work, (j1 - 1), work.len() as i32 - (j1 - 1));
-                                        clartv(
-                                            nrt, &mut w2_, inca, &mut w4_, inca, &w6_, &w8_, kb1,
-                                        );
-                                        vput_(
-                                            ab,
-                                            ((klu1 - l) - 1
-                                                + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((klu1 - l) + 1) - 1
-                                                + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w6_o = (j1 - 1);
+                                            let w8_o = (j1 - 1);
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let rwork_c = cells_of(rwork.get_data_mut());
+                                            let work_c = cells_of(work.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            let mut w6_v = CellView::new(rwork_c, w6_o);
+                                            let mut w8_v = CellView::new(work_c, w8_o);
+                                            crate::largv::clartv_k(
+                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
+                                                &w8_v, kb1,
+                                            );
+                                        }
                                     }
                                 }
                                 l += st_;
@@ -1969,49 +1528,24 @@ pub fn cgbbrd(
                                             + (((imin(((ku + ml) - 2), (n - i))) - 1)
                                                 * i32::abs((ldab - 1))))
                                         .max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1
-                                            + (((imin(((ku + ml) - 2), (n - i))) - 1)
-                                                * i32::abs((ldab - 1))))
-                                        .max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        crot(
-                                            imin(((ku + ml) - 2), (n - i)),
-                                            &mut w2_,
-                                            (ldab - 1),
-                                            &mut w4_,
-                                            (ldab - 1),
-                                            rwork[((i + ml) - 1)],
-                                            work[((i + ml) - 1)],
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o = (((ku + ml) - 2) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let w4_o = (((ku + ml) - 1) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                imin(((ku + ml) - 2), (n - i)),
+                                                &mut w2_v,
+                                                (ldab - 1),
+                                                &mut w4_v,
+                                                (ldab - 1),
+                                                rwork[((i + ml) - 1)],
+                                                work[((i + ml) - 1)],
+                                            );
+                                        }
                                     }
                                 }
                             }
@@ -2025,42 +1559,24 @@ pub fn cgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            q,
-                                            (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                                        let mut w4_ = vwin(
-                                            q,
-                                            (1 - 1 + (j - 1) * (q.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        crot(
-                                            m,
-                                            &mut w2_,
-                                            1,
-                                            &mut w4_,
-                                            1,
-                                            rwork[j],
-                                            (work[j]).conjugate(),
-                                        );
-                                        vput_(
-                                            q,
-                                            (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            q,
-                                            (1 - 1 + (j - 1) * (q.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o =
+                                                (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
+                                            let w4_o =
+                                                (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
+                                            let q_c = cells_of(q.get_data_mut());
+                                            let mut w2_v = CellView::new(q_c, w2_o);
+                                            let mut w4_v = CellView::new(q_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                m,
+                                                &mut w2_v,
+                                                1,
+                                                &mut w4_v,
+                                                1,
+                                                rwork[j],
+                                                (work[j]).conjugate(),
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -2073,34 +1589,19 @@ pub fn cgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                                        let mut w2_ = vwin(
-                                            c,
-                                            ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                                        let mut w4_ = vwin(
-                                            c,
-                                            (j - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        crot(ncc, &mut w2_, ldc, &mut w4_, ldc, rwork[j], work[j]);
-                                        vput_(
-                                            c,
-                                            ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            c,
-                                            (j - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o =
+                                                ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                            let w4_o =
+                                                (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                            let c_c = cells_of(c.get_data_mut());
+                                            let mut w2_v = CellView::new(c_c, w2_o);
+                                            let mut w4_v = CellView::new(c_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                ncc, &mut w2_v, ldc, &mut w4_v, ldc, rwork[j],
+                                                work[j],
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -2123,28 +1624,21 @@ pub fn cgbbrd(
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
-                                let mut w2_ = vwin(
-                                    ab,
-                                    (1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                );
-                                let w2_o = w2_.clone();
-                                let w4_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w4_ = vwin(work, ((j1 + kun) - 1), w4_n);
-                                let w4_o = w4_.clone();
-                                let w6_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w6_ = vwin(rwork, ((j1 + kun) - 1), w6_n);
-                                let w6_o = w6_.clone();
-                                clargv(nr, &mut w2_, inca, &mut w4_, kb1, &mut w6_, kb1);
-                                vput_(
-                                    ab,
-                                    (1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                    &w2_,
-                                    &w2_o,
-                                );
-                                vput_(work, ((j1 + kun) - 1), w4_n, &w4_, &w4_o);
-                                vput_(rwork, ((j1 + kun) - 1), w6_n, &w6_, &w6_o);
+                                {
+                                    let w2_o = (1 - 1
+                                        + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                    let w4_o = ((j1 + kun) - 1);
+                                    let w6_o = ((j1 + kun) - 1);
+                                    let ab_c = cells_of(ab.get_data_mut());
+                                    let work_c = cells_of(work.get_data_mut());
+                                    let rwork_c = cells_of(rwork.get_data_mut());
+                                    let mut w2_v = CellView::new(ab_c, w2_o);
+                                    let mut w4_v = CellView::new(work_c, w4_o);
+                                    let mut w6_v = CellView::new(rwork_c, w6_o);
+                                    crate::largv::clargv_k(
+                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+                                    );
+                                }
                             }
                         }
                         {
@@ -2159,50 +1653,26 @@ pub fn cgbbrd(
                                 if (nrt > 0) {
                                     {
                                         let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            ((l + 1) - 1
+                                        {
+                                            let w2_o = ((l + 1) - 1
                                                 + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (l - 1 + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let w6_ = vwin(
-                                            rwork,
-                                            ((j1 + kun) - 1),
-                                            rwork.len() as i32 - ((j1 + kun) - 1),
-                                        );
-                                        let w8_ = vwin(
-                                            work,
-                                            ((j1 + kun) - 1),
-                                            work.len() as i32 - ((j1 + kun) - 1),
-                                        );
-                                        clartv(
-                                            nrt, &mut w2_, inca, &mut w4_, inca, &w6_, &w8_, kb1,
-                                        );
-                                        vput_(
-                                            ab,
-                                            ((l + 1) - 1
-                                                + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (l - 1 + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w4_o = (l - 1
+                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32));
+                                            let w6_o = ((j1 + kun) - 1);
+                                            let w8_o = ((j1 + kun) - 1);
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let rwork_c = cells_of(rwork.get_data_mut());
+                                            let work_c = cells_of(work.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            let mut w6_v = CellView::new(rwork_c, w6_o);
+                                            let mut w8_v = CellView::new(work_c, w8_o);
+                                            crate::largv::clartv_k(
+                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
+                                                &w8_v, kb1,
+                                            );
+                                        }
                                     }
                                 }
                                 l += st_;
@@ -2228,48 +1698,24 @@ pub fn cgbbrd(
                                     let w2_n = (1
                                         + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
                                     .max(1);
-                                    let mut w2_ = vwin(
-                                        ab,
-                                        (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    let w4_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
-                                    .max(1);
-                                    let mut w4_ = vwin(
-                                        ab,
-                                        (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                        w4_n,
-                                    );
-                                    let w4_o = w4_.clone();
-                                    crot(
-                                        imin(((kl + mu) - 2), (m - i)),
-                                        &mut w2_,
-                                        1,
-                                        &mut w4_,
-                                        1,
-                                        rwork[((i + mu) - 1)],
-                                        work[((i + mu) - 1)],
-                                    );
-                                    vput_(
-                                        ab,
-                                        (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
-                                    vput_(
-                                        ab,
-                                        (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                        w4_n,
-                                        &w4_,
-                                        &w4_o,
-                                    );
+                                    {
+                                        let w2_o = (((ku - mu) + 4) - 1
+                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32));
+                                        let w4_o = (((ku - mu) + 3) - 1
+                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                        let ab_c = cells_of(ab.get_data_mut());
+                                        let mut w2_v = CellView::new(ab_c, w2_o);
+                                        let mut w4_v = CellView::new(ab_c, w4_o);
+                                        crate::blas::rot::rot_v(
+                                            imin(((kl + mu) - 2), (m - i)),
+                                            &mut w2_v,
+                                            1,
+                                            &mut w4_v,
+                                            1,
+                                            rwork[((i + mu) - 1)],
+                                            work[((i + mu) - 1)],
+                                        );
+                                    }
                                 }
                             }
                             nr = (nr + 1);
@@ -2282,44 +1728,24 @@ pub fn cgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                                        let mut w2_ = vwin(
-                                            pt,
-                                            (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                                        let mut w4_ = vwin(
-                                            pt,
-                                            ((j + kun) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        crot(
-                                            n,
-                                            &mut w2_,
-                                            ldpt,
-                                            &mut w4_,
-                                            ldpt,
-                                            rwork[(j + kun)],
-                                            (work[(j + kun)]).conjugate(),
-                                        );
-                                        vput_(
-                                            pt,
-                                            (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            pt,
-                                            ((j + kun) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o = (((j + kun) - 1) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let w4_o = ((j + kun) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let pt_c = cells_of(pt.get_data_mut());
+                                            let mut w2_v = CellView::new(pt_c, w2_o);
+                                            let mut w4_v = CellView::new(pt_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                n,
+                                                &mut w2_v,
+                                                ldpt,
+                                                &mut w4_v,
+                                                ldpt,
+                                                rwork[(j + kun)],
+                                                (work[(j + kun)]).conjugate(),
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -2367,53 +1793,35 @@ pub fn cgbbrd(
                 if wantq {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(q, (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)), w2_n);
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ =
-                            vwin(q, (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32)), w4_n);
-                        let w4_o = w4_.clone();
-                        crot(m, &mut w2_, 1, &mut w4_, 1, rc, (rs).conjugate());
-                        vput_(
-                            q,
-                            (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
-                            w2_n,
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            q,
-                            (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32)),
-                            w4_n,
-                            &w4_,
-                            &w4_o,
-                        );
+                        {
+                            let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
+                            let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
+                            let q_c = cells_of(q.get_data_mut());
+                            let mut w2_v = CellView::new(q_c, w2_o);
+                            let mut w4_v = CellView::new(q_c, w4_o);
+                            crate::blas::rot::rot_v(
+                                m,
+                                &mut w2_v,
+                                1,
+                                &mut w4_v,
+                                1,
+                                rc,
+                                (rs).conjugate(),
+                            );
+                        }
                     }
                 }
                 if wantc {
                     {
                         let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                        let mut w2_ = vwin(c, (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)), w2_n);
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                        let mut w4_ =
-                            vwin(c, ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)), w4_n);
-                        let w4_o = w4_.clone();
-                        crot(ncc, &mut w2_, ldc, &mut w4_, ldc, rc, rs);
-                        vput_(
-                            c,
-                            (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                            w2_n,
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            c,
-                            ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                            w4_n,
-                            &w4_,
-                            &w4_o,
-                        );
+                        {
+                            let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let c_c = cells_of(c.get_data_mut());
+                            let mut w2_v = CellView::new(c_c, w2_o);
+                            let mut w4_v = CellView::new(c_c, w4_o);
+                            crate::blas::rot::rot_v(ncc, &mut w2_v, ldc, &mut w4_v, ldc, rc, rs);
+                        }
                     }
                 }
                 i += st_;
@@ -2437,31 +1845,22 @@ pub fn cgbbrd(
                     if wantpt {
                         {
                             let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w2_ =
-                                vwin(pt, (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32)), w2_n);
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w4_ = vwin(
-                                pt,
-                                ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w4_n,
-                            );
-                            let w4_o = w4_.clone();
-                            crot(n, &mut w2_, ldpt, &mut w4_, ldpt, rc, (rs).conjugate());
-                            vput_(
-                                pt,
-                                (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w2_n,
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                pt,
-                                ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w4_n,
-                                &w4_,
-                                &w4_o,
-                            );
+                            {
+                                let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let pt_c = cells_of(pt.get_data_mut());
+                                let mut w2_v = CellView::new(pt_c, w2_o);
+                                let mut w4_v = CellView::new(pt_c, w4_o);
+                                crate::blas::rot::rot_v(
+                                    n,
+                                    &mut w2_v,
+                                    ldpt,
+                                    &mut w4_v,
+                                    ldpt,
+                                    rc,
+                                    (rs).conjugate(),
+                                );
+                            }
                         }
                     }
                     i += st_;
@@ -2484,13 +1883,17 @@ pub fn cgbbrd(
             if wantq {
                 {
                     let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(q, (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(
+                        q,
+                        (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
+                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     cscal(m, t_, &mut w2_, 1);
                     vput_(
                         q,
                         (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -2499,13 +1902,14 @@ pub fn cgbbrd(
             if wantc {
                 {
                     let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                    let mut w2_ = vwin(c, (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = swin(c, (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)), ncc, ldc);
                     let w2_o = w2_.clone();
-                    cscal(ncc, (t_).conjugate(), &mut w2_, ldc);
-                    vput_(
+                    cscal(ncc, (t_).conjugate(), &mut w2_, i32::signum(ldc));
+                    sput_(
                         c,
                         (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                        w2_n,
+                        ncc,
+                        ldc,
                         &w2_,
                         &w2_o,
                     );
@@ -2531,17 +1935,19 @@ pub fn cgbbrd(
                     if wantpt {
                         {
                             let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w2_ = vwin(
+                            let mut w2_ = swin(
                                 pt,
                                 ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w2_n,
+                                n,
+                                ldpt,
                             );
                             let w2_o = w2_.clone();
-                            cscal(n, t_, &mut w2_, ldpt);
-                            vput_(
+                            cscal(n, t_, &mut w2_, i32::signum(ldpt));
+                            sput_(
                                 pt,
                                 ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w2_n,
+                                n,
+                                ldpt,
                                 &w2_,
                                 &w2_o,
                             );
@@ -2712,30 +2118,21 @@ pub fn zgbbrd(
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
-                                let mut w2_ = vwin(
-                                    ab,
-                                    (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                );
-                                let w2_o = w2_.clone();
-                                let w4_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w4_ = vwin(work, (j1 - 1), w4_n);
-                                let w4_o = w4_.clone();
-                                let w6_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w6_ = vwin(rwork, (j1 - 1), w6_n);
-                                let w6_o = w6_.clone();
-                                zlargv(nr, &mut w2_, inca, &mut w4_, kb1, &mut w6_, kb1);
-                                vput_(
-                                    ab,
-                                    (klu1 - 1
-                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                    &w2_,
-                                    &w2_o,
-                                );
-                                vput_(work, (j1 - 1), w4_n, &w4_, &w4_o);
-                                vput_(rwork, (j1 - 1), w6_n, &w6_, &w6_o);
+                                {
+                                    let w2_o = (klu1 - 1
+                                        + (((j1 - klm) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                    let w4_o = (j1 - 1);
+                                    let w6_o = (j1 - 1);
+                                    let ab_c = cells_of(ab.get_data_mut());
+                                    let work_c = cells_of(work.get_data_mut());
+                                    let rwork_c = cells_of(rwork.get_data_mut());
+                                    let mut w2_v = CellView::new(ab_c, w2_o);
+                                    let mut w4_v = CellView::new(work_c, w4_o);
+                                    let mut w6_v = CellView::new(rwork_c, w6_o);
+                                    crate::largv::zlargv_k(
+                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+                                    );
+                                }
                             }
                         }
                         {
@@ -2750,48 +2147,27 @@ pub fn zgbbrd(
                                 if (nrt > 0) {
                                     {
                                         let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            ((klu1 - l) - 1
+                                        {
+                                            let w2_o = ((klu1 - l) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (((klu1 - l) + 1) - 1
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w4_o = (((klu1 - l) + 1) - 1
                                                 + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let w6_ =
-                                            vwin(rwork, (j1 - 1), rwork.len() as i32 - (j1 - 1));
-                                        let w8_ =
-                                            vwin(work, (j1 - 1), work.len() as i32 - (j1 - 1));
-                                        zlartv(
-                                            nrt, &mut w2_, inca, &mut w4_, inca, &w6_, &w8_, kb1,
-                                        );
-                                        vput_(
-                                            ab,
-                                            ((klu1 - l) - 1
-                                                + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((klu1 - l) + 1) - 1
-                                                + ((((j1 - klm) + l) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w6_o = (j1 - 1);
+                                            let w8_o = (j1 - 1);
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let rwork_c = cells_of(rwork.get_data_mut());
+                                            let work_c = cells_of(work.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            let mut w6_v = CellView::new(rwork_c, w6_o);
+                                            let mut w8_v = CellView::new(work_c, w8_o);
+                                            crate::largv::zlartv_k(
+                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
+                                                &w8_v, kb1,
+                                            );
+                                        }
                                     }
                                 }
                                 l += st_;
@@ -2819,49 +2195,24 @@ pub fn zgbbrd(
                                             + (((imin(((ku + ml) - 2), (n - i))) - 1)
                                                 * i32::abs((ldab - 1))))
                                         .max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1
-                                            + (((imin(((ku + ml) - 2), (n - i))) - 1)
-                                                * i32::abs((ldab - 1))))
-                                        .max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        zrot(
-                                            imin(((ku + ml) - 2), (n - i)),
-                                            &mut w2_,
-                                            (ldab - 1),
-                                            &mut w4_,
-                                            (ldab - 1),
-                                            rwork[((i + ml) - 1)],
-                                            work[((i + ml) - 1)],
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((ku + ml) - 2) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (((ku + ml) - 1) - 1
-                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o = (((ku + ml) - 2) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let w4_o = (((ku + ml) - 1) - 1
+                                                + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                imin(((ku + ml) - 2), (n - i)),
+                                                &mut w2_v,
+                                                (ldab - 1),
+                                                &mut w4_v,
+                                                (ldab - 1),
+                                                rwork[((i + ml) - 1)],
+                                                work[((i + ml) - 1)],
+                                            );
+                                        }
                                     }
                                 }
                             }
@@ -2875,42 +2226,24 @@ pub fn zgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            q,
-                                            (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                                        let mut w4_ = vwin(
-                                            q,
-                                            (1 - 1 + (j - 1) * (q.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        zrot(
-                                            m,
-                                            &mut w2_,
-                                            1,
-                                            &mut w4_,
-                                            1,
-                                            rwork[j],
-                                            (work[j]).conjugate(),
-                                        );
-                                        vput_(
-                                            q,
-                                            (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            q,
-                                            (1 - 1 + (j - 1) * (q.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o =
+                                                (1 - 1 + ((j - 1) - 1) * (q.get_shape()[0] as i32));
+                                            let w4_o =
+                                                (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
+                                            let q_c = cells_of(q.get_data_mut());
+                                            let mut w2_v = CellView::new(q_c, w2_o);
+                                            let mut w4_v = CellView::new(q_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                m,
+                                                &mut w2_v,
+                                                1,
+                                                &mut w4_v,
+                                                1,
+                                                rwork[j],
+                                                (work[j]).conjugate(),
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -2923,34 +2256,19 @@ pub fn zgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                                        let mut w2_ = vwin(
-                                            c,
-                                            ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                                        let mut w4_ = vwin(
-                                            c,
-                                            (j - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        zrot(ncc, &mut w2_, ldc, &mut w4_, ldc, rwork[j], work[j]);
-                                        vput_(
-                                            c,
-                                            ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            c,
-                                            (j - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o =
+                                                ((j - 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                            let w4_o =
+                                                (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                                            let c_c = cells_of(c.get_data_mut());
+                                            let mut w2_v = CellView::new(c_c, w2_o);
+                                            let mut w4_v = CellView::new(c_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                ncc, &mut w2_v, ldc, &mut w4_v, ldc, rwork[j],
+                                                work[j],
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -2973,28 +2291,21 @@ pub fn zgbbrd(
                         if (nr > 0) {
                             {
                                 let w2_n = (1 + (((nr) - 1) * (inca))).max(1);
-                                let mut w2_ = vwin(
-                                    ab,
-                                    (1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                );
-                                let w2_o = w2_.clone();
-                                let w4_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w4_ = vwin(work, ((j1 + kun) - 1), w4_n);
-                                let w4_o = w4_.clone();
-                                let w6_n = (1 + (((nr) - 1) * (kb1))).max(1);
-                                let mut w6_ = vwin(rwork, ((j1 + kun) - 1), w6_n);
-                                let w6_o = w6_.clone();
-                                zlargv(nr, &mut w2_, inca, &mut w4_, kb1, &mut w6_, kb1);
-                                vput_(
-                                    ab,
-                                    (1 - 1 + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                    w2_n,
-                                    &w2_,
-                                    &w2_o,
-                                );
-                                vput_(work, ((j1 + kun) - 1), w4_n, &w4_, &w4_o);
-                                vput_(rwork, ((j1 + kun) - 1), w6_n, &w6_, &w6_o);
+                                {
+                                    let w2_o = (1 - 1
+                                        + (((j1 + kun) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                    let w4_o = ((j1 + kun) - 1);
+                                    let w6_o = ((j1 + kun) - 1);
+                                    let ab_c = cells_of(ab.get_data_mut());
+                                    let work_c = cells_of(work.get_data_mut());
+                                    let rwork_c = cells_of(rwork.get_data_mut());
+                                    let mut w2_v = CellView::new(ab_c, w2_o);
+                                    let mut w4_v = CellView::new(work_c, w4_o);
+                                    let mut w6_v = CellView::new(rwork_c, w6_o);
+                                    crate::largv::zlargv_k(
+                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+                                    );
+                                }
                             }
                         }
                         {
@@ -3009,50 +2320,26 @@ pub fn zgbbrd(
                                 if (nrt > 0) {
                                     {
                                         let w2_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w2_ = vwin(
-                                            ab,
-                                            ((l + 1) - 1
+                                        {
+                                            let w2_o = ((l + 1) - 1
                                                 + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((nrt) - 1) * (inca))).max(1);
-                                        let mut w4_ = vwin(
-                                            ab,
-                                            (l - 1 + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let w6_ = vwin(
-                                            rwork,
-                                            ((j1 + kun) - 1),
-                                            rwork.len() as i32 - ((j1 + kun) - 1),
-                                        );
-                                        let w8_ = vwin(
-                                            work,
-                                            ((j1 + kun) - 1),
-                                            work.len() as i32 - ((j1 + kun) - 1),
-                                        );
-                                        zlartv(
-                                            nrt, &mut w2_, inca, &mut w4_, inca, &w6_, &w8_, kb1,
-                                        );
-                                        vput_(
-                                            ab,
-                                            ((l + 1) - 1
-                                                + (((j1 + kun) - 1) - 1)
-                                                    * (ab.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            ab,
-                                            (l - 1 + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                                    * (ab.get_shape()[0] as i32));
+                                            let w4_o = (l - 1
+                                                + ((j1 + kun) - 1) * (ab.get_shape()[0] as i32));
+                                            let w6_o = ((j1 + kun) - 1);
+                                            let w8_o = ((j1 + kun) - 1);
+                                            let ab_c = cells_of(ab.get_data_mut());
+                                            let rwork_c = cells_of(rwork.get_data_mut());
+                                            let work_c = cells_of(work.get_data_mut());
+                                            let mut w2_v = CellView::new(ab_c, w2_o);
+                                            let mut w4_v = CellView::new(ab_c, w4_o);
+                                            let mut w6_v = CellView::new(rwork_c, w6_o);
+                                            let mut w8_v = CellView::new(work_c, w8_o);
+                                            crate::largv::zlartv_k(
+                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
+                                                &w8_v, kb1,
+                                            );
+                                        }
                                     }
                                 }
                                 l += st_;
@@ -3078,48 +2365,24 @@ pub fn zgbbrd(
                                     let w2_n = (1
                                         + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
                                     .max(1);
-                                    let mut w2_ = vwin(
-                                        ab,
-                                        (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32)),
-                                        w2_n,
-                                    );
-                                    let w2_o = w2_.clone();
-                                    let w4_n = (1
-                                        + (((imin(((kl + mu) - 2), (m - i))) - 1) * i32::abs((1))))
-                                    .max(1);
-                                    let mut w4_ = vwin(
-                                        ab,
-                                        (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                        w4_n,
-                                    );
-                                    let w4_o = w4_.clone();
-                                    zrot(
-                                        imin(((kl + mu) - 2), (m - i)),
-                                        &mut w2_,
-                                        1,
-                                        &mut w4_,
-                                        1,
-                                        rwork[((i + mu) - 1)],
-                                        work[((i + mu) - 1)],
-                                    );
-                                    vput_(
-                                        ab,
-                                        (((ku - mu) + 4) - 1
-                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32)),
-                                        w2_n,
-                                        &w2_,
-                                        &w2_o,
-                                    );
-                                    vput_(
-                                        ab,
-                                        (((ku - mu) + 3) - 1
-                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32)),
-                                        w4_n,
-                                        &w4_,
-                                        &w4_o,
-                                    );
+                                    {
+                                        let w2_o = (((ku - mu) + 4) - 1
+                                            + (((i + mu) - 2) - 1) * (ab.get_shape()[0] as i32));
+                                        let w4_o = (((ku - mu) + 3) - 1
+                                            + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
+                                        let ab_c = cells_of(ab.get_data_mut());
+                                        let mut w2_v = CellView::new(ab_c, w2_o);
+                                        let mut w4_v = CellView::new(ab_c, w4_o);
+                                        crate::blas::rot::rot_v(
+                                            imin(((kl + mu) - 2), (m - i)),
+                                            &mut w2_v,
+                                            1,
+                                            &mut w4_v,
+                                            1,
+                                            rwork[((i + mu) - 1)],
+                                            work[((i + mu) - 1)],
+                                        );
+                                    }
                                 }
                             }
                             nr = (nr + 1);
@@ -3132,44 +2395,24 @@ pub fn zgbbrd(
                                 while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                                     {
                                         let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                                        let mut w2_ = vwin(
-                                            pt,
-                                            (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w2_n,
-                                        );
-                                        let w2_o = w2_.clone();
-                                        let w4_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                                        let mut w4_ = vwin(
-                                            pt,
-                                            ((j + kun) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w4_n,
-                                        );
-                                        let w4_o = w4_.clone();
-                                        zrot(
-                                            n,
-                                            &mut w2_,
-                                            ldpt,
-                                            &mut w4_,
-                                            ldpt,
-                                            rwork[(j + kun)],
-                                            (work[(j + kun)]).conjugate(),
-                                        );
-                                        vput_(
-                                            pt,
-                                            (((j + kun) - 1) - 1
-                                                + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w2_n,
-                                            &w2_,
-                                            &w2_o,
-                                        );
-                                        vput_(
-                                            pt,
-                                            ((j + kun) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                            w4_n,
-                                            &w4_,
-                                            &w4_o,
-                                        );
+                                        {
+                                            let w2_o = (((j + kun) - 1) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let w4_o = ((j + kun) - 1
+                                                + (1 - 1) * (pt.get_shape()[0] as i32));
+                                            let pt_c = cells_of(pt.get_data_mut());
+                                            let mut w2_v = CellView::new(pt_c, w2_o);
+                                            let mut w4_v = CellView::new(pt_c, w4_o);
+                                            crate::blas::rot::rot_v(
+                                                n,
+                                                &mut w2_v,
+                                                ldpt,
+                                                &mut w4_v,
+                                                ldpt,
+                                                rwork[(j + kun)],
+                                                (work[(j + kun)]).conjugate(),
+                                            );
+                                        }
                                     }
                                     j += st_;
                                 }
@@ -3217,53 +2460,35 @@ pub fn zgbbrd(
                 if wantq {
                     {
                         let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(q, (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)), w2_n);
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ =
-                            vwin(q, (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32)), w4_n);
-                        let w4_o = w4_.clone();
-                        zrot(m, &mut w2_, 1, &mut w4_, 1, rc, (rs).conjugate());
-                        vput_(
-                            q,
-                            (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
-                            w2_n,
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            q,
-                            (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32)),
-                            w4_n,
-                            &w4_,
-                            &w4_o,
-                        );
+                        {
+                            let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
+                            let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
+                            let q_c = cells_of(q.get_data_mut());
+                            let mut w2_v = CellView::new(q_c, w2_o);
+                            let mut w4_v = CellView::new(q_c, w4_o);
+                            crate::blas::rot::rot_v(
+                                m,
+                                &mut w2_v,
+                                1,
+                                &mut w4_v,
+                                1,
+                                rc,
+                                (rs).conjugate(),
+                            );
+                        }
                     }
                 }
                 if wantc {
                     {
                         let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                        let mut w2_ = vwin(c, (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)), w2_n);
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                        let mut w4_ =
-                            vwin(c, ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)), w4_n);
-                        let w4_o = w4_.clone();
-                        zrot(ncc, &mut w2_, ldc, &mut w4_, ldc, rc, rs);
-                        vput_(
-                            c,
-                            (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                            w2_n,
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            c,
-                            ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                            w4_n,
-                            &w4_,
-                            &w4_o,
-                        );
+                        {
+                            let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+                            let c_c = cells_of(c.get_data_mut());
+                            let mut w2_v = CellView::new(c_c, w2_o);
+                            let mut w4_v = CellView::new(c_c, w4_o);
+                            crate::blas::rot::rot_v(ncc, &mut w2_v, ldc, &mut w4_v, ldc, rc, rs);
+                        }
                     }
                 }
                 i += st_;
@@ -3287,31 +2512,22 @@ pub fn zgbbrd(
                     if wantpt {
                         {
                             let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w2_ =
-                                vwin(pt, (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32)), w2_n);
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w4_ = vwin(
-                                pt,
-                                ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w4_n,
-                            );
-                            let w4_o = w4_.clone();
-                            zrot(n, &mut w2_, ldpt, &mut w4_, ldpt, rc, (rs).conjugate());
-                            vput_(
-                                pt,
-                                (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w2_n,
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                pt,
-                                ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w4_n,
-                                &w4_,
-                                &w4_o,
-                            );
+                            {
+                                let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+                                let pt_c = cells_of(pt.get_data_mut());
+                                let mut w2_v = CellView::new(pt_c, w2_o);
+                                let mut w4_v = CellView::new(pt_c, w4_o);
+                                crate::blas::rot::rot_v(
+                                    n,
+                                    &mut w2_v,
+                                    ldpt,
+                                    &mut w4_v,
+                                    ldpt,
+                                    rc,
+                                    (rs).conjugate(),
+                                );
+                            }
                         }
                     }
                     i += st_;
@@ -3334,13 +2550,17 @@ pub fn zgbbrd(
             if wantq {
                 {
                     let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(q, (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = vwin(
+                        q,
+                        (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
+                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     zscal(m, t_, &mut w2_, 1);
                     vput_(
                         q,
                         (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -3349,13 +2569,14 @@ pub fn zgbbrd(
             if wantc {
                 {
                     let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                    let mut w2_ = vwin(c, (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)), w2_n);
+                    let mut w2_ = swin(c, (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)), ncc, ldc);
                     let w2_o = w2_.clone();
-                    zscal(ncc, (t_).conjugate(), &mut w2_, ldc);
-                    vput_(
+                    zscal(ncc, (t_).conjugate(), &mut w2_, i32::signum(ldc));
+                    sput_(
                         c,
                         (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
-                        w2_n,
+                        ncc,
+                        ldc,
                         &w2_,
                         &w2_o,
                     );
@@ -3381,17 +2602,19 @@ pub fn zgbbrd(
                     if wantpt {
                         {
                             let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w2_ = vwin(
+                            let mut w2_ = swin(
                                 pt,
                                 ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w2_n,
+                                n,
+                                ldpt,
                             );
                             let w2_o = w2_.clone();
-                            zscal(n, t_, &mut w2_, ldpt);
-                            vput_(
+                            zscal(n, t_, &mut w2_, i32::signum(ldpt));
+                            sput_(
                                 pt,
                                 ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                w2_n,
+                                n,
+                                ldpt,
                                 &w2_,
                                 &w2_o,
                             );

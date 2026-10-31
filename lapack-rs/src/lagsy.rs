@@ -243,7 +243,14 @@ pub fn slagsy(
                 larnv_seed(slarnv, 3, iseed, ((n - i) + 1), work);
             }
             wn = {
-                let w2_ = vwin(work, 0, work.len() as i32 - 0);
+                let w2_ = vwin(
+                    work,
+                    0,
+                    i32::min(
+                        work.len() as i32 - 0,
+                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let r_ = snrm2(((n - i) + 1), &w2_, 1);
                 r_
             };
@@ -254,10 +261,20 @@ pub fn slagsy(
                 wb = (work[1_i32] + wa);
                 {
                     let w2_n = (1 + (((n - i) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(work, (2 - 1), w2_n);
+                    let mut w2_ = vwin(
+                        work,
+                        (2 - 1),
+                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     sscal((n - i), (one / wb), &mut w2_, 1);
-                    vput_(work, (2 - 1), w2_n, &w2_, &w2_o);
+                    vput_(
+                        work,
+                        (2 - 1),
+                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
+                        &w2_,
+                        &w2_o,
+                    );
                 }
                 work[1_i32] = one;
                 tau = (wb / wa);
@@ -268,13 +285,20 @@ pub fn slagsy(
                     a,
                     (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, ((n - i) + 1)),
+                    ),
                 );
                 let w4_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                let mut w4_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                );
                 let w4_o = w4_.clone();
                 ssymv(
                     Uplo::Lower,
@@ -288,22 +312,52 @@ pub fn slagsy(
                     &mut w4_,
                     1,
                 )?;
-                vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                    &w4_,
+                    &w4_o,
+                );
             }
             alpha = -((lit(0.5) * tau) * {
-                let w2_ = vwin(work, ((n + 1) - 1), work.len() as i32 - ((n + 1) - 1));
+                let w2_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(
+                        work.len() as i32 - ((n + 1) - 1),
+                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let r_ = sdot(((n - i) + 1), &w2_, 1, work, 1);
                 r_
             });
             {
                 let w2_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+                let mut w2_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                );
                 let w2_o = w2_.clone();
                 saxpy(((n - i) + 1), alpha, work, 1, &mut w2_, 1);
-                vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+                vput_(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                    &w2_,
+                    &w2_o,
+                );
             }
             {
-                let w2_ = vwin(work, ((n + 1) - 1), work.len() as i32 - ((n + 1) - 1));
+                let w2_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(
+                        work.len() as i32 - ((n + 1) - 1),
+                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let (w4_ld, w4_c) = (
                     (lda).max(1),
                     (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
@@ -316,7 +370,7 @@ pub fn slagsy(
                     a,
                     (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
                 );
                 let w4_o = w4_.clone();
                 ssyr2(
@@ -334,7 +388,7 @@ pub fn slagsy(
                     a,
                     (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
                     &w4_,
                     &w4_o,
                 );
@@ -351,7 +405,10 @@ pub fn slagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let r_ = snrm2((((n - k) - i) + 1), &w2_, 1);
                 r_
@@ -366,14 +423,14 @@ pub fn slagsy(
                     let mut w2_ = vwin(
                         a,
                         (((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + (((n - k) - i) - 1) * i32::abs((1)))),
                     );
                     let w2_o = w2_.clone();
                     sscal(((n - k) - i), (one / wb), &mut w2_, 1);
                     vput_(
                         a,
                         (((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + (((n - k) - i) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -387,16 +444,23 @@ pub fn slagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
-                        .max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32
+                            - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
+                            .max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, (k - 1)),
+                    ),
                 );
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 sgemv(
                     Trans::Transpose,
@@ -416,7 +480,10 @@ pub fn slagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let (w4_ld, w4_c) = (
                     (lda).max(1),
@@ -432,7 +499,7 @@ pub fn slagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (k - 1))),
                 );
                 let w4_o = w4_.clone();
                 sger(
@@ -450,7 +517,7 @@ pub fn slagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (k - 1))),
                     &w4_,
                     &w4_o,
                 );
@@ -461,16 +528,23 @@ pub fn slagsy(
                     a,
                     ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
-                        .max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32
+                            - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
+                            .max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, (((n - k) - i) + 1)),
+                    ),
                 );
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 ssymv(
                     Uplo::Lower,
@@ -489,7 +563,10 @@ pub fn slagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let r_ = sdot((((n - k) - i) + 1), work, 1, &w2_, 1);
                 r_
@@ -498,7 +575,10 @@ pub fn slagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 saxpy((((n - k) - i) + 1), alpha, &w2_, 1, work, 1);
             }
@@ -506,7 +586,10 @@ pub fn slagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let (w4_ld, w4_c) = (
                     (lda).max(1),
@@ -522,7 +605,7 @@ pub fn slagsy(
                     a,
                     ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (((n - k) - i) + 1))),
                 );
                 let w4_o = w4_.clone();
                 ssyr2(
@@ -540,7 +623,7 @@ pub fn slagsy(
                     a,
                     ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (((n - k) - i) + 1))),
                     &w4_,
                     &w4_o,
                 );
@@ -670,7 +753,14 @@ pub fn dlagsy(
                 larnv_seed(dlarnv, 3, iseed, ((n - i) + 1), work);
             }
             wn = {
-                let w2_ = vwin(work, 0, work.len() as i32 - 0);
+                let w2_ = vwin(
+                    work,
+                    0,
+                    i32::min(
+                        work.len() as i32 - 0,
+                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let r_ = dnrm2(((n - i) + 1), &w2_, 1);
                 r_
             };
@@ -681,10 +771,20 @@ pub fn dlagsy(
                 wb = (work[1_i32] + wa);
                 {
                     let w2_n = (1 + (((n - i) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(work, (2 - 1), w2_n);
+                    let mut w2_ = vwin(
+                        work,
+                        (2 - 1),
+                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     dscal((n - i), (one / wb), &mut w2_, 1);
-                    vput_(work, (2 - 1), w2_n, &w2_, &w2_o);
+                    vput_(
+                        work,
+                        (2 - 1),
+                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
+                        &w2_,
+                        &w2_o,
+                    );
                 }
                 work[1_i32] = one;
                 tau = (wb / wa);
@@ -695,13 +795,20 @@ pub fn dlagsy(
                     a,
                     (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, ((n - i) + 1)),
+                    ),
                 );
                 let w4_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                let mut w4_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                );
                 let w4_o = w4_.clone();
                 dsymv(
                     Uplo::Lower,
@@ -715,22 +822,52 @@ pub fn dlagsy(
                     &mut w4_,
                     1,
                 )?;
-                vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                    &w4_,
+                    &w4_o,
+                );
             }
             alpha = -((lit(0.5) * tau) * {
-                let w2_ = vwin(work, ((n + 1) - 1), work.len() as i32 - ((n + 1) - 1));
+                let w2_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(
+                        work.len() as i32 - ((n + 1) - 1),
+                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let r_ = ddot(((n - i) + 1), &w2_, 1, work, 1);
                 r_
             });
             {
                 let w2_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+                let mut w2_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                );
                 let w2_o = w2_.clone();
                 daxpy(((n - i) + 1), alpha, work, 1, &mut w2_, 1);
-                vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+                vput_(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                    &w2_,
+                    &w2_o,
+                );
             }
             {
-                let w2_ = vwin(work, ((n + 1) - 1), work.len() as i32 - ((n + 1) - 1));
+                let w2_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(
+                        work.len() as i32 - ((n + 1) - 1),
+                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let (w4_ld, w4_c) = (
                     (lda).max(1),
                     (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
@@ -743,7 +880,7 @@ pub fn dlagsy(
                     a,
                     (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
                 );
                 let w4_o = w4_.clone();
                 dsyr2(
@@ -761,7 +898,7 @@ pub fn dlagsy(
                     a,
                     (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
                     &w4_,
                     &w4_o,
                 );
@@ -778,7 +915,10 @@ pub fn dlagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let r_ = dnrm2((((n - k) - i) + 1), &w2_, 1);
                 r_
@@ -793,14 +933,14 @@ pub fn dlagsy(
                     let mut w2_ = vwin(
                         a,
                         (((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + (((n - k) - i) - 1) * i32::abs((1)))),
                     );
                     let w2_o = w2_.clone();
                     dscal(((n - k) - i), (one / wb), &mut w2_, 1);
                     vput_(
                         a,
                         (((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + (((n - k) - i) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -814,16 +954,23 @@ pub fn dlagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
-                        .max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32
+                            - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
+                            .max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, (k - 1)),
+                    ),
                 );
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 dgemv(
                     Trans::Transpose,
@@ -843,7 +990,10 @@ pub fn dlagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let (w4_ld, w4_c) = (
                     (lda).max(1),
@@ -859,7 +1009,7 @@ pub fn dlagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (k - 1))),
                 );
                 let w4_o = w4_.clone();
                 dger(
@@ -877,7 +1027,7 @@ pub fn dlagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (k - 1))),
                     &w4_,
                     &w4_o,
                 );
@@ -888,16 +1038,23 @@ pub fn dlagsy(
                     a,
                     ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
-                        .max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32
+                            - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
+                            .max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, (((n - k) - i) + 1)),
+                    ),
                 );
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 dsymv(
                     Uplo::Lower,
@@ -916,7 +1073,10 @@ pub fn dlagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let r_ = ddot((((n - k) - i) + 1), work, 1, &w2_, 1);
                 r_
@@ -925,7 +1085,10 @@ pub fn dlagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 daxpy((((n - k) - i) + 1), alpha, &w2_, 1, work, 1);
             }
@@ -933,7 +1096,10 @@ pub fn dlagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let (w4_ld, w4_c) = (
                     (lda).max(1),
@@ -949,7 +1115,7 @@ pub fn dlagsy(
                     a,
                     ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (((n - k) - i) + 1))),
                 );
                 let w4_o = w4_.clone();
                 dsyr2(
@@ -967,7 +1133,7 @@ pub fn dlagsy(
                     a,
                     ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (((n - k) - i) + 1))),
                     &w4_,
                     &w4_o,
                 );
@@ -1099,7 +1265,14 @@ pub fn clagsy(
                 larnv_seed(clarnv, 3, iseed, ((n - i) + 1), work);
             }
             wn = {
-                let w2_ = vwin(work, 0, work.len() as i32 - 0);
+                let w2_ = vwin(
+                    work,
+                    0,
+                    i32::min(
+                        work.len() as i32 - 0,
+                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let r_ = scnrm2(((n - i) + 1), &w2_, 1);
                 r_
             };
@@ -1110,10 +1283,20 @@ pub fn clagsy(
                 wb = (work[1_i32] + wa);
                 {
                     let w2_n = (1 + (((n - i) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(work, (2 - 1), w2_n);
+                    let mut w2_ = vwin(
+                        work,
+                        (2 - 1),
+                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     cscal((n - i), cone.fortran_div(wb), &mut w2_, 1);
-                    vput_(work, (2 - 1), w2_n, &w2_, &w2_o);
+                    vput_(
+                        work,
+                        (2 - 1),
+                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
+                        &w2_,
+                        &w2_o,
+                    );
                 }
                 work[1_i32] = cone;
                 tau = T::from_real((wb.fortran_div(wa)).real_part());
@@ -1127,13 +1310,20 @@ pub fn clagsy(
                     a,
                     (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, ((n - i) + 1)),
+                    ),
                 );
                 let w4_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                let mut w4_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                );
                 let w4_o = w4_.clone();
                 csymv(
                     Uplo::Lower,
@@ -1147,22 +1337,45 @@ pub fn clagsy(
                     &mut w4_,
                     1,
                 )?;
-                vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                    &w4_,
+                    &w4_o,
+                );
             }
             {
                 clacgv(((n - i) + 1), work, 1);
             }
             alpha = neg(((T::new(lit(0.5), lit(0.0)) * tau) * {
-                let w2_ = vwin(work, ((n + 1) - 1), work.len() as i32 - ((n + 1) - 1));
+                let w2_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(
+                        work.len() as i32 - ((n + 1) - 1),
+                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let r_ = cdotc(((n - i) + 1), work, 1, &w2_, 1);
                 r_
             }));
             {
                 let w2_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+                let mut w2_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                );
                 let w2_o = w2_.clone();
                 caxpy(((n - i) + 1), alpha, work, 1, &mut w2_, 1);
-                vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+                vput_(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                    &w2_,
+                    &w2_o,
+                );
             }
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (i, n, 1);
@@ -1195,7 +1408,10 @@ pub fn clagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let r_ = scnrm2((((n - k) - i) + 1), &w2_, 1);
                 r_
@@ -1210,14 +1426,14 @@ pub fn clagsy(
                     let mut w2_ = vwin(
                         a,
                         (((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + (((n - k) - i) - 1) * i32::abs((1)))),
                     );
                     let w2_o = w2_.clone();
                     cscal(((n - k) - i), cone.fortran_div(wb), &mut w2_, 1);
                     vput_(
                         a,
                         (((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + (((n - k) - i) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -1231,16 +1447,23 @@ pub fn clagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
-                        .max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32
+                            - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
+                            .max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, (k - 1)),
+                    ),
                 );
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 cgemv(
                     Trans::ConjugateTranspose,
@@ -1260,7 +1483,10 @@ pub fn clagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let (w4_ld, w4_c) = (
                     (lda).max(1),
@@ -1276,7 +1502,7 @@ pub fn clagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (k - 1))),
                 );
                 let w4_o = w4_.clone();
                 cgerc(
@@ -1294,20 +1520,30 @@ pub fn clagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (k - 1))),
                     &w4_,
                     &w4_o,
                 );
             }
             {
                 let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(a, ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)), w2_n);
+                let mut w2_ = vwin(
+                    a,
+                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        w2_n,
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let w2_o = w2_.clone();
                 clacgv((((n - k) - i) + 1), &mut w2_, 1);
                 vput_(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_n,
+                    i32::min(
+                        w2_n,
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                     &w2_,
                     &w2_o,
                 );
@@ -1318,16 +1554,23 @@ pub fn clagsy(
                     a,
                     ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
-                        .max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32
+                            - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
+                            .max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, (((n - k) - i) + 1)),
+                    ),
                 );
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 csymv(
                     Uplo::Lower,
@@ -1344,13 +1587,23 @@ pub fn clagsy(
             }
             {
                 let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(a, ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)), w2_n);
+                let mut w2_ = vwin(
+                    a,
+                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        w2_n,
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let w2_o = w2_.clone();
                 clacgv((((n - k) - i) + 1), &mut w2_, 1);
                 vput_(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_n,
+                    i32::min(
+                        w2_n,
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                     &w2_,
                     &w2_o,
                 );
@@ -1359,7 +1612,10 @@ pub fn clagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let r_ = cdotc((((n - k) - i) + 1), &w2_, 1, work, 1);
                 r_
@@ -1368,7 +1624,10 @@ pub fn clagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 caxpy((((n - k) - i) + 1), alpha, &w2_, 1, work, 1);
             }
@@ -1518,7 +1777,14 @@ pub fn zlagsy(
                 larnv_seed(zlarnv, 3, iseed, ((n - i) + 1), work);
             }
             wn = {
-                let w2_ = vwin(work, 0, work.len() as i32 - 0);
+                let w2_ = vwin(
+                    work,
+                    0,
+                    i32::min(
+                        work.len() as i32 - 0,
+                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let r_ = dznrm2(((n - i) + 1), &w2_, 1);
                 r_
             };
@@ -1529,10 +1795,20 @@ pub fn zlagsy(
                 wb = (work[1_i32] + wa);
                 {
                     let w2_n = (1 + (((n - i) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(work, (2 - 1), w2_n);
+                    let mut w2_ = vwin(
+                        work,
+                        (2 - 1),
+                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
+                    );
                     let w2_o = w2_.clone();
                     zscal((n - i), cone.fortran_div(wb), &mut w2_, 1);
-                    vput_(work, (2 - 1), w2_n, &w2_, &w2_o);
+                    vput_(
+                        work,
+                        (2 - 1),
+                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
+                        &w2_,
+                        &w2_o,
+                    );
                 }
                 work[1_i32] = cone;
                 tau = T::from_real((wb.fortran_div(wa)).real_part());
@@ -1546,13 +1822,20 @@ pub fn zlagsy(
                     a,
                     (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, ((n - i) + 1)),
+                    ),
                 );
                 let w4_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(work, ((n + 1) - 1), w4_n);
+                let mut w4_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                );
                 let w4_o = w4_.clone();
                 zsymv(
                     Uplo::Lower,
@@ -1566,22 +1849,45 @@ pub fn zlagsy(
                     &mut w4_,
                     1,
                 )?;
-                vput_(work, ((n + 1) - 1), w4_n, &w4_, &w4_o);
+                vput_(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                    &w4_,
+                    &w4_o,
+                );
             }
             {
                 zlacgv(((n - i) + 1), work, 1);
             }
             alpha = neg(((T::new(lit(0.5), lit(0.0)) * tau) * {
-                let w2_ = vwin(work, ((n + 1) - 1), work.len() as i32 - ((n + 1) - 1));
+                let w2_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(
+                        work.len() as i32 - ((n + 1) - 1),
+                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let r_ = zdotc(((n - i) + 1), work, 1, &w2_, 1);
                 r_
             }));
             {
                 let w2_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(work, ((n + 1) - 1), w2_n);
+                let mut w2_ = vwin(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                );
                 let w2_o = w2_.clone();
                 zaxpy(((n - i) + 1), alpha, work, 1, &mut w2_, 1);
-                vput_(work, ((n + 1) - 1), w2_n, &w2_, &w2_o);
+                vput_(
+                    work,
+                    ((n + 1) - 1),
+                    i32::min(w2_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
+                    &w2_,
+                    &w2_o,
+                );
             }
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (i, n, 1);
@@ -1614,7 +1920,10 @@ pub fn zlagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let r_ = dznrm2((((n - k) - i) + 1), &w2_, 1);
                 r_
@@ -1629,14 +1938,14 @@ pub fn zlagsy(
                     let mut w2_ = vwin(
                         a,
                         (((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + (((n - k) - i) - 1) * i32::abs((1)))),
                     );
                     let w2_o = w2_.clone();
                     zscal(((n - k) - i), cone.fortran_div(wb), &mut w2_, 1);
                     vput_(
                         a,
                         (((k + i) + 1) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                        w2_n,
+                        i32::min(w2_n, i32::max(1, 1 + (((n - k) - i) - 1) * i32::abs((1)))),
                         &w2_,
                         &w2_o,
                     );
@@ -1650,16 +1959,23 @@ pub fn zlagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
-                        .max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32
+                            - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
+                            .max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, (k - 1)),
+                    ),
                 );
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 zgemv(
                     Trans::ConjugateTranspose,
@@ -1679,7 +1995,10 @@ pub fn zlagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let (w4_ld, w4_c) = (
                     (lda).max(1),
@@ -1695,7 +2014,7 @@ pub fn zlagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (k - 1))),
                 );
                 let w4_o = w4_.clone();
                 zgerc(
@@ -1713,20 +2032,30 @@ pub fn zlagsy(
                     a,
                     ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
                     w4_ld,
-                    w4_c,
+                    i32::min(w4_c, i32::max(1, (k - 1))),
                     &w4_,
                     &w4_o,
                 );
             }
             {
                 let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(a, ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)), w2_n);
+                let mut w2_ = vwin(
+                    a,
+                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        w2_n,
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let w2_o = w2_.clone();
                 zlacgv((((n - k) - i) + 1), &mut w2_, 1);
                 vput_(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_n,
+                    i32::min(
+                        w2_n,
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                     &w2_,
                     &w2_o,
                 );
@@ -1737,16 +2066,23 @@ pub fn zlagsy(
                     a,
                     ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
                     w2_ld,
-                    ((a.len() as i32 - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
-                        .max(1)
-                        + w2_ld
-                        - 1)
-                        / w2_ld,
+                    i32::min(
+                        ((a.len() as i32
+                            - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
+                            .max(1)
+                            + w2_ld
+                            - 1)
+                            / w2_ld,
+                        i32::max(1, (((n - k) - i) + 1)),
+                    ),
                 );
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 zsymv(
                     Uplo::Lower,
@@ -1763,13 +2099,23 @@ pub fn zlagsy(
             }
             {
                 let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(a, ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)), w2_n);
+                let mut w2_ = vwin(
+                    a,
+                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        w2_n,
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
+                );
                 let w2_o = w2_.clone();
                 zlacgv((((n - k) - i) + 1), &mut w2_, 1);
                 vput_(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_n,
+                    i32::min(
+                        w2_n,
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                     &w2_,
                     &w2_o,
                 );
@@ -1778,7 +2124,10 @@ pub fn zlagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 let r_ = zdotc((((n - k) - i) + 1), &w2_, 1, work, 1);
                 r_
@@ -1787,7 +2136,10 @@ pub fn zlagsy(
                 let w2_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                    i32::min(
+                        a.len() as i32 - ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
+                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
+                    ),
                 );
                 zaxpy((((n - k) - i) + 1), alpha, &w2_, 1, work, 1);
             }

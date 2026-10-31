@@ -165,14 +165,14 @@ pub fn ssteqr_boundary_br(
             (ldq).max(1),
             (((q.len() as i32 - 0).max(1) + (ldq).max(1) - 1) / (ldq).max(1)).max(1),
         );
-        let mut w2_ = mwin(q, 0, w2_ld, w2_c);
+        let mut w2_ = mwin(q, 0, w2_ld, i32::min(w2_c, i32::max(1, (n))));
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
         let mut w4_ = vwin(work, 0, w4_n);
         let w4_o = w4_.clone();
         let r_ = ssteqr(Compz::Identity, n, d, e, &mut w2_, ldq, &mut w4_)?;
         info = r_;
-        mput_(q, 0, w2_ld, w2_c, &w2_, &w2_o);
+        mput_(q, 0, w2_ld, i32::min(w2_c, i32::max(1, (n))), &w2_, &w2_o);
         vput_(work, 0, w4_n, &w4_, &w4_o);
     }
     if (info != 0) {
@@ -236,14 +236,14 @@ pub fn dsteqr_boundary_br(
             (ldq).max(1),
             (((q.len() as i32 - 0).max(1) + (ldq).max(1) - 1) / (ldq).max(1)).max(1),
         );
-        let mut w2_ = mwin(q, 0, w2_ld, w2_c);
+        let mut w2_ = mwin(q, 0, w2_ld, i32::min(w2_c, i32::max(1, (n))));
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - 0).max(1);
         let mut w4_ = vwin(work, 0, w4_n);
         let w4_o = w4_.clone();
         let r_ = dsteqr(Compz::Identity, n, d, e, &mut w2_, ldq, &mut w4_)?;
         info = r_;
-        mput_(q, 0, w2_ld, w2_c, &w2_, &w2_o);
+        mput_(q, 0, w2_ld, i32::min(w2_c, i32::max(1, (n))), &w2_, &w2_o);
         vput_(work, 0, w4_n, &w4_, &w4_o);
     }
     if (info != 0) {
@@ -1362,43 +1362,53 @@ pub fn slaed7_br(
             (2).max(1),
             (((work.len() as i32 - (iq - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
         );
-        let mut w2_ = mwin(work, (iq - 1), w2_ld, w2_c);
+        let mut w2_ = mwin(work, (iq - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - (iz - 1)).max(1);
-        let mut w4_ = vwin(work, (iz - 1), w4_n);
+        let mut w4_ = vwin(work, (iz - 1), i32::min(w4_n, i32::max(1, (n))));
         let w4_o = w4_.clone();
         let w6_n = (work.len() as i32 - (idlmda - 1)).max(1);
-        let mut w6_ = vwin(work, (idlmda - 1), w6_n);
+        let mut w6_ = vwin(work, (idlmda - 1), i32::min(w6_n, i32::max(1, (n))));
         let w6_o = w6_.clone();
         let (w8_ld, w8_c) = (
             (2).max(1),
             (((work.len() as i32 - (iq2 - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
         );
-        let mut w8_ = mwin(work, (iq2 - 1), w8_ld, w8_c);
+        let mut w8_ = mwin(work, (iq2 - 1), w8_ld, i32::min(w8_c, i32::max(1, (n))));
         let w8_o = w8_.clone();
         let w10_n = (work.len() as i32 - (iw - 1)).max(1);
-        let mut w10_ = vwin(work, (iw - 1), w10_n);
+        let mut w10_ = vwin(work, (iw - 1), i32::min(w10_n, i32::max(1, (n))));
         let w10_o = w10_.clone();
         let w12_n = (iwork.len() as i32 - (iperm - 1)).max(1);
-        let mut w12_ = vwin(iwork, (iperm - 1), w12_n);
+        let mut w12_ = vwin(iwork, (iperm - 1), i32::min(w12_n, i32::max(1, (n))));
         let w12_o = w12_.clone();
         let (w14_ld, w14_c) = (
             (2).max(1),
             (((iwork.len() as i32 - (igivcl - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
         );
-        let mut w14_ = mwin(iwork, (igivcl - 1), w14_ld, w14_c);
+        let mut w14_ = mwin(
+            iwork,
+            (igivcl - 1),
+            w14_ld,
+            i32::min(w14_c, i32::max(1, (n))),
+        );
         let w14_o = w14_.clone();
         let (w16_ld, w16_c) = (
             (2).max(1),
             (((work.len() as i32 - (igivnm - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
         );
-        let mut w16_ = mwin(work, (igivnm - 1), w16_ld, w16_c);
+        let mut w16_ = mwin(
+            work,
+            (igivnm - 1),
+            w16_ld,
+            i32::min(w16_c, i32::max(1, (n))),
+        );
         let w16_o = w16_.clone();
         let w18_n = (iwork.len() as i32 - (iindxp - 1)).max(1);
-        let mut w18_ = vwin(iwork, (iindxp - 1), w18_n);
+        let mut w18_ = vwin(iwork, (iindxp - 1), i32::min(w18_n, i32::max(1, (n))));
         let w18_o = w18_.clone();
         let w20_n = (iwork.len() as i32 - (iindx - 1)).max(1);
-        let mut w20_ = vwin(iwork, (iindx - 1), w20_n);
+        let mut w20_ = vwin(iwork, (iindx - 1), i32::min(w20_n, i32::max(1, (n))));
         let w20_o = w20_.clone();
         let t_ = slaed8_br(
             nbr,
@@ -1423,16 +1433,80 @@ pub fn slaed7_br(
         )?;
         k = t_.0;
         info = t_.1;
-        mput_(work, (iq - 1), w2_ld, w2_c, &w2_, &w2_o);
-        vput_(work, (iz - 1), w4_n, &w4_, &w4_o);
-        vput_(work, (idlmda - 1), w6_n, &w6_, &w6_o);
-        mput_(work, (iq2 - 1), w8_ld, w8_c, &w8_, &w8_o);
-        vput_(work, (iw - 1), w10_n, &w10_, &w10_o);
-        vput_(iwork, (iperm - 1), w12_n, &w12_, &w12_o);
-        mput_(iwork, (igivcl - 1), w14_ld, w14_c, &w14_, &w14_o);
-        mput_(work, (igivnm - 1), w16_ld, w16_c, &w16_, &w16_o);
-        vput_(iwork, (iindxp - 1), w18_n, &w18_, &w18_o);
-        vput_(iwork, (iindx - 1), w20_n, &w20_, &w20_o);
+        mput_(
+            work,
+            (iq - 1),
+            w2_ld,
+            i32::min(w2_c, i32::max(1, (n))),
+            &w2_,
+            &w2_o,
+        );
+        vput_(
+            work,
+            (iz - 1),
+            i32::min(w4_n, i32::max(1, (n))),
+            &w4_,
+            &w4_o,
+        );
+        vput_(
+            work,
+            (idlmda - 1),
+            i32::min(w6_n, i32::max(1, (n))),
+            &w6_,
+            &w6_o,
+        );
+        mput_(
+            work,
+            (iq2 - 1),
+            w8_ld,
+            i32::min(w8_c, i32::max(1, (n))),
+            &w8_,
+            &w8_o,
+        );
+        vput_(
+            work,
+            (iw - 1),
+            i32::min(w10_n, i32::max(1, (n))),
+            &w10_,
+            &w10_o,
+        );
+        vput_(
+            iwork,
+            (iperm - 1),
+            i32::min(w12_n, i32::max(1, (n))),
+            &w12_,
+            &w12_o,
+        );
+        mput_(
+            iwork,
+            (igivcl - 1),
+            w14_ld,
+            i32::min(w14_c, i32::max(1, (n))),
+            &w14_,
+            &w14_o,
+        );
+        mput_(
+            work,
+            (igivnm - 1),
+            w16_ld,
+            i32::min(w16_c, i32::max(1, (n))),
+            &w16_,
+            &w16_o,
+        );
+        vput_(
+            iwork,
+            (iindxp - 1),
+            i32::min(w18_n, i32::max(1, (n))),
+            &w18_,
+            &w18_o,
+        );
+        vput_(
+            iwork,
+            (iindx - 1),
+            i32::min(w20_n, i32::max(1, (n))),
+            &w20_,
+            &w20_o,
+        );
     }
     'l70: {
         if (info != 0) {
@@ -1446,49 +1520,100 @@ pub fn slaed7_br(
                     work,
                     (iq2 - 1),
                     w2_ld,
-                    ((work.len() as i32 - (iq2 - 1)).max(1) + w2_ld - 1) / w2_ld,
+                    i32::min(
+                        ((work.len() as i32 - (iq2 - 1)).max(1) + w2_ld - 1) / w2_ld,
+                        i32::max(1, (k)),
+                    ),
                 );
                 let (w4_ld, w4_c) = (
                     (2).max(1),
                     (((work.len() as i32 - (iq - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
                 );
-                let mut w4_ = mwin(work, (iq - 1), w4_ld, w4_c);
+                let mut w4_ = mwin(work, (iq - 1), w4_ld, i32::min(w4_c, i32::max(1, (k))));
                 let w4_o = w4_.clone();
-                let w6_ = vwin(work, (idlmda - 1), work.len() as i32 - (idlmda - 1));
+                let w6_ = vwin(
+                    work,
+                    (idlmda - 1),
+                    i32::min(work.len() as i32 - (idlmda - 1), i32::max(1, (k))),
+                );
                 let w8_n = (work.len() as i32 - (iw - 1)).max(1);
-                let mut w8_ = vwin(work, (iw - 1), w8_n);
+                let mut w8_ = vwin(work, (iw - 1), i32::min(w8_n, i32::max(1, (k))));
                 let w8_o = w8_.clone();
                 let w10_n = (work.len() as i32 - (iscr - 1)).max(1);
-                let mut w10_ = vwin(work, (iscr - 1), w10_n);
+                let mut w10_ = vwin(work, (iscr - 1), i32::min(w10_n, i32::max(1, (k))));
                 let w10_o = w10_.clone();
                 let w12_n = (work.len() as i32 - (igivnm - 1)).max(1);
-                let mut w12_ = vwin(work, (igivnm - 1), w12_n);
+                let mut w12_ = vwin(work, (igivnm - 1), i32::min(w12_n, i32::max(1, (k))));
                 let w12_o = w12_.clone();
                 let w14_n = (work.len() as i32 - (iwsgn - 1)).max(1);
-                let mut w14_ = vwin(work, (iwsgn - 1), w14_n);
+                let mut w14_ = vwin(work, (iwsgn - 1), i32::min(w14_n, i32::max(1, (k))));
                 let w14_o = w14_.clone();
                 let w16_n = (work.len() as i32 - (itau - 1)).max(1);
-                let mut w16_ = vwin(work, (itau - 1), w16_n);
+                let mut w16_ = vwin(work, (itau - 1), i32::min(w16_n, i32::max(1, (k))));
                 let w16_o = w16_.clone();
                 let (w18_ld, w18_c) = (
                     (2).max(1),
                     (((work.len() as i32 - (inear - 1)).max(1) + (2).max(1) - 1) / (2).max(1))
                         .max(1),
                 );
-                let mut w18_ = mwin(work, (inear - 1), w18_ld, w18_c);
+                let mut w18_ = mwin(work, (inear - 1), w18_ld, i32::min(w18_c, i32::max(1, (k))));
                 let w18_o = w18_.clone();
                 let t_ = slaed9_br(
                     k, nbr, d, &w2_, 2, &mut w4_, 2, rho, &w6_, &mut w8_, &mut w10_, &mut w12_,
                     &mut w14_, &mut w16_, &mut w18_,
                 )?;
                 info = t_;
-                mput_(work, (iq - 1), w4_ld, w4_c, &w4_, &w4_o);
-                vput_(work, (iw - 1), w8_n, &w8_, &w8_o);
-                vput_(work, (iscr - 1), w10_n, &w10_, &w10_o);
-                vput_(work, (igivnm - 1), w12_n, &w12_, &w12_o);
-                vput_(work, (iwsgn - 1), w14_n, &w14_, &w14_o);
-                vput_(work, (itau - 1), w16_n, &w16_, &w16_o);
-                mput_(work, (inear - 1), w18_ld, w18_c, &w18_, &w18_o);
+                mput_(
+                    work,
+                    (iq - 1),
+                    w4_ld,
+                    i32::min(w4_c, i32::max(1, (k))),
+                    &w4_,
+                    &w4_o,
+                );
+                vput_(
+                    work,
+                    (iw - 1),
+                    i32::min(w8_n, i32::max(1, (k))),
+                    &w8_,
+                    &w8_o,
+                );
+                vput_(
+                    work,
+                    (iscr - 1),
+                    i32::min(w10_n, i32::max(1, (k))),
+                    &w10_,
+                    &w10_o,
+                );
+                vput_(
+                    work,
+                    (igivnm - 1),
+                    i32::min(w12_n, i32::max(1, (k))),
+                    &w12_,
+                    &w12_o,
+                );
+                vput_(
+                    work,
+                    (iwsgn - 1),
+                    i32::min(w14_n, i32::max(1, (k))),
+                    &w14_,
+                    &w14_o,
+                );
+                vput_(
+                    work,
+                    (itau - 1),
+                    i32::min(w16_n, i32::max(1, (k))),
+                    &w16_,
+                    &w16_o,
+                );
+                mput_(
+                    work,
+                    (inear - 1),
+                    w18_ld,
+                    i32::min(w18_c, i32::max(1, (k))),
+                    &w18_,
+                    &w18_o,
+                );
             }
             if (info != 0) {
                 break 'l70;
@@ -1682,43 +1807,53 @@ pub fn dlaed7_br(
             (2).max(1),
             (((work.len() as i32 - (iq - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
         );
-        let mut w2_ = mwin(work, (iq - 1), w2_ld, w2_c);
+        let mut w2_ = mwin(work, (iq - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
         let w2_o = w2_.clone();
         let w4_n = (work.len() as i32 - (iz - 1)).max(1);
-        let mut w4_ = vwin(work, (iz - 1), w4_n);
+        let mut w4_ = vwin(work, (iz - 1), i32::min(w4_n, i32::max(1, (n))));
         let w4_o = w4_.clone();
         let w6_n = (work.len() as i32 - (idlmda - 1)).max(1);
-        let mut w6_ = vwin(work, (idlmda - 1), w6_n);
+        let mut w6_ = vwin(work, (idlmda - 1), i32::min(w6_n, i32::max(1, (n))));
         let w6_o = w6_.clone();
         let (w8_ld, w8_c) = (
             (2).max(1),
             (((work.len() as i32 - (iq2 - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
         );
-        let mut w8_ = mwin(work, (iq2 - 1), w8_ld, w8_c);
+        let mut w8_ = mwin(work, (iq2 - 1), w8_ld, i32::min(w8_c, i32::max(1, (n))));
         let w8_o = w8_.clone();
         let w10_n = (work.len() as i32 - (iw - 1)).max(1);
-        let mut w10_ = vwin(work, (iw - 1), w10_n);
+        let mut w10_ = vwin(work, (iw - 1), i32::min(w10_n, i32::max(1, (n))));
         let w10_o = w10_.clone();
         let w12_n = (iwork.len() as i32 - (iperm - 1)).max(1);
-        let mut w12_ = vwin(iwork, (iperm - 1), w12_n);
+        let mut w12_ = vwin(iwork, (iperm - 1), i32::min(w12_n, i32::max(1, (n))));
         let w12_o = w12_.clone();
         let (w14_ld, w14_c) = (
             (2).max(1),
             (((iwork.len() as i32 - (igivcl - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
         );
-        let mut w14_ = mwin(iwork, (igivcl - 1), w14_ld, w14_c);
+        let mut w14_ = mwin(
+            iwork,
+            (igivcl - 1),
+            w14_ld,
+            i32::min(w14_c, i32::max(1, (n))),
+        );
         let w14_o = w14_.clone();
         let (w16_ld, w16_c) = (
             (2).max(1),
             (((work.len() as i32 - (igivnm - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
         );
-        let mut w16_ = mwin(work, (igivnm - 1), w16_ld, w16_c);
+        let mut w16_ = mwin(
+            work,
+            (igivnm - 1),
+            w16_ld,
+            i32::min(w16_c, i32::max(1, (n))),
+        );
         let w16_o = w16_.clone();
         let w18_n = (iwork.len() as i32 - (iindxp - 1)).max(1);
-        let mut w18_ = vwin(iwork, (iindxp - 1), w18_n);
+        let mut w18_ = vwin(iwork, (iindxp - 1), i32::min(w18_n, i32::max(1, (n))));
         let w18_o = w18_.clone();
         let w20_n = (iwork.len() as i32 - (iindx - 1)).max(1);
-        let mut w20_ = vwin(iwork, (iindx - 1), w20_n);
+        let mut w20_ = vwin(iwork, (iindx - 1), i32::min(w20_n, i32::max(1, (n))));
         let w20_o = w20_.clone();
         let t_ = dlaed8_br(
             nbr,
@@ -1743,16 +1878,80 @@ pub fn dlaed7_br(
         )?;
         k = t_.0;
         info = t_.1;
-        mput_(work, (iq - 1), w2_ld, w2_c, &w2_, &w2_o);
-        vput_(work, (iz - 1), w4_n, &w4_, &w4_o);
-        vput_(work, (idlmda - 1), w6_n, &w6_, &w6_o);
-        mput_(work, (iq2 - 1), w8_ld, w8_c, &w8_, &w8_o);
-        vput_(work, (iw - 1), w10_n, &w10_, &w10_o);
-        vput_(iwork, (iperm - 1), w12_n, &w12_, &w12_o);
-        mput_(iwork, (igivcl - 1), w14_ld, w14_c, &w14_, &w14_o);
-        mput_(work, (igivnm - 1), w16_ld, w16_c, &w16_, &w16_o);
-        vput_(iwork, (iindxp - 1), w18_n, &w18_, &w18_o);
-        vput_(iwork, (iindx - 1), w20_n, &w20_, &w20_o);
+        mput_(
+            work,
+            (iq - 1),
+            w2_ld,
+            i32::min(w2_c, i32::max(1, (n))),
+            &w2_,
+            &w2_o,
+        );
+        vput_(
+            work,
+            (iz - 1),
+            i32::min(w4_n, i32::max(1, (n))),
+            &w4_,
+            &w4_o,
+        );
+        vput_(
+            work,
+            (idlmda - 1),
+            i32::min(w6_n, i32::max(1, (n))),
+            &w6_,
+            &w6_o,
+        );
+        mput_(
+            work,
+            (iq2 - 1),
+            w8_ld,
+            i32::min(w8_c, i32::max(1, (n))),
+            &w8_,
+            &w8_o,
+        );
+        vput_(
+            work,
+            (iw - 1),
+            i32::min(w10_n, i32::max(1, (n))),
+            &w10_,
+            &w10_o,
+        );
+        vput_(
+            iwork,
+            (iperm - 1),
+            i32::min(w12_n, i32::max(1, (n))),
+            &w12_,
+            &w12_o,
+        );
+        mput_(
+            iwork,
+            (igivcl - 1),
+            w14_ld,
+            i32::min(w14_c, i32::max(1, (n))),
+            &w14_,
+            &w14_o,
+        );
+        mput_(
+            work,
+            (igivnm - 1),
+            w16_ld,
+            i32::min(w16_c, i32::max(1, (n))),
+            &w16_,
+            &w16_o,
+        );
+        vput_(
+            iwork,
+            (iindxp - 1),
+            i32::min(w18_n, i32::max(1, (n))),
+            &w18_,
+            &w18_o,
+        );
+        vput_(
+            iwork,
+            (iindx - 1),
+            i32::min(w20_n, i32::max(1, (n))),
+            &w20_,
+            &w20_o,
+        );
     }
     'l70: {
         if (info != 0) {
@@ -1766,49 +1965,100 @@ pub fn dlaed7_br(
                     work,
                     (iq2 - 1),
                     w2_ld,
-                    ((work.len() as i32 - (iq2 - 1)).max(1) + w2_ld - 1) / w2_ld,
+                    i32::min(
+                        ((work.len() as i32 - (iq2 - 1)).max(1) + w2_ld - 1) / w2_ld,
+                        i32::max(1, (k)),
+                    ),
                 );
                 let (w4_ld, w4_c) = (
                     (2).max(1),
                     (((work.len() as i32 - (iq - 1)).max(1) + (2).max(1) - 1) / (2).max(1)).max(1),
                 );
-                let mut w4_ = mwin(work, (iq - 1), w4_ld, w4_c);
+                let mut w4_ = mwin(work, (iq - 1), w4_ld, i32::min(w4_c, i32::max(1, (k))));
                 let w4_o = w4_.clone();
-                let w6_ = vwin(work, (idlmda - 1), work.len() as i32 - (idlmda - 1));
+                let w6_ = vwin(
+                    work,
+                    (idlmda - 1),
+                    i32::min(work.len() as i32 - (idlmda - 1), i32::max(1, (k))),
+                );
                 let w8_n = (work.len() as i32 - (iw - 1)).max(1);
-                let mut w8_ = vwin(work, (iw - 1), w8_n);
+                let mut w8_ = vwin(work, (iw - 1), i32::min(w8_n, i32::max(1, (k))));
                 let w8_o = w8_.clone();
                 let w10_n = (work.len() as i32 - (iscr - 1)).max(1);
-                let mut w10_ = vwin(work, (iscr - 1), w10_n);
+                let mut w10_ = vwin(work, (iscr - 1), i32::min(w10_n, i32::max(1, (k))));
                 let w10_o = w10_.clone();
                 let w12_n = (work.len() as i32 - (igivnm - 1)).max(1);
-                let mut w12_ = vwin(work, (igivnm - 1), w12_n);
+                let mut w12_ = vwin(work, (igivnm - 1), i32::min(w12_n, i32::max(1, (k))));
                 let w12_o = w12_.clone();
                 let w14_n = (work.len() as i32 - (iwsgn - 1)).max(1);
-                let mut w14_ = vwin(work, (iwsgn - 1), w14_n);
+                let mut w14_ = vwin(work, (iwsgn - 1), i32::min(w14_n, i32::max(1, (k))));
                 let w14_o = w14_.clone();
                 let w16_n = (work.len() as i32 - (itau - 1)).max(1);
-                let mut w16_ = vwin(work, (itau - 1), w16_n);
+                let mut w16_ = vwin(work, (itau - 1), i32::min(w16_n, i32::max(1, (k))));
                 let w16_o = w16_.clone();
                 let (w18_ld, w18_c) = (
                     (2).max(1),
                     (((work.len() as i32 - (inear - 1)).max(1) + (2).max(1) - 1) / (2).max(1))
                         .max(1),
                 );
-                let mut w18_ = mwin(work, (inear - 1), w18_ld, w18_c);
+                let mut w18_ = mwin(work, (inear - 1), w18_ld, i32::min(w18_c, i32::max(1, (k))));
                 let w18_o = w18_.clone();
                 let t_ = dlaed9_br(
                     k, nbr, d, &w2_, 2, &mut w4_, 2, rho, &w6_, &mut w8_, &mut w10_, &mut w12_,
                     &mut w14_, &mut w16_, &mut w18_,
                 )?;
                 info = t_;
-                mput_(work, (iq - 1), w4_ld, w4_c, &w4_, &w4_o);
-                vput_(work, (iw - 1), w8_n, &w8_, &w8_o);
-                vput_(work, (iscr - 1), w10_n, &w10_, &w10_o);
-                vput_(work, (igivnm - 1), w12_n, &w12_, &w12_o);
-                vput_(work, (iwsgn - 1), w14_n, &w14_, &w14_o);
-                vput_(work, (itau - 1), w16_n, &w16_, &w16_o);
-                mput_(work, (inear - 1), w18_ld, w18_c, &w18_, &w18_o);
+                mput_(
+                    work,
+                    (iq - 1),
+                    w4_ld,
+                    i32::min(w4_c, i32::max(1, (k))),
+                    &w4_,
+                    &w4_o,
+                );
+                vput_(
+                    work,
+                    (iw - 1),
+                    i32::min(w8_n, i32::max(1, (k))),
+                    &w8_,
+                    &w8_o,
+                );
+                vput_(
+                    work,
+                    (iscr - 1),
+                    i32::min(w10_n, i32::max(1, (k))),
+                    &w10_,
+                    &w10_o,
+                );
+                vput_(
+                    work,
+                    (igivnm - 1),
+                    i32::min(w12_n, i32::max(1, (k))),
+                    &w12_,
+                    &w12_o,
+                );
+                vput_(
+                    work,
+                    (iwsgn - 1),
+                    i32::min(w14_n, i32::max(1, (k))),
+                    &w14_,
+                    &w14_o,
+                );
+                vput_(
+                    work,
+                    (itau - 1),
+                    i32::min(w16_n, i32::max(1, (k))),
+                    &w16_,
+                    &w16_o,
+                );
+                mput_(
+                    work,
+                    (inear - 1),
+                    w18_ld,
+                    i32::min(w18_c, i32::max(1, (k))),
+                    &w18_,
+                    &w18_o,
+                );
             }
             if (info != 0) {
                 break 'l70;
@@ -1915,36 +2165,92 @@ pub fn slaed0_merge_pair(
     iwbase = (iiwrk + (5 * (submat - 1)));
     {
         let w2_n = (d.len() as i32 - (submat - 1)).max(1);
-        let mut w2_ = vwin(d, (submat - 1), w2_n);
+        let mut w2_ = vwin(d, (submat - 1), i32::min(w2_n, i32::max(1, (matsiz))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - (((indxq + submat) - 1) - 1)).max(1);
-        let mut w4_ = vwin(iwork, (((indxq + submat) - 1) - 1), w4_n);
+        let mut w4_ = vwin(
+            iwork,
+            (((indxq + submat) - 1) - 1),
+            i32::min(w4_n, i32::max(1, (matsiz))),
+        );
         let w4_o = w4_.clone();
         let mut t5_ = e[((submat + msd2) - 1)];
         let w7_n = (work.len() as i32 - (((iblo + submat) - 1) - 1)).max(1);
-        let mut w7_ = vwin(work, (((iblo + submat) - 1) - 1), w7_n);
+        let mut w7_ = vwin(
+            work,
+            (((iblo + submat) - 1) - 1),
+            i32::min(w7_n, i32::max(1, (matsiz))),
+        );
         let w7_o = w7_.clone();
         let w9_n = (work.len() as i32 - (((ibhi + submat) - 1) - 1)).max(1);
-        let mut w9_ = vwin(work, (((ibhi + submat) - 1) - 1), w9_n);
+        let mut w9_ = vwin(
+            work,
+            (((ibhi + submat) - 1) - 1),
+            i32::min(w9_n, i32::max(1, (matsiz))),
+        );
         let w9_o = w9_.clone();
         let w11_n = (work.len() as i32 - (wrkbase - 1)).max(1);
-        let mut w11_ = vwin(work, (wrkbase - 1), w11_n);
+        let mut w11_ = vwin(
+            work,
+            (wrkbase - 1),
+            i32::min(w11_n, i32::max(1, 14 * (matsiz))),
+        );
         let w11_o = w11_.clone();
         let w13_n = (iwork.len() as i32 - (iwbase - 1)).max(1);
-        let mut w13_ = vwin(iwork, (iwbase - 1), w13_n);
+        let mut w13_ = vwin(
+            iwork,
+            (iwbase - 1),
+            i32::min(w13_n, i32::max(1, 5 * (matsiz))),
+        );
         let w13_o = w13_.clone();
         let t_ = slaed7_br(
             wantq, matsiz, msd2, &mut w2_, &mut w4_, &mut t5_, &mut w7_, &mut w9_, &mut w11_,
             &mut w13_, &mut kdefl,
         )?;
         info = t_;
-        vput_(d, (submat - 1), w2_n, &w2_, &w2_o);
-        vput_(iwork, (((indxq + submat) - 1) - 1), w4_n, &w4_, &w4_o);
+        vput_(
+            d,
+            (submat - 1),
+            i32::min(w2_n, i32::max(1, (matsiz))),
+            &w2_,
+            &w2_o,
+        );
+        vput_(
+            iwork,
+            (((indxq + submat) - 1) - 1),
+            i32::min(w4_n, i32::max(1, (matsiz))),
+            &w4_,
+            &w4_o,
+        );
         e[((submat + msd2) - 1)] = t5_;
-        vput_(work, (((iblo + submat) - 1) - 1), w7_n, &w7_, &w7_o);
-        vput_(work, (((ibhi + submat) - 1) - 1), w9_n, &w9_, &w9_o);
-        vput_(work, (wrkbase - 1), w11_n, &w11_, &w11_o);
-        vput_(iwork, (iwbase - 1), w13_n, &w13_, &w13_o);
+        vput_(
+            work,
+            (((iblo + submat) - 1) - 1),
+            i32::min(w7_n, i32::max(1, (matsiz))),
+            &w7_,
+            &w7_o,
+        );
+        vput_(
+            work,
+            (((ibhi + submat) - 1) - 1),
+            i32::min(w9_n, i32::max(1, (matsiz))),
+            &w9_,
+            &w9_o,
+        );
+        vput_(
+            work,
+            (wrkbase - 1),
+            i32::min(w11_n, i32::max(1, 14 * (matsiz))),
+            &w11_,
+            &w11_o,
+        );
+        vput_(
+            iwork,
+            (iwbase - 1),
+            i32::min(w13_n, i32::max(1, 5 * (matsiz))),
+            &w13_,
+            &w13_o,
+        );
     }
     {
         return Ok((submat, matsiz, msd2, wrkbase, iwbase, kdefl, info));
@@ -2014,36 +2320,92 @@ pub fn dlaed0_merge_pair(
     iwbase = (iiwrk + (5 * (submat - 1)));
     {
         let w2_n = (d.len() as i32 - (submat - 1)).max(1);
-        let mut w2_ = vwin(d, (submat - 1), w2_n);
+        let mut w2_ = vwin(d, (submat - 1), i32::min(w2_n, i32::max(1, (matsiz))));
         let w2_o = w2_.clone();
         let w4_n = (iwork.len() as i32 - (((indxq + submat) - 1) - 1)).max(1);
-        let mut w4_ = vwin(iwork, (((indxq + submat) - 1) - 1), w4_n);
+        let mut w4_ = vwin(
+            iwork,
+            (((indxq + submat) - 1) - 1),
+            i32::min(w4_n, i32::max(1, (matsiz))),
+        );
         let w4_o = w4_.clone();
         let mut t5_ = e[((submat + msd2) - 1)];
         let w7_n = (work.len() as i32 - (((iblo + submat) - 1) - 1)).max(1);
-        let mut w7_ = vwin(work, (((iblo + submat) - 1) - 1), w7_n);
+        let mut w7_ = vwin(
+            work,
+            (((iblo + submat) - 1) - 1),
+            i32::min(w7_n, i32::max(1, (matsiz))),
+        );
         let w7_o = w7_.clone();
         let w9_n = (work.len() as i32 - (((ibhi + submat) - 1) - 1)).max(1);
-        let mut w9_ = vwin(work, (((ibhi + submat) - 1) - 1), w9_n);
+        let mut w9_ = vwin(
+            work,
+            (((ibhi + submat) - 1) - 1),
+            i32::min(w9_n, i32::max(1, (matsiz))),
+        );
         let w9_o = w9_.clone();
         let w11_n = (work.len() as i32 - (wrkbase - 1)).max(1);
-        let mut w11_ = vwin(work, (wrkbase - 1), w11_n);
+        let mut w11_ = vwin(
+            work,
+            (wrkbase - 1),
+            i32::min(w11_n, i32::max(1, 14 * (matsiz))),
+        );
         let w11_o = w11_.clone();
         let w13_n = (iwork.len() as i32 - (iwbase - 1)).max(1);
-        let mut w13_ = vwin(iwork, (iwbase - 1), w13_n);
+        let mut w13_ = vwin(
+            iwork,
+            (iwbase - 1),
+            i32::min(w13_n, i32::max(1, 5 * (matsiz))),
+        );
         let w13_o = w13_.clone();
         let t_ = dlaed7_br(
             wantq, matsiz, msd2, &mut w2_, &mut w4_, &mut t5_, &mut w7_, &mut w9_, &mut w11_,
             &mut w13_, &mut kdefl,
         )?;
         info = t_;
-        vput_(d, (submat - 1), w2_n, &w2_, &w2_o);
-        vput_(iwork, (((indxq + submat) - 1) - 1), w4_n, &w4_, &w4_o);
+        vput_(
+            d,
+            (submat - 1),
+            i32::min(w2_n, i32::max(1, (matsiz))),
+            &w2_,
+            &w2_o,
+        );
+        vput_(
+            iwork,
+            (((indxq + submat) - 1) - 1),
+            i32::min(w4_n, i32::max(1, (matsiz))),
+            &w4_,
+            &w4_o,
+        );
         e[((submat + msd2) - 1)] = t5_;
-        vput_(work, (((iblo + submat) - 1) - 1), w7_n, &w7_, &w7_o);
-        vput_(work, (((ibhi + submat) - 1) - 1), w9_n, &w9_, &w9_o);
-        vput_(work, (wrkbase - 1), w11_n, &w11_, &w11_o);
-        vput_(iwork, (iwbase - 1), w13_n, &w13_, &w13_o);
+        vput_(
+            work,
+            (((iblo + submat) - 1) - 1),
+            i32::min(w7_n, i32::max(1, (matsiz))),
+            &w7_,
+            &w7_o,
+        );
+        vput_(
+            work,
+            (((ibhi + submat) - 1) - 1),
+            i32::min(w9_n, i32::max(1, (matsiz))),
+            &w9_,
+            &w9_o,
+        );
+        vput_(
+            work,
+            (wrkbase - 1),
+            i32::min(w11_n, i32::max(1, 14 * (matsiz))),
+            &w11_,
+            &w11_o,
+        );
+        vput_(
+            iwork,
+            (iwbase - 1),
+            i32::min(w13_n, i32::max(1, 5 * (matsiz))),
+            &w13_,
+            &w13_o,
+        );
     }
     {
         return Ok((submat, matsiz, msd2, wrkbase, iwbase, kdefl, info));
@@ -2185,34 +2547,86 @@ pub fn slaed0_br(
                     }
                     {
                         let w2_n = (d.len() as i32 - (submat - 1)).max(1);
-                        let mut w2_ = vwin(d, (submat - 1), w2_n);
+                        let mut w2_ = vwin(d, (submat - 1), i32::min(w2_n, i32::max(1, (matsiz))));
                         let w2_o = w2_.clone();
                         let w4_n = (e.len() as i32 - (submat - 1)).max(1);
-                        let mut w4_ = vwin(e, (submat - 1), w4_n);
+                        let mut w4_ = vwin(e, (submat - 1), i32::min(w4_n, i32::max(1, (matsiz))));
                         let w4_o = w4_.clone();
                         let w6_n = (work.len() as i32 - (((iblo + submat) - 1) - 1)).max(1);
-                        let mut w6_ = vwin(work, (((iblo + submat) - 1) - 1), w6_n);
+                        let mut w6_ = vwin(
+                            work,
+                            (((iblo + submat) - 1) - 1),
+                            i32::min(w6_n, i32::max(1, (matsiz))),
+                        );
                         let w6_o = w6_.clone();
                         let w8_n = (work.len() as i32 - (((ibhi + submat) - 1) - 1)).max(1);
-                        let mut w8_ = vwin(work, (((ibhi + submat) - 1) - 1), w8_n);
+                        let mut w8_ = vwin(
+                            work,
+                            (((ibhi + submat) - 1) - 1),
+                            i32::min(w8_n, i32::max(1, (matsiz))),
+                        );
                         let w8_o = w8_.clone();
                         let w10_n = (work.len() as i32 - (qbase - 1)).max(1);
-                        let mut w10_ = vwin(work, (qbase - 1), w10_n);
+                        let mut w10_ = vwin(
+                            work,
+                            (qbase - 1),
+                            i32::min(w10_n, i32::max(1, (smlsiz) * (matsiz))),
+                        );
                         let w10_o = w10_.clone();
                         let w12_n = (work.len() as i32 - (wbase - 1)).max(1);
-                        let mut w12_ = vwin(work, (wbase - 1), w12_n);
+                        let mut w12_ = vwin(
+                            work,
+                            (wbase - 1),
+                            i32::min(w12_n, i32::max(1, 2 * (matsiz))),
+                        );
                         let w12_o = w12_.clone();
                         let t_ = ssteqr_boundary_br(
                             matsiz, &mut w2_, &mut w4_, &mut w6_, &mut w8_, &mut w10_, smlsiz,
                             &mut w12_,
                         )?;
                         info = t_;
-                        vput_(d, (submat - 1), w2_n, &w2_, &w2_o);
-                        vput_(e, (submat - 1), w4_n, &w4_, &w4_o);
-                        vput_(work, (((iblo + submat) - 1) - 1), w6_n, &w6_, &w6_o);
-                        vput_(work, (((ibhi + submat) - 1) - 1), w8_n, &w8_, &w8_o);
-                        vput_(work, (qbase - 1), w10_n, &w10_, &w10_o);
-                        vput_(work, (wbase - 1), w12_n, &w12_, &w12_o);
+                        vput_(
+                            d,
+                            (submat - 1),
+                            i32::min(w2_n, i32::max(1, (matsiz))),
+                            &w2_,
+                            &w2_o,
+                        );
+                        vput_(
+                            e,
+                            (submat - 1),
+                            i32::min(w4_n, i32::max(1, (matsiz))),
+                            &w4_,
+                            &w4_o,
+                        );
+                        vput_(
+                            work,
+                            (((iblo + submat) - 1) - 1),
+                            i32::min(w6_n, i32::max(1, (matsiz))),
+                            &w6_,
+                            &w6_o,
+                        );
+                        vput_(
+                            work,
+                            (((ibhi + submat) - 1) - 1),
+                            i32::min(w8_n, i32::max(1, (matsiz))),
+                            &w8_,
+                            &w8_o,
+                        );
+                        vput_(
+                            work,
+                            (qbase - 1),
+                            i32::min(w10_n, i32::max(1, (smlsiz) * (matsiz))),
+                            &w10_,
+                            &w10_o,
+                        );
+                        vput_(
+                            work,
+                            (wbase - 1),
+                            i32::min(w12_n, i32::max(1, 2 * (matsiz))),
+                            &w12_,
+                            &w12_o,
+                        );
                     }
                     if (info != 0) {
                         break 'l130;
@@ -2242,10 +2656,27 @@ pub fn slaed0_br(
                         while (st_ > 0 && merge <= hi_) || (st_ < 0 && merge >= hi_) {
                             {
                                 let w2_n = (iwork.len() as i32 - 0).max(1);
-                                let mut w2_ = vwin(iwork, 0, w2_n);
+                                let mut w2_ = vwin(
+                                    iwork,
+                                    0,
+                                    i32::min(w2_n, i32::max(1, i32::max(1, 7 * (n)))),
+                                );
                                 let w2_o = w2_.clone();
                                 let w4_n = (work.len() as i32 - 0).max(1);
-                                let mut w4_ = vwin(work, 0, w4_n);
+                                let mut w4_ = vwin(
+                                    work,
+                                    0,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(
+                                            1,
+                                            i32::max(
+                                                16 * (n),
+                                                2 * (n) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                            ),
+                                        ),
+                                    ),
+                                );
                                 let w4_o = w4_.clone();
                                 let t_ = slaed0_merge_pair(
                                     merge, nmerge, &mut w2_, wantq, d, e, &mut w4_, iblo, ibhi,
@@ -2258,8 +2689,29 @@ pub fn slaed0_br(
                                 iwbase = t_.4;
                                 kdefl = t_.5;
                                 infom = t_.6;
-                                vput_(iwork, 0, w2_n, &w2_, &w2_o);
-                                vput_(work, 0, w4_n, &w4_, &w4_o);
+                                vput_(
+                                    iwork,
+                                    0,
+                                    i32::min(w2_n, i32::max(1, i32::max(1, 7 * (n)))),
+                                    &w2_,
+                                    &w2_o,
+                                );
+                                vput_(
+                                    work,
+                                    0,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(
+                                            1,
+                                            i32::max(
+                                                16 * (n),
+                                                2 * (n) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                            ),
+                                        ),
+                                    ),
+                                    &w4_,
+                                    &w4_o,
+                                );
                             }
                             if (infom != 0) {
                                 info = infom;
@@ -2294,7 +2746,14 @@ pub fn slaed0_br(
                 }
             }
             {
-                let w2_ = vwin(work, (iscr - 1), work.len() as i32 - (iscr - 1));
+                let w2_ = vwin(
+                    work,
+                    (iscr - 1),
+                    i32::min(
+                        work.len() as i32 - (iscr - 1),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                    ),
+                );
                 scopy(n, &w2_, 1, d, 1);
             }
             break 'l140;
@@ -2443,34 +2902,86 @@ pub fn dlaed0_br(
                     }
                     {
                         let w2_n = (d.len() as i32 - (submat - 1)).max(1);
-                        let mut w2_ = vwin(d, (submat - 1), w2_n);
+                        let mut w2_ = vwin(d, (submat - 1), i32::min(w2_n, i32::max(1, (matsiz))));
                         let w2_o = w2_.clone();
                         let w4_n = (e.len() as i32 - (submat - 1)).max(1);
-                        let mut w4_ = vwin(e, (submat - 1), w4_n);
+                        let mut w4_ = vwin(e, (submat - 1), i32::min(w4_n, i32::max(1, (matsiz))));
                         let w4_o = w4_.clone();
                         let w6_n = (work.len() as i32 - (((iblo + submat) - 1) - 1)).max(1);
-                        let mut w6_ = vwin(work, (((iblo + submat) - 1) - 1), w6_n);
+                        let mut w6_ = vwin(
+                            work,
+                            (((iblo + submat) - 1) - 1),
+                            i32::min(w6_n, i32::max(1, (matsiz))),
+                        );
                         let w6_o = w6_.clone();
                         let w8_n = (work.len() as i32 - (((ibhi + submat) - 1) - 1)).max(1);
-                        let mut w8_ = vwin(work, (((ibhi + submat) - 1) - 1), w8_n);
+                        let mut w8_ = vwin(
+                            work,
+                            (((ibhi + submat) - 1) - 1),
+                            i32::min(w8_n, i32::max(1, (matsiz))),
+                        );
                         let w8_o = w8_.clone();
                         let w10_n = (work.len() as i32 - (qbase - 1)).max(1);
-                        let mut w10_ = vwin(work, (qbase - 1), w10_n);
+                        let mut w10_ = vwin(
+                            work,
+                            (qbase - 1),
+                            i32::min(w10_n, i32::max(1, (smlsiz) * (matsiz))),
+                        );
                         let w10_o = w10_.clone();
                         let w12_n = (work.len() as i32 - (wbase - 1)).max(1);
-                        let mut w12_ = vwin(work, (wbase - 1), w12_n);
+                        let mut w12_ = vwin(
+                            work,
+                            (wbase - 1),
+                            i32::min(w12_n, i32::max(1, 2 * (matsiz))),
+                        );
                         let w12_o = w12_.clone();
                         let t_ = dsteqr_boundary_br(
                             matsiz, &mut w2_, &mut w4_, &mut w6_, &mut w8_, &mut w10_, smlsiz,
                             &mut w12_,
                         )?;
                         info = t_;
-                        vput_(d, (submat - 1), w2_n, &w2_, &w2_o);
-                        vput_(e, (submat - 1), w4_n, &w4_, &w4_o);
-                        vput_(work, (((iblo + submat) - 1) - 1), w6_n, &w6_, &w6_o);
-                        vput_(work, (((ibhi + submat) - 1) - 1), w8_n, &w8_, &w8_o);
-                        vput_(work, (qbase - 1), w10_n, &w10_, &w10_o);
-                        vput_(work, (wbase - 1), w12_n, &w12_, &w12_o);
+                        vput_(
+                            d,
+                            (submat - 1),
+                            i32::min(w2_n, i32::max(1, (matsiz))),
+                            &w2_,
+                            &w2_o,
+                        );
+                        vput_(
+                            e,
+                            (submat - 1),
+                            i32::min(w4_n, i32::max(1, (matsiz))),
+                            &w4_,
+                            &w4_o,
+                        );
+                        vput_(
+                            work,
+                            (((iblo + submat) - 1) - 1),
+                            i32::min(w6_n, i32::max(1, (matsiz))),
+                            &w6_,
+                            &w6_o,
+                        );
+                        vput_(
+                            work,
+                            (((ibhi + submat) - 1) - 1),
+                            i32::min(w8_n, i32::max(1, (matsiz))),
+                            &w8_,
+                            &w8_o,
+                        );
+                        vput_(
+                            work,
+                            (qbase - 1),
+                            i32::min(w10_n, i32::max(1, (smlsiz) * (matsiz))),
+                            &w10_,
+                            &w10_o,
+                        );
+                        vput_(
+                            work,
+                            (wbase - 1),
+                            i32::min(w12_n, i32::max(1, 2 * (matsiz))),
+                            &w12_,
+                            &w12_o,
+                        );
                     }
                     if (info != 0) {
                         break 'l130;
@@ -2500,10 +3011,27 @@ pub fn dlaed0_br(
                         while (st_ > 0 && merge <= hi_) || (st_ < 0 && merge >= hi_) {
                             {
                                 let w2_n = (iwork.len() as i32 - 0).max(1);
-                                let mut w2_ = vwin(iwork, 0, w2_n);
+                                let mut w2_ = vwin(
+                                    iwork,
+                                    0,
+                                    i32::min(w2_n, i32::max(1, i32::max(1, 7 * (n)))),
+                                );
                                 let w2_o = w2_.clone();
                                 let w4_n = (work.len() as i32 - 0).max(1);
-                                let mut w4_ = vwin(work, 0, w4_n);
+                                let mut w4_ = vwin(
+                                    work,
+                                    0,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(
+                                            1,
+                                            i32::max(
+                                                16 * (n),
+                                                2 * (n) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                            ),
+                                        ),
+                                    ),
+                                );
                                 let w4_o = w4_.clone();
                                 let t_ = dlaed0_merge_pair(
                                     merge, nmerge, &mut w2_, wantq, d, e, &mut w4_, iblo, ibhi,
@@ -2516,8 +3044,29 @@ pub fn dlaed0_br(
                                 iwbase = t_.4;
                                 kdefl = t_.5;
                                 infom = t_.6;
-                                vput_(iwork, 0, w2_n, &w2_, &w2_o);
-                                vput_(work, 0, w4_n, &w4_, &w4_o);
+                                vput_(
+                                    iwork,
+                                    0,
+                                    i32::min(w2_n, i32::max(1, i32::max(1, 7 * (n)))),
+                                    &w2_,
+                                    &w2_o,
+                                );
+                                vput_(
+                                    work,
+                                    0,
+                                    i32::min(
+                                        w4_n,
+                                        i32::max(
+                                            1,
+                                            i32::max(
+                                                16 * (n),
+                                                2 * (n) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                            ),
+                                        ),
+                                    ),
+                                    &w4_,
+                                    &w4_o,
+                                );
                             }
                             if (infom != 0) {
                                 info = infom;
@@ -2552,7 +3101,14 @@ pub fn dlaed0_br(
                 }
             }
             {
-                let w2_ = vwin(work, (iscr - 1), work.len() as i32 - (iscr - 1));
+                let w2_ = vwin(
+                    work,
+                    (iscr - 1),
+                    i32::min(
+                        work.len() as i32 - (iscr - 1),
+                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
+                    ),
+                );
                 dcopy(n, &w2_, 1, d, 1);
             }
             break 'l140;
@@ -2700,8 +3256,16 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
                 }
                 if (m > smlsiz) {
                     orgnrm = {
-                        let w2_ = vwin(d, (start - 1), d.len() as i32 - (start - 1));
-                        let w4_ = vwin(e, (start - 1), e.len() as i32 - (start - 1));
+                        let w2_ = vwin(
+                            d,
+                            (start - 1),
+                            i32::min(d.len() as i32 - (start - 1), i32::max(1, (m))),
+                        );
+                        let w4_ = vwin(
+                            e,
+                            (start - 1),
+                            i32::min(e.len() as i32 - (start - 1), i32::max(1, (m) - 1)),
+                        );
                         let r_ = slanst(Norm::Max, m, &w2_, &w4_);
                         r_
                     };
@@ -2711,11 +3275,18 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         slascl(MatrixType::General, 0, 0, orgnrm, one, m, 1, &mut w2_, m)?;
                         info = 0;
-                        mput_(d, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            d,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -2724,7 +3295,7 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
                                 / (m - 1).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(e, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(e, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         slascl(
                             MatrixType::General,
@@ -2738,27 +3309,81 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
                             (m - 1),
                         )?;
                         info = 0;
-                        mput_(e, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            e,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                     {
                         let w2_n = (d.len() as i32 - (start - 1)).max(1);
-                        let mut w2_ = vwin(d, (start - 1), w2_n);
+                        let mut w2_ = vwin(d, (start - 1), i32::min(w2_n, i32::max(1, (m))));
                         let w2_o = w2_.clone();
                         let w4_n = (e.len() as i32 - (start - 1)).max(1);
-                        let mut w4_ = vwin(e, (start - 1), w4_n);
+                        let mut w4_ = vwin(e, (start - 1), i32::min(w4_n, i32::max(1, (m))));
                         let w4_o = w4_.clone();
                         let w6_n = (work.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(work, 0, w6_n);
+                        let mut w6_ = vwin(
+                            work,
+                            0,
+                            i32::min(
+                                w6_n,
+                                i32::max(
+                                    1,
+                                    i32::max(
+                                        16 * (m),
+                                        2 * (m) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                    ),
+                                ),
+                            ),
+                        );
                         let w6_o = w6_.clone();
                         let w8_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w8_ = vwin(iwork, 0, w8_n);
+                        let mut w8_ =
+                            vwin(iwork, 0, i32::min(w8_n, i32::max(1, i32::max(1, 7 * (m)))));
                         let w8_o = w8_.clone();
                         let t_ = slaed0_br(m, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                         info = t_;
-                        vput_(d, (start - 1), w2_n, &w2_, &w2_o);
-                        vput_(e, (start - 1), w4_n, &w4_, &w4_o);
-                        vput_(work, 0, w6_n, &w6_, &w6_o);
-                        vput_(iwork, 0, w8_n, &w8_, &w8_o);
+                        vput_(
+                            d,
+                            (start - 1),
+                            i32::min(w2_n, i32::max(1, (m))),
+                            &w2_,
+                            &w2_o,
+                        );
+                        vput_(
+                            e,
+                            (start - 1),
+                            i32::min(w4_n, i32::max(1, (m))),
+                            &w4_,
+                            &w4_o,
+                        );
+                        vput_(
+                            work,
+                            0,
+                            i32::min(
+                                w6_n,
+                                i32::max(
+                                    1,
+                                    i32::max(
+                                        16 * (m),
+                                        2 * (m) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                    ),
+                                ),
+                            ),
+                            &w6_,
+                            &w6_o,
+                        );
+                        vput_(
+                            iwork,
+                            0,
+                            i32::min(w8_n, i32::max(1, i32::max(1, 7 * (m)))),
+                            &w8_,
+                            &w8_o,
+                        );
                     }
                     if (info != 0) {
                         info = (((((((info / (m + 1)) + start) - 1) * (n + 1))
@@ -2773,24 +3398,43 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         slascl(MatrixType::General, 0, 0, one, orgnrm, m, 1, &mut w2_, m)?;
                         info = 0;
-                        mput_(d, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            d,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                 } else {
                     {
                         let w2_n = (m).max(1);
-                        let mut w2_ = vwin(d, (start - 1), w2_n);
+                        let mut w2_ = vwin(d, (start - 1), i32::min(w2_n, i32::max(1, (m))));
                         let w2_o = w2_.clone();
                         let w4_n = ((m) - 1).max(1);
-                        let mut w4_ = vwin(e, (start - 1), w4_n);
+                        let mut w4_ = vwin(e, (start - 1), i32::min(w4_n, i32::max(1, (m) - 1)));
                         let w4_o = w4_.clone();
                         let r_ = ssterf(m, &mut w2_, &mut w4_)?;
                         info = r_;
-                        vput_(d, (start - 1), w2_n, &w2_, &w2_o);
-                        vput_(e, (start - 1), w4_n, &w4_, &w4_o);
+                        vput_(
+                            d,
+                            (start - 1),
+                            i32::min(w2_n, i32::max(1, (m))),
+                            &w2_,
+                            &w2_o,
+                        );
+                        vput_(
+                            e,
+                            (start - 1),
+                            i32::min(w4_n, i32::max(1, (m) - 1)),
+                            &w4_,
+                            &w4_o,
+                        );
                     }
                     if (info != 0) {
                         info = ((start * (n + 1)) + finish);
@@ -2950,8 +3594,16 @@ pub fn sstebr(
                 }
                 if (m > smlsiz) {
                     orgnrm = {
-                        let w2_ = vwin(d, (start - 1), d.len() as i32 - (start - 1));
-                        let w4_ = vwin(e, (start - 1), e.len() as i32 - (start - 1));
+                        let w2_ = vwin(
+                            d,
+                            (start - 1),
+                            i32::min(d.len() as i32 - (start - 1), i32::max(1, (m))),
+                        );
+                        let w4_ = vwin(
+                            e,
+                            (start - 1),
+                            i32::min(e.len() as i32 - (start - 1), i32::max(1, (m) - 1)),
+                        );
                         let r_ = slanst(Norm::Max, m, &w2_, &w4_);
                         r_
                     };
@@ -2961,11 +3613,18 @@ pub fn sstebr(
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         slascl(MatrixType::General, 0, 0, orgnrm, one, m, 1, &mut w2_, m)?;
                         info = 0;
-                        mput_(d, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            d,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -2974,7 +3633,7 @@ pub fn sstebr(
                                 / (m - 1).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(e, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(e, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         slascl(
                             MatrixType::General,
@@ -2988,27 +3647,81 @@ pub fn sstebr(
                             (m - 1),
                         )?;
                         info = 0;
-                        mput_(e, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            e,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                     {
                         let w2_n = (d.len() as i32 - (start - 1)).max(1);
-                        let mut w2_ = vwin(d, (start - 1), w2_n);
+                        let mut w2_ = vwin(d, (start - 1), i32::min(w2_n, i32::max(1, (m))));
                         let w2_o = w2_.clone();
                         let w4_n = (e.len() as i32 - (start - 1)).max(1);
-                        let mut w4_ = vwin(e, (start - 1), w4_n);
+                        let mut w4_ = vwin(e, (start - 1), i32::min(w4_n, i32::max(1, (m))));
                         let w4_o = w4_.clone();
                         let w6_n = (work.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(work, 0, w6_n);
+                        let mut w6_ = vwin(
+                            work,
+                            0,
+                            i32::min(
+                                w6_n,
+                                i32::max(
+                                    1,
+                                    i32::max(
+                                        16 * (m),
+                                        2 * (m) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                    ),
+                                ),
+                            ),
+                        );
                         let w6_o = w6_.clone();
                         let w8_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w8_ = vwin(iwork, 0, w8_n);
+                        let mut w8_ =
+                            vwin(iwork, 0, i32::min(w8_n, i32::max(1, i32::max(1, 7 * (m)))));
                         let w8_o = w8_.clone();
                         let t_ = slaed0_br(m, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                         info = t_;
-                        vput_(d, (start - 1), w2_n, &w2_, &w2_o);
-                        vput_(e, (start - 1), w4_n, &w4_, &w4_o);
-                        vput_(work, 0, w6_n, &w6_, &w6_o);
-                        vput_(iwork, 0, w8_n, &w8_, &w8_o);
+                        vput_(
+                            d,
+                            (start - 1),
+                            i32::min(w2_n, i32::max(1, (m))),
+                            &w2_,
+                            &w2_o,
+                        );
+                        vput_(
+                            e,
+                            (start - 1),
+                            i32::min(w4_n, i32::max(1, (m))),
+                            &w4_,
+                            &w4_o,
+                        );
+                        vput_(
+                            work,
+                            0,
+                            i32::min(
+                                w6_n,
+                                i32::max(
+                                    1,
+                                    i32::max(
+                                        16 * (m),
+                                        2 * (m) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                    ),
+                                ),
+                            ),
+                            &w6_,
+                            &w6_o,
+                        );
+                        vput_(
+                            iwork,
+                            0,
+                            i32::min(w8_n, i32::max(1, i32::max(1, 7 * (m)))),
+                            &w8_,
+                            &w8_o,
+                        );
                     }
                     if (info != 0) {
                         info = (((((((info / (m + 1)) + start) - 1) * (n + 1))
@@ -3023,24 +3736,43 @@ pub fn sstebr(
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         slascl(MatrixType::General, 0, 0, one, orgnrm, m, 1, &mut w2_, m)?;
                         info = 0;
-                        mput_(d, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            d,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                 } else {
                     {
                         let w2_n = (m).max(1);
-                        let mut w2_ = vwin(d, (start - 1), w2_n);
+                        let mut w2_ = vwin(d, (start - 1), i32::min(w2_n, i32::max(1, (m))));
                         let w2_o = w2_.clone();
                         let w4_n = ((m) - 1).max(1);
-                        let mut w4_ = vwin(e, (start - 1), w4_n);
+                        let mut w4_ = vwin(e, (start - 1), i32::min(w4_n, i32::max(1, (m) - 1)));
                         let w4_o = w4_.clone();
                         let r_ = ssterf(m, &mut w2_, &mut w4_)?;
                         info = r_;
-                        vput_(d, (start - 1), w2_n, &w2_, &w2_o);
-                        vput_(e, (start - 1), w4_n, &w4_, &w4_o);
+                        vput_(
+                            d,
+                            (start - 1),
+                            i32::min(w2_n, i32::max(1, (m))),
+                            &w2_,
+                            &w2_o,
+                        );
+                        vput_(
+                            e,
+                            (start - 1),
+                            i32::min(w4_n, i32::max(1, (m) - 1)),
+                            &w4_,
+                            &w4_o,
+                        );
                     }
                     if (info != 0) {
                         info = ((start * (n + 1)) + finish);
@@ -3199,8 +3931,16 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
                 }
                 if (m > smlsiz) {
                     orgnrm = {
-                        let w2_ = vwin(d, (start - 1), d.len() as i32 - (start - 1));
-                        let w4_ = vwin(e, (start - 1), e.len() as i32 - (start - 1));
+                        let w2_ = vwin(
+                            d,
+                            (start - 1),
+                            i32::min(d.len() as i32 - (start - 1), i32::max(1, (m))),
+                        );
+                        let w4_ = vwin(
+                            e,
+                            (start - 1),
+                            i32::min(e.len() as i32 - (start - 1), i32::max(1, (m) - 1)),
+                        );
                         let r_ = dlanst(Norm::Max, m, &w2_, &w4_);
                         r_
                     };
@@ -3210,11 +3950,18 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         dlascl(MatrixType::General, 0, 0, orgnrm, one, m, 1, &mut w2_, m)?;
                         info = 0;
-                        mput_(d, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            d,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -3223,7 +3970,7 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
                                 / (m - 1).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(e, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(e, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         dlascl(
                             MatrixType::General,
@@ -3237,27 +3984,81 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
                             (m - 1),
                         )?;
                         info = 0;
-                        mput_(e, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            e,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                     {
                         let w2_n = (d.len() as i32 - (start - 1)).max(1);
-                        let mut w2_ = vwin(d, (start - 1), w2_n);
+                        let mut w2_ = vwin(d, (start - 1), i32::min(w2_n, i32::max(1, (m))));
                         let w2_o = w2_.clone();
                         let w4_n = (e.len() as i32 - (start - 1)).max(1);
-                        let mut w4_ = vwin(e, (start - 1), w4_n);
+                        let mut w4_ = vwin(e, (start - 1), i32::min(w4_n, i32::max(1, (m))));
                         let w4_o = w4_.clone();
                         let w6_n = (work.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(work, 0, w6_n);
+                        let mut w6_ = vwin(
+                            work,
+                            0,
+                            i32::min(
+                                w6_n,
+                                i32::max(
+                                    1,
+                                    i32::max(
+                                        16 * (m),
+                                        2 * (m) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                    ),
+                                ),
+                            ),
+                        );
                         let w6_o = w6_.clone();
                         let w8_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w8_ = vwin(iwork, 0, w8_n);
+                        let mut w8_ =
+                            vwin(iwork, 0, i32::min(w8_n, i32::max(1, i32::max(1, 7 * (m)))));
                         let w8_o = w8_.clone();
                         let t_ = dlaed0_br(m, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                         info = t_;
-                        vput_(d, (start - 1), w2_n, &w2_, &w2_o);
-                        vput_(e, (start - 1), w4_n, &w4_, &w4_o);
-                        vput_(work, 0, w6_n, &w6_, &w6_o);
-                        vput_(iwork, 0, w8_n, &w8_, &w8_o);
+                        vput_(
+                            d,
+                            (start - 1),
+                            i32::min(w2_n, i32::max(1, (m))),
+                            &w2_,
+                            &w2_o,
+                        );
+                        vput_(
+                            e,
+                            (start - 1),
+                            i32::min(w4_n, i32::max(1, (m))),
+                            &w4_,
+                            &w4_o,
+                        );
+                        vput_(
+                            work,
+                            0,
+                            i32::min(
+                                w6_n,
+                                i32::max(
+                                    1,
+                                    i32::max(
+                                        16 * (m),
+                                        2 * (m) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                    ),
+                                ),
+                            ),
+                            &w6_,
+                            &w6_o,
+                        );
+                        vput_(
+                            iwork,
+                            0,
+                            i32::min(w8_n, i32::max(1, i32::max(1, 7 * (m)))),
+                            &w8_,
+                            &w8_o,
+                        );
                     }
                     if (info != 0) {
                         info = (((((((info / (m + 1)) + start) - 1) * (n + 1))
@@ -3272,24 +4073,43 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         dlascl(MatrixType::General, 0, 0, one, orgnrm, m, 1, &mut w2_, m)?;
                         info = 0;
-                        mput_(d, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            d,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                 } else {
                     {
                         let w2_n = (m).max(1);
-                        let mut w2_ = vwin(d, (start - 1), w2_n);
+                        let mut w2_ = vwin(d, (start - 1), i32::min(w2_n, i32::max(1, (m))));
                         let w2_o = w2_.clone();
                         let w4_n = ((m) - 1).max(1);
-                        let mut w4_ = vwin(e, (start - 1), w4_n);
+                        let mut w4_ = vwin(e, (start - 1), i32::min(w4_n, i32::max(1, (m) - 1)));
                         let w4_o = w4_.clone();
                         let r_ = dsterf(m, &mut w2_, &mut w4_)?;
                         info = r_;
-                        vput_(d, (start - 1), w2_n, &w2_, &w2_o);
-                        vput_(e, (start - 1), w4_n, &w4_, &w4_o);
+                        vput_(
+                            d,
+                            (start - 1),
+                            i32::min(w2_n, i32::max(1, (m))),
+                            &w2_,
+                            &w2_o,
+                        );
+                        vput_(
+                            e,
+                            (start - 1),
+                            i32::min(w4_n, i32::max(1, (m) - 1)),
+                            &w4_,
+                            &w4_o,
+                        );
                     }
                     if (info != 0) {
                         info = ((start * (n + 1)) + finish);
@@ -3443,8 +4263,16 @@ pub fn dstebr(
                 }
                 if (m > smlsiz) {
                     orgnrm = {
-                        let w2_ = vwin(d, (start - 1), d.len() as i32 - (start - 1));
-                        let w4_ = vwin(e, (start - 1), e.len() as i32 - (start - 1));
+                        let w2_ = vwin(
+                            d,
+                            (start - 1),
+                            i32::min(d.len() as i32 - (start - 1), i32::max(1, (m))),
+                        );
+                        let w4_ = vwin(
+                            e,
+                            (start - 1),
+                            i32::min(e.len() as i32 - (start - 1), i32::max(1, (m) - 1)),
+                        );
                         let r_ = dlanst(Norm::Max, m, &w2_, &w4_);
                         r_
                     };
@@ -3454,11 +4282,18 @@ pub fn dstebr(
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         dlascl(MatrixType::General, 0, 0, orgnrm, one, m, 1, &mut w2_, m)?;
                         info = 0;
-                        mput_(d, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            d,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -3467,7 +4302,7 @@ pub fn dstebr(
                                 / (m - 1).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(e, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(e, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         dlascl(
                             MatrixType::General,
@@ -3481,27 +4316,81 @@ pub fn dstebr(
                             (m - 1),
                         )?;
                         info = 0;
-                        mput_(e, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            e,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                     {
                         let w2_n = (d.len() as i32 - (start - 1)).max(1);
-                        let mut w2_ = vwin(d, (start - 1), w2_n);
+                        let mut w2_ = vwin(d, (start - 1), i32::min(w2_n, i32::max(1, (m))));
                         let w2_o = w2_.clone();
                         let w4_n = (e.len() as i32 - (start - 1)).max(1);
-                        let mut w4_ = vwin(e, (start - 1), w4_n);
+                        let mut w4_ = vwin(e, (start - 1), i32::min(w4_n, i32::max(1, (m))));
                         let w4_o = w4_.clone();
                         let w6_n = (work.len() as i32 - 0).max(1);
-                        let mut w6_ = vwin(work, 0, w6_n);
+                        let mut w6_ = vwin(
+                            work,
+                            0,
+                            i32::min(
+                                w6_n,
+                                i32::max(
+                                    1,
+                                    i32::max(
+                                        16 * (m),
+                                        2 * (m) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                    ),
+                                ),
+                            ),
+                        );
                         let w6_o = w6_.clone();
                         let w8_n = (iwork.len() as i32 - 0).max(1);
-                        let mut w8_ = vwin(iwork, 0, w8_n);
+                        let mut w8_ =
+                            vwin(iwork, 0, i32::min(w8_n, i32::max(1, i32::max(1, 7 * (m)))));
                         let w8_o = w8_.clone();
                         let t_ = dlaed0_br(m, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                         info = t_;
-                        vput_(d, (start - 1), w2_n, &w2_, &w2_o);
-                        vput_(e, (start - 1), w4_n, &w4_, &w4_o);
-                        vput_(work, 0, w6_n, &w6_, &w6_o);
-                        vput_(iwork, 0, w8_n, &w8_, &w8_o);
+                        vput_(
+                            d,
+                            (start - 1),
+                            i32::min(w2_n, i32::max(1, (m))),
+                            &w2_,
+                            &w2_o,
+                        );
+                        vput_(
+                            e,
+                            (start - 1),
+                            i32::min(w4_n, i32::max(1, (m))),
+                            &w4_,
+                            &w4_o,
+                        );
+                        vput_(
+                            work,
+                            0,
+                            i32::min(
+                                w6_n,
+                                i32::max(
+                                    1,
+                                    i32::max(
+                                        16 * (m),
+                                        2 * (m) + (smlsiz) * (smlsiz) + 2 * (smlsiz) - 2,
+                                    ),
+                                ),
+                            ),
+                            &w6_,
+                            &w6_o,
+                        );
+                        vput_(
+                            iwork,
+                            0,
+                            i32::min(w8_n, i32::max(1, i32::max(1, 7 * (m)))),
+                            &w8_,
+                            &w8_o,
+                        );
                     }
                     if (info != 0) {
                         info = (((((((info / (m + 1)) + start) - 1) * (n + 1))
@@ -3516,24 +4405,43 @@ pub fn dstebr(
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, w2_c);
+                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
                         let w2_o = w2_.clone();
                         dlascl(MatrixType::General, 0, 0, one, orgnrm, m, 1, &mut w2_, m)?;
                         info = 0;
-                        mput_(d, (start - 1), w2_ld, w2_c, &w2_, &w2_o);
+                        mput_(
+                            d,
+                            (start - 1),
+                            w2_ld,
+                            i32::min(w2_c, i32::max(1, (1))),
+                            &w2_,
+                            &w2_o,
+                        );
                     }
                 } else {
                     {
                         let w2_n = (m).max(1);
-                        let mut w2_ = vwin(d, (start - 1), w2_n);
+                        let mut w2_ = vwin(d, (start - 1), i32::min(w2_n, i32::max(1, (m))));
                         let w2_o = w2_.clone();
                         let w4_n = ((m) - 1).max(1);
-                        let mut w4_ = vwin(e, (start - 1), w4_n);
+                        let mut w4_ = vwin(e, (start - 1), i32::min(w4_n, i32::max(1, (m) - 1)));
                         let w4_o = w4_.clone();
                         let r_ = dsterf(m, &mut w2_, &mut w4_)?;
                         info = r_;
-                        vput_(d, (start - 1), w2_n, &w2_, &w2_o);
-                        vput_(e, (start - 1), w4_n, &w4_, &w4_o);
+                        vput_(
+                            d,
+                            (start - 1),
+                            i32::min(w2_n, i32::max(1, (m))),
+                            &w2_,
+                            &w2_o,
+                        );
+                        vput_(
+                            e,
+                            (start - 1),
+                            i32::min(w4_n, i32::max(1, (m) - 1)),
+                            &w4_,
+                            &w4_o,
+                        );
                     }
                     if (info != 0) {
                         info = ((start * (n + 1)) + finish);

@@ -43,10 +43,10 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
-use crate::larf1f::{clarf1f, dlarf1f, slarf1f, zlarf1f};
+use crate::larf1f::{clarf1f, dlarf1f, larf1f_s, slarf1f, zlarf1f};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
-use crate::larft_lvl2::{gather_strided, with_slice_mut2d, with_strided_slice_mut};
-use crate::options::Side;
+use crate::larft_lvl2::{gather_strided, with_strided_slice_mut};
+use crate::options::{Side, Trans};
 
 pub(crate) type Larfg<T> = fn(i32, &mut T, &mut FortranArray<T>, i32, &mut T);
 pub(crate) type Larf1f<T> = fn(
@@ -144,7 +144,7 @@ pub(crate) fn gebd2<T: Scalar<Real = R> + Number, R: RealScalar>(
     taup: &mut FortranArray<T>,
     work: &mut FortranArray<T>,
     larfg: Larfg<T>,
-    larf1f: Larf1f<T>,
+    _larf1f: Larf1f<T>,
 ) -> Result<()> {
     if m < 0 {
         return Err(LapackError::invalid_argument(1, "M must be non-negative"));
@@ -191,10 +191,25 @@ pub(crate) fn gebd2<T: Scalar<Real = R> + Number, R: RealScalar>(
             Side::Left => gather_strided(a_data, idx(vr, vc), vlen, 1),
             Side::Right => gather_strided(a_data, idx(vr, vc), vlen, ldau),
         };
-        let c_len = ldau * (nc - 1) + mc;
-        with_slice_mut2d(a_data, idx(cr, cc), c_len, ldau, |c| {
-            larf1f(side, mc as i32, nc as i32, &v, 1, tau, c, lda, work)
-        })
+        let trans = if size_of::<T>() == size_of::<R>() {
+            Trans::Transpose
+        } else {
+            Trans::ConjugateTranspose
+        };
+        larf1f_s(
+            side,
+            mc as i32,
+            nc as i32,
+            v.get_data(),
+            0,
+            1,
+            tau,
+            a_data,
+            idx(cr, cc),
+            lda,
+            work.get_data_mut(),
+            trans,
+        )
     };
 
     if mu >= nu {

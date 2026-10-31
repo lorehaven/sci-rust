@@ -58,6 +58,7 @@
     clippy::float_cmp
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
@@ -298,9 +299,9 @@ pub(crate) fn laqr5<R: RealScalar>(
                     tst1 = tst1 + hd[ih(k + 4, k + 1)].abs();
                 }
             }
-            if hd[ih(k + 1, k)].abs() <= smlnum.max(ulp * tst1) {
-                let h12 = hd[ih(k + 1, k)].abs().max(hd[ih(k, k + 1)].abs());
-                let h21 = hd[ih(k + 1, k)].abs().min(hd[ih(k, k + 1)].abs());
+            if hd[ih(k + 1, k)].abs() <= smlnum.gmax(ulp * tst1) {
+                let h12 = hd[ih(k + 1, k)].abs().gmax(hd[ih(k, k + 1)].abs());
+                let h21 = hd[ih(k + 1, k)].abs().gmin(hd[ih(k, k + 1)].abs());
                 let h11 = hd[ih(k + 1, k + 1)]
                     .abs()
                     .max((hd[ih(k, k)] - hd[ih(k + 1, k + 1)]).abs());
@@ -309,7 +310,7 @@ pub(crate) fn laqr5<R: RealScalar>(
                     .min((hd[ih(k, k)] - hd[ih(k + 1, k + 1)]).abs());
                 let scl = h11 + h12;
                 let tst2 = h22 * (h11 / scl);
-                if tst2 == zero || h21 * (h12 / scl) <= smlnum.max(ulp * tst2) {
+                if tst2 == zero || h21 * (h12 / scl) <= smlnum.gmax(ulp * tst2) {
                     hd[ih(k + 1, k)] = zero;
                 }
             }
@@ -942,7 +943,7 @@ pub(crate) fn laqr5_complex<
                     tst1 = tst1 + cabs1(hd[ih(k + 4, k + 1)]);
                 }
             }
-            if cabs1(hd[ih(k + 1, k)]) <= smlnum.max(ulp * tst1) {
+            if cabs1(hd[ih(k + 1, k)]) <= smlnum.gmax(ulp * tst1) {
                 let h12 = cabs1(hd[ih(k + 1, k)]).max(cabs1(hd[ih(k, k + 1)]));
                 let h21 = cabs1(hd[ih(k + 1, k)]).min(cabs1(hd[ih(k, k + 1)]));
                 let h11 =
@@ -951,7 +952,7 @@ pub(crate) fn laqr5_complex<
                     cabs1(hd[ih(k + 1, k + 1)]).min(cabs1(hd[ih(k, k)] - hd[ih(k + 1, k + 1)]));
                 let scl = h11 + h12;
                 let tst2 = h22 * (h11 / scl);
-                if tst2 == rzero || h21 * (h12 / scl) <= smlnum.max(ulp * tst2) {
+                if tst2 == rzero || h21 * (h12 / scl) <= smlnum.gmax(ulp * tst2) {
                     hd[ih(k + 1, k)] = zero;
                 }
             }

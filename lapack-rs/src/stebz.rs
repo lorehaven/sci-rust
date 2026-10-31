@@ -66,6 +66,7 @@
     unused_assignments
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
@@ -211,7 +212,10 @@ fn stebz<R: RealScalar>(
     let mut pivmin = one;
     for j in 2..=nu {
         let tmp1 = e[j - 2] * e[j - 2];
-        if (d[j - 1] * d[j - 2]).abs() * (ulp * ulp) + safemn > tmp1 {
+        // Kahan's relative criterion as in xLARRA, with no absolute floor; the
+        // threshold is a product of scaled factors so it cannot overflow first.
+        let tmp2 = (d[j - 1].abs() * ulp) * (d[j - 2].abs() * ulp);
+        if tmp1 < tmp2 || tmp1 == zero {
             isp[nsplit - 1] = (j - 1) as i32;
             nsplit += 1;
             wk[j - 2] = zero;
@@ -241,7 +245,7 @@ fn stebz<R: RealScalar>(
         }
         gu = gu.max(d[nu - 1] + tmp1);
         gl = gl.min(d[nu - 1] - tmp1);
-        tnorm = gl.abs().max(gu.abs());
+        tnorm = gl.abs().gmax(gu.abs());
         gl = gl - fudge * tnorm * ulp * nf - fudge * two * pivmin;
         gu = gu + fudge * tnorm * ulp * nf + fudge * pivmin;
         let itmax = ((((tnorm + pivmin).ln() - pivmin.ln()) / two.ln())
@@ -361,13 +365,13 @@ fn stebz<R: RealScalar>(
             }
             gu = gu.max(d[iend - 1] + tmp1);
             gl = gl.min(d[iend - 1] - tmp1);
-            let bnorm = gl.abs().max(gu.abs());
+            let bnorm = gl.abs().gmax(gu.abs());
             let inf = R::from(inn as i32).expect("fits");
             gl = gl - fudge * bnorm * ulp * inf - fudge * pivmin;
             gu = gu + fudge * bnorm * ulp * inf + fudge * pivmin;
             // Compute ATOLI for the current submatrix
             atoli = if abstol <= zero {
-                ulp * gl.abs().max(gu.abs())
+                ulp * gl.abs().gmax(gu.abs())
             } else {
                 abstol
             };

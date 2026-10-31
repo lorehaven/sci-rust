@@ -41,6 +41,7 @@
     clippy::many_single_char_names
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::Float;
 use num::complex::Complex;
@@ -201,7 +202,7 @@ where
     if cx {
         xmax = zero;
         for &z in x.iter() {
-            xmax = xmax.max(cabs2(z));
+            xmax = xmax.gmax(cabs2(z));
         }
     } else {
         xmax = x[T::iamax(x) - 1].abs1();
@@ -432,7 +433,7 @@ where
             for &j in &js {
                 let mut xj = x[j - 1].abs1();
                 let mut uscal = cr(tscal);
-                let mut rec = one / xmax.max(one);
+                let mut rec = one / xmax.gmax(one);
                 if cnorm[j - 1] > (bignum - xj) * rec {
                     rec = rec * half;
                     tjjs = if nounit {
@@ -519,7 +520,7 @@ where
                 } else {
                     x[j - 1] = ladiv(x[j - 1], tjjs) - sumj;
                 }
-                xmax = xmax.max(x[j - 1].abs1());
+                xmax = xmax.gmax(x[j - 1].abs1());
             }
         }
         scale = scale / tscal;

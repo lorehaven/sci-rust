@@ -38,6 +38,7 @@
 //! (`bmin`, `r`), so each is ported as a plain `x.copysign(y)` rather than
 //! `x.abs().copysign(y)`. This function is part of the LAPACK library.
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 /// Real Single Precision implementation of `lag2`
@@ -113,7 +114,7 @@ pub(crate) fn lag2<T: Number + num::traits::Float>(
     let mut b11 = b[(1_i32, 1_i32)];
     let b12 = b[(1_i32, 2_i32)];
     let mut b22 = b[(2_i32, 2_i32)];
-    let bmin = rtmin * b11.abs().max(b12.abs()).max(b22.abs()).max(rtmin);
+    let bmin = rtmin * b11.abs().gmax(b12.abs()).gmax(b22.abs()).gmax(rtmin);
     if b11.abs() < bmin {
         b11 = bmin.copysign(b11);
     }
@@ -122,8 +123,8 @@ pub(crate) fn lag2<T: Number + num::traits::Float>(
     }
 
     // Scale B.
-    let bnorm = b11.abs().max(b12.abs() + b22.abs()).max(safmin);
-    let bsize = b11.abs().max(b22.abs());
+    let bnorm = b11.abs().gmax(b12.abs() + b22.abs()).gmax(safmin);
+    let bsize = b11.abs().gmax(b22.abs());
     let bscale = one / bsize;
     let b11 = b11 * bscale;
     let b12 = b12 * bscale;
@@ -168,7 +169,7 @@ pub(crate) fn lag2<T: Number + num::traits::Float>(
         let diff = pp - r.copysign(pp);
         let wbig = shift + sum;
         let mut wsmall = shift + diff;
-        if half * wbig.abs() > wsmall.abs().max(safmin) {
+        if half * wbig.abs() > wsmall.abs().gmax(safmin) {
             let wdet = (a11 * a22 - a12 * a21) * (binv11 * binv22);
             wsmall = wdet / wbig;
         }
@@ -218,9 +219,9 @@ pub(crate) fn lag2<T: Number + num::traits::Float>(
     } else {
         let wscale = one / wsize;
         scale1 = if wsize > one {
-            (ascale.max(bsize) * wscale) * ascale.min(bsize)
+            (ascale.gmax(bsize) * wscale) * ascale.gmin(bsize)
         } else {
-            (ascale.min(bsize) * wscale) * ascale.max(bsize)
+            (ascale.gmin(bsize) * wscale) * ascale.gmax(bsize)
         };
         wr1 *= wscale;
         if wi != zero {
@@ -235,15 +236,15 @@ pub(crate) fn lag2<T: Number + num::traits::Float>(
         let wsize2 = safmin
             .max(c1)
             .max(fuzzy1 * (wr2.abs() * c2 + c3))
-            .max(c4.min(half * wr2.abs().max(c5)));
+            .gmax(c4.gmin(half * wr2.abs().gmax(c5)));
         if wsize2 == one {
             scale2 = ascale * bsize;
         } else {
             let wscale2 = one / wsize2;
             scale2 = if wsize2 > one {
-                (ascale.max(bsize) * wscale2) * ascale.min(bsize)
+                (ascale.gmax(bsize) * wscale2) * ascale.gmin(bsize)
             } else {
-                (ascale.min(bsize) * wscale2) * ascale.max(bsize)
+                (ascale.gmin(bsize) * wscale2) * ascale.gmax(bsize)
             };
             wr2 *= wscale2;
         }

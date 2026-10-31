@@ -17,6 +17,7 @@
 
 #![allow(
     redundant_semicolons,
+    non_snake_case,
     clippy::all,
     clippy::pedantic,
     clippy::nursery,
@@ -54,6 +55,7 @@ use fortran_array::prelude::*;
 use num::complex::Complex;
 use num::{One, Zero};
 
+use crate::blas::lsame::lsame;
 use crate::error::{LapackError, Result};
 use crate::gebrd::{cgebrd, dgebrd, sgebrd, zgebrd};
 use crate::gelqf::{cgelqf, dgelqf, sgelqf, zgelqf};
@@ -100,6 +102,16 @@ const fn imin(a: i32, b: i32) -> i32 {
 #[allow(dead_code)]
 fn fsign<R: RealScalar>(a: R, b: R) -> R {
     a.abs().copysign(b)
+}
+
+/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
+#[allow(dead_code)]
+fn fexponent<R: RealScalar>(x: R) -> i32 {
+    if x == R::zero() || !x.is_finite() {
+        return 0;
+    }
+    let (m, e, _) = num::Float::integer_decode(x);
+    i32::from(e) + (64 - m.leading_zeros() as i32)
 }
 
 /// Fortran `INT(x)` of a real.
@@ -316,7 +328,7 @@ pub fn sgelsd(
     smlnum = (sfmin / eps);
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (work.len() as i32 - 0).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = slange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -355,7 +367,7 @@ pub fn sgelsd(
             break 'l10;
         }
         bnrm = {
-            let w2_n = (imax(1, lwork)).max(1);
+            let w2_n = (work.len() as i32 - 0).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = slange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
@@ -532,13 +544,10 @@ pub fn sgelsd(
                 let w2_n = ((n) - 1).max(1);
                 let mut w2_ = vwin(work, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = (((((9 * (n)) + ((2 * (n)) * (smlsiz))) + ((8 * (n)) * nlvl))
-                    + ((n) * (nrhs)))
-                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
-                    .max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = (((3 * (n)) * nlvl) + (11 * (n))).max(1);
+                let w6_n = (iwork.len() as i32 - 0).max(1);
                 let mut w6_ = vwin(iwork, 0, w6_n);
                 let w6_o = w6_.clone();
                 let t_ = slalsd(
@@ -721,13 +730,10 @@ pub fn sgelsd(
                 let w2_n = ((m) - 1).max(1);
                 let mut w2_ = vwin(work, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = (((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
-                    + ((m) * (nrhs)))
-                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
-                    .max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let w6_n = (iwork.len() as i32 - 0).max(1);
                 let mut w6_ = vwin(iwork, 0, w6_n);
                 let w6_o = w6_.clone();
                 let t_ = slalsd(
@@ -881,13 +887,10 @@ pub fn sgelsd(
                 let w2_n = ((m) - 1).max(1);
                 let mut w2_ = vwin(work, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = (((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
-                    + ((m) * (nrhs)))
-                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
-                    .max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let w6_n = (iwork.len() as i32 - 0).max(1);
                 let mut w6_ = vwin(iwork, 0, w6_n);
                 let w6_o = w6_.clone();
                 let t_ = slalsd(
@@ -935,11 +938,36 @@ pub fn sgelsd(
                 vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
             }
         }
-        if (iascl == 1) {
+        if ((iascl == ibscl) && (iascl != 0)) {
             {
-                slascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                slascl(MatrixType::General, 0, 0, anrm, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
+        } else {
+            if (iascl == 1) {
+                {
+                    slascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (iascl == 2) {
+                {
+                    slascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+            if (ibscl == 1) {
+                {
+                    slascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (ibscl == 2) {
+                {
+                    slascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+        }
+        if (iascl == 1) {
             {
                 let (w2_ld, w2_c) = (
                     (minmn).max(1),
@@ -963,10 +991,6 @@ pub fn sgelsd(
             }
         } else if (iascl == 2) {
             {
-                slascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-            {
                 let (w2_ld, w2_c) = (
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
@@ -986,17 +1010,6 @@ pub fn sgelsd(
                 )?;
                 info = 0;
                 mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
-            }
-        }
-        if (ibscl == 1) {
-            {
-                slascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-        } else if (ibscl == 2) {
-            {
-                slascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
             }
         }
     }
@@ -1208,7 +1221,7 @@ pub fn dgelsd(
         smlnum = (sfmin / eps);
         bignum = (one / smlnum);
         anrm = {
-            let w2_n = (imax(1, lwork)).max(1);
+            let w2_n = (work.len() as i32 - 0).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = dlange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -1246,7 +1259,7 @@ pub fn dgelsd(
             break 'l10;
         }
         bnrm = {
-            let w2_n = (imax(1, lwork)).max(1);
+            let w2_n = (work.len() as i32 - 0).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = dlange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
@@ -1423,13 +1436,10 @@ pub fn dgelsd(
                 let w2_n = ((n) - 1).max(1);
                 let mut w2_ = vwin(work, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = (((((9 * (n)) + ((2 * (n)) * (smlsiz))) + ((8 * (n)) * nlvl))
-                    + ((n) * (nrhs)))
-                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
-                    .max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = (((3 * (n)) * nlvl) + (11 * (n))).max(1);
+                let w6_n = (iwork.len() as i32 - 0).max(1);
                 let mut w6_ = vwin(iwork, 0, w6_n);
                 let w6_o = w6_.clone();
                 let t_ = dlalsd(
@@ -1612,13 +1622,10 @@ pub fn dgelsd(
                 let w2_n = ((m) - 1).max(1);
                 let mut w2_ = vwin(work, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = (((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
-                    + ((m) * (nrhs)))
-                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
-                    .max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let w6_n = (iwork.len() as i32 - 0).max(1);
                 let mut w6_ = vwin(iwork, 0, w6_n);
                 let w6_o = w6_.clone();
                 let t_ = dlalsd(
@@ -1772,13 +1779,10 @@ pub fn dgelsd(
                 let w2_n = ((m) - 1).max(1);
                 let mut w2_ = vwin(work, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = (((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
-                    + ((m) * (nrhs)))
-                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
-                    .max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let w6_n = (iwork.len() as i32 - 0).max(1);
                 let mut w6_ = vwin(iwork, 0, w6_n);
                 let w6_o = w6_.clone();
                 let t_ = dlalsd(
@@ -1826,11 +1830,36 @@ pub fn dgelsd(
                 vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
             }
         }
-        if (iascl == 1) {
+        if ((iascl == ibscl) && (iascl != 0)) {
             {
-                dlascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                dlascl(MatrixType::General, 0, 0, anrm, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
+        } else {
+            if (iascl == 1) {
+                {
+                    dlascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (iascl == 2) {
+                {
+                    dlascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+            if (ibscl == 1) {
+                {
+                    dlascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (ibscl == 2) {
+                {
+                    dlascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+        }
+        if (iascl == 1) {
             {
                 let (w2_ld, w2_c) = (
                     (minmn).max(1),
@@ -1854,10 +1883,6 @@ pub fn dgelsd(
             }
         } else if (iascl == 2) {
             {
-                dlascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-            {
                 let (w2_ld, w2_c) = (
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
@@ -1877,17 +1902,6 @@ pub fn dgelsd(
                 )?;
                 info = 0;
                 mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
-            }
-        }
-        if (ibscl == 1) {
-            {
-                dlascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-        } else if (ibscl == 2) {
-            {
-                dlascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
             }
         }
     }
@@ -2106,7 +2120,7 @@ pub fn cgelsd(
     smlnum = (sfmin / eps);
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = clange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -2145,7 +2159,7 @@ pub fn cgelsd(
             break 'l10;
         }
         bnrm = {
-            let w2_n = (imax(1, lwork)).max(1);
+            let w2_n = (rwork.len() as i32 - 0).max(1);
             let mut w2_ = vwin(rwork, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = clange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
@@ -2323,15 +2337,13 @@ pub fn cgelsd(
                 let w2_n = ((n) - 1).max(1);
                 let mut w2_ = vwin(rwork, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = ((n) * (nrhs)).max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = ((((9 * (n)) + ((2 * (n)) * (smlsiz))) + ((8 * (n)) * nlvl))
-                    + ((3 * (smlsiz)) * (nrhs)))
-                    .max(1);
+                let w6_n = (rwork.len() as i32 - (nrwork - 1)).max(1);
                 let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
                 let w6_o = w6_.clone();
-                let w8_n = (((3 * (n)) * nlvl) + (11 * (n))).max(1);
+                let w8_n = (iwork.len() as i32 - 0).max(1);
                 let mut w8_ = vwin(iwork, 0, w8_n);
                 let w8_o = w8_.clone();
                 let t_ = clalsd(
@@ -2510,15 +2522,13 @@ pub fn cgelsd(
                 let w2_n = ((m) - 1).max(1);
                 let mut w2_ = vwin(rwork, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = ((m) * (nrhs)).max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = ((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
-                    + ((3 * (smlsiz)) * (nrhs)))
-                    .max(1);
+                let w6_n = (rwork.len() as i32 - (nrwork - 1)).max(1);
                 let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
                 let w6_o = w6_.clone();
-                let w8_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let w8_n = (iwork.len() as i32 - 0).max(1);
                 let mut w8_ = vwin(iwork, 0, w8_n);
                 let w8_o = w8_.clone();
                 let t_ = clalsd(
@@ -2675,15 +2685,13 @@ pub fn cgelsd(
                 let w2_n = ((m) - 1).max(1);
                 let mut w2_ = vwin(rwork, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = ((m) * (nrhs)).max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = ((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
-                    + ((3 * (smlsiz)) * (nrhs)))
-                    .max(1);
+                let w6_n = (rwork.len() as i32 - (nrwork - 1)).max(1);
                 let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
                 let w6_o = w6_.clone();
-                let w8_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let w8_n = (iwork.len() as i32 - 0).max(1);
                 let mut w8_ = vwin(iwork, 0, w8_n);
                 let w8_o = w8_.clone();
                 let t_ = clalsd(
@@ -2733,11 +2741,36 @@ pub fn cgelsd(
                 vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
             }
         }
-        if (iascl == 1) {
+        if ((iascl == ibscl) && (iascl != 0)) {
             {
-                clascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                clascl(MatrixType::General, 0, 0, anrm, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
+        } else {
+            if (iascl == 1) {
+                {
+                    clascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (iascl == 2) {
+                {
+                    clascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+            if (ibscl == 1) {
+                {
+                    clascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (ibscl == 2) {
+                {
+                    clascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+        }
+        if (iascl == 1) {
             {
                 let (w2_ld, w2_c) = (
                     (minmn).max(1),
@@ -2761,10 +2794,6 @@ pub fn cgelsd(
             }
         } else if (iascl == 2) {
             {
-                clascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-            {
                 let (w2_ld, w2_c) = (
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
@@ -2784,17 +2813,6 @@ pub fn cgelsd(
                 )?;
                 info = 0;
                 mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
-            }
-        }
-        if (ibscl == 1) {
-            {
-                clascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-        } else if (ibscl == 2) {
-            {
-                clascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
             }
         }
     }
@@ -3014,7 +3032,7 @@ pub fn zgelsd(
     smlnum = (sfmin / eps);
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = zlange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -3053,7 +3071,7 @@ pub fn zgelsd(
             break 'l10;
         }
         bnrm = {
-            let w2_n = (imax(1, lwork)).max(1);
+            let w2_n = (rwork.len() as i32 - 0).max(1);
             let mut w2_ = vwin(rwork, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = zlange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
@@ -3231,15 +3249,13 @@ pub fn zgelsd(
                 let w2_n = ((n) - 1).max(1);
                 let mut w2_ = vwin(rwork, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = ((n) * (nrhs)).max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = ((((9 * (n)) + ((2 * (n)) * (smlsiz))) + ((8 * (n)) * nlvl))
-                    + ((3 * (smlsiz)) * (nrhs)))
-                    .max(1);
+                let w6_n = (rwork.len() as i32 - (nrwork - 1)).max(1);
                 let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
                 let w6_o = w6_.clone();
-                let w8_n = (((3 * (n)) * nlvl) + (11 * (n))).max(1);
+                let w8_n = (iwork.len() as i32 - 0).max(1);
                 let mut w8_ = vwin(iwork, 0, w8_n);
                 let w8_o = w8_.clone();
                 let t_ = zlalsd(
@@ -3418,15 +3434,13 @@ pub fn zgelsd(
                 let w2_n = ((m) - 1).max(1);
                 let mut w2_ = vwin(rwork, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = ((m) * (nrhs)).max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = ((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
-                    + ((3 * (smlsiz)) * (nrhs)))
-                    .max(1);
+                let w6_n = (rwork.len() as i32 - (nrwork - 1)).max(1);
                 let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
                 let w6_o = w6_.clone();
-                let w8_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let w8_n = (iwork.len() as i32 - 0).max(1);
                 let mut w8_ = vwin(iwork, 0, w8_n);
                 let w8_o = w8_.clone();
                 let t_ = zlalsd(
@@ -3583,15 +3597,13 @@ pub fn zgelsd(
                 let w2_n = ((m) - 1).max(1);
                 let mut w2_ = vwin(rwork, (ie - 1), w2_n);
                 let w2_o = w2_.clone();
-                let w4_n = ((m) * (nrhs)).max(1);
+                let w4_n = (work.len() as i32 - (nwork - 1)).max(1);
                 let mut w4_ = vwin(work, (nwork - 1), w4_n);
                 let w4_o = w4_.clone();
-                let w6_n = ((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
-                    + ((3 * (smlsiz)) * (nrhs)))
-                    .max(1);
+                let w6_n = (rwork.len() as i32 - (nrwork - 1)).max(1);
                 let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
                 let w6_o = w6_.clone();
-                let w8_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let w8_n = (iwork.len() as i32 - 0).max(1);
                 let mut w8_ = vwin(iwork, 0, w8_n);
                 let w8_o = w8_.clone();
                 let t_ = zlalsd(
@@ -3641,11 +3653,36 @@ pub fn zgelsd(
                 vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
             }
         }
-        if (iascl == 1) {
+        if ((iascl == ibscl) && (iascl != 0)) {
             {
-                zlascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                zlascl(MatrixType::General, 0, 0, anrm, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
+        } else {
+            if (iascl == 1) {
+                {
+                    zlascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (iascl == 2) {
+                {
+                    zlascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+            if (ibscl == 1) {
+                {
+                    zlascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (ibscl == 2) {
+                {
+                    zlascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+        }
+        if (iascl == 1) {
             {
                 let (w2_ld, w2_c) = (
                     (minmn).max(1),
@@ -3669,10 +3706,6 @@ pub fn zgelsd(
             }
         } else if (iascl == 2) {
             {
-                zlascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-            {
                 let (w2_ld, w2_c) = (
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
@@ -3692,17 +3725,6 @@ pub fn zgelsd(
                 )?;
                 info = 0;
                 mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
-            }
-        }
-        if (ibscl == 1) {
-            {
-                zlascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-        } else if (ibscl == 2) {
-            {
-                zlascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
             }
         }
     }

@@ -548,8 +548,11 @@ fn driver<T: Scalar<Real = R> + Number, R: RealScalar>(
         iscale = true;
         sigma = rmin / anrm;
     } else if anrm > rmax {
-        iscale = true;
         sigma = rmax / anrm;
+        // The x driver leaves an infinite-norm matrix (sigma = 0) unscaled.
+        if !is_x || sigma > zero {
+            iscale = true;
+        }
     }
     if iscale {
         let kind = if lower {
@@ -656,7 +659,7 @@ fn driver<T: Scalar<Real = R> + Number, R: RealScalar>(
         }
     }
     if iscale {
-        let imax = if info == 0 { m } else { info - 1 };
+        let imax = if is_x || info == 0 { m } else { info - 1 };
         let alpha = one / sigma;
         for v in &mut w.get_data_mut()[..imax.max(0) as usize] {
             *v = alpha * *v;

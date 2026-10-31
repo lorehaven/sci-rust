@@ -204,7 +204,7 @@ fn block_size(buf: &[u8; 16], sname: bool, n1: i32, n2: i32, n3: i32, n4: i32) -
             1
         }
     } else if c2 == b"LA" {
-        if c3 == b"UUM" {
+        if c3 == b"UUM" || c3 == b"LLM" {
             64
         } else if c3 == b"TRS" {
             32
@@ -269,7 +269,8 @@ fn crossover(buf: &[u8; 16], sname: bool) -> i32 {
     } else if c2 == b"GG" {
         128
     } else if c2 == b"LA" {
-        if c3 == b"RFT" { 64 } else { 0 }
+        // `*LLM` (matched by `*lallm_recursive`) deliberately keeps NX = 0
+        if c3 == b"RFT" || c3 == b"UUM" { 64 } else { 0 }
     } else {
         0
     }

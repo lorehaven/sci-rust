@@ -30,6 +30,7 @@
 //! bit-exact: the two divisions round differently on some inputs, confirmed
 //! by the parity sweep. This function is part of the LAPACK library.
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::lamch::{MachineParam, dlamch, slamch};
@@ -116,8 +117,8 @@ fn ladiv<T: RealScalar>(a: T, b: T, c: T, d: T, ov: T, safmin: T, eps: T) -> (T,
     let two = bs;
     let half = T::from(0.5).unwrap();
     let (mut aa, mut bb, mut cc, mut dd) = (a, b, c, d);
-    let ab = a.abs().max(b.abs());
-    let cd = c.abs().max(d.abs());
+    let ab = a.abs().gmax(b.abs());
+    let cd = c.abs().gmax(d.abs());
     let mut s = T::one();
 
     let be = bs / (eps * eps);

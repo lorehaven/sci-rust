@@ -217,12 +217,22 @@ fn stevx<R: RealScalar + Number>(
         iscale = true;
         sigma = rmin / tnrm;
     } else if tnrm > rmax {
-        iscale = true;
+        // An infinite norm gives sigma = 0: leave such a matrix unscaled.
         sigma = rmax / tnrm;
+        if sigma > zero {
+            iscale = true;
+        }
     }
+    let mut abstll = abstol;
     if iscale {
         for v in &mut d.get_data_mut()[..nu] {
             *v = sigma * *v;
+        }
+        // Scale a positive abstol with the matrix, keeping the product
+        // positive (stebz reads abstol <= 0 as "use the default") and capped
+        // at |T| so it cannot overflow.
+        if abstol > zero {
+            abstll = (abstol.min(tnrm) * sigma).max(safmin);
         }
         for v in &mut e.get_data_mut()[..nu - 1] {
             *v = sigma * *v;
@@ -278,7 +288,7 @@ fn stevx<R: RealScalar + Number>(
             vuu,
             il,
             iu,
-            abstol,
+            abstll,
             d,
             e,
             &mut m,
@@ -310,9 +320,8 @@ fn stevx<R: RealScalar + Number>(
     }
     // If matrix was scaled, then rescale eigenvalues appropriately.
     if iscale {
-        let imax = if info == 0 { *m_out } else { info - 1 };
         let alpha = one / sigma;
-        for v in &mut w.get_data_mut()[..imax.max(0) as usize] {
+        for v in &mut w.get_data_mut()[..(*m_out).max(0) as usize] {
             *v = alpha * *v;
         }
     }

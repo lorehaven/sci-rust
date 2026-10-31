@@ -347,8 +347,16 @@ pub mod trtrs;
 /// lauu2 (unblocked U*U^H)
 pub mod lauu2;
 
+/// bdsvdmr3 implementation
+pub mod bdsvdmr3;
+/// gesvdmr3 implementation
+pub mod gesvdmr3;
+/// lallm implementation
+pub mod lallm;
 /// lauum (blocked U*U^H)
 pub mod lauum;
+/// stebr implementation
+pub mod stebr;
 
 /// potrs (solve with Cholesky factor)
 pub mod potrs;
@@ -734,6 +742,8 @@ pub mod laed9;
 
 /// laed8 (merge and deflate, with rotation history)
 pub mod laed8;
+/// laed8_br implementation
+pub mod laed8_br;
 
 /// laed7 (rank-one update with eigenvector history)
 pub mod laed7;

@@ -28,6 +28,8 @@
 //! Machine parameters are recomputed on each entry (the reference comments out
 //! its `SAVE`d values for thread safety); this port does the same. This function
 //! is part of the LAPACK library.
+use crate::helpers::GfMaxMin;
+
 
 /// Real Single Precision implementation of lartgp
 pub fn slartgp(f: f32, g: f32, cs: &mut f32, sn: &mut f32, r: &mut f32) {
@@ -76,7 +78,7 @@ pub(crate) fn lartgp<T: num::traits::Float>(f: T, g: T) -> (T, T, T) {
     } else {
         let mut f1 = f;
         let mut g1 = g;
-        let mut scale = f1.abs().max(g1.abs());
+        let mut scale = f1.abs().gmax(g1.abs());
         let (mut cs, mut sn, mut r);
         if scale >= safmx2 {
             // Rescale down (capped at 20 steps) before squaring.
@@ -85,7 +87,7 @@ pub(crate) fn lartgp<T: num::traits::Float>(f: T, g: T) -> (T, T, T) {
                 count += 1;
                 f1 = f1 * safmn2;
                 g1 = g1 * safmn2;
-                scale = f1.abs().max(g1.abs());
+                scale = f1.abs().gmax(g1.abs());
                 if !(scale >= safmx2 && count < 20) {
                     break;
                 }
@@ -103,7 +105,7 @@ pub(crate) fn lartgp<T: num::traits::Float>(f: T, g: T) -> (T, T, T) {
                 count += 1;
                 f1 = f1 * safmx2;
                 g1 = g1 * safmx2;
-                scale = f1.abs().max(g1.abs());
+                scale = f1.abs().gmax(g1.abs());
                 if scale > safmn2 {
                     break;
                 }

@@ -58,7 +58,10 @@ use crate::blas::trmv::trmv;
 use crate::error::{LapackError, Result};
 use crate::ggqrf::{cggqrf, cggrqf, dggqrf, dggrqf, ormqr_lwkopt, sggqrf, sggrqf, zggqrf, zggrqf};
 use crate::ilaenv::ilaenv;
-use crate::options::{Diag, Side, Trans, Uplo};
+use crate::lamch::{MachineParam, dlamch, slamch};
+use crate::lange::{clange, dlange, slange, zlange};
+use crate::lascl::{clascl, dlascl, slascl, zlascl};
+use crate::options::{Diag, MatrixType, Norm, Side, Trans, Uplo};
 use crate::ormqr::{cunmqr, dormqr, sormqr, zunmqr};
 use crate::ormrq::{cunmrq, dormrq, sormrq, zunmrq};
 use crate::trtrs::trtrs_kernel;
@@ -87,9 +90,50 @@ fn put<T: Number>(dst: &mut [T], src: &Fa<T>, len: usize) {
     dst[..len].copy_from_slice(&src.get_data()[..len]);
 }
 
+/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
+fn fexponent<R: RealScalar>(x: R) -> i32 {
+    if x == R::zero() || !x.is_finite() {
+        return 0;
+    }
+    let (m, e, _) = num::Float::integer_decode(x);
+    i32::from(e) + (64 - m.leading_zeros() as i32)
+}
+
+/// Fortran `SCALE(ONE, k)`, i.e. `2^k`, built by exact doublings/halvings.
+fn pow2<R: RealScalar>(k: i32) -> R {
+    let two = R::one() + R::one();
+    let step = if k >= 0 { two } else { R::one() / two };
+    let mut r = R::one();
+    for _ in 0..k.unsigned_abs() {
+        r = r * step;
+    }
+    r
+}
+
+/// The power of two that brings a norm's exponent into `[isml, ibig]`; zero,
+/// infinite and NaN norms take no part (shift 0).
+fn range_shift<R: RealScalar>(nrm: R, isml: i32, ibig: i32) -> i32 {
+    if nrm > R::zero() && nrm <= <R as num::Float>::max_value() {
+        let e = fexponent(nrm);
+        if e < isml {
+            return isml - e;
+        } else if e > ibig {
+            return ibig - e;
+        }
+    }
+    0
+}
+
+/// `v := 2^k-style real factor * v`.
+fn scale_by<T: Scalar>(v: &mut [T], f: T::Real) {
+    for x in v {
+        *x = x.scale_real(f);
+    }
+}
+
 macro_rules! gglse_wrapper {
     ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $ggrqf:ident, $mqr:ident, $mrq:ident, $trans:expr,
-     $pq:literal, $pr:literal, $pm:literal, $pmr:literal) => {
+     $pq:literal, $pr:literal, $pm:literal, $pmr:literal, $lange:ident, $lascl:ident, $lamch:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -99,6 +143,7 @@ macro_rules! gglse_wrapper {
             m: i32, n: i32, p: i32, a: &mut Fa<$t>, lda: i32, b: &mut Fa<$t>, ldb: i32,
             c: &mut Fa<$t>, d: &mut Fa<$t>, x: &mut Fa<$t>, work: &mut Fa<$t>,
         ) -> Result<i32> {
+            type Rl = <$t as Scalar>::Real;
             let lwork = work.len() as i32;
             let mn = m.min(n);
             if m < 0 {
@@ -130,6 +175,42 @@ macro_rules! gglse_wrapper {
             let mut tau1 = fa1(&vec![zero; pu]);
             let mut tau2 = fa1(&vec![zero; mnu]);
             let mut w2 = fa1(&vec![zero; lw2]);
+            // Scale A, B, c and d by powers of two so their largest entries
+            // lie in [SMLNUM, BIGNUM); x carries 2^KT and the residual
+            // 2^(KA+KT) until the end.
+            let smlnum: Rl = $lamch(MachineParam::SafeMin) / $lamch(MachineParam::Precision);
+            let bignum: Rl = <Rl as num::One>::one() / smlnum;
+            let (isml, ibig) = (fexponent(smlnum), fexponent(bignum) - 1);
+            let mut rwk = FortranArray::new(&[<Rl as num::Zero>::zero()], &[1]);
+            let anrm = $lange(Norm::Max, m, n, a, lda, &mut rwk);
+            let ka = range_shift(anrm, isml, ibig);
+            if ka != 0 {
+                $lascl(MatrixType::General, 0, 0, pow2(0.max(-ka)), pow2(0.max(ka)), m, n, a, lda)?;
+            }
+            let bnrm = $lange(Norm::Max, p, n, b, ldb, &mut rwk);
+            let kb = range_shift(bnrm, isml, ibig);
+            if kb != 0 {
+                $lascl(MatrixType::General, 0, 0, pow2(0.max(-kb)), pow2(0.max(kb)), p, n, b, ldb)?;
+            }
+            let cnrm = $lange(Norm::Max, m, 1, &fa2(c.get_data(), mu, 1), 1.max(m), &mut rwk);
+            let dnrm = $lange(Norm::Max, p, 1, &fa2(d.get_data(), pu, 1), 1.max(p), &mut rwk);
+            let huge_c = <Rl as num::Float>::max_value();
+            let ic = if cnrm > <Rl as num::Zero>::zero() && cnrm <= huge_c { fexponent(cnrm) + ka } else { -i32::MAX };
+            let id = if dnrm > <Rl as num::Zero>::zero() && dnrm <= huge_c { fexponent(dnrm) + kb } else { -i32::MAX };
+            let iu = ic.max(id);
+            let kt = if iu > ibig {
+                ibig - iu
+            } else if iu < isml && iu != -i32::MAX {
+                isml - iu
+            } else {
+                0
+            };
+            if ka + kt != 0 {
+                scale_by(&mut c.get_data_mut()[..mu], pow2::<Rl>(ka + kt));
+            }
+            if kb + kt != 0 {
+                scale_by(&mut d.get_data_mut()[..pu], pow2::<Rl>(kb + kt));
+            }
             $ggrqf(p, m, n, b, ldb, &mut tau1, a, lda, &mut tau2, &mut w2)?;
             {
                 let wk = work.get_data_mut();
@@ -203,6 +284,14 @@ macro_rules! gglse_wrapper {
                 $mrq(Side::Left, $trans, n, 1, p, b, ldb, &tau1, &mut xw, n, &mut w2)?;
                 put(x.get_data_mut(), &xw, nu);
             }
+            // undo the scaling: x carries 2^KT, the residual c(N-P+1:M) 2^(KA+KT)
+            if kt != 0 {
+                scale_by(&mut x.get_data_mut()[..nu], pow2::<Rl>(-kt));
+            }
+            if ka + kt != 0 && m + p > n {
+                let (lo, len) = (nu - pu, (m + p - n) as usize);
+                scale_by(&mut c.get_data_mut()[lo..lo + len], pow2::<Rl>(-ka - kt));
+            }
             let w = p + mn + lopt.max(w2.get_data()[0].real_part() as i32);
             work.get_data_mut()[0] = <$t as Scalar>::from_real(<<$t as Scalar>::Real as num::NumCast>::from(w).unwrap());
             Ok(0)
@@ -226,24 +315,24 @@ macro_rules! gglse_wrapper {
 
 gglse_wrapper!(
     /// Real Single Precision implementation of `gglse`
-    sgglse, sgglse_work_size, f32, sggrqf, sormqr, sormrq, Trans::Transpose, "SGEQRF", "SGERQF", "SORMQR", "SORMRQ"
+    sgglse, sgglse_work_size, f32, sggrqf, sormqr, sormrq, Trans::Transpose, "SGEQRF", "SGERQF", "SORMQR", "SORMRQ", slange, slascl, slamch
 );
 gglse_wrapper!(
     /// Real Double Precision implementation of `gglse`
-    dgglse, dgglse_work_size, f64, dggrqf, dormqr, dormrq, Trans::Transpose, "DGEQRF", "DGERQF", "DORMQR", "DORMRQ"
+    dgglse, dgglse_work_size, f64, dggrqf, dormqr, dormrq, Trans::Transpose, "DGEQRF", "DGERQF", "DORMQR", "DORMRQ", dlange, dlascl, dlamch
 );
 gglse_wrapper!(
     /// Complex Single Precision implementation of `gglse`
-    cgglse, cgglse_work_size, Complex<f32>, cggrqf, cunmqr, cunmrq, Trans::ConjugateTranspose, "CGEQRF", "CGERQF", "CUNMQR", "CUNMRQ"
+    cgglse, cgglse_work_size, Complex<f32>, cggrqf, cunmqr, cunmrq, Trans::ConjugateTranspose, "CGEQRF", "CGERQF", "CUNMQR", "CUNMRQ", clange, clascl, slamch
 );
 gglse_wrapper!(
     /// Complex Double Precision implementation of `gglse`
-    zgglse, zgglse_work_size, Complex<f64>, zggrqf, zunmqr, zunmrq, Trans::ConjugateTranspose, "ZGEQRF", "ZGERQF", "ZUNMQR", "ZUNMRQ"
+    zgglse, zgglse_work_size, Complex<f64>, zggrqf, zunmqr, zunmrq, Trans::ConjugateTranspose, "ZGEQRF", "ZGERQF", "ZUNMQR", "ZUNMRQ", zlange, zlascl, dlamch
 );
 
 macro_rules! ggglm_wrapper {
     ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $ggqrf:ident, $mqr:ident, $mrq:ident, $trans:expr,
-     $pq:literal, $pr:literal, $pm:literal, $pmr:literal) => {
+     $pq:literal, $pr:literal, $pm:literal, $pmr:literal, $lange:ident, $lascl:ident, $lamch:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -253,6 +342,7 @@ macro_rules! ggglm_wrapper {
             n: i32, m: i32, p: i32, a: &mut Fa<$t>, lda: i32, b: &mut Fa<$t>, ldb: i32,
             d: &mut Fa<$t>, x: &mut Fa<$t>, y: &mut Fa<$t>, work: &mut Fa<$t>,
         ) -> Result<i32> {
+            type Rl = <$t as Scalar>::Real;
             let lwork = work.len() as i32;
             let np = n.min(p);
             if n < 0 {
@@ -290,6 +380,27 @@ macro_rules! ggglm_wrapper {
             let mut taua = fa1(&vec![zero; mu]);
             let mut taub = fa1(&vec![zero; npu]);
             let mut w2 = fa1(&vec![zero; lw2]);
+            // Scale A, B and d by powers of two so their largest entries lie
+            // in [SMLNUM, BIGNUM); x and y are rescaled at the end.
+            let smlnum: Rl = $lamch(MachineParam::SafeMin) / $lamch(MachineParam::Precision);
+            let bignum: Rl = <Rl as num::One>::one() / smlnum;
+            let (isml, ibig) = (fexponent(smlnum), fexponent(bignum) - 1);
+            let mut rwk = FortranArray::new(&[<Rl as num::Zero>::zero()], &[1]);
+            let anrm = $lange(Norm::Max, n, m, a, lda, &mut rwk);
+            let ka = range_shift(anrm, isml, ibig);
+            if ka != 0 {
+                $lascl(MatrixType::General, 0, 0, pow2(0.max(-ka)), pow2(0.max(ka)), n, m, a, lda)?;
+            }
+            let bnrm = $lange(Norm::Max, n, p, b, ldb, &mut rwk);
+            let kb = range_shift(bnrm, isml, ibig);
+            if kb != 0 {
+                $lascl(MatrixType::General, 0, 0, pow2(0.max(-kb)), pow2(0.max(kb)), n, p, b, ldb)?;
+            }
+            let dnrm = $lange(Norm::Max, n, 1, &fa2(d.get_data(), nu, 1), n, &mut rwk);
+            let kd = range_shift(dnrm, isml, ibig);
+            if kd != 0 {
+                scale_by(&mut d.get_data_mut()[..nu], pow2::<Rl>(kd));
+            }
             $ggqrf(n, m, p, a, lda, &mut taua, b, ldb, &mut taub, &mut w2)?;
             {
                 let wk = work.get_data_mut();
@@ -346,6 +457,12 @@ macro_rules! ggglm_wrapper {
                 $mrq(Side::Left, $trans, p, 1, np, &bw, ldb, &taub, &mut yw, 1.max(p), &mut w2)?;
                 put(y.get_data_mut(), &yw, pu);
             }
+            if ka != kd {
+                scale_by(&mut x.get_data_mut()[..mu], pow2::<Rl>(ka - kd));
+            }
+            if kb != kd {
+                scale_by(&mut y.get_data_mut()[..pu], pow2::<Rl>(kb - kd));
+            }
             let w = m + np + lopt.max(w2.get_data()[0].real_part() as i32);
             work.get_data_mut()[0] = <$t as Scalar>::from_real(<<$t as Scalar>::Real as num::NumCast>::from(w).unwrap());
             Ok(0)
@@ -369,17 +486,17 @@ macro_rules! ggglm_wrapper {
 
 ggglm_wrapper!(
     /// Real Single Precision implementation of `ggglm`
-    sggglm, sggglm_work_size, f32, sggqrf, sormqr, sormrq, Trans::Transpose, "SGEQRF", "SGERQF", "SORMQR", "SORMRQ"
+    sggglm, sggglm_work_size, f32, sggqrf, sormqr, sormrq, Trans::Transpose, "SGEQRF", "SGERQF", "SORMQR", "SORMRQ", slange, slascl, slamch
 );
 ggglm_wrapper!(
     /// Real Double Precision implementation of `ggglm`
-    dggglm, dggglm_work_size, f64, dggqrf, dormqr, dormrq, Trans::Transpose, "DGEQRF", "DGERQF", "DORMQR", "DORMRQ"
+    dggglm, dggglm_work_size, f64, dggqrf, dormqr, dormrq, Trans::Transpose, "DGEQRF", "DGERQF", "DORMQR", "DORMRQ", dlange, dlascl, dlamch
 );
 ggglm_wrapper!(
     /// Complex Single Precision implementation of `ggglm`
-    cggglm, cggglm_work_size, Complex<f32>, cggqrf, cunmqr, cunmrq, Trans::ConjugateTranspose, "CGEQRF", "CGERQF", "CUNMQR", "CUNMRQ"
+    cggglm, cggglm_work_size, Complex<f32>, cggqrf, cunmqr, cunmrq, Trans::ConjugateTranspose, "CGEQRF", "CGERQF", "CUNMQR", "CUNMRQ", clange, clascl, slamch
 );
 ggglm_wrapper!(
     /// Complex Double Precision implementation of `ggglm`
-    zggglm, zggglm_work_size, Complex<f64>, zggqrf, zunmqr, zunmrq, Trans::ConjugateTranspose, "ZGEQRF", "ZGERQF", "ZUNMQR", "ZUNMRQ"
+    zggglm, zggglm_work_size, Complex<f64>, zggqrf, zunmqr, zunmrq, Trans::ConjugateTranspose, "ZGEQRF", "ZGERQF", "ZUNMQR", "ZUNMRQ", zlange, zlascl, dlamch
 );

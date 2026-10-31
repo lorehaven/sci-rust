@@ -69,7 +69,7 @@ macro_rules! laein_real {
             let mut info = 0;
             let ni = n as i32;
             let rootn = (n as $t).sqrt();
-            let growto = tenth / rootn;
+            let growto = tenth / ((n as $t) * eps3);
             let nrmsml = one.max(eps3 * rootn) * smlnum;
             let bi = |i: usize, j: usize| (i - 1) + (j - 1) * ldb;
             let hi = |i: usize, j: usize| (i - 1) + (j - 1) * ldh;
@@ -152,6 +152,7 @@ macro_rules! laein_real {
                 let mut normin = false;
                 let mut converged = false;
                 for its in 1..=n {
+                    let v0norm = $asum(ni, &fv(vr), 1);
                     let ba = FortranArray::new(&b[..ldb * n], &[ldb, n]);
                     let mut x = fv(vr);
                     let mut cn = fv(work);
@@ -160,8 +161,8 @@ macro_rules! laein_real {
                     vr[..n].copy_from_slice(&x.get_data()[..n]);
                     work[..n].copy_from_slice(&cn.get_data()[..n]);
                     normin = true;
-                    let vnorm = $asum(ni, &fv(vr), 1);
-                    if vnorm >= growto * scale {
+                    let v1norm = $asum(ni, &fv(vr), 1);
+                    if v1norm >= growto * scale * v0norm {
                         converged = true;
                         break;
                     }
@@ -289,6 +290,7 @@ macro_rules! laein_real {
                 }
                 let mut converged = false;
                 for its in 1..=n {
+                    let v0norm = $asum(ni, &fv(vr), 1) + $asum(ni, &fv(vi), 1);
                     let mut scale = one;
                     let mut vmax = one;
                     let mut vcrit = bignum;
@@ -346,8 +348,8 @@ macro_rules! laein_real {
                         }
                         i += i3;
                     }
-                    let vnorm = $asum(ni, &fv(vr), 1) + $asum(ni, &fv(vi), 1);
-                    if vnorm >= growto * scale {
+                    let v1norm = $asum(ni, &fv(vr), 1) + $asum(ni, &fv(vi), 1);
+                    if v1norm >= growto * scale * v0norm {
                         converged = true;
                         break;
                     }
@@ -402,7 +404,7 @@ macro_rules! laein_complex {
             let mut info = 0;
             let ni = n as i32;
             let rootn = (n as $r).sqrt();
-            let growto = tenth / rootn;
+            let growto = tenth / ((n as $r) * eps3);
             let nrmsml = one.max(eps3 * rootn) * smlnum;
             let bi = |i: usize, j: usize| (i - 1) + (j - 1) * ldb;
             let hi = |i: usize, j: usize| (i - 1) + (j - 1) * ldh;
@@ -483,6 +485,7 @@ macro_rules! laein_complex {
             let mut normin = false;
             let mut converged = false;
             for its in 1..=n {
+                let v0norm = $asum(ni, &fv(v), 1);
                 let ba = FortranArray::new(&b[..ldb * n], &[ldb, n]);
                 let mut x = fv(v);
                 let mut cn = FortranArray::new(&rwork[..n], &[n]);
@@ -491,8 +494,8 @@ macro_rules! laein_complex {
                 v[..n].copy_from_slice(&x.get_data()[..n]);
                 rwork[..n].copy_from_slice(&cn.get_data()[..n]);
                 normin = true;
-                let vnorm = $asum(ni, &fv(v), 1);
-                if vnorm >= growto * scale {
+                let v1norm = $asum(ni, &fv(v), 1);
+                if v1norm >= growto * scale * v0norm {
                     converged = true;
                     break;
                 }

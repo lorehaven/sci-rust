@@ -16,9 +16,7 @@
 //! - `v`, `ldv`, `t`, `ldt`: The pentagonal reflectors and the block factor.
 //! - `a`, `lda`, `b`, `ldb`: `[in,out]` the matrices.
 //! - `work`, `ldwork`: Scratch (`ldwork >= max(1, k)` for `Left`, `>= m` for
-//!   `Right`). The `Left`/`Rowwise` case also addresses the first `l`-by-`n`
-//!   block of `work` with leading dimension `ldb`, as the reference does, so
-//!   `work` must hold at least `max(ldb, ldwork) * n` entries.
+//!   `Right`).
 //!
 //! # Errors
 //! `Direct::Backward` is rejected (argument 3).
@@ -440,7 +438,6 @@ pub(crate) fn tprfb<T: Scalar + Number>(
                 work[iw(i, j)] = b[ib(m - l + i, j)];
             }
         }
-        // the reference addresses this block of WORK with leading dimension LDB
         tr(
             Side::Left,
             Uplo::Lower,
@@ -449,7 +446,7 @@ pub(crate) fn tprfb<T: Scalar + Number>(
             n,
             one,
             (v, iv(1, mp), ldv),
-            (work, 0, ldb),
+            (work, 0, ldw),
         );
         g(
             nt,

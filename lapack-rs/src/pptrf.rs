@@ -34,6 +34,7 @@
     clippy::needless_late_init
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::Float;
 use num::complex::Complex;
@@ -219,7 +220,7 @@ where
         jj += if uplo == Uplo::Upper { i } else { n - i + 2 };
         s[i - 1] = ap[jj - 1].real_part();
         smin = smin.min(s[i - 1]);
-        amax = amax.max(s[i - 1]);
+        amax = amax.gmax(s[i - 1]);
     }
     let mut scond = zr;
     if smin <= zr {

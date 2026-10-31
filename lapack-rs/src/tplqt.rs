@@ -367,9 +367,10 @@ fn tpmlqt<T: Scalar + Number>(
         } else {
             (n - l + i + ib - 1).min(n)
         };
-        // the reference leaves LB at zero for the Left cases
-        let lb = if left || i >= l {
+        let lb = if i >= l {
             0
+        } else if left {
+            dim - m + l - i + 1
         } else {
             dim - n + l - i + 1
         };

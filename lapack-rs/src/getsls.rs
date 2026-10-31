@@ -376,15 +376,20 @@ where
         }
     }
     let sl = scllen as i32;
-    match iascl {
-        1 => T::lascl_general(anrm, smlnum, sl, nrhs, b.get_data_mut(), ldb)?,
-        2 => T::lascl_general(anrm, bignum, sl, nrhs, b.get_data_mut(), ldb)?,
-        _ => {}
-    }
-    match ibscl {
-        1 => T::lascl_general(smlnum, bnrm, sl, nrhs, b.get_data_mut(), ldb)?,
-        2 => T::lascl_general(bignum, bnrm, sl, nrhs, b.get_data_mut(), ldb)?,
-        _ => {}
+    if iascl == ibscl && iascl != 0 {
+        // both were scaled the same way: undo it in one step
+        T::lascl_general(anrm, bnrm, sl, nrhs, b.get_data_mut(), ldb)?;
+    } else {
+        match iascl {
+            1 => T::lascl_general(anrm, smlnum, sl, nrhs, b.get_data_mut(), ldb)?,
+            2 => T::lascl_general(anrm, bignum, sl, nrhs, b.get_data_mut(), ldb)?,
+            _ => {}
+        }
+        match ibscl {
+            1 => T::lascl_general(smlnum, bnrm, sl, nrhs, b.get_data_mut(), ldb)?,
+            2 => T::lascl_general(bignum, bnrm, sl, nrhs, b.get_data_mut(), ldb)?,
+            _ => {}
+        }
     }
     work.get_data_mut()[0] = r(s.tszo + s.lwo.max(apply));
     Ok(0)

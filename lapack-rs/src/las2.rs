@@ -51,16 +51,16 @@ fn las2<T: num::traits::Float>(f: T, g: T, h: T) -> (T, T) {
     let fa = f.abs();
     let ga = g.abs();
     let ha = h.abs();
-    let fhmn = fa.min(ha);
-    let fhmx = fa.max(ha);
+    let fhmn = crate::helpers::gmin(fa, ha);
+    let fhmx = crate::helpers::gmax(fa, ha);
 
     if fhmn == zero {
         let ssmin = zero;
         let ssmax = if fhmx == zero {
             ga
         } else {
-            let mx = fhmx.max(ga);
-            let mn = fhmx.min(ga);
+            let mx = crate::helpers::gmax(fhmx, ga);
+            let mn = crate::helpers::gmin(fhmx, ga);
             let q = mn / mx;
             mx * (one + q * q).sqrt()
         };

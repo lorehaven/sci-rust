@@ -58,6 +58,7 @@
     clippy::float_cmp
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -287,7 +288,7 @@ fn latrs<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
     // BLAS routine ZTRSV can be used.
     let mut xmax = zero;
     for j in 1..=n {
-        xmax = xmax.max(cabs2(x.get_data()[ix(j)]));
+        xmax = xmax.gmax(cabs2(x.get_data()[ix(j)]));
     }
     let mut xbnd = xmax;
     let mut grow;
@@ -542,7 +543,7 @@ fn latrs<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
                 // Compute x(j) = b(j) - sum A(k,j)*x(k). k<>j
                 let mut xj = cabs1(x.get_data()[ix(j)]);
                 let mut uscal = cr(tscal);
-                let mut rec = one / xmax.max(one);
+                let mut rec = one / xmax.gmax(one);
                 let diagj = if conj {
                     ad[ia(j, j)].conjugate()
                 } else {
@@ -664,7 +665,7 @@ fn latrs<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
                     let q = (kit.ladiv)(x.get_data()[ix(j)], tjjs) - csumj;
                     x.get_data_mut()[ix(j)] = q;
                 }
-                xmax = xmax.max(cabs1(x.get_data()[ix(j)]));
+                xmax = xmax.gmax(cabs1(x.get_data()[ix(j)]));
             }
         }
         scale = scale / tscal;
@@ -687,6 +688,7 @@ mod real {
     use fortran_array::prelude::*;
 
     use crate::blas::trsv::trsv;
+    use crate::helpers::GfMaxMin;
     use crate::error::{LapackError, Result};
     use crate::helpers::blocks::{block, vector};
     use crate::helpers::jacobi::Ops;
@@ -1001,7 +1003,7 @@ mod real {
                 for j in range(jfirst, jlast, jinc) {
                     let mut xj = x[j - 1].abs();
                     let mut uscal = tscal;
-                    let mut rec = one / xmax.max(one);
+                    let mut rec = one / xmax.gmax(one);
                     let mut tjjs = zero;
                     if cnorm[j - 1] > (bignum - xj) * rec {
                         rec = rec * half;
@@ -1083,7 +1085,7 @@ mod real {
                     } else {
                         x[j - 1] = x[j - 1] / tjjs - sumj;
                     }
-                    xmax = xmax.max(x[j - 1].abs());
+                    xmax = xmax.gmax(x[j - 1].abs());
                 }
             }
             scale = scale / tscal;

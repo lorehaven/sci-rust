@@ -42,6 +42,7 @@
     unused_assignments
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::error::Result;
@@ -195,7 +196,7 @@ pub(crate) fn larrd<R: RealScalar>(
         gl = gl.min(gers[2 * i - 2]);
         gu = gu.max(gers[2 * i - 1]);
     }
-    let tnorm = gl.abs().max(gu.abs());
+    let tnorm = gl.abs().gmax(gu.abs());
     gl = gl - fudge * tnorm * eps * nf - fudge * two * pivmin;
     gu = gu + fudge * tnorm * eps * nf + fudge * two * pivmin;
     let rtoli = reltol;

@@ -62,6 +62,7 @@
     clippy::float_cmp
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::error::Result;
@@ -248,8 +249,8 @@ pub(crate) fn lahqr<R: RealScalar>(
                 // The following is a conservative small subdiagonal
                 // deflation criterion due to Ahues & Tisseur (LAWN 122, 1997).
                 if hd[ih(k, k - 1)].abs() <= ulp * tst {
-                    let ab = hd[ih(k, k - 1)].abs().max(hd[ih(k - 1, k)].abs());
-                    let ba = hd[ih(k, k - 1)].abs().min(hd[ih(k - 1, k)].abs());
+                    let ab = hd[ih(k, k - 1)].abs().gmax(hd[ih(k - 1, k)].abs());
+                    let ba = hd[ih(k, k - 1)].abs().gmin(hd[ih(k - 1, k)].abs());
                     let aa = hd[ih(k, k)]
                         .abs()
                         .max((hd[ih(k - 1, k - 1)] - hd[ih(k, k)]).abs());
@@ -257,7 +258,7 @@ pub(crate) fn lahqr<R: RealScalar>(
                         .abs()
                         .min((hd[ih(k - 1, k - 1)] - hd[ih(k, k)]).abs());
                     let s = aa + ab;
-                    if ba * (ab / s) <= smlnum.max(ulp * (bb * (aa / s))) {
+                    if ba * (ab / s) <= smlnum.gmax(ulp * (bb * (aa / s))) {
                         break;
                     }
                 }
@@ -734,7 +735,7 @@ pub(crate) fn lahqr_complex<
                     let aa = cabs1(hd[ih(k, k)]).max(cabs1(hd[ih(k - 1, k - 1)] - hd[ih(k, k)]));
                     let bb = cabs1(hd[ih(k, k)]).min(cabs1(hd[ih(k - 1, k - 1)] - hd[ih(k, k)]));
                     let s = aa + ab;
-                    if ba * (ab / s) <= smlnum.max(ulp * (bb * (aa / s))) {
+                    if ba * (ab / s) <= smlnum.gmax(ulp * (bb * (aa / s))) {
                         break;
                     }
                 }

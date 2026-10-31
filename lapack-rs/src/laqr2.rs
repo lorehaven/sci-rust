@@ -61,6 +61,7 @@
     clippy::float_cmp
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
@@ -422,7 +423,7 @@ fn laqr2<R: RealScalar>(
         si.get_data_mut()[ix(kwtop)] = zero;
         *ns = 1;
         *nd = 0;
-        if s.abs() <= smlnum.max(ulp * hd[ih(kwtop, kwtop)].abs()) {
+        if s.abs() <= smlnum.gmax(ulp * hd[ih(kwtop, kwtop)].abs()) {
             *ns = 0;
             *nd = 1;
             if kwtop > ktop {
@@ -514,7 +515,7 @@ fn laqr2<R: RealScalar>(
             if foo == zero {
                 foo = s.abs();
             }
-            if (s * vdr[iv(1, *ns)]).abs() <= smlnum.max(ulp * foo) {
+            if (s * vdr[iv(1, *ns)]).abs() <= smlnum.gmax(ulp * foo) {
                 // ==== Deflatable ====
                 *ns -= 1;
             } else {
@@ -544,7 +545,7 @@ fn laqr2<R: RealScalar>(
             if (s * vdr[iv(1, *ns)])
                 .abs()
                 .max((s * vdr[iv(1, *ns - 1)]).abs())
-                <= smlnum.max(ulp * foo)
+                <= smlnum.gmax(ulp * foo)
             {
                 // ==== Deflatable ====
                 *ns -= 2;
@@ -1220,7 +1221,7 @@ fn laqr2_complex<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: Re
         sh.get_data_mut()[ix(kwtop)] = hd[ih(kwtop, kwtop)];
         *ns = 1;
         *nd = 0;
-        if cabs1(s) <= smlnum.max(ulp * cabs1(hd[ih(kwtop, kwtop)])) {
+        if cabs1(s) <= smlnum.gmax(ulp * cabs1(hd[ih(kwtop, kwtop)])) {
             *ns = 0;
             *nd = 1;
             if kwtop > ktop {
@@ -1276,7 +1277,7 @@ fn laqr2_complex<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: Re
         if foo == rzero {
             foo = cabs1(s);
         }
-        if cabs1(s) * cabs1(v.get_data()[iv(1, *ns)]) <= smlnum.max(ulp * foo) {
+        if cabs1(s) * cabs1(v.get_data()[iv(1, *ns)]) <= smlnum.gmax(ulp * foo) {
             // ==== Deflatable ====
             *ns -= 1;
         } else {

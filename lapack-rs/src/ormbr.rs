@@ -51,6 +51,7 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
+use crate::helpers::set_work1;
 use crate::options::{Side, Trans, Vect};
 use crate::ormlq::{cunmlq, dormlq, sormlq, zunmlq};
 use crate::ormqr::{cunmqr, dormqr, sormqr, zunmqr};
@@ -70,7 +71,7 @@ type Apply<T> = fn(
 ) -> Result<()>;
 
 macro_rules! ormbr_wrapper {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $qr:ident, $lq:ident, $bad:expr, $flip:expr) => {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $qr:ident, $lq:ident, $qrn:literal, $lqn:literal, $bad:expr, $flip:expr) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -93,26 +94,34 @@ macro_rules! ormbr_wrapper {
             if trans == $bad {
                 return Err(LapackError::invalid_argument(3, "wrong TRANS for this precision"));
             }
-            ormbr(vect, side, trans, m, n, k, a, lda, tau, c, ldc, work, $qr, $lq, $flip)
+            ormbr(vect, side, trans, m, n, k, a, lda, tau, c, ldc, work, $qr, $lq, $flip)?;
+            // WORK(1) = LWKOPT (1 for an empty matrix)
+            let lwkopt = if m == 0 || n == 0 {
+                1
+            } else {
+                ormbr_size(vect, side, trans, m, n, $qrn, $lqn)
+            };
+            set_work1(work, lwkopt);
+            Ok(())
         }
     };
 }
 
 ormbr_wrapper!(
     /// Real Single Precision implementation of `ormbr`
-    sormbr, f32, sormqr, sormlq, Trans::ConjugateTranspose, Trans::Transpose
+    sormbr, f32, sormqr, sormlq, "SORMQR", "SORMLQ", Trans::ConjugateTranspose, Trans::Transpose
 );
 ormbr_wrapper!(
     /// Real Double Precision implementation of `ormbr`
-    dormbr, f64, dormqr, dormlq, Trans::ConjugateTranspose, Trans::Transpose
+    dormbr, f64, dormqr, dormlq, "DORMQR", "DORMLQ", Trans::ConjugateTranspose, Trans::Transpose
 );
 ormbr_wrapper!(
     /// Complex Single Precision implementation of `unmbr`
-    cunmbr, num::complex::Complex<f32>, cunmqr, cunmlq, Trans::Transpose, Trans::ConjugateTranspose
+    cunmbr, num::complex::Complex<f32>, cunmqr, cunmlq, "CUNMQR", "CUNMLQ", Trans::Transpose, Trans::ConjugateTranspose
 );
 ormbr_wrapper!(
     /// Complex Double Precision implementation of `unmbr`
-    zunmbr, num::complex::Complex<f64>, zunmqr, zunmlq, Trans::Transpose, Trans::ConjugateTranspose
+    zunmbr, num::complex::Complex<f64>, zunmqr, zunmlq, "ZUNMQR", "ZUNMLQ", Trans::Transpose, Trans::ConjugateTranspose
 );
 
 /// Copies the `rows x cols` block at 0-based `(r0, c0)` (leading dimension

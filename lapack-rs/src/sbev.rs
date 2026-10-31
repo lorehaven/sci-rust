@@ -161,7 +161,13 @@ fn scaling<T: Scalar<Real = R> + Number, R: RealScalar>(
     if anrm > R::zero() && anrm < rmin {
         Some(rmin / anrm)
     } else if anrm > rmax {
-        Some(rmax / anrm)
+        // The x drivers leave an infinite-norm matrix (sigma = 0) unscaled.
+        let s = rmax / anrm;
+        if wide && (s <= R::zero() || s.is_nan()) {
+            None
+        } else {
+            Some(s)
+        }
     } else {
         None
     }
@@ -900,7 +906,7 @@ fn sbevx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
         }
     }
     if let Some(s) = sigma {
-        unscale_w(w, if info == 0 { *m_out } else { info - 1 }, s);
+        unscale_w(w, *m_out, s);
     }
     if wantz {
         let m = *m_out as usize;

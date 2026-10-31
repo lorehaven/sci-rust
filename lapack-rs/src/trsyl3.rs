@@ -17,6 +17,7 @@
 
 #![allow(
     redundant_semicolons,
+    non_snake_case,
     clippy::all,
     clippy::pedantic,
     clippy::nursery,
@@ -55,6 +56,7 @@ use num::complex::Complex;
 use num::{One, Zero};
 
 use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
+use crate::blas::lsame::lsame;
 use crate::blas::scal::{csscal, dscal, sscal, zdscal};
 use crate::error::{LapackError, Result};
 use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
@@ -230,10 +232,6 @@ pub fn strsyl3(
         info = -(9);
     } else if (ldc < imax(1, m)) {
         info = -(11);
-    } else if (!(lquery) && (liwork < iwork[1_i32])) {
-        info = -(14);
-    } else if (!(lquery) && (ldswork < imax(nba, nbb))) {
-        info = -(16);
     }
     if (info != 0) {
         return Err(LapackError::invalid_argument(-(info), "invalid argument"));

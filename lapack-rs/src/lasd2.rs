@@ -42,6 +42,7 @@
 //! # Note
 //! This function is part of the LAPACK library.
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
@@ -216,9 +217,9 @@ fn lasd2<R: RealScalar>(
     }
 
     // Calculate the allowable deflation tolerance.
-    let mut tol = alpha.abs().max(beta.abs());
+    let mut tol = alpha.abs().gmax(beta.abs());
     let dn: R = d[n];
-    tol = eight * eight * eps * dn.abs().max(tol);
+    tol = eight * eight * eps * dn.abs().gmax(tol);
 
     // There are 2 kinds of deflation -- first a value in the z-vector is
     // small, second two (or more) singular values are very close together

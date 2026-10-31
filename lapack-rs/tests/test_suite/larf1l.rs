@@ -53,23 +53,22 @@ mod tests {
         assert_eq!(c.get_data(), &[3.0 * 0.75, 4.0 * 0.75]);
     }
 
-    /// The reference's real and complex forms genuinely disagree on the
-    /// `side = Right`, `firstv == lastv` trivial branch when `n > 1` and
-    /// every entry of `v` before the last is exactly zero: `DLARF1L` scales
-    /// `C(:,1)` (the literal base address, ignoring `lastv`), while
-    /// `CLARF1L` scales `C(:,lastv)` (the column the reflector actually
-    /// touches). This locks in that documented discrepancy directly, rather
-    /// than relying solely on the parity sweep to notice it.
+    /// On the `side = Right`, `firstv == lastv` trivial branch with `n > 1` and
+    /// every entry of `v` before the last exactly zero, every precision scales
+    /// `C(:,lastv)`, the column the reflector actually touches. (`DLARF1L` used
+    /// to scale `C(:,1)` instead; upstream fixed that, so the real and complex
+    /// forms now agree.) Locked in directly rather than left to the parity
+    /// sweep.
     #[test]
-    fn right_trivial_column_disagrees_between_real_and_complex() {
+    fn right_trivial_column_scales_the_touched_column_in_every_precision() {
         let v = FortranArray::new(&[0.0_f64, 0.0, 999.0], &[3]);
         let tau = 0.5_f64;
 
         let mut c_d = FortranArray::new(&[1.0_f64, 2.0, 4.0, 5.0, 7.0, 8.0], &[2, 3]);
         let mut work_d = FortranArray::new(&[0.0_f64; 2], &[2]);
         dlarf1l(Side::Right, 2, 3, &v, 1, tau, &mut c_d, 2, &mut work_d).unwrap();
-        // DLARF1L scales column 1 (C(:,1)), not column `lastv` (= 3).
-        assert_eq!(c_d.get_data(), &[0.5, 1.0, 4.0, 5.0, 7.0, 8.0]);
+        // DLARF1L scales column `lastv` (= 3), leaving columns 1 and 2 alone.
+        assert_eq!(c_d.get_data(), &[1.0, 2.0, 4.0, 5.0, 3.5, 4.0]);
 
         let v_c = FortranArray::new(
             &[

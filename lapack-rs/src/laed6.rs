@@ -50,6 +50,7 @@
 //! `#[allow(clippy::float_cmp)]`. This function is part of the LAPACK
 //! library.
 
+use crate::helpers::GfMaxMin;
 use crate::lamch::{MachineParam, dlamch, slamch};
 
 const MAXIT: i32 = 40;
@@ -159,7 +160,7 @@ fn laed6<T: num::traits::Float>(
             let b = c * d[0] * d[1] + z[0] * d[1] + z[1] * d[0];
             (a, b, c)
         };
-        let m = a.abs().max(b.abs()).max(c.abs());
+        let m = a.abs().gmax(b.abs()).gmax(c.abs());
         let (a, b, c) = (a / m, b / m, c / m);
         tau = quadratic_root(a, b, c);
 
@@ -193,9 +194,9 @@ fn laed6<T: num::traits::Float>(
     let sminv2 = sminv1 * sminv1;
 
     let temp = if orgati {
-        (d[1] - tau).abs().min((d[2] - tau).abs())
+        (d[1] - tau).abs().gmin((d[2] - tau).abs())
     } else {
-        (d[0] - tau).abs().min((d[1] - tau).abs())
+        (d[0] - tau).abs().gmin((d[1] - tau).abs())
     };
     let scale = temp <= small1;
     let mut dscale = *d;
@@ -248,7 +249,7 @@ fn laed6<T: num::traits::Float>(
             let a = (temp1 + temp2) * f - temp1 * temp2 * df;
             let b = temp1 * temp2 * f;
             let c = f - (temp1 + temp2) * df + temp1 * temp2 * ddf;
-            let m = a.abs().max(b.abs()).max(c.abs());
+            let m = a.abs().gmax(b.abs()).gmax(c.abs());
             let (a, b, c) = (a / m, b / m, c / m);
             let mut eta = quadratic_root(a, b, c);
             if f * eta >= zero {

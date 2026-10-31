@@ -23,6 +23,7 @@
     clippy::float_cmp
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::Float;
 use num::complex::Complex;
@@ -43,7 +44,7 @@ fn gerpvgrw_kernel<T: Scalar + Number>(
         let mut amax = zr;
         let mut umax = zr;
         for i in 0..n {
-            amax = amax.max(a[i + j * lda].abs1());
+            amax = amax.gmax(a[i + j * lda].abs1());
         }
         for i in 0..=j {
             umax = umax.max(af[i + j * ldaf].abs1());
@@ -73,7 +74,7 @@ fn gbrpvgrw_kernel<T: Scalar + Number>(
         let mut umax = zr;
         let lo = if j > ku { j - ku } else { 1 };
         for i in lo..=(j + kl).min(n) {
-            amax = amax.max(ab[kd + i - j - 1 + (j - 1) * ldab].abs1());
+            amax = amax.gmax(ab[kd + i - j - 1 + (j - 1) * ldab].abs1());
         }
         for i in lo..=j {
             umax = umax.max(afb[kd + i - j - 1 + (j - 1) * ldafb].abs1());

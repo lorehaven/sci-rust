@@ -32,33 +32,65 @@ use crate::lauu2::lauu2;
 use crate::options::{Diag, Side, Trans, Uplo};
 
 macro_rules! lauum_wrapper {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $cplx:expr, $nm:expr) => {
+    ($(#[$doc:meta])* $name:ident, $kernel:ident, $t:ty, $cplx:expr, $nm:expr) => {
         $(#[$doc])*
         ///
         /// # Errors
         ///
         /// See the module docs.
         pub fn $name(uplo: Uplo, n: i32, a: &mut FortranArray<$t>, lda: i32) -> Result<()> {
-            lauum(uplo, n, a.get_data_mut(), lda, $cplx, $nm)
+            $kernel(uplo, n, a.get_data_mut(), lda, $cplx, $nm)
         }
     };
 }
 
 lauum_wrapper!(
     /// Real Single Precision implementation of lauum
-    slauum, f32, false, "SLAUUM"
+    slauum, lauum_recursive, f32, false, "SLAUUM_RECURSIVE"
 );
 lauum_wrapper!(
     /// Real Double Precision implementation of lauum
-    dlauum, f64, false, "DLAUUM"
+    dlauum, lauum_recursive, f64, false, "DLAUUM_RECURSIVE"
 );
 lauum_wrapper!(
     /// Complex Single Precision implementation of lauum
-    clauum, Complex<f32>, true, "CLAUUM"
+    clauum, lauum_recursive, Complex<f32>, true, "CLAUUM_RECURSIVE"
 );
 lauum_wrapper!(
     /// Complex Double Precision implementation of lauum
-    zlauum, Complex<f64>, true, "ZLAUUM"
+    zlauum, lauum_recursive, Complex<f64>, true, "ZLAUUM_RECURSIVE"
+);
+lauum_wrapper!(
+    /// Real Single Precision implementation of `lauum_blocked`
+    slauum_blocked, lauum, f32, false, "SLAUUM_BLOCKED"
+);
+lauum_wrapper!(
+    /// Real Double Precision implementation of `lauum_blocked`
+    dlauum_blocked, lauum, f64, false, "DLAUUM_BLOCKED"
+);
+lauum_wrapper!(
+    /// Complex Single Precision implementation of `lauum_blocked`
+    clauum_blocked, lauum, Complex<f32>, true, "CLAUUM_BLOCKED"
+);
+lauum_wrapper!(
+    /// Complex Double Precision implementation of `lauum_blocked`
+    zlauum_blocked, lauum, Complex<f64>, true, "ZLAUUM_BLOCKED"
+);
+lauum_wrapper!(
+    /// Real Single Precision implementation of `lauum_recursive`
+    slauum_recursive, lauum_recursive, f32, false, "SLAUUM_RECURSIVE"
+);
+lauum_wrapper!(
+    /// Real Double Precision implementation of `lauum_recursive`
+    dlauum_recursive, lauum_recursive, f64, false, "DLAUUM_RECURSIVE"
+);
+lauum_wrapper!(
+    /// Complex Single Precision implementation of `lauum_recursive`
+    clauum_recursive, lauum_recursive, Complex<f32>, true, "CLAUUM_RECURSIVE"
+);
+lauum_wrapper!(
+    /// Complex Double Precision implementation of `lauum_recursive`
+    zlauum_recursive, lauum_recursive, Complex<f64>, true, "ZLAUUM_RECURSIVE"
 );
 
 pub(crate) fn lauum<T: Scalar + Number>(
@@ -198,4 +230,126 @@ pub(crate) fn lauum<T: Scalar + Number>(
         i += nb;
     }
     Ok(())
+}
+
+/// The recursive kernel: split `A` at `K = N/2`, recurse on the leading block,
+/// update it and the off-diagonal block with a rank-`(N-K)` update and a
+/// triangular multiply, then recurse on the trailing block. Below the
+/// `ilaenv` crossover (`NX`) it falls back to the unblocked [`lauu2`].
+pub(crate) fn lauum_recursive<T: Scalar + Number>(
+    uplo: Uplo,
+    n: i32,
+    a: &mut [T],
+    lda: i32,
+    complex: bool,
+    name: &str,
+) -> Result<()> {
+    if n < 0 {
+        return Err(LapackError::invalid_argument(2, "N must be non-negative"));
+    }
+    if lda < 1.max(n) {
+        return Err(LapackError::invalid_argument(
+            4,
+            "LDA must be at least max(1, N)",
+        ));
+    }
+    if n == 0 {
+        return Ok(());
+    }
+    lauum_rec(uplo, n as usize, a, 0, lda as usize, complex, name);
+    Ok(())
+}
+
+fn lauum_rec<T: Scalar + Number>(
+    uplo: Uplo,
+    n: usize,
+    a: &mut [T],
+    off: usize,
+    ld: usize,
+    complex: bool,
+    name: &str,
+) {
+    let ix = |i: usize, j: usize| off + (i - 1) + (j - 1) * ld;
+    if n == 1 {
+        let x = a[off];
+        a[off] = if complex {
+            T::from_real((x * x.conjugate()).real_part())
+        } else {
+            x * x
+        };
+        return;
+    }
+    let nx = ilaenv(3, name, &uplo.to_char().to_string(), n as i32, -1, -1, -1);
+    if (n as i32) < nx {
+        lauu2(uplo, n, a, off, ld, complex);
+        return;
+    }
+    let k = n / 2;
+    let one = T::one();
+    let tr = if complex {
+        Trans::ConjugateTranspose
+    } else {
+        Trans::Transpose
+    };
+    lauum_rec(uplo, k, a, off, ld, complex, name);
+    if uplo == Uplo::Upper {
+        rk_buf(
+            complex,
+            true,
+            true,
+            k,
+            n - k,
+            one,
+            a,
+            ix(1, k + 1),
+            ld,
+            one,
+            ix(1, 1),
+            ld,
+        );
+        trmm_buf(
+            Side::Right,
+            Uplo::Upper,
+            tr,
+            Diag::NonUnit,
+            k,
+            n - k,
+            one,
+            a,
+            ix(k + 1, k + 1),
+            ld,
+            ix(1, k + 1),
+            ld,
+        );
+    } else {
+        rk_buf(
+            complex,
+            false,
+            false,
+            k,
+            n - k,
+            one,
+            a,
+            ix(k + 1, 1),
+            ld,
+            one,
+            ix(1, 1),
+            ld,
+        );
+        trmm_buf(
+            Side::Left,
+            Uplo::Lower,
+            tr,
+            Diag::NonUnit,
+            n - k,
+            k,
+            one,
+            a,
+            ix(k + 1, k + 1),
+            ld,
+            ix(k + 1, 1),
+            ld,
+        );
+    }
+    lauum_rec(uplo, n - k, a, ix(k + 1, k + 1), ld, complex, name);
 }

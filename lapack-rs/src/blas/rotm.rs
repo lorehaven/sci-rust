@@ -141,17 +141,17 @@ macro_rules! rotmg_impl {
                     *dd1 = dtemp;
                     *dx1 = dy1 * du;
                 }
-                if dflag == zero {
-                    dh11 = one;
-                    dh22 = one;
-                    dflag = -one;
-                } else if dflag == one {
-                    dh21 = -one;
-                    dh12 = one;
-                    dflag = -one;
-                }
                 if *dd1 != zero {
                     while *dd1 <= rgamsq || *dd1 >= gamsq {
+                        if dflag == zero {
+                            dh11 = one;
+                            dh22 = one;
+                            dflag = -one;
+                        } else if dflag == one {
+                            dh21 = -one;
+                            dh12 = one;
+                            dflag = -one;
+                        }
                         if *dd1 <= rgamsq {
                             *dd1 *= gam * gam;
                             *dx1 /= gam;
@@ -167,6 +167,15 @@ macro_rules! rotmg_impl {
                 }
                 if *dd2 != zero {
                     while dd2.abs() <= rgamsq || dd2.abs() >= gamsq {
+                        if dflag == zero {
+                            dh11 = one;
+                            dh22 = one;
+                            dflag = -one;
+                        } else if dflag == one {
+                            dh21 = -one;
+                            dh12 = one;
+                            dflag = -one;
+                        }
                         if dd2.abs() <= rgamsq {
                             *dd2 *= gam * gam;
                             dh21 /= gam;

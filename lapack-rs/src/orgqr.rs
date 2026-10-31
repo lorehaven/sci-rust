@@ -54,6 +54,7 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
+use crate::helpers::set_work1;
 use crate::ilaenv::ilaenv;
 use crate::larfb::{clarfb, dlarfb, slarfb, zlarfb};
 use crate::larft::{clarft, dlarft, slarft, zlarft};
@@ -247,7 +248,10 @@ fn orgqr<T: Scalar<Real = R> + Number, R: RealScalar>(
             "LDA must be at least max(1, M)",
         ));
     }
+    // WORK(1) = LWKOPT first, then 1 for an empty problem
+    set_work1(work, n.max(1) * ilaenv(1, name, " ", m, n, k, -1));
     if n <= 0 {
+        set_work1(work, 1);
         return Ok(());
     }
 
@@ -261,12 +265,13 @@ fn orgqr<T: Scalar<Real = R> + Number, R: RealScalar>(
     let mut nbmin = 2;
     let mut nx = 0;
     let lwork = work.get_data().len() as i32;
+    let mut iws = n;
 
     if nb > 1 && (nb as usize) < ku {
         nx = 0.max(ilaenv(3, name, " ", m, n, k, -1));
         if (nx as usize) < ku {
             let ldwork = n;
-            let iws = ldwork * nb;
+            iws = ldwork * nb;
             if lwork < iws {
                 nb = lwork / ldwork;
                 nbmin = 2.max(ilaenv(2, name, " ", m, n, k, -1));
@@ -391,6 +396,7 @@ fn orgqr<T: Scalar<Real = R> + Number, R: RealScalar>(
         }
     }
 
+    set_work1(work, iws);
     Ok(())
 }
 

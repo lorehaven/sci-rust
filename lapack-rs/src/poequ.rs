@@ -26,6 +26,7 @@
     clippy::float_cmp
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 use num::{Float, ToPrimitive};
@@ -114,7 +115,7 @@ fn poequ<T: Scalar + Number>(
     for i in 1..nu {
         s[i] = a[i + i * ld].real_part();
         smin = smin.min(s[i]);
-        *amax = amax.max(s[i]);
+        *amax = (*amax).gmax(s[i]);
     }
     if smin <= zero {
         for (i, si) in s.iter().take(nu).enumerate() {

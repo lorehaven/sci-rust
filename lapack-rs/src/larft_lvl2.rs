@@ -63,7 +63,7 @@ use fortran_array::prelude::*;
 use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
 use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
 use crate::blas::trmv::{ctrmv, dtrmv, strmv, ztrmv};
-use crate::error::Result;
+use crate::error::{LapackError, Result};
 use crate::options::{Diag, Direct, Storev, Trans, Uplo};
 
 /// Real Single Precision implementation of `larft_lvl2`
@@ -382,20 +382,36 @@ type Gemm<T> = fn(
     i32,
 ) -> Result<()>;
 
+/// Validates the `DIRECT`/`STOREV` pair the way the reference does, giving the
+/// 1-based position of the offending argument.
+pub(crate) fn check_larft_flags(direct: Direct, storev: Storev) -> Result<()> {
+    if direct == Direct::Backward && storev == Storev::Transposed {
+        return Err(LapackError::invalid_argument(
+            2,
+            "STOREV 'T' needs DIRECT 'F'",
+        ));
+    } else if direct == Direct::Transposed && storev != Storev::Rowwise {
+        return Err(LapackError::invalid_argument(
+            1,
+            "DIRECT 'T' needs STOREV 'R'",
+        ));
+    }
+    Ok(())
+}
+
 /// Generic kernel, shared by all four precisions.
 ///
-/// The `usize -> i32` casts below are lossless: every length here is bounded
-/// by `nu`/`ku`, which are `n.unsigned_abs()`/`k.unsigned_abs()` of the
-/// original `i32` arguments.
+/// Works on a private copy of `T` (written back at the end) so the `TRMV`
+/// self-application and every strided update can go through the validated
+/// BLAS entry points against plain dense copies. Real types take the `GEMV`
+/// path wherever the reference does and complex types its `GEMM` one;
+/// `complex` selects between them.
 #[allow(
     clippy::too_many_arguments,
     clippy::too_many_lines,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap
 )]
-// In the reference `-TAU( I ) * V` is `-(TAU( I ) * V)` (unary minus binds
-// looser than `*`), and a complex negation flips both components - so a zero
-// part becomes `-0.0` - where `zero - tau` would give `+0.0`.
 fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
     direct: Direct,
     storev: Storev,
@@ -407,337 +423,392 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
     t: &mut FortranArray<T>,
     ldt: i32,
     trans: Trans,
-    conjugate_rowwise: bool,
+    complex: bool,
     gemv: Gemv<T>,
     trmv: Trmv<T>,
     gemm: Gemm<T>,
 ) -> Result<()> {
-    if n == 0 {
+    check_larft_flags(direct, storev)?;
+    if n == 0 || k == 0 {
         return Ok(());
     }
-    let zero = T::zero();
+    let (dirf, dirb, dirt) = (
+        direct == Direct::Forward,
+        direct == Direct::Backward,
+        direct == Direct::Transposed,
+    );
+    let (storec, storer, storet) = (
+        storev == Storev::Columnwise,
+        storev == Storev::Rowwise,
+        storev == Storev::Transposed,
+    );
+    let (qr, lqt, lq, ql, rqt, rq) = (
+        dirf && storec,
+        dirf && storet,
+        dirf && storer,
+        dirb && storec,
+        dirt && storer,
+        dirb && storer,
+    );
+    let (nu, ku) = (n.unsigned_abs() as usize, k.unsigned_abs() as usize);
+    let (ldvu, ldtu) = (ldv.unsigned_abs() as usize, ldt.unsigned_abs() as usize);
+    let vd = v.get_data();
+    let taud = tau.get_data();
+    let neg = |x: T| x.scale_real(-R::one());
     let one = T::one();
-    let nu = n.unsigned_abs() as usize;
-    let ku = k.unsigned_abs() as usize;
-    let ldvu = ldv.unsigned_abs() as usize;
-    let ldtu = ldt.unsigned_abs() as usize;
-    let v_data = v.get_data();
-    let tau_data = tau.get_data();
+    let vix = |row: usize, col: usize| col * ldvu + row;
+    let tix = |row: usize, col: usize| col * ldtu + row;
+    let mut tb: Vec<T> = t.get_data().to_vec();
 
-    let vidx = |row: usize, col: usize| col * ldvu + row;
-    let tidx = |row: usize, col: usize| col * ldtu + row;
+    if nu == 1 || ku == 1 {
+        tb[0] = if lqt || rqt {
+            taud[0].conjugate()
+        } else {
+            taud[0]
+        };
+        t.get_data_mut().copy_from_slice(&tb);
+        return Ok(());
+    }
 
-    if direct == Direct::Forward {
-        // ii is 0-based; the reference's 1-based I is ii + 1.
-        let mut prevlastv = nu; // 1-based
-        // The reference's `LASTV` is the variable of a `DO LASTV = N, I+1, -1`
-        // search. A Fortran `DO` always assigns its variable the initial value
-        // first, so even a zero-trip search (`I == N`) leaves `LASTV = N`
-        // rather than whatever an earlier iteration found; every pass below
-        // therefore assigns it afresh (verified against the reference with
-        // zero-containing data, see `parity_*larft_with_zeros`).
-        let mut lastv: usize; // 1-based
-        for ii in 0..ku {
-            let i1 = ii + 1; // 1-based I
-            prevlastv = prevlastv.max(i1);
-            if tau_data[ii] == zero {
-                let t_data = t.get_data_mut();
-                for jj in 0..i1 {
-                    t_data[tidx(jj, ii)] = zero;
-                }
-                continue;
+    // y := alpha*A*x + y style update of a strided run of T through a dense copy.
+    // `a_off`/`b_off` address V; `y_off`/`y_stride` address T.
+    let upd = |tb: &mut Vec<T>,
+               ycount: usize,
+               y_off: usize,
+               y_stride: usize,
+               f: &dyn Fn(&mut FortranArray<T>) -> Result<()>|
+     -> Result<()> {
+        if ycount == 0 {
+            return Ok(());
+        }
+        with_strided_slice_mut(tb, y_off, ycount, y_stride, f)
+    };
+    // The triangular self-application on a dense copy of the T block.
+    let tri = |tb: &mut Vec<T>,
+               uplo: Uplo,
+               tr: Trans,
+               cnt: usize,
+               a_off: usize,
+               x_off: usize,
+               x_stride: usize|
+     -> Result<()> {
+        if cnt == 0 {
+            return Ok(());
+        }
+        let snap = tb.clone();
+        let a = view2d(&snap, a_off, ldtu, cnt as i32);
+        with_strided_slice_mut(tb, x_off, cnt, x_stride, |x: &mut FortranArray<T>| {
+            trmv(uplo, tr, Diag::NonUnit, cnt as i32, &a, ldt, x, 1)
+        })
+    };
+
+    if qr {
+        tb[0] = taud[0];
+        for ii in 1..ku {
+            let m = (nu - 1 - ii) as i32; // N - I
+            for jj in 0..ii {
+                tb[tix(jj, ii)] = neg(taud[ii] * vd[vix(ii, jj)].conjugate());
             }
-            let taui = tau_data[ii];
-            // Skip trailing zeros: search V's row/column N downto I+1. Only
-            // reassign `lastv` when that range is nonempty (I < N) — a
-            // nonzero-trip search always lands on a real value (found, or
-            // the I sentinel if not found), matching the reference exactly.
-            // A zero-trip Fortran `DO` still sets its variable to the loop's
-            // initial value (here N), so `lastv` is reset on every pass.
-            if i1 >= nu {
-                lastv = nu;
-            } else {
-                lastv = i1; // 1-based sentinel, "none found"
-                match storev {
-                    Storev::Columnwise => {
-                        for lv in (i1 + 1..=nu).rev() {
-                            if v_data[vidx(lv - 1, ii)] != zero {
-                                lastv = lv;
-                                break;
-                            }
-                        }
-                    }
-                    Storev::Rowwise => {
-                        for lv in (i1 + 1..=nu).rev() {
-                            if v_data[vidx(ii, lv - 1)] != zero {
-                                lastv = lv;
-                                break;
-                            }
-                        }
-                    }
-                }
+            if m > 0 {
+                let a = view2d(vd, vix(ii + 1, 0), ldvu, ii as i32);
+                let x = view(vd, vix(ii + 1, ii), strided_len(m, 1));
+                let alpha = neg(taud[ii]);
+                upd(&mut tb, ii, tix(0, ii), 1, &|y| {
+                    gemv(trans, m, ii as i32, alpha, &a, ldv, &x, 1, one, y, 1)
+                })?;
             }
-            {
-                let t_data = t.get_data_mut();
-                match storev {
-                    Storev::Columnwise => {
-                        for jj in 0..ii {
-                            t_data[tidx(jj, ii)] =
-                                (taui * v_data[vidx(ii, jj)].conjugate()).scale_real(-R::one());
-                        }
-                    }
-                    Storev::Rowwise => {
-                        for jj in 0..ii {
-                            t_data[tidx(jj, ii)] =
-                                (taui * v_data[vidx(jj, ii)]).scale_real(-R::one());
-                        }
-                    }
-                }
+            tri(
+                &mut tb,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                ii,
+                0,
+                tix(0, ii),
+                1,
+            )?;
+            tb[tix(ii, ii)] = taud[ii];
+        }
+    } else if lq {
+        tb[0] = taud[0];
+        for ii in 1..ku {
+            let m = (nu - 1 - ii) as i32; // N - I
+            for jj in 0..ii {
+                tb[tix(jj, ii)] = neg(taud[ii] * vd[vix(jj, ii)]);
             }
-            let jbound = lastv.min(prevlastv); // 1-based
-            match storev {
-                Storev::Columnwise => {
-                    // T(1:i-1,i) += -tau(i) * V(i+1:j,1:i-1)^T * V(i+1:j,i)
-                    let m = jbound as i32 - i1 as i32;
-                    let a = view2d(v_data, vidx(ii + 1, 0), ldvu, ii as i32);
-                    let x = view(v_data, vidx(ii + 1, ii), strided_len(m, 1));
-                    with_slice_mut(t.get_data_mut(), tidx(0, ii), ii, |y| {
+            if m > 0 {
+                let a = view2d(vd, vix(0, ii + 1), ldvu, m);
+                let alpha = neg(taud[ii]);
+                if complex {
+                    let b = view2d(vd, vix(ii, ii + 1), ldvu, m);
+                    let mut cbuf: Vec<T> = (0..ii).map(|jj| tb[tix(jj, ii)]).collect();
+                    let mut c = FortranArray::new(&cbuf, &[ii, 1]);
+                    gemm(
+                        Trans::NoTranspose,
+                        Trans::ConjugateTranspose,
+                        ii as i32,
+                        1,
+                        m,
+                        alpha,
+                        &a,
+                        ldv,
+                        &b,
+                        ldv,
+                        one,
+                        &mut c,
+                        ii as i32,
+                    )?;
+                    cbuf.copy_from_slice(c.get_data());
+                    for (jj, &val) in cbuf.iter().enumerate() {
+                        tb[tix(jj, ii)] = val;
+                    }
+                } else {
+                    let x = view(vd, vix(ii, ii + 1), strided_len(m, ldvu));
+                    upd(&mut tb, ii, tix(0, ii), 1, &|y| {
                         gemv(
-                            trans,
-                            m,
+                            Trans::NoTranspose,
                             ii as i32,
-                            taui.scale_real(-R::one()),
+                            m,
+                            alpha,
                             &a,
                             ldv,
                             &x,
-                            1,
+                            ldv,
                             one,
                             y,
                             1,
                         )
                     })?;
                 }
-                Storev::Rowwise => {
-                    // T(1:i-1,i) += -tau(i) * V(1:i-1,i+1:j) * V(i,i+1:j)^H
-                    // (complex: `V`'s conjugate must land on the vector
-                    // operand, which `gemv` can't express — only `gemm`'s
-                    // `transb` can conjugate a non-`A` operand — so the
-                    // reference itself switches to `*GEMM` there; real
-                    // conjugation is a no-op, so the reference stays on
-                    // `*GEMV`, matched here via `conjugate_rowwise`.)
-                    let nn = jbound as i32 - i1 as i32;
-                    let a = view2d(v_data, vidx(0, ii + 1), ldvu, nn);
-                    if conjugate_rowwise {
-                        let b = view2d(v_data, vidx(ii, ii + 1), ldvu, nn);
-                        with_slice_mut2d(t.get_data_mut(), tidx(0, ii), ii, ldtu, |y| {
-                            gemm(
-                                Trans::NoTranspose,
-                                Trans::ConjugateTranspose,
-                                ii as i32,
-                                1,
-                                nn,
-                                taui.scale_real(-R::one()),
-                                &a,
-                                ldv,
-                                &b,
-                                ldv,
-                                one,
-                                y,
-                                ldt,
-                            )
-                        })?;
-                    } else {
-                        let x = view(v_data, vidx(ii, ii + 1), strided_len(nn, ldvu));
-                        with_slice_mut(t.get_data_mut(), tidx(0, ii), ii, |y| {
-                            gemv(
-                                Trans::NoTranspose,
-                                ii as i32,
-                                nn,
-                                taui.scale_real(-R::one()),
-                                &a,
-                                ldv,
-                                &x,
-                                ldv,
-                                one,
-                                y,
-                                1,
-                            )
-                        })?;
-                    }
-                }
             }
-            // T(1:i-1,i) := T(1:i-1,1:i-1) * T(1:i-1,i)
-            let a = view2d(t.get_data(), tidx(0, 0), ldtu, ii as i32);
-            with_slice_mut(t.get_data_mut(), tidx(0, ii), ii, |x| {
-                trmv(
-                    Uplo::Upper,
-                    Trans::NoTranspose,
-                    Diag::NonUnit,
-                    ii as i32,
-                    &a,
-                    ldt,
-                    x,
-                    1,
-                )
-            })?;
-            t.get_data_mut()[tidx(ii, ii)] = taui;
-            prevlastv = if ii > 0 { prevlastv.max(lastv) } else { lastv };
+            tri(
+                &mut tb,
+                Uplo::Upper,
+                Trans::NoTranspose,
+                ii,
+                0,
+                tix(0, ii),
+                1,
+            )?;
+            tb[tix(ii, ii)] = taud[ii];
         }
-    } else {
-        let mut prevlastv = 1usize; // 1-based
-        // As in the Forward branch: the search is `DO LASTV = 1, I-1`, so a
-        // zero-trip search (`I == 1`) still leaves `LASTV = 1`.
-        let mut lastv: usize; // 1-based
-        for ii in (0..ku).rev() {
-            let i1 = ii + 1; // 1-based I
-            if tau_data[ii] == zero {
-                let t_data = t.get_data_mut();
-                for jj in ii..ku {
-                    t_data[tidx(jj, ii)] = zero;
-                }
-                continue;
+    } else if lqt {
+        tb[0] = taud[0].conjugate();
+        for ii in 1..ku {
+            let m = (nu - 1 - ii) as i32;
+            for jj in 0..ii {
+                tb[tix(ii, jj)] = neg((taud[ii] * vd[vix(jj, ii)]).conjugate());
             }
-            let taui = tau_data[ii];
-            if i1 < ku {
-                // Skip leading zeros: search V's row/column 1 upto I-1. Only
-                // reassign `lastv` when that range is nonempty (I > 1).
-                // A zero-trip Fortran `DO` still sets its variable to the loop's
-                // initial value (here 1), so `lastv` is reset on every pass.
-                if i1 <= 1 {
-                    lastv = 1;
-                } else {
-                    lastv = i1; // 1-based sentinel, "none found"
-                    match storev {
-                        Storev::Columnwise => {
-                            for lv in 1..i1 {
-                                if v_data[vidx(lv - 1, ii)] != zero {
-                                    lastv = lv;
-                                    break;
-                                }
-                            }
-                        }
-                        Storev::Rowwise => {
-                            for lv in 1..i1 {
-                                if v_data[vidx(ii, lv - 1)] != zero {
-                                    lastv = lv;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-                let fixed0 = nu - ku + ii; // 0-based row/col for V(N-K+I, *) or V(*, N-K+I)
-                {
-                    let t_data = t.get_data_mut();
-                    match storev {
-                        Storev::Columnwise => {
-                            for jj in (ii + 1)..ku {
-                                t_data[tidx(jj, ii)] = (taui
-                                    * v_data[vidx(fixed0, jj)].conjugate())
-                                .scale_real(-R::one());
-                            }
-                        }
-                        Storev::Rowwise => {
-                            for jj in (ii + 1)..ku {
-                                t_data[tidx(jj, ii)] =
-                                    (taui * v_data[vidx(jj, fixed0)]).scale_real(-R::one());
-                            }
-                        }
-                    }
-                }
-                let jbound = lastv.max(prevlastv); // 1-based
-                let ylen = ku - i1;
-                match storev {
-                    Storev::Columnwise => {
-                        // T(i+1:k,i) += -tau(i) * V(j:n-k+i,i+1:k)^T * V(j:n-k+i,i)
-                        let m = nu as i32 - ku as i32 + i1 as i32 - jbound as i32;
-                        let a = view2d(v_data, vidx(jbound - 1, ii + 1), ldvu, ylen as i32);
-                        let x = view(v_data, vidx(jbound - 1, ii), strided_len(m, 1));
-                        with_slice_mut(t.get_data_mut(), tidx(ii + 1, ii), ylen, |y| {
-                            gemv(
-                                trans,
-                                m,
-                                ylen as i32,
-                                taui.scale_real(-R::one()),
-                                &a,
-                                ldv,
-                                &x,
-                                1,
-                                one,
-                                y,
-                                1,
-                            )
-                        })?;
-                    }
-                    Storev::Rowwise => {
-                        // T(i+1:k,i) += -tau(i) * V(i+1:k,j:n-k+i) * V(i,j:n-k+i)^H
-                        // (see the Forward branch's Rowwise arm for why this
-                        // is `*GEMM` for complex, `*GEMV` for real.)
-                        let nn = nu as i32 - ku as i32 + i1 as i32 - jbound as i32;
-                        let a = view2d(v_data, vidx(ii + 1, jbound - 1), ldvu, nn);
-                        if conjugate_rowwise {
-                            let b = view2d(v_data, vidx(ii, jbound - 1), ldvu, nn);
-                            with_slice_mut2d(
-                                t.get_data_mut(),
-                                tidx(ii + 1, ii),
-                                ylen,
-                                ldtu,
-                                |y| {
-                                    gemm(
-                                        Trans::NoTranspose,
-                                        Trans::ConjugateTranspose,
-                                        ylen as i32,
-                                        1,
-                                        nn,
-                                        taui.scale_real(-R::one()),
-                                        &a,
-                                        ldv,
-                                        &b,
-                                        ldv,
-                                        one,
-                                        y,
-                                        ldt,
-                                    )
-                                },
-                            )?;
-                        } else {
-                            let x = view(v_data, vidx(ii, jbound - 1), strided_len(nn, ldvu));
-                            with_slice_mut(t.get_data_mut(), tidx(ii + 1, ii), ylen, |y| {
-                                gemv(
-                                    Trans::NoTranspose,
-                                    ylen as i32,
-                                    nn,
-                                    taui.scale_real(-R::one()),
-                                    &a,
-                                    ldv,
-                                    &x,
-                                    ldv,
-                                    one,
-                                    y,
-                                    1,
-                                )
-                            })?;
-                        }
-                    }
-                }
-                // T(i+1:k,i) := T(i+1:k,i+1:k) * T(i+1:k,i)
-                let a = view2d(t.get_data(), tidx(ii + 1, ii + 1), ldtu, ylen as i32);
-                with_slice_mut(t.get_data_mut(), tidx(ii + 1, ii), ylen, |x| {
-                    trmv(
-                        Uplo::Lower,
+            if m > 0 {
+                let alpha = neg(taud[ii].conjugate());
+                if complex {
+                    let a = view2d(vd, vix(ii, ii + 1), ldvu, m);
+                    let b = view2d(vd, vix(0, ii + 1), ldvu, m);
+                    let cbuf: Vec<T> = (0..ii).map(|jj| tb[tix(ii, jj)]).collect();
+                    let mut c = FortranArray::new(&cbuf, &[1, ii]);
+                    gemm(
                         Trans::NoTranspose,
-                        Diag::NonUnit,
-                        ylen as i32,
-                        &a,
-                        ldt,
-                        x,
+                        Trans::ConjugateTranspose,
                         1,
-                    )
-                })?;
-                prevlastv = if i1 > 1 { prevlastv.min(lastv) } else { lastv };
+                        ii as i32,
+                        m,
+                        alpha,
+                        &a,
+                        ldv,
+                        &b,
+                        ldv,
+                        one,
+                        &mut c,
+                        1,
+                    )?;
+                    for (jj, &val) in c.get_data().iter().enumerate() {
+                        tb[tix(ii, jj)] = val;
+                    }
+                } else {
+                    let a = view2d(vd, vix(0, ii + 1), ldvu, m);
+                    let x = view(vd, vix(ii, ii + 1), strided_len(m, ldvu));
+                    upd(&mut tb, ii, tix(ii, 0), ldtu, &|y| {
+                        gemv(
+                            Trans::NoTranspose,
+                            ii as i32,
+                            m,
+                            alpha,
+                            &a,
+                            ldv,
+                            &x,
+                            ldv,
+                            one,
+                            y,
+                            1,
+                        )
+                    })?;
+                }
             }
-            t.get_data_mut()[tidx(ii, ii)] = taui;
+            tri(
+                &mut tb,
+                Uplo::Lower,
+                Trans::Transpose,
+                ii,
+                0,
+                tix(ii, 0),
+                ldtu,
+            )?;
+            tb[tix(ii, ii)] = taud[ii].conjugate();
+        }
+    } else if ql {
+        tb[tix(ku - 1, ku - 1)] = taud[ku - 1];
+        for i in 2..=ku {
+            let (kmi, nmi) = (ku - i, nu - i); // 0-based KMI-1, NMI-1
+            tb[tix(kmi, kmi)] = taud[kmi];
+            for j in 1..i {
+                tb[tix(kmi + j, kmi)] = neg(taud[kmi] * vd[vix(nmi, kmi + j)].conjugate());
+            }
+            let m = (nu - i) as i32;
+            if m > 0 {
+                let a = view2d(vd, vix(0, kmi + 1), ldvu, (i - 1) as i32);
+                let x = view(vd, vix(0, kmi), strided_len(m, 1));
+                let alpha = neg(taud[kmi]);
+                upd(&mut tb, i - 1, tix(kmi + 1, kmi), 1, &|y| {
+                    gemv(trans, m, (i - 1) as i32, alpha, &a, ldv, &x, 1, one, y, 1)
+                })?;
+            }
+            tri(
+                &mut tb,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                i - 1,
+                tix(kmi + 1, kmi + 1),
+                tix(kmi + 1, kmi),
+                1,
+            )?;
+        }
+    } else if rq {
+        tb[tix(ku - 1, ku - 1)] = taud[ku - 1];
+        for i in 2..=ku {
+            let (kmi, nmi) = (ku - i, nu - i);
+            tb[tix(kmi, kmi)] = taud[kmi];
+            for j in 1..i {
+                tb[tix(kmi + j, kmi)] = neg(taud[kmi] * vd[vix(kmi + j, nmi)]);
+            }
+            let m = (nu - i) as i32;
+            if m > 0 {
+                let a = view2d(vd, vix(kmi + 1, 0), ldvu, m);
+                let alpha = neg(taud[kmi]);
+                if complex {
+                    let b = view2d(vd, vix(kmi, 0), ldvu, m);
+                    let cbuf: Vec<T> = (1..i).map(|j| tb[tix(kmi + j, kmi)]).collect();
+                    let mut c = FortranArray::new(&cbuf, &[i - 1, 1]);
+                    gemm(
+                        Trans::NoTranspose,
+                        Trans::ConjugateTranspose,
+                        (i - 1) as i32,
+                        1,
+                        m,
+                        alpha,
+                        &a,
+                        ldv,
+                        &b,
+                        ldv,
+                        one,
+                        &mut c,
+                        (i - 1) as i32,
+                    )?;
+                    for (j, &val) in c.get_data().iter().enumerate() {
+                        tb[tix(kmi + 1 + j, kmi)] = val;
+                    }
+                } else {
+                    let x = view(vd, vix(kmi, 0), strided_len(m, ldvu));
+                    upd(&mut tb, i - 1, tix(kmi + 1, kmi), 1, &|y| {
+                        gemv(
+                            Trans::NoTranspose,
+                            (i - 1) as i32,
+                            m,
+                            alpha,
+                            &a,
+                            ldv,
+                            &x,
+                            ldv,
+                            one,
+                            y,
+                            1,
+                        )
+                    })?;
+                }
+            }
+            tri(
+                &mut tb,
+                Uplo::Lower,
+                Trans::NoTranspose,
+                i - 1,
+                tix(kmi + 1, kmi + 1),
+                tix(kmi + 1, kmi),
+                1,
+            )?;
+        }
+    } else if rqt {
+        tb[tix(ku - 1, ku - 1)] = taud[ku - 1].conjugate();
+        for i in 2..=ku {
+            let (kmi, nmi) = (ku - i, nu - i);
+            tb[tix(kmi, kmi)] = taud[kmi].conjugate();
+            for j in 1..i {
+                tb[tix(kmi, kmi + j)] = neg((taud[kmi] * vd[vix(kmi + j, nmi)]).conjugate());
+            }
+            let m = (nu - i) as i32;
+            if m > 0 {
+                let alpha = neg(taud[kmi].conjugate());
+                if complex {
+                    let a = view2d(vd, vix(kmi, 0), ldvu, m);
+                    let b = view2d(vd, vix(kmi + 1, 0), ldvu, m);
+                    let cbuf: Vec<T> = (1..i).map(|j| tb[tix(kmi, kmi + j)]).collect();
+                    let mut c = FortranArray::new(&cbuf, &[1, i - 1]);
+                    gemm(
+                        Trans::NoTranspose,
+                        Trans::ConjugateTranspose,
+                        1,
+                        (i - 1) as i32,
+                        m,
+                        alpha,
+                        &a,
+                        ldv,
+                        &b,
+                        ldv,
+                        one,
+                        &mut c,
+                        1,
+                    )?;
+                    for (j, &val) in c.get_data().iter().enumerate() {
+                        tb[tix(kmi, kmi + 1 + j)] = val;
+                    }
+                } else {
+                    let a = view2d(vd, vix(kmi + 1, 0), ldvu, m);
+                    let x = view(vd, vix(kmi, 0), strided_len(m, ldvu));
+                    upd(&mut tb, i - 1, tix(kmi, kmi + 1), ldtu, &|y| {
+                        gemv(
+                            Trans::NoTranspose,
+                            (i - 1) as i32,
+                            m,
+                            alpha,
+                            &a,
+                            ldv,
+                            &x,
+                            ldv,
+                            one,
+                            y,
+                            1,
+                        )
+                    })?;
+                }
+            }
+            tri(
+                &mut tb,
+                Uplo::Upper,
+                Trans::Transpose,
+                i - 1,
+                tix(kmi + 1, kmi + 1),
+                tix(kmi, kmi + 1),
+                ldtu,
+            )?;
         }
     }
+    t.get_data_mut().copy_from_slice(&tb);
     Ok(())
 }

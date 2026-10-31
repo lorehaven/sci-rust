@@ -60,6 +60,7 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
+use crate::helpers::set_work1;
 use crate::ilaenv::ilaenv;
 use crate::larf1l::{clarf1l, dlarf1l, slarf1l, zlarf1l};
 use crate::larfb::{clarfb, dlarfb, slarfb, zlarfb};
@@ -302,6 +303,7 @@ fn ormql<T: Scalar<Real = R> + Number, R: RealScalar>(
 ) -> Result<()> {
     let nq = check(side, m, n, k, lda, ldc)?;
     if m == 0 || n == 0 {
+        set_work1(work, 1);
         return Ok(());
     }
     let left = side == Side::Left;
@@ -319,7 +321,9 @@ fn ormql<T: Scalar<Real = R> + Number, R: RealScalar>(
         nbmin = 2.max(ilaenv(2, name, &opts, m, n, k, -1));
     }
     if nb < nbmin || nb >= k {
-        return orm2l(side, trans, m, n, k, a, lda, tau, c, ldc, work);
+        orm2l(side, trans, m, n, k, a, lda, tau, c, ldc, work)?;
+        set_work1(work, lwkopt);
+        return Ok(());
     }
     let forward = (left && notran) || (!left && !notran);
     let (i1, i2, i3) = if forward {
@@ -380,5 +384,6 @@ fn ormql<T: Scalar<Real = R> + Number, R: RealScalar>(
         c.get_data_mut()[..len].copy_from_slice(cblk.get_data());
         i += i3;
     }
+    set_work1(work, lwkopt);
     Ok(())
 }

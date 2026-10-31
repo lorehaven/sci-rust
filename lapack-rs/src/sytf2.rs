@@ -322,11 +322,12 @@ where
                     let d11 = re(a[ix(k, k)]) / d;
                     let tt = one / (d11 * d22 - one);
                     let d12 = a[ix(k - 1, k)].div_real(d);
-                    let d = tt / d;
                     for j in (1..=k - 2).rev() {
-                        let wkm1 =
-                            cr(d) * (cr(d11) * a[ix(j, k - 1)] - d12.conjugate() * a[ix(j, k)]);
-                        let wk = cr(d) * (cr(d22) * a[ix(j, k)] - d12 * a[ix(j, k - 1)]);
+                        let wkm1 = cr(tt)
+                            * (cr(d11) * a[ix(j, k - 1)] - d12.conjugate() * a[ix(j, k)])
+                                .fortran_div(cr(d));
+                        let wk = cr(tt)
+                            * (cr(d22) * a[ix(j, k)] - d12 * a[ix(j, k - 1)]).fortran_div(cr(d));
                         for i in (1..=j).rev() {
                             a[ix(i, j)] = a[ix(i, j)]
                                 - a[ix(i, k)] * wk.conjugate()
@@ -341,10 +342,9 @@ where
                     let d22 = a[ix(k - 1, k - 1)].fortran_div(d12);
                     let d11 = a[ix(k, k)].fortran_div(d12);
                     let t = cone.fortran_div(d11 * d22 - cone);
-                    let d12 = t.fortran_div(d12);
                     for j in (1..=k - 2).rev() {
-                        let wkm1 = d12 * (d11 * a[ix(j, k - 1)] - a[ix(j, k)]);
-                        let wk = d12 * (d22 * a[ix(j, k)] - a[ix(j, k - 1)]);
+                        let wkm1 = t * (d11 * a[ix(j, k - 1)] - a[ix(j, k)]).fortran_div(d12);
+                        let wk = t * (d22 * a[ix(j, k)] - a[ix(j, k - 1)]).fortran_div(d12);
                         for i in (1..=j).rev() {
                             a[ix(i, j)] = a[ix(i, j)] - a[ix(i, k)] * wk - a[ix(i, k - 1)] * wkm1;
                         }
@@ -359,11 +359,12 @@ where
                     let d22 = re(a[ix(k, k)]) / d;
                     let tt = one / (d11 * d22 - one);
                     let d21 = a[ix(k + 1, k)].div_real(d);
-                    let d = tt / d;
                     for j in k + 2..=n {
-                        let wk = cr(d) * (cr(d11) * a[ix(j, k)] - d21 * a[ix(j, k + 1)]);
-                        let wkp1 =
-                            cr(d) * (cr(d22) * a[ix(j, k + 1)] - d21.conjugate() * a[ix(j, k)]);
+                        let wk = cr(tt)
+                            * (cr(d11) * a[ix(j, k)] - d21 * a[ix(j, k + 1)]).fortran_div(cr(d));
+                        let wkp1 = cr(tt)
+                            * (cr(d22) * a[ix(j, k + 1)] - d21.conjugate() * a[ix(j, k)])
+                                .fortran_div(cr(d));
                         for i in j..=n {
                             a[ix(i, j)] = a[ix(i, j)]
                                 - a[ix(i, k)] * wk.conjugate()
@@ -378,10 +379,9 @@ where
                     let d11 = a[ix(k + 1, k + 1)].fortran_div(d21);
                     let d22 = a[ix(k, k)].fortran_div(d21);
                     let t = cone.fortran_div(d11 * d22 - cone);
-                    let d21 = t.fortran_div(d21);
                     for j in k + 2..=n {
-                        let wk = d21 * (d11 * a[ix(j, k)] - a[ix(j, k + 1)]);
-                        let wkp1 = d21 * (d22 * a[ix(j, k + 1)] - a[ix(j, k)]);
+                        let wk = t * (d11 * a[ix(j, k)] - a[ix(j, k + 1)]).fortran_div(d21);
+                        let wkp1 = t * (d22 * a[ix(j, k + 1)] - a[ix(j, k)]).fortran_div(d21);
                         for i in j..=n {
                             a[ix(i, j)] = a[ix(i, j)] - a[ix(i, k)] * wk - a[ix(i, k + 1)] * wkp1;
                         }

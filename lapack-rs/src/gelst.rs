@@ -17,6 +17,7 @@
 
 #![allow(
     redundant_semicolons,
+    non_snake_case,
     clippy::all,
     clippy::pedantic,
     clippy::nursery,
@@ -54,6 +55,7 @@ use fortran_array::prelude::*;
 use num::complex::Complex;
 use num::{One, Zero};
 
+use crate::blas::lsame::lsame;
 use crate::error::{LapackError, Result};
 use crate::gelqt::{cgelqt, dgelqt, sgelqt, zgelqt};
 use crate::gemlqt::{cgemlqt, dgemlqt, sgemlqt, zgemlqt};
@@ -97,6 +99,16 @@ const fn imin(a: i32, b: i32) -> i32 {
 #[allow(dead_code)]
 fn fsign<R: RealScalar>(a: R, b: R) -> R {
     a.abs().copysign(b)
+}
+
+/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
+#[allow(dead_code)]
+fn fexponent<R: RealScalar>(x: R) -> i32 {
+    if x == R::zero() || !x.is_finite() {
+        return 0;
+    }
+    let (m, e, _) = num::Float::integer_decode(x);
+    i32::from(e) + (64 - m.leading_zeros() as i32)
 }
 
 /// Fortran `INT(x)` of a real.
@@ -229,7 +241,7 @@ pub fn sgelst(
     smlnum = (slamch(MachineParam::SafeMin) / slamch(MachineParam::Precision));
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = slange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -266,7 +278,7 @@ pub fn sgelst(
         brow = n;
     }
     bnrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = slange(Norm::Max, brow, nrhs, b, ldb, &mut w2_);
@@ -295,7 +307,7 @@ pub fn sgelst(
             );
             let mut w2_ = mwin(work, (1 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
-            let w4_n = ((nb) * (n)).max(1);
+            let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             sgeqrt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
@@ -427,7 +439,7 @@ pub fn sgelst(
             );
             let mut w2_ = mwin(work, (1 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
-            let w4_n = ((nb) * (m)).max(1);
+            let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             sgelqt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
@@ -552,66 +564,73 @@ pub fn sgelst(
             scllen = m;
         }
     }
-    if (iascl == 1) {
+    if ((iascl == ibscl) && (iascl != 0)) {
         {
-            slascl(
-                MatrixType::General,
-                0,
-                0,
-                anrm,
-                smlnum,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
+            slascl(MatrixType::General, 0, 0, anrm, bnrm, scllen, nrhs, b, ldb)?;
             info = 0;
         }
-    } else if (iascl == 2) {
-        {
-            slascl(
-                MatrixType::General,
-                0,
-                0,
-                anrm,
-                bignum,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
+    } else {
+        if (iascl == 1) {
+            {
+                slascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    anrm,
+                    smlnum,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
+        } else if (iascl == 2) {
+            {
+                slascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    anrm,
+                    bignum,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
         }
-    }
-    if (ibscl == 1) {
-        {
-            slascl(
-                MatrixType::General,
-                0,
-                0,
-                smlnum,
-                bnrm,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
-        }
-    } else if (ibscl == 2) {
-        {
-            slascl(
-                MatrixType::General,
-                0,
-                0,
-                bignum,
-                bnrm,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
+        if (ibscl == 1) {
+            {
+                slascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    smlnum,
+                    bnrm,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
+        } else if (ibscl == 2) {
+            {
+                slascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    bignum,
+                    bnrm,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
         }
     }
     work[1_i32] = {
@@ -738,7 +757,7 @@ pub fn dgelst(
     smlnum = (dlamch(MachineParam::SafeMin) / dlamch(MachineParam::Precision));
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = dlange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -772,7 +791,7 @@ pub fn dgelst(
         brow = n;
     }
     bnrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = dlange(Norm::Max, brow, nrhs, b, ldb, &mut w2_);
@@ -801,7 +820,7 @@ pub fn dgelst(
             );
             let mut w2_ = mwin(work, (1 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
-            let w4_n = ((nb) * (n)).max(1);
+            let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             dgeqrt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
@@ -933,7 +952,7 @@ pub fn dgelst(
             );
             let mut w2_ = mwin(work, (1 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
-            let w4_n = ((nb) * (m)).max(1);
+            let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             dgelqt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
@@ -1058,66 +1077,73 @@ pub fn dgelst(
             scllen = m;
         }
     }
-    if (iascl == 1) {
+    if ((iascl == ibscl) && (iascl != 0)) {
         {
-            dlascl(
-                MatrixType::General,
-                0,
-                0,
-                anrm,
-                smlnum,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
+            dlascl(MatrixType::General, 0, 0, anrm, bnrm, scllen, nrhs, b, ldb)?;
             info = 0;
         }
-    } else if (iascl == 2) {
-        {
-            dlascl(
-                MatrixType::General,
-                0,
-                0,
-                anrm,
-                bignum,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
+    } else {
+        if (iascl == 1) {
+            {
+                dlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    anrm,
+                    smlnum,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
+        } else if (iascl == 2) {
+            {
+                dlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    anrm,
+                    bignum,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
         }
-    }
-    if (ibscl == 1) {
-        {
-            dlascl(
-                MatrixType::General,
-                0,
-                0,
-                smlnum,
-                bnrm,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
-        }
-    } else if (ibscl == 2) {
-        {
-            dlascl(
-                MatrixType::General,
-                0,
-                0,
-                bignum,
-                bnrm,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
+        if (ibscl == 1) {
+            {
+                dlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    smlnum,
+                    bnrm,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
+        } else if (ibscl == 2) {
+            {
+                dlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    bignum,
+                    bnrm,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
         }
     }
     work[1_i32] = fr(lwopt);
@@ -1247,7 +1273,7 @@ pub fn cgelst(
     smlnum = (slamch(MachineParam::SafeMin) / slamch(MachineParam::Precision));
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = clange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -1284,7 +1310,7 @@ pub fn cgelst(
         brow = n;
     }
     bnrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = clange(Norm::Max, brow, nrhs, b, ldb, &mut w2_);
@@ -1313,7 +1339,7 @@ pub fn cgelst(
             );
             let mut w2_ = mwin(work, (1 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
-            let w4_n = ((nb) * (n)).max(1);
+            let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             cgeqrt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
@@ -1445,7 +1471,7 @@ pub fn cgelst(
             );
             let mut w2_ = mwin(work, (1 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
-            let w4_n = ((nb) * (m)).max(1);
+            let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             cgelqt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
@@ -1570,66 +1596,73 @@ pub fn cgelst(
             scllen = m;
         }
     }
-    if (iascl == 1) {
+    if ((iascl == ibscl) && (iascl != 0)) {
         {
-            clascl(
-                MatrixType::General,
-                0,
-                0,
-                anrm,
-                smlnum,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
+            clascl(MatrixType::General, 0, 0, anrm, bnrm, scllen, nrhs, b, ldb)?;
             info = 0;
         }
-    } else if (iascl == 2) {
-        {
-            clascl(
-                MatrixType::General,
-                0,
-                0,
-                anrm,
-                bignum,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
+    } else {
+        if (iascl == 1) {
+            {
+                clascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    anrm,
+                    smlnum,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
+        } else if (iascl == 2) {
+            {
+                clascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    anrm,
+                    bignum,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
         }
-    }
-    if (ibscl == 1) {
-        {
-            clascl(
-                MatrixType::General,
-                0,
-                0,
-                smlnum,
-                bnrm,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
-        }
-    } else if (ibscl == 2) {
-        {
-            clascl(
-                MatrixType::General,
-                0,
-                0,
-                bignum,
-                bnrm,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
+        if (ibscl == 1) {
+            {
+                clascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    smlnum,
+                    bnrm,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
+        } else if (ibscl == 2) {
+            {
+                clascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    bignum,
+                    bnrm,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
         }
     }
     work[1_i32] = T::from_real({
@@ -1756,7 +1789,7 @@ pub fn zgelst(
     smlnum = (dlamch(MachineParam::SafeMin) / dlamch(MachineParam::Precision));
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = zlange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -1790,7 +1823,7 @@ pub fn zgelst(
         brow = n;
     }
     bnrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = zlange(Norm::Max, brow, nrhs, b, ldb, &mut w2_);
@@ -1819,7 +1852,7 @@ pub fn zgelst(
             );
             let mut w2_ = mwin(work, (1 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
-            let w4_n = ((nb) * (n)).max(1);
+            let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             zgeqrt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
@@ -1951,7 +1984,7 @@ pub fn zgelst(
             );
             let mut w2_ = mwin(work, (1 - 1), w2_ld, w2_c);
             let w2_o = w2_.clone();
-            let w4_n = ((nb) * (m)).max(1);
+            let w4_n = (work.len() as i32 - (((mn * nb) + 1) - 1)).max(1);
             let mut w4_ = vwin(work, (((mn * nb) + 1) - 1), w4_n);
             let w4_o = w4_.clone();
             zgelqt(m, n, nb, a, lda, &mut w2_, nb, &mut w4_)?;
@@ -2076,66 +2109,73 @@ pub fn zgelst(
             scllen = m;
         }
     }
-    if (iascl == 1) {
+    if ((iascl == ibscl) && (iascl != 0)) {
         {
-            zlascl(
-                MatrixType::General,
-                0,
-                0,
-                anrm,
-                smlnum,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
+            zlascl(MatrixType::General, 0, 0, anrm, bnrm, scllen, nrhs, b, ldb)?;
             info = 0;
         }
-    } else if (iascl == 2) {
-        {
-            zlascl(
-                MatrixType::General,
-                0,
-                0,
-                anrm,
-                bignum,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
+    } else {
+        if (iascl == 1) {
+            {
+                zlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    anrm,
+                    smlnum,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
+        } else if (iascl == 2) {
+            {
+                zlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    anrm,
+                    bignum,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
         }
-    }
-    if (ibscl == 1) {
-        {
-            zlascl(
-                MatrixType::General,
-                0,
-                0,
-                smlnum,
-                bnrm,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
-        }
-    } else if (ibscl == 2) {
-        {
-            zlascl(
-                MatrixType::General,
-                0,
-                0,
-                bignum,
-                bnrm,
-                scllen,
-                nrhs,
-                b,
-                ldb,
-            )?;
-            info = 0;
+        if (ibscl == 1) {
+            {
+                zlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    smlnum,
+                    bnrm,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
+        } else if (ibscl == 2) {
+            {
+                zlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    bignum,
+                    bnrm,
+                    scllen,
+                    nrhs,
+                    b,
+                    ldb,
+                )?;
+                info = 0;
+            }
         }
     }
     work[1_i32] = T::from_real(fr(lwopt));

@@ -45,6 +45,7 @@
 //! when `n < 4`; the copy-back order reproduces that.
 //! This function is part of the LAPACK library.
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
@@ -219,7 +220,7 @@ fn lasd1<R: RealScalar>(
     let idxp = coltyp + nu;
 
     // Scale.
-    let mut orgnrm = alpha.abs().max(beta.abs());
+    let mut orgnrm = alpha.abs().gmax(beta.abs());
     d[nl + 1] = zero;
     for i in 1..=n {
         let di: R = d[i];

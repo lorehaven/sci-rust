@@ -35,6 +35,7 @@ use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
 use crate::gebd2::{Larf1f, Larfg, gebd2};
+use crate::helpers::set_work1;
 use crate::ilaenv::ilaenv;
 use crate::labrd::labrd;
 use crate::larf1f::{clarf1f, dlarf1f, slarf1f, zlarf1f};
@@ -169,6 +170,7 @@ fn gebrd<T: Scalar<Real = R> + Number, R: RealScalar>(
     }
     let minmn = m.min(n);
     if minmn == 0 {
+        set_work1(work, 1);
         return Ok(());
     }
     let lwork = work.get_data().len() as i32;
@@ -183,12 +185,13 @@ fn gebrd<T: Scalar<Real = R> + Number, R: RealScalar>(
     let lwkopt = (m + n) * nb;
     let ldwrkx = m;
     let ldwrky = n;
+    let mut ws = m.max(n);
     let nx = if nb > 1 && nb < minmn {
         // Set the crossover point NX.
         let mut nxv = nb.max(ilaenv(3, name, " ", m, n, -1, -1));
         // Determine when to switch from blocked to unblocked code.
         if nxv < minmn {
-            let ws = lwkopt;
+            ws = lwkopt;
             if lwork < ws {
                 // Not enough work space for the optimal NB, consider using a
                 // smaller block size.
@@ -336,5 +339,6 @@ fn gebrd<T: Scalar<Real = R> + Number, R: RealScalar>(
     e.get_data_mut()[i - 1..i - 1 + ne].copy_from_slice(&eblk.get_data()[..ne]);
     tauq.get_data_mut()[i - 1..i - 1 + k].copy_from_slice(qblk.get_data());
     taup.get_data_mut()[i - 1..i - 1 + k].copy_from_slice(pblk.get_data());
+    set_work1(work, ws);
     Ok(())
 }

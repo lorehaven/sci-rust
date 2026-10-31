@@ -38,6 +38,7 @@
     clippy::many_single_char_names
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -72,7 +73,7 @@ macro_rules! pbequ_wrapper {
             for i in 1..nu {
                 sd[i] = abd[j + i * ld].real_part();
                 smin = smin.min(sd[i]);
-                *amax = amax.max(sd[i]);
+                *amax = (*amax).gmax(sd[i]);
             }
             if smin <= 0.0 {
                 for i in 0..nu {

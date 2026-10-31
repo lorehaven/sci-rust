@@ -57,6 +57,7 @@ use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
 use crate::options::Vect;
+use crate::helpers::set_work1;
 use crate::orglq::{
     cunglq, cunglq_work_size, dorglq, dorglq_work_size, sorglq, sorglq_work_size, zunglq,
     zunglq_work_size,
@@ -94,7 +95,15 @@ macro_rules! orgbr_wrapper {
             tau: &FortranArray<$t>,
             work: &mut FortranArray<$t>,
         ) -> Result<()> {
-            orgbr(vect, m, n, k, a, lda, tau, work, $qr, $lq)
+            orgbr(vect, m, n, k, a, lda, tau, work, $qr, $lq)?;
+            // WORK(1) = LWKOPT (1 for an empty matrix)
+            let lwkopt = if m == 0 || n == 0 {
+                1
+            } else {
+                work_size(vect, m, n, k, $qrs, $lqs)
+            };
+            set_work1(work, lwkopt);
+            Ok(())
         }
 
         /// The workspace length this routine performs best with.

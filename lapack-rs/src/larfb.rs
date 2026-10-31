@@ -437,6 +437,18 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
         }
     };
 
+    // The transposed `'T'` flags exist only for `larft`; the reference treats
+    // anything that is not `'C'`/`'F'` as row-wise/backward here.
+    let storev = if storev == Storev::Transposed {
+        Storev::Rowwise
+    } else {
+        storev
+    };
+    let direct = if direct == Direct::Transposed {
+        Direct::Backward
+    } else {
+        direct
+    };
     match (storev, direct, side) {
         // ---------------------------------------------------------------
         // STOREV = Columnwise, DIRECT = Forward: V1 (first K rows) unit
@@ -1144,6 +1156,7 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
             )?;
             sub_plain_cols(c.get_data_mut(), work.get_data(), col2);
         }
+        _ => unreachable!("the transposed flags are normalised above"),
     }
     Ok(())
 }

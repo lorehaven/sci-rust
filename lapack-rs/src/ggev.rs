@@ -56,6 +56,7 @@
     clippy::unnecessary_cast
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -287,11 +288,11 @@ pub(crate) fn normalise_real<R: RealScalar>(
         let mut temp = zero;
         if alphai[jc] == zero {
             for jr in 0..n {
-                temp = temp.max(v[jr + jc * ld].abs());
+                temp = temp.gmax(v[jr + jc * ld].abs());
             }
         } else {
             for jr in 0..n {
-                temp = temp.max(v[jr + jc * ld].abs() + v[jr + (jc + 1) * ld].abs());
+                temp = temp.gmax(v[jr + jc * ld].abs() + v[jr + (jc + 1) * ld].abs());
             }
         }
         if temp < smlnum {
@@ -513,7 +514,7 @@ where
     for jc in 0..n {
         let mut temp = zero;
         for jr in 0..n {
-            temp = temp.max(v[jr + jc * ld].abs1());
+            temp = temp.gmax(v[jr + jc * ld].abs1());
         }
         if temp < smlnum {
             continue;

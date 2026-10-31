@@ -730,8 +730,11 @@ fn syevxr_2stage<T: Scalar<Real = R> + Number, R: RealScalar>(
         iscale = true;
         sigma = rmin / anrm;
     } else if anrm > rmax {
-        iscale = true;
+        // An infinite norm gives sigma = 0: leave such a matrix unscaled.
         sigma = rmax / anrm;
+        if sigma > zero {
+            iscale = true;
+        }
     }
     if iscale {
         let ldau = lda as usize;
@@ -816,9 +819,8 @@ fn syevxr_2stage<T: Scalar<Real = R> + Number, R: RealScalar>(
         }
     }
     if iscale {
-        let imax = if info == 0 { m } else { info - 1 };
         let alpha = one / sigma;
-        for v in &mut w.get_data_mut()[..imax.max(0) as usize] {
+        for v in &mut w.get_data_mut()[..m.max(0) as usize] {
             *v = alpha * *v;
         }
     }

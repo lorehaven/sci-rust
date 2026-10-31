@@ -56,6 +56,7 @@
 //! labelled `loop` in which every `GO TO 60` is a `continue`. This function is
 //! part of the LAPACK library.
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
@@ -592,7 +593,7 @@ where
             // Compute shift. First, test if shifting would ruin relative
             // accuracy, and if so set the shift to zero.
             let mut shift;
-            if tol >= zero && nr * tol * (smin / smax) <= eps.max(cst(0.01) * tol) {
+            if tol >= zero && nr * tol * (smin / smax) <= eps.gmax(cst(0.01) * tol) {
                 // Use a zero shift to avoid loss of relative accuracy.
                 shift = zero;
             } else {

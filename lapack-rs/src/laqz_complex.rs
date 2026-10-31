@@ -59,6 +59,7 @@
     clippy::single_match_else
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -970,7 +971,7 @@ macro_rules! laqz_cplx {
                 if ihi == kwtop {
                     alpha[(kwtop - 1) as usize] = a[ia(kwtop, kwtop)];
                     beta[(kwtop - 1) as usize] = b[ib(kwtop, kwtop)];
-                    if s.modulus() <= smlnum.max(ulp * a[ia(kwtop, kwtop)].modulus()) {
+                    if s.modulus() <= smlnum.gmax(ulp * a[ia(kwtop, kwtop)].modulus()) {
                         if kwtop > ilo {
                             a[ia(kwtop, kwtop - 1)] = CZERO;
                         }
@@ -1308,7 +1309,7 @@ macro_rules! laqz_cplx {
                         break;
                     }
                     if a[ia(istop, istop - 1)].modulus()
-                        <= smlnum.max(
+                        <= smlnum.gmax(
                             ulp * (a[ia(istop, istop)].modulus()
                                 + a[ia(istop - 1, istop - 1)].modulus()),
                         )
@@ -1319,7 +1320,7 @@ macro_rules! laqz_cplx {
                         eshift = CZERO;
                     }
                     if a[ia(istart + 1, istart)].modulus()
-                        <= smlnum.max(
+                        <= smlnum.gmax(
                             ulp * (a[ia(istart, istart)].modulus()
                                 + a[ia(istart + 1, istart + 1)].modulus()),
                         )
@@ -1349,6 +1350,8 @@ macro_rules! laqz_cplx {
                     let mut k = istop;
                     while k >= istart2 {
                         if b[ib(k, k)].modulus() < btol {
+                            b[ib(k, k)] =
+                                Complex::new(<$r as num::Zero>::zero(), <$r as num::Zero>::zero());
                             let mut k2 = k;
                             while k2 >= istart2 + 1 {
                                 $lartg(

@@ -27,7 +27,7 @@ use fortran_array::prelude::*;
 use num::complex::Complex;
 
 use crate::error::{LapackError, Result};
-use crate::helpers::lu::{dot_buf, gemv_buf, lacgv_inc, rscal_inc, scal_inc};
+use crate::helpers::lu::{dot_buf, gemm_buf, gemv_buf, lacgv_inc, rscal_inc, scal_inc};
 use crate::options::{Trans, Uplo};
 
 macro_rules! lauu2_wrapper {
@@ -81,6 +81,62 @@ pub(crate) fn lauu2<T: Scalar + Number>(
     }
     let one = T::one();
     let ix = |i: usize, j: usize| off + (i - 1) + (j - 1) * lda;
+    if complex {
+        // Level-3 form: each diagonal entry multiplies its own column (row)
+        // after a one-column `GEMM`, and is then forced real.
+        if uplo == Uplo::Upper {
+            for j in 1..=n {
+                let ajj = a[ix(j, j)].conjugate();
+                if j == n {
+                    scal_inc(n, ajj, a, ix(1, n), 1);
+                } else {
+                    gemm_buf(
+                        Trans::NoTranspose,
+                        Trans::ConjugateTranspose,
+                        j,
+                        1,
+                        n - j,
+                        one,
+                        a,
+                        ix(1, j + 1),
+                        lda,
+                        ix(j, j + 1),
+                        lda,
+                        ajj,
+                        ix(1, j),
+                        lda,
+                    );
+                }
+                a[ix(j, j)] = T::from_real(a[ix(j, j)].real_part());
+            }
+        } else {
+            for i in 1..=n {
+                let aii = a[ix(i, i)].conjugate();
+                if i == n {
+                    scal_inc(n, aii, a, ix(n, 1), lda);
+                } else {
+                    gemm_buf(
+                        Trans::ConjugateTranspose,
+                        Trans::NoTranspose,
+                        1,
+                        i,
+                        n - i,
+                        one,
+                        a,
+                        ix(i + 1, i),
+                        lda,
+                        ix(i + 1, 1),
+                        lda,
+                        aii,
+                        ix(i, 1),
+                        lda,
+                    );
+                }
+                a[ix(i, i)] = T::from_real(a[ix(i, i)].real_part());
+            }
+        }
+        return;
+    }
     if uplo == Uplo::Upper {
         for i in 1..=n {
             let aii = a[ix(i, i)];

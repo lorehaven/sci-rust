@@ -56,6 +56,7 @@
     clippy::unnecessary_cast
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -344,7 +345,7 @@ fn hgeqz_real<R: RealScalar + Ops>(
                                 if !ilazro {
                                     let mut temp = hd[ih(j, j - 1)].abs();
                                     let mut temp2 = hd[ih(j, j)].abs();
-                                    let tempr = temp.max(temp2);
+                                    let tempr = temp.gmax(temp2);
                                     if tempr < one && tempr != zero {
                                         temp = temp / tempr;
                                         temp2 = temp2 / tempr;
@@ -624,11 +625,11 @@ fn hgeqz_real<R: RealScalar + Ops>(
                             continue;
                         }
                         // single shift
-                        let mut temp = ascale.min(one) * (half * safmax);
+                        let mut temp = ascale.gmin(one) * (half * safmax);
                         let mut scale = if s1 > temp { temp / s1 } else { one };
-                        temp = bscale.min(one) * (half * safmax);
+                        temp = bscale.gmin(one) * (half * safmax);
                         if wr.abs() > temp {
-                            scale = scale.min(temp / wr.abs());
+                            scale = scale.gmin(temp / wr.abs());
                         }
                         s1 = scale * s1;
                         wr = scale * wr;
@@ -639,7 +640,7 @@ fn hgeqz_real<R: RealScalar + Ops>(
                             istart = j;
                             let mut temp = (s1 * hd[ih(j, j - 1)]).abs();
                             let mut temp2 = (s1 * hd[ih(j, j)] - wr * td[it(j, j)]).abs();
-                            let tempr = temp.max(temp2);
+                            let tempr = temp.gmax(temp2);
                             if tempr < one && tempr != zero {
                                 temp = temp / tempr;
                                 temp2 = temp2 / tempr;
@@ -979,13 +980,13 @@ fn hgeqz_real<R: RealScalar + Ops>(
                                 }
                                 let mut ilpivt = false;
                                 let mut temp =
-                                    td[it(j + 1, j + 1)].abs().max(td[it(j + 1, j + 2)].abs());
+                                    td[it(j + 1, j + 1)].abs().gmax(td[it(j + 1, j + 2)].abs());
                                 let mut temp2 =
-                                    td[it(j + 2, j + 1)].abs().max(td[it(j + 2, j + 2)].abs());
+                                    td[it(j + 2, j + 1)].abs().gmax(td[it(j + 2, j + 2)].abs());
                                 let (mut scale, mut u1, mut u2);
                                 let (mut w11, mut w12, mut w21, mut w22);
                                 'l250: {
-                                    if temp.max(temp2) < safmin {
+                                    if temp.gmax(temp2) < safmin {
                                         scale = zero;
                                         u1 = one;
                                         u2 = zero;
@@ -1030,7 +1031,7 @@ fn hgeqz_real<R: RealScalar + Ops>(
                                         scale = (w22 / u2).abs();
                                     }
                                     if w11.abs() < u1.abs() {
-                                        scale = scale.min((w11 / u1).abs());
+                                        scale = scale.gmin((w11 / u1).abs());
                                     }
                                     u2 = (scale * u2) / w22;
                                     u1 = (scale * u1 - w12 * u2) / w11;
@@ -1686,7 +1687,7 @@ where
                             if ctemp != czero {
                                 let x = cr(half) * (ad11 - sh);
                                 let temp2 = cabs1(x);
-                                temp = temp.max(cabs1(x));
+                                temp = temp.gmax(cabs1(x));
                                 let xt = C::<R>::new(x.re / temp, x.im / temp);
                                 let ct = C::<R>::new(ctemp.re / temp, ctemp.im / temp);
                                 let mut y = cr(temp) * csqrt(xt * xt + ct * ct);
@@ -1722,7 +1723,7 @@ where
                             ctemp = cr(ascale) * hd[ih(j, j)] - shift * (cr(bscale) * td[it(j, j)]);
                             let mut temp = cabs1(ctemp);
                             let mut temp2 = ascale * cabs1(hd[ih(j + 1, j)]);
-                            let tempr = temp.max(temp2);
+                            let tempr = temp.gmax(temp2);
                             if tempr < one && tempr != zero {
                                 temp = temp / tempr;
                                 temp2 = temp2 / tempr;

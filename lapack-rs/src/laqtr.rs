@@ -49,6 +49,7 @@
     clippy::useless_let_if_seq
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::helpers::blocks::block;
@@ -200,7 +201,7 @@ fn laqtr<R: RealScalar + Number>(
     if !lreal {
         xnorm = xnorm.max(w.abs()).max(max_abs(bd[..nu].iter().copied()));
     }
-    let smin = smlnum.max(eps * xnorm);
+    let smin = smlnum.gmax(eps * xnorm);
 
     wk[0] = zero;
     for j in 2..=nu {
@@ -311,7 +312,7 @@ fn laqtr<R: RealScalar + Number>(
                     let vv = v.get_data();
                     xd[j1 - 1] = vv[0];
                     xd[j2 - 1] = vv[1];
-                    let xj = vv[0].abs().max(vv[1].abs());
+                    let xj = vv[0].abs().gmax(vv[1].abs());
                     if xj > one {
                         let rec = one / xj;
                         if wk[j1 - 1].max(wk[j2 - 1]) > (bignum - xmax) * rec {
@@ -368,9 +369,9 @@ fn laqtr<R: RealScalar + Number>(
                         xmax = xmax * rec;
                     }
                     xd[j1 - 1] = xd[j1 - 1] / tmp;
-                    xmax = xmax.max(xd[j1 - 1].abs());
+                    xmax = xmax.gmax(xd[j1 - 1].abs());
                 } else {
-                    let xj = xd[j1 - 1].abs().max(xd[j2 - 1].abs());
+                    let xj = xd[j1 - 1].abs().gmax(xd[j2 - 1].abs());
                     if xmax > one {
                         let rec = one / xmax;
                         if wk[j2 - 1].max(wk[j1 - 1]) > (bignum - xj) * rec {
@@ -415,7 +416,7 @@ fn laqtr<R: RealScalar + Number>(
                     let vv = v.get_data();
                     xd[j1 - 1] = vv[0];
                     xd[j2 - 1] = vv[1];
-                    xmax = xd[j1 - 1].abs().max(xd[j2 - 1].abs()).max(xmax);
+                    xmax = xd[j1 - 1].abs().gmax(xd[j2 - 1].abs()).gmax(xmax);
                 }
             }
         }
@@ -475,7 +476,7 @@ fn laqtr<R: RealScalar + Number>(
                         xd[nu] = xd[nu] - bd[j1 - 1] * xd[j1 - 1];
                         xmax = zero;
                         for k in 1..j1 {
-                            xmax = xmax.max(xd[k - 1].abs() + xd[k - 1 + nu].abs());
+                            xmax = xmax.gmax(xd[k - 1].abs() + xd[k - 1 + nu].abs());
                         }
                     }
                 } else {

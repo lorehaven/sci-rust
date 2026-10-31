@@ -311,7 +311,7 @@ pub(crate) fn gesvj<R: Ops>(
     }
 
     // Initialise the column scalings and the block parameters.
-    let emptsw = (n * (n - 1)) / 2;
+    let emptsw = (n / 2) * (n - 1 + n % 2);
     for q in 0..nu {
         work[q] = one;
     }
@@ -794,7 +794,7 @@ pub(crate) fn gesvj_c<R: Ops, T: CJ + Scalar<Real = R>>(
         skl = one / skl;
     }
 
-    let emptsw = (n * (n - 1)) / 2;
+    let emptsw = (n / 2) * (n - 1 + n % 2);
     for q in 0..nu {
         cwork[q] = cone;
     }

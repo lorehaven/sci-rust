@@ -54,6 +54,7 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
+use crate::helpers::set_work1;
 use crate::ilaenv::ilaenv;
 use crate::larfb::{clarfb, dlarfb, slarfb, zlarfb};
 use crate::larft::{clarft, dlarft, slarft, zlarft};
@@ -299,6 +300,7 @@ fn ormqr<T: Scalar<Real = R> + Number, R: RealScalar>(
         ));
     }
     if m == 0 || n == 0 || k == 0 {
+        set_work1(work, 1);
         return Ok(());
     }
 
@@ -326,7 +328,9 @@ fn ormqr<T: Scalar<Real = R> + Number, R: RealScalar>(
 
     if nb < nbmin || (nb as usize) >= ku {
         // Unblocked fallback.
-        return orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work);
+        orm2r(side, trans, m, n, k, a, lda, tau, c, ldc, work)?;
+        set_work1(work, lwkopt);
+        return Ok(());
     }
 
     let nbu = nb as usize;
@@ -396,5 +400,6 @@ fn ormqr<T: Scalar<Real = R> + Number, R: RealScalar>(
             i0 -= nbu;
         }
     }
+    set_work1(work, lwkopt);
     Ok(())
 }

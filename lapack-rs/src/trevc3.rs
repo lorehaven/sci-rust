@@ -73,6 +73,7 @@
     clippy::float_cmp
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::blas::asum::{dzasum, scasum};
@@ -1028,7 +1029,7 @@ fn trevc3<R: RealScalar>(
                             scal_w(wd, n - ki + 1, scale, wi_(ki, iv));
                         }
                         wd[wi_(j, iv)] = x11;
-                        vmax = wd[wi_(j, iv)].abs().max(vmax);
+                        vmax = wd[wi_(j, iv)].abs().gmax(vmax);
                         vcrit = bignum / vmax;
                     } else {
                         // 2-by-2 diagonal block
@@ -1079,7 +1080,7 @@ fn trevc3<R: RealScalar>(
                         }
                         wd[wi_(j, iv)] = x11;
                         wd[wi_(j + 1, iv)] = x21;
-                        vmax = wd[wi_(j, iv)].abs().max(wd[wi_(j + 1, iv)].abs()).max(vmax);
+                        vmax = wd[wi_(j, iv)].abs().gmax(wd[wi_(j + 1, iv)].abs()).gmax(vmax);
                         vcrit = bignum / vmax;
                     }
                 }
@@ -1235,7 +1236,7 @@ fn trevc3<R: RealScalar>(
                         }
                         wd[wi_(j, iv)] = x11;
                         wd[wi_(j, iv + 1)] = x12;
-                        vmax = wd[wi_(j, iv)].abs().max(wd[wi_(j, iv + 1)].abs()).max(vmax);
+                        vmax = wd[wi_(j, iv)].abs().gmax(wd[wi_(j, iv + 1)].abs()).gmax(vmax);
                         vcrit = bignum / vmax;
                     } else {
                         // 2-by-2 diagonal block

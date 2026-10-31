@@ -56,6 +56,7 @@
     clippy::useless_let_if_seq
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
@@ -195,7 +196,7 @@ pub(crate) fn laed2<R: RealScalar>(
     // Calculate the allowable deflation tolerance
     let imax = idamax(&z[..nu]);
     let jmax = idamax(&d[..nu]);
-    let tol = eight * eight * eps * d[jmax - 1].abs().max(z[imax - 1].abs());
+    let tol = eight * eps * d[jmax - 1].abs().gmax(z[imax - 1].abs());
 
     // If the rank-1 modifier is small enough, no more needs to be done
     // except to reorganize Q so that its columns correspond with the

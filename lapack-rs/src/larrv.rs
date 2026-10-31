@@ -44,6 +44,7 @@
     unused_assignments
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -514,12 +515,12 @@ fn larrv<T: Scalar<Real = R> + Number, R: RealScalar>(
                                 let mut right = work[windex] + werr[windex];
                                 let indeig = indexw[windex];
                                 let lgap = if k == 1 {
-                                    eps * left.abs().max(right.abs())
+                                    eps * left.abs().gmax(right.abs())
                                 } else {
                                     wgap[windmn]
                                 };
                                 let rgap = if k == im {
-                                    eps * left.abs().max(right.abs())
+                                    eps * left.abs().gmax(right.abs())
                                 } else {
                                     wgap[windex]
                                 };

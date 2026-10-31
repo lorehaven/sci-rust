@@ -17,6 +17,7 @@
 
 #![allow(
     redundant_semicolons,
+    non_snake_case,
     clippy::all,
     clippy::pedantic,
     clippy::nursery,
@@ -55,6 +56,7 @@ use num::complex::Complex;
 use num::{One, Zero};
 
 use crate::blas::copy::{ccopy, dcopy, scopy, zcopy};
+use crate::blas::lsame::lsame;
 use crate::blas::trsm::{ctrsm, dtrsm, strsm, ztrsm};
 use crate::error::{LapackError, Result};
 use crate::geqp3::{cgeqp3, dgeqp3, sgeqp3, zgeqp3};
@@ -100,6 +102,16 @@ const fn imin(a: i32, b: i32) -> i32 {
 #[allow(dead_code)]
 fn fsign<R: RealScalar>(a: R, b: R) -> R {
     a.abs().copysign(b)
+}
+
+/// Fortran `EXPONENT(x)`: `e` with `x = f * 2^e`, `0.5 <= |f| < 1` (0 for zero).
+#[allow(dead_code)]
+fn fexponent<R: RealScalar>(x: R) -> i32 {
+    if x == R::zero() || !x.is_finite() {
+        return 0;
+    }
+    let (m, e, _) = num::Float::integer_decode(x);
+    i32::from(e) + (64 - m.leading_zeros() as i32)
 }
 
 /// Fortran `INT(x)` of a real.
@@ -238,7 +250,7 @@ pub fn sgelsy(
     smlnum = (slamch(MachineParam::SafeMin) / slamch(MachineParam::Precision));
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (work.len() as i32 - 0).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = slange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -267,7 +279,7 @@ pub fn sgelsy(
             break 'l70;
         }
         bnrm = {
-            let w2_n = (imax(1, lwork)).max(1);
+            let w2_n = (work.len() as i32 - 0).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = slange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
@@ -348,6 +360,7 @@ pub fn sgelsy(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             work[((ismin + i) - 1)] = (s1 * work[((ismin + i) - 1)]);
                             work[((ismax + i) - 1)] = (s2 * work[((ismax + i) - 1)]);
+
                             i += st_;
                         }
                     }
@@ -421,9 +434,11 @@ pub fn sgelsy(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         b[(i, j)] = zero;
+
                         i += st_;
                     }
                 }
+
                 j += st_;
             }
         }
@@ -460,6 +475,7 @@ pub fn sgelsy(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         work[jpvt[i]] = b[(i, j)];
+
                         i += st_;
                     }
                 }
@@ -477,14 +493,40 @@ pub fn sgelsy(
                         &w4_o,
                     );
                 }
+
                 j += st_;
             }
         }
-        if (iascl == 1) {
+        if ((iascl == ibscl) && (iascl != 0)) {
             {
-                slascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                slascl(MatrixType::General, 0, 0, anrm, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
+        } else {
+            if (iascl == 1) {
+                {
+                    slascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (iascl == 2) {
+                {
+                    slascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+            if (ibscl == 1) {
+                {
+                    slascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (ibscl == 2) {
+                {
+                    slascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+        }
+        if (iascl == 1) {
             {
                 slascl(
                     MatrixType::UpperTriangular,
@@ -501,10 +543,6 @@ pub fn sgelsy(
             }
         } else if (iascl == 2) {
             {
-                slascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-            {
                 slascl(
                     MatrixType::UpperTriangular,
                     0,
@@ -516,17 +554,6 @@ pub fn sgelsy(
                     a,
                     lda,
                 )?;
-                info = 0;
-            }
-        }
-        if (ibscl == 1) {
-            {
-                slascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-        } else if (ibscl == 2) {
-            {
-                slascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
         }
@@ -665,7 +692,7 @@ pub fn dgelsy(
     smlnum = (dlamch(MachineParam::SafeMin) / dlamch(MachineParam::Precision));
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (work.len() as i32 - 0).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = dlange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -694,7 +721,7 @@ pub fn dgelsy(
             break 'l70;
         }
         bnrm = {
-            let w2_n = (imax(1, lwork)).max(1);
+            let w2_n = (work.len() as i32 - 0).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = dlange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
@@ -775,6 +802,7 @@ pub fn dgelsy(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             work[((ismin + i) - 1)] = (s1 * work[((ismin + i) - 1)]);
                             work[((ismax + i) - 1)] = (s2 * work[((ismax + i) - 1)]);
+
                             i += st_;
                         }
                     }
@@ -848,9 +876,11 @@ pub fn dgelsy(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         b[(i, j)] = zero;
+
                         i += st_;
                     }
                 }
+
                 j += st_;
             }
         }
@@ -887,6 +917,7 @@ pub fn dgelsy(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         work[jpvt[i]] = b[(i, j)];
+
                         i += st_;
                     }
                 }
@@ -904,14 +935,40 @@ pub fn dgelsy(
                         &w4_o,
                     );
                 }
+
                 j += st_;
             }
         }
-        if (iascl == 1) {
+        if ((iascl == ibscl) && (iascl != 0)) {
             {
-                dlascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                dlascl(MatrixType::General, 0, 0, anrm, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
+        } else {
+            if (iascl == 1) {
+                {
+                    dlascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (iascl == 2) {
+                {
+                    dlascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+            if (ibscl == 1) {
+                {
+                    dlascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (ibscl == 2) {
+                {
+                    dlascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+        }
+        if (iascl == 1) {
             {
                 dlascl(
                     MatrixType::UpperTriangular,
@@ -928,10 +985,6 @@ pub fn dgelsy(
             }
         } else if (iascl == 2) {
             {
-                dlascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-            {
                 dlascl(
                     MatrixType::UpperTriangular,
                     0,
@@ -943,17 +996,6 @@ pub fn dgelsy(
                     a,
                     lda,
                 )?;
-                info = 0;
-            }
-        }
-        if (ibscl == 1) {
-            {
-                dlascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-        } else if (ibscl == 2) {
-            {
-                dlascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
         }
@@ -1080,7 +1122,7 @@ pub fn cgelsy(
     smlnum = (slamch(MachineParam::SafeMin) / slamch(MachineParam::Precision));
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = clange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -1109,7 +1151,7 @@ pub fn cgelsy(
             break 'l70;
         }
         bnrm = {
-            let w2_n = (imax(1, lwork)).max(1);
+            let w2_n = (rwork.len() as i32 - 0).max(1);
             let mut w2_ = vwin(rwork, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = clange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
@@ -1137,7 +1179,7 @@ pub fn cgelsy(
             let w4_n = (lwork - mn).max(1);
             let mut w4_ = vwin(work, ((mn + 1) - 1), w4_n);
             let w4_o = w4_.clone();
-            let w6_n = (2 * (n)).max(1);
+            let w6_n = (rwork.len() as i32 - 0).max(1);
             let mut w6_ = vwin(rwork, 0, w6_n);
             let w6_o = w6_.clone();
             cgeqp3(m, n, a, lda, jpvt, &mut w2_, &mut w4_, &mut w6_)?;
@@ -1194,6 +1236,7 @@ pub fn cgelsy(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             work[((ismin + i) - 1)] = (s1 * work[((ismin + i) - 1)]);
                             work[((ismax + i) - 1)] = (s2 * work[((ismax + i) - 1)]);
+
                             i += st_;
                         }
                     }
@@ -1267,9 +1310,11 @@ pub fn cgelsy(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         b[(i, j)] = czero;
+
                         i += st_;
                     }
                 }
+
                 j += st_;
             }
         }
@@ -1306,6 +1351,7 @@ pub fn cgelsy(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         work[jpvt[i]] = b[(i, j)];
+
                         i += st_;
                     }
                 }
@@ -1323,14 +1369,40 @@ pub fn cgelsy(
                         &w4_o,
                     );
                 }
+
                 j += st_;
             }
         }
-        if (iascl == 1) {
+        if ((iascl == ibscl) && (iascl != 0)) {
             {
-                clascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                clascl(MatrixType::General, 0, 0, anrm, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
+        } else {
+            if (iascl == 1) {
+                {
+                    clascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (iascl == 2) {
+                {
+                    clascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+            if (ibscl == 1) {
+                {
+                    clascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (ibscl == 2) {
+                {
+                    clascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+        }
+        if (iascl == 1) {
             {
                 clascl(
                     MatrixType::UpperTriangular,
@@ -1347,10 +1419,6 @@ pub fn cgelsy(
             }
         } else if (iascl == 2) {
             {
-                clascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-            {
                 clascl(
                     MatrixType::UpperTriangular,
                     0,
@@ -1362,17 +1430,6 @@ pub fn cgelsy(
                     a,
                     lda,
                 )?;
-                info = 0;
-            }
-        }
-        if (ibscl == 1) {
-            {
-                clascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-        } else if (ibscl == 2) {
-            {
-                clascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
         }
@@ -1499,7 +1556,7 @@ pub fn zgelsy(
     smlnum = (dlamch(MachineParam::SafeMin) / dlamch(MachineParam::Precision));
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (imax(1, lwork)).max(1);
+        let w2_n = (rwork.len() as i32 - 0).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = zlange(Norm::Max, m, n, a, lda, &mut w2_);
@@ -1528,7 +1585,7 @@ pub fn zgelsy(
             break 'l70;
         }
         bnrm = {
-            let w2_n = (imax(1, lwork)).max(1);
+            let w2_n = (rwork.len() as i32 - 0).max(1);
             let mut w2_ = vwin(rwork, 0, w2_n);
             let w2_o = w2_.clone();
             let r_ = zlange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
@@ -1556,7 +1613,7 @@ pub fn zgelsy(
             let w4_n = (lwork - mn).max(1);
             let mut w4_ = vwin(work, ((mn + 1) - 1), w4_n);
             let w4_o = w4_.clone();
-            let w6_n = (2 * (n)).max(1);
+            let w6_n = (rwork.len() as i32 - 0).max(1);
             let mut w6_ = vwin(rwork, 0, w6_n);
             let w6_o = w6_.clone();
             zgeqp3(m, n, a, lda, jpvt, &mut w2_, &mut w4_, &mut w6_)?;
@@ -1613,6 +1670,7 @@ pub fn zgelsy(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             work[((ismin + i) - 1)] = (s1 * work[((ismin + i) - 1)]);
                             work[((ismax + i) - 1)] = (s2 * work[((ismax + i) - 1)]);
+
                             i += st_;
                         }
                     }
@@ -1686,9 +1744,11 @@ pub fn zgelsy(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         b[(i, j)] = czero;
+
                         i += st_;
                     }
                 }
+
                 j += st_;
             }
         }
@@ -1725,6 +1785,7 @@ pub fn zgelsy(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         work[jpvt[i]] = b[(i, j)];
+
                         i += st_;
                     }
                 }
@@ -1742,14 +1803,40 @@ pub fn zgelsy(
                         &w4_o,
                     );
                 }
+
                 j += st_;
             }
         }
-        if (iascl == 1) {
+        if ((iascl == ibscl) && (iascl != 0)) {
             {
-                zlascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                zlascl(MatrixType::General, 0, 0, anrm, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
+        } else {
+            if (iascl == 1) {
+                {
+                    zlascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (iascl == 2) {
+                {
+                    zlascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+            if (ibscl == 1) {
+                {
+                    zlascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            } else if (ibscl == 2) {
+                {
+                    zlascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                    info = 0;
+                }
+            }
+        }
+        if (iascl == 1) {
             {
                 zlascl(
                     MatrixType::UpperTriangular,
@@ -1766,10 +1853,6 @@ pub fn zgelsy(
             }
         } else if (iascl == 2) {
             {
-                zlascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-            {
                 zlascl(
                     MatrixType::UpperTriangular,
                     0,
@@ -1781,17 +1864,6 @@ pub fn zgelsy(
                     a,
                     lda,
                 )?;
-                info = 0;
-            }
-        }
-        if (ibscl == 1) {
-            {
-                zlascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
-                info = 0;
-            }
-        } else if (ibscl == 2) {
-            {
-                zlascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
                 info = 0;
             }
         }

@@ -155,7 +155,7 @@ pub(crate) fn gsvj0<R: RealScalar + SumSqScale + Ops>(
     }
     rsvec = rsvec || applv;
 
-    let emptsw = (n * (n - 1)) / 2;
+    let emptsw = (n / 2) * (n - 1 + n % 2);
     let outcome = sweeps(
         &SweepParams {
             m,
@@ -1206,7 +1206,7 @@ pub(crate) fn gsvj0_c<R: Ops, T: CJ + Scalar<Real = R>>(
         mvl = mv;
     }
     rsvec = rsvec || applv;
-    let emptsw = (n * (n - 1)) / 2;
+    let emptsw = (n / 2) * (n - 1 + n % 2);
     let kbl = 8.min(n);
     let outcome = sweeps_c(
         &SweepParams {

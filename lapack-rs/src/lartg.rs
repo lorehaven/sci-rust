@@ -91,6 +91,7 @@ pub(crate) fn lartg<T: num::traits::Float>(f: T, g: T, c: &mut T, s: &mut T, r: 
     }
 }
 
+use crate::helpers::GfMaxMin;
 use num::complex::Complex;
 
 /// Complex Single Precision implementation of lartg
@@ -201,7 +202,7 @@ fn clartg_generic<T: num::traits::Float>(
             *r = Complex::new(rval, zero);
             *s = g.conj() / rval;
         } else {
-            let g1 = g.re.abs().max(g.im.abs());
+            let g1 = g.re.abs().gmax(g.im.abs());
             let rtmax = (safmax / two).sqrt();
             if g1 > rtmin && g1 < rtmax {
                 let d = abssq(g).sqrt();
@@ -216,8 +217,8 @@ fn clartg_generic<T: num::traits::Float>(
             }
         }
     } else {
-        let f1 = f.re.abs().max(f.im.abs());
-        let g1 = g.re.abs().max(g.im.abs());
+        let f1 = f.re.abs().gmax(f.im.abs());
+        let g1 = g.re.abs().gmax(g.im.abs());
         let rtmax = (safmax / four).sqrt();
         if f1 > rtmin && f1 < rtmax && g1 > rtmin && g1 < rtmax {
             // Both components in range: no rescaling.

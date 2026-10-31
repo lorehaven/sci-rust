@@ -732,6 +732,11 @@ pub(crate) fn laed0_complex<R: RealScalar + Number, T: Scalar<Real = R> + Number
                 let dst = (submat - 1 + j) * lds;
                 qstore[dst..dst + qs].copy_from_slice(&c.get_data()[j * qs..j * qs + qs]);
             }
+            // ZLACPY('A', QSIZ, MATSIZ, QSTORE(1,SUBMAT), LDQS, Q(1,SUBMAT), LDQ)
+            for j in 0..matsiz {
+                let (src, dst) = ((submat - 1 + j) * lds, (submat - 1 + j) * ld);
+                q[dst..dst + qs].copy_from_slice(&qstore[src..src + qs]);
+            }
         }
         iwork[iqptr + curr] = iwork[iqptr + curr - 1] + (matsiz * matsiz) as i32;
         curr += 1;
@@ -783,8 +788,8 @@ pub(crate) fn laed0_complex<R: RealScalar + Number, T: Scalar<Real = R> + Number
                     curlvl,
                     curprb,
                     &mut d[submat - 1..],
-                    &mut qstore[(submat - 1) * lds..],
-                    ldqs,
+                    &mut q[(submat - 1) * ld..],
+                    ldq,
                     rho,
                     &mut indxq_w[submat..],
                     qstore_w,
@@ -794,7 +799,7 @@ pub(crate) fn laed0_complex<R: RealScalar + Number, T: Scalar<Real = R> + Number
                     givptr_w,
                     givcol_w,
                     givnum_w,
-                    &mut q[(submat - 1) * ld..],
+                    &mut qstore[..],
                     rwork_w,
                     &mut lo[subpbs..],
                     rk.eps,
@@ -818,9 +823,13 @@ pub(crate) fn laed0_complex<R: RealScalar + Number, T: Scalar<Real = R> + Number
     for i in 1..=nu {
         let j = iwork[indxq + i - 1] as usize;
         rwork[i - 1] = d[j - 1];
-        q[(i - 1) * ld..(i - 1) * ld + qs]
-            .copy_from_slice(&qstore[(j - 1) * lds..(j - 1) * lds + qs]);
+        qstore[(i - 1) * lds..(i - 1) * lds + qs]
+            .copy_from_slice(&q[(j - 1) * ld..(j - 1) * ld + qs]);
     }
     d[..nu].copy_from_slice(&rwork[..nu]);
+    // ZLACPY('A', QSIZ, N, QSTORE, LDQS, Q, LDQ)
+    for c in 0..nu {
+        q[c * ld..c * ld + qs].copy_from_slice(&qstore[c * lds..c * lds + qs]);
+    }
     Ok(0)
 }

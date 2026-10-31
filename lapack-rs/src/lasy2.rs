@@ -52,6 +52,7 @@
 //! workspace; reproduced here as a plain zero-initialised array. This
 //! function is part of the LAPACK library.
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::blas::iamax::{idamax, isamax};
@@ -164,7 +165,7 @@ fn solve2x2<T: Number + num::traits::Float>(
 
     let mut scale = one;
     if (two * smlnum) * btmp[1].abs() > u22.abs() || (two * smlnum) * btmp[0].abs() > u11.abs() {
-        scale = half / btmp[0].abs().max(btmp[1].abs());
+        scale = half / btmp[0].abs().gmax(btmp[1].abs());
         btmp[0] *= scale;
         btmp[1] *= scale;
     }
@@ -286,7 +287,7 @@ fn lasy2<T: Number + num::traits::Float>(
             info = info.max(inf);
             x[(1_i32, 1_i32)] = x2[0];
             x[(2_i32, 1_i32)] = x2[1];
-            let xnorm = x[(1_i32, 1_i32)].abs().max(x[(2_i32, 1_i32)].abs());
+            let xnorm = x[(1_i32, 1_i32)].abs().gmax(x[(2_i32, 1_i32)].abs());
             (scale, xnorm, info)
         }
         // 2-by-2: solve the equivalent 4-by-4 system by complete pivoting.

@@ -39,6 +39,7 @@
     clippy::items_after_statements
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -675,7 +676,7 @@ macro_rules! laic1_real {
             } else if job == 2 {
                 if sest == zero {
                     let (sine, cosine) = if absgam.max(absalp) == zero { (one, zero) } else { (-gamma, alpha) };
-                    let s1 = sine.abs().max(cosine.abs());
+                    let s1 = sine.abs().gmax(cosine.abs());
                     s = sine / s1;
                     c = cosine / s1;
                     let tmp = (s * s + c * c).sqrt();

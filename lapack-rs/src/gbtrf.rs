@@ -191,8 +191,17 @@ where
                         swap_strided(ab, j + jb - jj, ix(kv + 1, jj), ix(kv + jp, jj), s);
                     }
                 }
-                let alpha = one.fortran_div(ab[ix(kv + 1, jj)]);
-                scal_window(km, alpha, ab, ix(kv + 2, jj));
+                let pivot = ab[ix(kv + 1, jj)];
+                if pivot.modulus() >= <T::Real as Ops>::safe_min() {
+                    let alpha = one.fortran_div(pivot);
+                    scal_window(km, alpha, ab, ix(kv + 2, jj));
+                } else {
+                    // reciprocal would overflow: divide instead
+                    for i in 1..=km {
+                        let idx = ix(kv + 1 + i, jj);
+                        ab[idx] = ab[idx].fortran_div(pivot);
+                    }
+                }
                 let jm = ju.min(j + jb - 1);
                 if jm > jj {
                     ger_band(

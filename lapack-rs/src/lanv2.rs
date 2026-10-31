@@ -38,6 +38,7 @@
 //! `#[allow(clippy::float_cmp)]`. This function is part of the LAPACK
 //! library.
 
+use crate::helpers::GfMaxMin;
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::lapy2::lapy2;
 
@@ -132,9 +133,9 @@ fn lanv2<T: num::traits::Float>(
     } else {
         let mut temp = a - d;
         let mut p = half * temp;
-        let bcmax = b.abs().max(c.abs());
-        let bcmis = b.abs().min(c.abs()) * fsign(one, b) * fsign(one, c);
-        let scale = p.abs().max(bcmax);
+        let bcmax = b.abs().gmax(c.abs());
+        let bcmis = b.abs().gmin(c.abs()) * fsign(one, b) * fsign(one, c);
+        let scale = p.abs().gmax(bcmax);
         let mut z = (p / scale) * p + (bcmax / scale) * bcmis;
 
         // If z is of the order of the machine accuracy, postpone the
@@ -158,7 +159,7 @@ fn lanv2<T: num::traits::Float>(
             let mut count = 0_i32;
             loop {
                 count += 1;
-                let scale = temp.abs().max(sigma.abs());
+                let scale = temp.abs().gmax(sigma.abs());
                 let mut go_to_10 = false;
                 if scale >= safmx2 {
                     sigma = sigma * safmn2;

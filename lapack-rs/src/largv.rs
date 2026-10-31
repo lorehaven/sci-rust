@@ -35,6 +35,7 @@
     clippy::manual_swap
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -159,7 +160,7 @@ macro_rules! cplx_rot {
             let (zero, one, two) = (0.0 as $r, 1.0 as $r, 2.0 as $r);
             let czero = C::new(zero, zero);
             let cr = |v: $r| C::new(v, zero);
-            let cabsmax = |f: C| f.re.abs().max(f.im.abs());
+            let cabsmax = |f: C| f.re.abs().gmax(f.im.abs());
             let abssq = |f: C| f.re * f.re + f.im * f.im;
             let safmin = $lam(MachineParam::SafeMin);
             let eps = $lam(MachineParam::Eps);

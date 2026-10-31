@@ -258,8 +258,9 @@ where
                     info = k as i32;
                 }
                 kp = k;
-                if herm {
-                    a[ia(k, k)] = cr(re(a[ia(k, k)]));
+                // copy the (unchanged) column of W back to A
+                for i in 1..=k {
+                    a[ia(i, k)] = w[iw(i, kw)];
                 }
             } else {
                 if absakk >= alpha * colmax {
@@ -376,20 +377,22 @@ where
                             let d11 = w[iw(k, kw)].fortran_div(d21.conjugate());
                             let d22 = w[iw(k - 1, kw - 1)].fortran_div(d21);
                             let t = one / (re(d11 * d22) - one);
-                            let d21 = cr(t).fortran_div(d21);
                             for j in 1..=k - 2 {
-                                a[ia(j, k - 1)] = d21 * (d11 * w[iw(j, kw - 1)] - w[iw(j, kw)]);
-                                a[ia(j, k)] =
-                                    d21.conjugate() * (d22 * w[iw(j, kw)] - w[iw(j, kw - 1)]);
+                                a[ia(j, k - 1)] = cr(t)
+                                    * (d11 * w[iw(j, kw - 1)] - w[iw(j, kw)]).fortran_div(d21);
+                                a[ia(j, k)] = cr(t)
+                                    * (d22 * w[iw(j, kw)] - w[iw(j, kw - 1)])
+                                        .fortran_div(d21.conjugate());
                             }
                         } else {
                             let d11 = w[iw(k, kw)].fortran_div(d21);
                             let d22 = w[iw(k - 1, kw - 1)].fortran_div(d21);
                             let t = cone.fortran_div(d11 * d22 - cone);
-                            let d21 = t.fortran_div(d21);
                             for j in 1..=k - 2 {
-                                a[ia(j, k - 1)] = d21 * (d11 * w[iw(j, kw - 1)] - w[iw(j, kw)]);
-                                a[ia(j, k)] = d21 * (d22 * w[iw(j, kw)] - w[iw(j, kw - 1)]);
+                                a[ia(j, k - 1)] =
+                                    t * (d11 * w[iw(j, kw - 1)] - w[iw(j, kw)]).fortran_div(d21);
+                                a[ia(j, k)] =
+                                    t * (d22 * w[iw(j, kw)] - w[iw(j, kw - 1)]).fortran_div(d21);
                             }
                         }
                     }
@@ -506,8 +509,8 @@ where
                     info = k as i32;
                 }
                 kp = k;
-                if herm {
-                    a[ia(k, k)] = cr(re(a[ia(k, k)]));
+                for i in k..=n {
+                    a[ia(i, k)] = w[iw(i, k)];
                 }
             } else {
                 if absakk >= alpha * colmax {
@@ -621,20 +624,22 @@ where
                             let d11 = w[iw(k + 1, k + 1)].fortran_div(d21);
                             let d22 = w[iw(k, k)].fortran_div(d21.conjugate());
                             let t = one / (re(d11 * d22) - one);
-                            let d21 = cr(t).fortran_div(d21);
                             for j in k + 2..=n {
-                                a[ia(j, k)] =
-                                    d21.conjugate() * (d11 * w[iw(j, k)] - w[iw(j, k + 1)]);
-                                a[ia(j, k + 1)] = d21 * (d22 * w[iw(j, k + 1)] - w[iw(j, k)]);
+                                a[ia(j, k)] = cr(t)
+                                    * (d11 * w[iw(j, k)] - w[iw(j, k + 1)])
+                                        .fortran_div(d21.conjugate());
+                                a[ia(j, k + 1)] =
+                                    cr(t) * (d22 * w[iw(j, k + 1)] - w[iw(j, k)]).fortran_div(d21);
                             }
                         } else {
                             let d11 = w[iw(k + 1, k + 1)].fortran_div(d21);
                             let d22 = w[iw(k, k)].fortran_div(d21);
                             let t = cone.fortran_div(d11 * d22 - cone);
-                            let d21 = t.fortran_div(d21);
                             for j in k + 2..=n {
-                                a[ia(j, k)] = d21 * (d11 * w[iw(j, k)] - w[iw(j, k + 1)]);
-                                a[ia(j, k + 1)] = d21 * (d22 * w[iw(j, k + 1)] - w[iw(j, k)]);
+                                a[ia(j, k)] =
+                                    t * (d11 * w[iw(j, k)] - w[iw(j, k + 1)]).fortran_div(d21);
+                                a[ia(j, k + 1)] =
+                                    t * (d22 * w[iw(j, k + 1)] - w[iw(j, k)]).fortran_div(d21);
                             }
                         }
                     }

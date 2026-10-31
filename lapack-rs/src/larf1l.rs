@@ -46,21 +46,12 @@
 //! does need for its own `side = Left` update, hand-rolling a `CONJG` loop
 //! where the real form calls `DAXPY` directly.
 //!
-//! **`DLARF1L` alone disagrees with `SLARF1L`/`CLARF1L`/`ZLARF1L` on the
-//! `side = Right`, `firstv == lastv` (single-column, `v` all-implicit-one)
-//! case** — not a real-vs-complex split, a `DLARF1L`-specific one: the other
-//! three scale `C(1, lastv)`, the column the reflector actually touches
-//! (`SSCAL`/`CSCAL`/`ZSCAL` all take `C(1, LASTV)`), but `DLARF1L` scales
-//! `C(1, 1)` unconditionally (`DSCAL` takes the literal `C` base address,
-//! ignoring `firstv`/`lastv` entirely — verified by reading `dlarf1l.f`
-//! itself, not inferred). For `n = 1` these coincide (`lastv` is forced to
-//! `1`), so the discrepancy only shows up when `n > 1` and every entry of `v`
-//! before the last is exactly zero — an adversarial case, not something
-//! ordinary random test data hits, which is presumably why it's still in the
-//! reference. Bit-exactness means reproducing it, not "fixing" it: the
-//! kernel takes an injected `right_trivial_uses_lastv_col` flag, `false` only
-//! for `dlarf1l` (identical for `side = Left`, where `firstv == lastv` makes
-//! the reference's own two spellings the same address regardless).
+//! In the `side = Right`, `firstv == lastv` case (single column, `v`
+//! all-implicit-one) the reflector touches column `lastv` of `C`, and every
+//! precision now scales exactly that column. Older revisions of `DLARF1L`
+//! scaled `C(1, 1)` instead (`DSCAL` on the literal `C` base address); that
+//! was fixed upstream, so the kernel's `right_trivial_uses_lastv_col` flag is
+//! `true` for all four wrappers and kept only for the record.
 //!
 //! `C`'s scanned block and its single row/column are read (for `*GEMV`) and
 //! then written (for `*GER`) through the same backing array, so — as in
@@ -145,7 +136,7 @@ pub fn dlarf1l(
         Trans::Transpose,
         dgemv,
         dger,
-        false,
+        true,
     )
 }
 

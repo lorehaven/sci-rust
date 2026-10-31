@@ -166,6 +166,11 @@ pub enum Direct {
     Forward,
     /// `H = H(k) ... H(2) H(1)` (`'B'`).
     Backward,
+    /// The transposed counterpart of the backward row-wise case (`'T'`).
+    ///
+    /// Accepted only by `larft`/`larft_lvl2`, together with
+    /// [`Storev::Rowwise`]; every other routine treats it as not forward.
+    Transposed,
 }
 
 /// How the individual reflector vectors are stored in the `V` matrix
@@ -176,6 +181,11 @@ pub enum Storev {
     Columnwise,
     /// Each reflector's vector is a row of `V` (`'R'`).
     Rowwise,
+    /// Rows of `V`, producing the transpose of the usual `T` (`'T'`).
+    ///
+    /// Accepted only by `larft`/`larft_lvl2`, with [`Direct::Forward`];
+    /// every other routine treats it like [`Storev::Rowwise`].
+    Transposed,
 }
 
 /// The order `lasrt` sorts into.
@@ -605,7 +615,7 @@ option_enum!(
 );
 option_enum!(Diag, "diagonal", Self::NonUnit => 'N', Self::Unit => 'U');
 option_enum!(Side, "side", Self::Left => 'L', Self::Right => 'R');
-option_enum!(Direct, "reflector direction", Self::Forward => 'F', Self::Backward => 'B');
+option_enum!(Direct, "reflector direction", Self::Forward => 'F', Self::Backward => 'B', Self::Transposed => 'T');
 option_enum!(SortOrder, "sort order", Self::Increasing => 'I', Self::Decreasing => 'D');
 option_enum!(
     MatrixType,
@@ -686,7 +696,7 @@ option_enum!(
     Self::NoVectors => 'N',
 );
 option_enum!(EigJob, "eigenvector job", Self::NoVectors => 'N', Self::Vectors => 'V');
-option_enum!(Storev, "reflector storage", Self::Columnwise => 'C', Self::Rowwise => 'R');
+option_enum!(Storev, "reflector storage", Self::Columnwise => 'C', Self::Rowwise => 'R', Self::Transposed => 'T');
 
 #[cfg(test)]
 mod tests {

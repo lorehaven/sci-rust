@@ -24,10 +24,14 @@
 //! - `rho`: The subdiagonal entry used to create the rank-one modification.
 //! - `cutpnt`: The location of the last eigenvalue in the leading
 //!   submatrix, `min(1, n) <= cutpnt <= n/2`.
-//! - `work` (`4n + n²`), `iwork` (`4n`): Workspace.
+//! - `work`, `iwork` (`4n`): Workspace. The reference documents `work` as
+//!   `4n + n²`, which is too small when almost nothing deflates;
+//!   [`laed1_work_size`] gives a length that always suffices (`4n + 2n²`).
 //!
 //! # Errors
-//! Validates `n` (1), `ldq` (4) and `cutpnt` (7).
+//! Validates `n` (1), `ldq` (4), `cutpnt` (7) and the documented `work` length
+//! (8); `work` (8) is also reported when it turns out too short for the
+//! non-deflated part (only known after deflation has run).
 //!
 //! # Returns
 //! `Ok(0)` on success; `Ok(1)` if an eigenvalue did not converge.
@@ -70,6 +74,13 @@ use crate::laed4::{dlaed4_k, slaed4_k};
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::lamrg::lamrg_slices;
 use crate::lapy2::{dlapy2, slapy2};
+
+/// A `work` length that always suffices for `slaed1`/`dlaed1` on order `n`:
+/// `4n + 2n²` (the reference's documented `4n + n²` can be too small).
+#[must_use]
+pub const fn laed1_work_size(n: i32) -> i32 {
+    if n <= 0 { 1 } else { 4 * n + 2 * n * n }
+}
 
 macro_rules! laed1_wrapper {
     ($(#[$doc:meta])* $name:ident, $t:ty, $lamch:ident, $lapy2:ident, $laed4:ident, $nrm2:ident) => {
@@ -141,6 +152,12 @@ pub(crate) fn laed1<R: RealScalar>(
     if n == 0 {
         return Ok(0);
     }
+    if (work.len() as i64) < 4 * i64::from(n) + i64::from(n) * i64::from(n) {
+        return Err(LapackError::invalid_argument(
+            8,
+            "WORK must hold at least 4N + N² elements",
+        ));
+    }
     let (nu, ld, cp) = (n as usize, ldq as usize, cutpnt as usize);
     // The following values are integer pointers which indicate the portion
     // of the workspace used by a particular array in DLAED2 and DLAED3.
@@ -208,6 +225,16 @@ pub(crate) fn laed1<R: RealScalar>(
         let ct1 = iwork[coltyp + 1] as usize;
         let ct2 = iwork[coltyp + 2] as usize;
         let is = (ct0 + ct1) * cp + (ct1 + ct2) * (nu - cp) + iq2;
+        // The reference never checks LWORK and `4N + N²` is too small when
+        // little deflates (`laed1_work_size` gives the real bound); refuse
+        // rather than index past the end.
+        let need = is + k * (ct0 + ct1).max(ct1 + ct2).max(1);
+        if work.len() < need {
+            return Err(LapackError::invalid_argument(
+                8,
+                "WORK too small for the number of non-deflated values; see laed1_work_size",
+            ));
+        }
         // Solve Secular Equation.
         let ctot: Vec<i32> = iwork[coltyp..coltyp + 4].to_vec();
         let indx_c: Vec<i32> = iwork[indxc..indxc + nu].to_vec();

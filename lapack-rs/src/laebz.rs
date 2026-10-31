@@ -53,6 +53,7 @@
     clippy::useless_let_if_seq
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 macro_rules! laebz_wrapper {
@@ -245,13 +246,13 @@ pub(crate) fn laebz<R: RealScalar>(
                 let mut itmp1 = 0;
                 if tmp2 <= pivmin {
                     itmp1 = 1;
-                    tmp2 = tmp2.min(-pivmin);
+                    tmp2 = tmp2.gmin(-pivmin);
                 }
                 for j in 2..=nu {
                     tmp2 = d[j - 1] - e2[j - 2] / tmp2 - tmp1;
                     if tmp2 <= pivmin {
                         itmp1 += 1;
-                        tmp2 = tmp2.min(-pivmin);
+                        tmp2 = tmp2.gmin(-pivmin);
                     }
                 }
                 if ijob <= 2 {
@@ -291,7 +292,7 @@ pub(crate) fn laebz<R: RealScalar>(
         let mut kfnew = kf;
         for ji in kf..=kl {
             let tmp1 = (ab[ix(ji, 2)] - ab[ix(ji, 1)]).abs();
-            let tmp2 = ab[ix(ji, 2)].abs().max(ab[ix(ji, 1)].abs());
+            let tmp2 = ab[ix(ji, 2)].abs().gmax(ab[ix(ji, 1)].abs());
             if tmp1 < abstol.max(pivmin).max(reltol * tmp2) || nab[ix(ji, 1)] >= nab[ix(ji, 2)] {
                 // Converged -- Swap with position KFNEW, then increment KFNEW
                 if ji > kfnew {

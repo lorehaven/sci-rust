@@ -61,6 +61,7 @@
     clippy::useless_let_if_seq
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -184,10 +185,10 @@ where
     {
         let (ib, wv) = (iblock.get_data(), w.get_data());
         for j in 2..=mu {
-            if ib[j - 1] < ib[j - 2] {
+            if ib[j - 1].abs() < ib[j - 2].abs() {
                 return Err(LapackError::invalid_argument(6, "IBLOCK is not ascending"));
             }
-            if ib[j - 1] == ib[j - 2] && wv[j - 1] < wv[j - 2] {
+            if ib[j - 1].abs() == ib[j - 2].abs() && wv[j - 1] < wv[j - 2] {
                 return Err(LapackError::invalid_argument(
                     5,
                     "W is not ascending within a block",
@@ -218,7 +219,7 @@ where
     let mut ortol = zero;
     let mut dtpcrt = zero;
     let mut j1 = 1usize;
-    'blocks: for nblk in 1..=ib[mu - 1] {
+    'blocks: for nblk in 1..=ib[mu - 1].abs() {
         let b1 = if nblk == 1 {
             1usize
         } else {
@@ -240,7 +241,7 @@ where
         // Loop through eigenvalues of current block.
         let mut jblk = 0;
         for j in j1..=mu {
-            if ib[j - 1] != nblk {
+            if ib[j - 1].abs() != nblk {
                 j1 = j;
                 continue 'blocks;
             }
@@ -301,7 +302,7 @@ where
                     let jmax = idamax(&v[..blksiz]);
                     let scl = R::from(blksiz as i32).expect("fits")
                         * onenrm
-                        * eps.max(r4[blksiz - 1].abs())
+                        * eps.gmax(r4[blksiz - 1].abs())
                         / v[jmax - 1].abs();
                     for x in &mut v[..blksiz] {
                         *x = scl * *x;

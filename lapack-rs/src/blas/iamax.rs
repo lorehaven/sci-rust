@@ -74,33 +74,23 @@ where
         return 1;
     }
 
-    if incx == 1 {
-        // Slice iteration keeps the reference's scan order (strictly-greater, so
-        // the first maximal element wins) while shedding the per-element index.
-        let data = &sx.get_data()[..n.unsigned_abs() as usize];
-        let mut index = 1_i32;
-        let mut smax = data[0].abs1();
-        let mut i = 1_i32;
-        for &v in &data[1..] {
-            i += 1;
-            let a = v.abs1();
-            if a > smax {
-                index = i;
-                smax = a;
-            }
-        }
+    // A NaN wins as soon as it is seen (the first one), else the first
+    // element of largest magnitude does; `!(a <= smax)` is true for a NaN.
+    let mut index = 1;
+    let mut smax = sx[1_i32].abs1();
+    if smax.is_nan() {
         return index;
     }
-
-    let mut index = 1;
-    // The comparison is strictly greater, so the *first* maximal element wins.
-    let mut smax = sx[1_i32].abs1();
     let mut ix = 1 + incx;
     for i in 2..=n {
         let v = sx[ix].abs1();
-        if v > smax {
+        // `!(v <= smax)`: true for a larger value and for a NaN
+        if v > smax || v.is_nan() {
             index = i;
             smax = v;
+            if smax.is_nan() {
+                return index;
+            }
         }
         ix += incx;
     }

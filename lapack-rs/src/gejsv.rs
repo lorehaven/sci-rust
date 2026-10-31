@@ -59,6 +59,7 @@
     unused_assignments
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::blas::trsm::trsm;
@@ -944,7 +945,7 @@ where
                         let xsc = small.sqrt() / epsln;
                         for p in 2..=nr {
                             for q in 1..p {
-                                let temp1 = xsc * v[vi(p, p)].abs().min(v[vi(q, q)].abs());
+                                let temp1 = xsc * v[vi(p, p)].abs().gmin(v[vi(q, q)].abs());
                                 if v[vi(q, p)].abs() <= temp1 {
                                     v[vi(q, p)] = sgn(temp1, v[vi(q, p)]);
                                 }
@@ -979,7 +980,7 @@ where
                         let xsc = small.sqrt();
                         for p in 2..=nr {
                             for q in 1..p {
-                                let temp1 = xsc * v[vi(p, p)].abs().min(v[vi(q, q)].abs());
+                                let temp1 = xsc * v[vi(p, p)].abs().gmin(v[vi(q, q)].abs());
                                 if v[vi(q, p)].abs() <= temp1 {
                                     v[vi(q, p)] = sgn(temp1, v[vi(q, p)]);
                                 }
@@ -991,7 +992,7 @@ where
                         let xsc = small.sqrt();
                         for p in 2..=nr {
                             for q in 1..p {
-                                let temp1 = xsc * v[vi(p, p)].abs().min(v[vi(q, q)].abs());
+                                let temp1 = xsc * v[vi(p, p)].abs().gmin(v[vi(q, q)].abs());
                                 v[vi(p, q)] = -sgn(temp1, v[vi(q, p)]);
                             }
                         }
@@ -1452,7 +1453,7 @@ where
                 let xsc = (small / epsln).sqrt();
                 for q in 2..=nr {
                     for p in 1..q {
-                        let temp1 = xsc * u[ui(p, p)].abs().min(u[ui(q, q)].abs());
+                        let temp1 = xsc * u[ui(p, p)].abs().gmin(u[ui(q, q)].abs());
                         u[ui(p, q)] = -sgn(temp1, u[ui(q, p)]);
                     }
                 }

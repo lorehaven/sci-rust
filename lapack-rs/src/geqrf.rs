@@ -333,7 +333,15 @@ fn geqrf<T: Scalar<Real = R> + Number, R: RealScalar>(
     let nu = n.unsigned_abs() as usize;
     let ldau = lda.unsigned_abs() as usize;
     let k = mu.min(nu);
+    let set_work1 = |work: &mut FortranArray<T>, v: i32| {
+        if let Some(w) = work.get_data_mut().first_mut() {
+            *w = T::from_real(<R as num::NumCast>::from(v).unwrap());
+        }
+    };
+    // WORK(1) = LWKOPT first, then 1 for an empty problem
+    set_work1(work, n * ilaenv(1, name, " ", m, n, -1, -1));
     if k == 0 {
+        set_work1(work, 1);
         return Ok(());
     }
 
@@ -343,12 +351,14 @@ fn geqrf<T: Scalar<Real = R> + Number, R: RealScalar>(
     let mut nbmin = 2;
     let mut nx = 0;
     let lwork = work.get_data().len() as i32;
+    let mut iws_out = n;
 
     if nb > 1 && (nb as usize) < k {
         nx = 0.max(ilaenv(3, name, " ", m, n, -1, -1));
         if (nx as usize) < k {
             let ldwork = n;
             let iws = ldwork * nb;
+            iws_out = iws;
             if lwork < iws {
                 nb = lwork / ldwork;
                 nbmin = 2.max(ilaenv(2, name, " ", m, n, -1, -1));
@@ -437,5 +447,6 @@ fn geqrf<T: Scalar<Real = R> + Number, R: RealScalar>(
         })?;
     }
 
+    set_work1(work, iws_out);
     Ok(())
 }

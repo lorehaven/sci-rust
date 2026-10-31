@@ -51,6 +51,7 @@
 //! `(2,1)`, `2` is `(1,2)`, `3` is `(2,2)`. This function is part of the
 //! LAPACK library.
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::ladiv::{dladiv, sladiv};
@@ -227,7 +228,7 @@ fn laln2<T: Number + num::traits::Float>(
                 }
             }
             if cmax < smini {
-                let bnorm = b[(1_i32, 1_i32)].abs().max(b[(2_i32, 1_i32)].abs());
+                let bnorm = b[(1_i32, 1_i32)].abs().gmax(b[(2_i32, 1_i32)].abs());
                 if smini < one && bnorm > one && bnorm > bignum * smini {
                     scale = one / bnorm;
                 }
@@ -256,7 +257,7 @@ fn laln2<T: Number + num::traits::Float>(
                 (b[(1_i32, 1_i32)], b[(2_i32, 1_i32)])
             };
             br2 -= lr21 * br1;
-            let bbnd = (br1 * (ur22 * ur11r)).abs().max(br2.abs());
+            let bbnd = (br1 * (ur22 * ur11r)).abs().gmax(br2.abs());
             if bbnd > one && ur22.abs() < one && bbnd >= bignum * ur22.abs() {
                 scale = one / bbnd;
             }
@@ -270,7 +271,7 @@ fn laln2<T: Number + num::traits::Float>(
                 x[(1_i32, 1_i32)] = xr1;
                 x[(2_i32, 1_i32)] = xr2;
             }
-            let mut xnorm = xr1.abs().max(xr2.abs());
+            let mut xnorm = xr1.abs().gmax(xr2.abs());
 
             // Further scaling if norm(A)*norm(X) > overflow.
             if xnorm > one && cmax > one && xnorm > bignum / cmax {

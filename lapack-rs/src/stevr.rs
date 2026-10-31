@@ -267,9 +267,19 @@ fn stevr<R: RealScalar + Number>(
     if tnrm > zero && tnrm < rmin {
         sigma = Some(rmin / tnrm);
     } else if tnrm > rmax {
-        sigma = Some(rmax / tnrm);
+        // An infinite norm gives sigma = 0: leave such a matrix unscaled.
+        let s = rmax / tnrm;
+        if s > zero {
+            sigma = Some(s);
+        }
     }
+    let mut abstll = abstol;
     if let Some(s) = sigma {
+        // Scale a positive abstol with the matrix, keeping the product
+        // positive and capped at |T| so it cannot overflow.
+        if abstol > zero {
+            abstll = (abstol.min(tnrm) * s).max(kit.safmin);
+        }
         for v in &mut d.get_data_mut()[..nu] {
             *v = *v * s;
         }
@@ -346,7 +356,7 @@ fn stevr<R: RealScalar + Number>(
             vuu,
             il,
             iu,
-            abstol,
+            abstll,
             d,
             e,
             &mut m,
@@ -368,9 +378,8 @@ fn stevr<R: RealScalar + Number>(
     }
     *m_out = m;
     if let Some(s) = sigma {
-        let imax = if info == 0 { m } else { info - 1 };
         let alpha = one / s;
-        for v in &mut w.get_data_mut()[..imax.max(0) as usize] {
+        for v in &mut w.get_data_mut()[..m.max(0) as usize] {
             *v = alpha * *v;
         }
     }

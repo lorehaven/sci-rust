@@ -12,6 +12,7 @@
     clippy::assign_op_pattern
 )]
 
+use crate::helpers::GfMaxMin;
 use num::complex::Complex;
 
 macro_rules! rotg_real {
@@ -97,7 +98,7 @@ macro_rules! rotg_cplx {
                     *s = $fdiv(g.conj(), rr);
                     r = rr;
                 } else {
-                    let g1 = g.re.abs().max(g.im.abs());
+                    let g1 = g.re.abs().gmax(g.im.abs());
                     let rtmax = (safmax / 2.0).sqrt();
                     if g1 > rtmin && g1 < rtmax {
                         let g2 = abssq(g);
@@ -114,8 +115,8 @@ macro_rules! rotg_cplx {
                     }
                 }
             } else {
-                let f1 = f.re.abs().max(f.im.abs());
-                let g1 = g.re.abs().max(g.im.abs());
+                let f1 = f.re.abs().gmax(f.im.abs());
+                let g1 = g.re.abs().gmax(g.im.abs());
                 let mut rtmax = (safmax / 4.0).sqrt();
                 if f1 > rtmin && f1 < rtmax && g1 > rtmin && g1 < rtmax {
                     let f2 = abssq(f);

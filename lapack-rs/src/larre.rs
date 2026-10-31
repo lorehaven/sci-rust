@@ -42,6 +42,7 @@
     unused_assignments
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::error::Result;
@@ -395,7 +396,7 @@ macro_rules! larre_impl {
                         work[inn + i] = tmp;
                         dpivot = (d[j + 1] - sigma) - tmp * e[j];
                         work[i + 1] = dpivot;
-                        dmax = dmax.max(dpivot.abs());
+                        dmax = dmax.gmax(dpivot.abs());
                         j += 1;
                     }
                     let mut norep = dmax > maxgrowth * spdiam;

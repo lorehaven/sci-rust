@@ -164,7 +164,7 @@ fn lasq1<T: RealScalar>(
     for i in 1..n {
         let (di, ei): (T, T) = (d[i], e[i]);
         d[i] = di.abs();
-        sigmx = sigmx.max(ei.abs());
+        sigmx = crate::helpers::gmax(sigmx, ei.abs());
     }
     let dn: T = d[n];
     d[n] = dn.abs();
@@ -177,7 +177,10 @@ fn lasq1<T: RealScalar>(
 
     for i in 1..=n {
         let di: T = d[i];
-        sigmx = sigmx.max(di);
+        sigmx = crate::helpers::gmax(sigmx, di);
+    }
+    if sigmx.is_nan() {
+        return Ok(1);
     }
 
     // Copy D and E into WORK (in the Z format) and scale (squaring the

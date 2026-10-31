@@ -41,6 +41,7 @@
 //! elements, `DCOPY` and `DLAMRG` on array sections are written out directly
 //! or through temporaries. This function is part of the LAPACK library.
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
@@ -246,7 +247,7 @@ fn lasd7<R: RealScalar>(
     let (zal, zbe) = (alpha.abs(), beta.abs());
     let mut tol = zal.max(zbe);
     let dn: R = d[n];
-    tol = eight * eight * eps * dn.abs().max(tol);
+    tol = eight * eight * eps * dn.abs().gmax(tol);
 
     // There are 2 kinds of deflation -- first a value in the z-vector is
     // small, second two (or more) singular values are very close together

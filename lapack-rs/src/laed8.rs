@@ -170,6 +170,38 @@ pub(crate) fn laed8<R: RealScalar>(
             "LDQ2 must be at least max(1, N)",
         ));
     }
+    laed8_core(
+        icompq, n, qsiz, d, q, ldq, indxq, rho, cutpnt, z, dlambda, q2, ldq2, w, perm, givptr,
+        givcol, givnum, indxp, indx, eps, lapy2,
+    )
+}
+
+/// The computation after argument validation (shared with `laed8_br`).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn laed8_core<R: RealScalar>(
+    icompq: i32,
+    n: i32,
+    qsiz: i32,
+    d: &mut [R],
+    q: &mut [R],
+    ldq: i32,
+    indxq: &mut [i32],
+    rho: &mut R,
+    cutpnt: i32,
+    z: &mut [R],
+    dlambda: &mut [R],
+    q2: &mut [R],
+    ldq2: i32,
+    w: &mut [R],
+    perm: &mut [i32],
+    givptr: &mut i32,
+    givcol: &mut [i32],
+    givnum: &mut [R],
+    indxp: &mut [i32],
+    indx: &mut [i32],
+    eps: R,
+    lapy2: fn(R, R) -> R,
+) -> Result<i32> {
     *givptr = 0;
     if n == 0 {
         return Ok(0);
@@ -216,7 +248,7 @@ pub(crate) fn laed8<R: RealScalar>(
     // Calculate the allowable deflation tolerance
     let imax = idamax(&z[..nu]);
     let jmax = idamax(&d[..nu]);
-    let tol = eight * eight * eps * d[jmax - 1].abs();
+    let tol = eight * eps * d[jmax - 1].abs();
 
     // If the rank-1 modifier is small enough, no more needs to be done
     // except to reorganize Q so that its columns correspond with the

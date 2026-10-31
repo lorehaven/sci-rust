@@ -61,6 +61,7 @@
     clippy::single_match_else
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::blas::rot::rot;
@@ -1287,7 +1288,7 @@ macro_rules! laqz_real {
                     alphar[(kwtop - 1) as usize] = a[ia(kwtop, kwtop)];
                     alphai[(kwtop - 1) as usize] = 0.0;
                     beta[(kwtop - 1) as usize] = b[ib(kwtop, kwtop)];
-                    if s.abs() <= smlnum.max(ulp * a[ia(kwtop, kwtop)].abs()) {
+                    if s.abs() <= smlnum.gmax(ulp * a[ia(kwtop, kwtop)].abs()) {
                         if kwtop > ilo {
                             a[ia(kwtop, kwtop - 1)] = 0.0;
                         }
@@ -1348,7 +1349,7 @@ macro_rules! laqz_real {
                             if (s * qc[iqc(1, kb - kwtop)])
                                 .abs()
                                 .max((s * qc[iqc(1, kb - kwtop + 1)]).abs())
-                                <= smlnum.max(ulp * temp)
+                                <= smlnum.gmax(ulp * temp)
                             {
                                 kb -= 2;
                             } else {
@@ -1821,7 +1822,7 @@ macro_rules! laqz_real {
                         break;
                     }
                     if a[ia(istop - 1, istop - 2)].abs()
-                        <= smlnum.max(
+                        <= smlnum.gmax(
                             ulp * (a[ia(istop - 1, istop - 1)].abs()
                                 + a[ia(istop - 2, istop - 2)].abs()),
                         )
@@ -1831,7 +1832,7 @@ macro_rules! laqz_real {
                         ld = 0;
                         eshift = 0.0;
                     } else if a[ia(istop, istop - 1)].abs()
-                        <= smlnum.max(
+                        <= smlnum.gmax(
                             ulp * (a[ia(istop, istop)].abs() + a[ia(istop - 1, istop - 1)].abs()),
                         )
                     {
@@ -1841,7 +1842,7 @@ macro_rules! laqz_real {
                         eshift = 0.0;
                     }
                     if a[ia(istart + 2, istart + 1)].abs()
-                        <= smlnum.max(
+                        <= smlnum.gmax(
                             ulp * (a[ia(istart + 1, istart + 1)].abs()
                                 + a[ia(istart + 2, istart + 2)].abs()),
                         )
@@ -1851,7 +1852,7 @@ macro_rules! laqz_real {
                         ld = 0;
                         eshift = 0.0;
                     } else if a[ia(istart + 1, istart)].abs()
-                        <= smlnum.max(
+                        <= smlnum.gmax(
                             ulp * (a[ia(istart, istart)].abs()
                                 + a[ia(istart + 1, istart + 1)].abs()),
                         )
@@ -1868,7 +1869,7 @@ macro_rules! laqz_real {
                     let mut k = istop;
                     while k >= istart + 1 {
                         if a[ia(k, k - 1)].abs()
-                            <= smlnum.max(ulp * (a[ia(k, k)].abs() + a[ia(k - 1, k - 1)].abs()))
+                            <= smlnum.gmax(ulp * (a[ia(k, k)].abs() + a[ia(k - 1, k - 1)].abs()))
                         {
                             a[ia(k, k - 1)] = 0.0;
                             istart2 = k;
@@ -1880,6 +1881,7 @@ macro_rules! laqz_real {
                     let mut k = istop;
                     while k >= istart2 {
                         if b[ib(k, k)].abs() < btol {
+                            b[ib(k, k)] = 0.0 as T;
                             let mut k2 = k;
                             while k2 >= istart2 + 1 {
                                 lartg(
@@ -2081,7 +2083,7 @@ macro_rules! laqz_real {
                     ns = ns.min(n_undeflated);
                     let shiftpos = istop - n_undeflated + 1;
                     let mut i = shiftpos;
-                    while i <= shiftpos + n_undeflated - 1 {
+                    while i <= shiftpos + n_undeflated - 3 {
                         let iu = (i - 1) as usize;
                         if alphai[iu] != -alphai[iu + 1] {
                             let swap = alphar[iu];

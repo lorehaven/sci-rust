@@ -100,7 +100,8 @@ fn axpby<N: Number>(
     if n <= 0 {
         return;
     }
-    if alpha == N::zero() && beta != N::zero() {
+    // SCAL does not handle a non-positive INCY
+    if alpha == N::zero() && incy > 0 {
         scal(n, beta, y, incy);
         return;
     }

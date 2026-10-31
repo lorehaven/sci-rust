@@ -57,6 +57,7 @@
     clippy::unnecessary_cast
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -318,10 +319,10 @@ fn tgevc_real<R: RealScalar + Ops>(
                     scale = (small / sbeta.abs()) * anorm.min(big);
                 }
                 if lsb {
-                    scale = scale.max((small / salfar.abs()) * bnorm.min(big));
+                    scale = scale.gmax((small / salfar.abs()) * bnorm.gmin(big));
                 }
                 if lsa || lsb {
-                    scale = scale.min(one / (safmin * one.max(acoef.abs()).max(bcoefr.abs())));
+                    scale = scale.gmin(one / (safmin * one.gmax(acoef.abs()).gmax(bcoefr.abs())));
                     acoef = if lsa {
                         ascale * (scale * sbeta)
                     } else {
@@ -367,13 +368,13 @@ fn tgevc_real<R: RealScalar + Ops>(
                     scale = (safmin / ulp) / acoefa;
                 }
                 if bcoefa * ulp < safmin && bcoefa >= safmin {
-                    scale = scale.max((safmin / ulp) / bcoefa);
+                    scale = scale.gmax((safmin / ulp) / bcoefa);
                 }
                 if safmin * acoefa > ascale {
                     scale = ascale / (safmin * acoefa);
                 }
                 if safmin * bcoefa > bscale {
-                    scale = scale.min(bscale / (safmin * bcoefa));
+                    scale = scale.gmin(bscale / (safmin * bcoefa));
                 }
                 if scale != one {
                     acoef = scale * acoef;
@@ -501,7 +502,7 @@ fn tgevc_real<R: RealScalar + Ops>(
                     }
                     xmax = scale * xmax;
                 }
-                xmax = xmax.max(temp);
+                xmax = xmax.gmax(temp);
                 j += 1;
             }
             ieig += 1;
@@ -537,11 +538,11 @@ fn tgevc_real<R: RealScalar + Ops>(
             xmax = zero;
             if ilcplx {
                 for j in ibeg..=n {
-                    xmax = xmax.max(vld[ivl(j, ieig)].abs() + vld[ivl(j, ieig + 1)].abs());
+                    xmax = xmax.gmax(vld[ivl(j, ieig)].abs() + vld[ivl(j, ieig + 1)].abs());
                 }
             } else {
                 for j in ibeg..=n {
-                    xmax = xmax.max(vld[ivl(j, ieig)].abs());
+                    xmax = xmax.gmax(vld[ivl(j, ieig)].abs());
                 }
             }
             if xmax > safmin {
@@ -614,10 +615,10 @@ fn tgevc_real<R: RealScalar + Ops>(
                     scale = (small / sbeta.abs()) * anorm.min(big);
                 }
                 if lsb {
-                    scale = scale.max((small / salfar.abs()) * bnorm.min(big));
+                    scale = scale.gmax((small / salfar.abs()) * bnorm.gmin(big));
                 }
                 if lsa || lsb {
-                    scale = scale.min(one / (safmin * one.max(acoef.abs()).max(bcoefr.abs())));
+                    scale = scale.gmin(one / (safmin * one.gmax(acoef.abs()).gmax(bcoefr.abs())));
                     acoef = if lsa {
                         ascale * (scale * sbeta)
                     } else {
@@ -666,13 +667,13 @@ fn tgevc_real<R: RealScalar + Ops>(
                     scale = (safmin / ulp) / acoefa;
                 }
                 if bcoefa * ulp < safmin && bcoefa >= safmin {
-                    scale = scale.max((safmin / ulp) / bcoefa);
+                    scale = scale.gmax((safmin / ulp) / bcoefa);
                 }
                 if safmin * acoefa > ascale {
                     scale = ascale / (safmin * acoefa);
                 }
                 if safmin * bcoefa > bscale {
-                    scale = scale.min(bscale / (safmin * bcoefa));
+                    scale = scale.gmin(bscale / (safmin * bcoefa));
                 }
                 if scale != one {
                     acoef = scale * acoef;
@@ -786,9 +787,9 @@ fn tgevc_real<R: RealScalar + Ops>(
                     let xscale = one / one.max(xmax);
                     let mut temp = acoefa * w[wi(j)] + bcoefa * w[wi(nn + j)];
                     if il2by2 {
-                        temp = temp.max(acoefa * w[wi(j + 1)] + bcoefa * w[wi(nn + j + 1)]);
+                        temp = temp.gmax(acoefa * w[wi(j + 1)] + bcoefa * w[wi(nn + j + 1)]);
                     }
-                    temp = temp.max(acoefa).max(bcoefa);
+                    temp = temp.gmax(acoefa).gmax(bcoefa);
                     if temp > bignum * xscale {
                         for jw in 0..nw {
                             for jr in 1..=je {
@@ -857,11 +858,11 @@ fn tgevc_real<R: RealScalar + Ops>(
             xmax = zero;
             if ilcplx {
                 for j in 1..=iend {
-                    xmax = xmax.max(vrd[ivr(j, ieig)].abs() + vrd[ivr(j, ieig + 1)].abs());
+                    xmax = xmax.gmax(vrd[ivr(j, ieig)].abs() + vrd[ivr(j, ieig + 1)].abs());
                 }
             } else {
                 for j in 1..=iend {
-                    xmax = xmax.max(vrd[ivr(j, ieig)].abs());
+                    xmax = xmax.gmax(vrd[ivr(j, ieig)].abs());
                 }
             }
             if xmax > safmin {
@@ -1021,10 +1022,10 @@ where
             scale = (small / sbeta.abs()) * anorm.min(big);
         }
         if lsb {
-            scale = scale.max((small / cabs1(salpha)) * bnorm.min(big));
+            scale = scale.gmax((small / cabs1(salpha)) * bnorm.gmin(big));
         }
         if lsa || lsb {
-            scale = scale.min(one / (safmin * one.max(acoeff.abs()).max(cabs1(bcoeff))));
+            scale = scale.gmin(one / (safmin * one.gmax(acoeff.abs()).gmax(cabs1(bcoeff))));
             acoeff = if lsa {
                 ascale * (scale * sbeta)
             } else {
@@ -1102,7 +1103,7 @@ where
                     sum = cr(temp) * sum;
                 }
                 w[wi(j)] = ladiv(-sum, d);
-                xmax = xmax.max(cabs1(w[wi(j)]));
+                xmax = xmax.gmax(cabs1(w[wi(j)]));
             }
             let (isrc, mut ibeg);
             if ilback {
@@ -1120,7 +1121,7 @@ where
             }
             xmax = zero;
             for jr in ibeg..=n {
-                xmax = xmax.max(cabs1(w[wi((isrc - 1) * nn + jr)]));
+                xmax = xmax.gmax(cabs1(w[wi((isrc - 1) * nn + jr)]));
             }
             if xmax > safmin {
                 let temp = one / xmax;
@@ -1207,7 +1208,7 @@ where
             }
             xmax = zero;
             for jr in 1..=iend {
-                xmax = xmax.max(cabs1(w[wi((isrc - 1) * nn + jr)]));
+                xmax = xmax.gmax(cabs1(w[wi((isrc - 1) * nn + jr)]));
             }
             if xmax > safmin {
                 let temp = one / xmax;

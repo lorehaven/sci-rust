@@ -44,6 +44,7 @@
     unused_assignments
 )]
 
+use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 use num::complex::Complex;
 
@@ -194,7 +195,7 @@ macro_rules! larr_real {
                 return 0;
             }
             let eps = $lam(MachineParam::Precision);
-            let tnorm = gl.abs().max(gu.abs());
+            let tnorm = gl.abs().gmax(gu.abs());
             let rtoli = reltol;
             let atoli = fudge * two * pivmin;
             let itmax = (((tnorm + pivmin).ln() - pivmin.ln()) / two.ln()) as i32 + 2;
@@ -204,7 +205,7 @@ macro_rules! larr_real {
             let mut it = 0;
             loop {
                 let mut tmp1 = (right - left).abs();
-                let tmp2 = right.abs().max(left.abs());
+                let tmp2 = right.abs().gmax(left.abs());
                 if tmp1 < atoli.max(pivmin).max(rtoli * tmp2) {
                     info = 0;
                     break;
@@ -335,7 +336,7 @@ macro_rules! larr_real {
                     }
                 }
                 let width = half * (left - right).abs();
-                let tmp = left.abs().max(right.abs());
+                let tmp = left.abs().gmax(right.abs());
                 let cvrgd = (rtol1 * gap).max(rtol2 * tmp);
                 if width <= cvrgd || width <= mnwdth {
                     iwork[k - 1] = -1;
@@ -373,7 +374,7 @@ macro_rules! larr_real {
                     let right = work[k];
                     let mid = half * (left + right);
                     let width = right - mid;
-                    let tmp = left.abs().max(right.abs());
+                    let tmp = left.abs().gmax(right.abs());
                     let cvrgd = (rtol1 * gap).max(rtol2 * tmp);
                     if width <= cvrgd || width <= mnwdth || iter == maxitr {
                         nint -= 1;
@@ -461,7 +462,7 @@ macro_rules! larr_real {
                 let mid = w[ii];
                 let mut right = w[ii] + werr[ii];
                 let width = right - mid;
-                let tmp = left.abs().max(right.abs());
+                let tmp = left.abs().gmax(right.abs());
                 if width < rtol * tmp {
                     iwork[k - 1] = -1;
                     if i == i1 && i < i2 {
@@ -513,7 +514,7 @@ macro_rules! larr_real {
                     let right = work[k];
                     let mid = half * (left + right);
                     let width = right - mid;
-                    let tmp = left.abs().max(right.abs());
+                    let tmp = left.abs().gmax(right.abs());
                     if width < rtol * tmp || iter == maxitr {
                         nint -= 1;
                         iwork[k - 1] = 0;
@@ -605,8 +606,8 @@ macro_rules! larr_real {
             'retry: loop {
                 let mut sawnan1 = false;
                 let mut sawnan2 = false;
-                ldelta = ldmax.min(ldelta);
-                rdelta = rdmax.min(rdelta);
+                ldelta = ldmax.gmin(ldelta);
+                rdelta = rdmax.gmin(rdelta);
                 let mut s = -lsigma;
                 dplus[1_i32] = d[1_i32] + s;
                 if dplus[1_i32].abs() < pivmin {
@@ -691,7 +692,7 @@ macro_rules! larr_real {
                                 }
                                 oldp = prod;
                                 znm2 = znm2 + prod * prod;
-                                tmp = tmp.max((dplus[i] * prod).abs());
+                                tmp = tmp.gmax((dplus[i] * prod).abs());
                                 i -= 1;
                             }
                             let rrr1 = tmp / (spdiam * znm2.sqrt());
@@ -715,7 +716,7 @@ macro_rules! larr_real {
                                 }
                                 oldp = prod;
                                 znm2 = znm2 + prod * prod;
-                                tmp = tmp.max((work[i] * prod).abs());
+                                tmp = tmp.gmax((work[i] * prod).abs());
                                 i -= 1;
                             }
                             let rrr2 = tmp / (spdiam * znm2.sqrt());

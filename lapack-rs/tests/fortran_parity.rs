@@ -119160,7 +119160,13 @@ fn check_xblas<T: Elem + lapack_rs::xblas::Xs>(
     let prec = 214i32;
     let (one, mone) = (T::from_f64(1.0), T::from_f64(-1.0));
     let mut cases = 0;
-    for &(m, n) in &[(0i32, 0i32), (1, 1), (3, 3), (5, 4), (4, 7), (8, 8)] {
+    // the real XBLAS rejects empty problems (the shim accepts them)
+    let sizes: &[(i32, i32)] = if cfg!(real_xblas) {
+        &[(1, 1), (3, 3), (5, 4), (4, 7), (8, 8)]
+    } else {
+        &[(0, 0), (1, 1), (3, 3), (5, 4), (4, 7), (8, 8)]
+    };
+    for &(m, n) in sizes {
         for &(alpha, beta) in &[
             (mone, one),
             (one, T::from_f64(0.0)),
@@ -119171,7 +119177,8 @@ fn check_xblas<T: Elem + lapack_rs::xblas::Xs>(
                 (112, Trans::Transpose),
                 (113, Trans::ConjugateTranspose),
             ] {
-                let lda = m.max(1) + 1;
+                // real XBLAS's gemv2 checks LDA against the output length, even transposed
+                let lda = if cfg!(real_xblas) { m.max(n) } else { m }.max(1) + 1;
                 let a = rand_mat::<T>(&mut rng, lda as usize, n as usize + 1);
                 let (ni, no) = if tv == 111 { (n, m) } else { (m, n) };
                 let x = rand_mat::<T>(&mut rng, ni as usize + 1, 1);
@@ -119222,6 +119229,9 @@ fn check_xblas<T: Elem + lapack_rs::xblas::Xs>(
                     &format!("m={m} n={n} t={tv}"),
                 );
                 for &(kl, ku) in &[(0i32, 0i32), (1, 2), (2, 1), (3, 3)] {
+                    if cfg!(real_xblas) && (kl >= m || ku >= n) {
+                        continue; // real XBLAS requires kl < m, ku < n
+                    }
                     let ldab = kl + ku + 1 + 1;
                     let ab = rand_mat::<T>(&mut rng, ldab as usize, n as usize + 1);
                     let (mut yr, mut yf) = (y0.clone(), y0.clone());

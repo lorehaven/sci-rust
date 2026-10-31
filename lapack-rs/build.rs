@@ -2413,27 +2413,36 @@ fn main() {
         objects.push(object);
     }
 
-    // XBLAS is not part of the reference tree and is not installed, so the
-    // `*rfsx`/`*svxx` routines would not link. The shim evaluates the same
-    // `BLAS_*_X` entry points exactly (binary128) and rounds once.
-    let shim =
-        PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is set"))
-            .join("tests/shared/xblas_shim.f90");
-    println!("cargo::rerun-if-changed={}", shim.display());
-    let shim_object = out_dir.join("xblas_shim.o");
-    let status = Command::new("gfortran")
-        .args(fortran_flags)
-        .arg(format!("-J{}", out_dir.display()))
-        .arg("-o")
-        .arg(&shim_object)
-        .arg(&shim)
-        .status()
-        .expect("failed to invoke gfortran");
-    assert!(
-        status.success(),
-        "gfortran failed to compile the XBLAS shim"
-    );
-    objects.push(shim_object);
+    // XBLAS is not part of the reference tree. With `XBLAS_DIR` pointing at a
+    // built xblas (the directory holding `libxblas.a`) the real library is
+    // linked; otherwise the shim stands in, evaluating the same `BLAS_*_X`
+    // entry points exactly (binary128) and rounding once.
+    println!("cargo::rerun-if-env-changed=XBLAS_DIR");
+    println!("cargo::rustc-check-cfg=cfg(real_xblas)");
+    let xblas_dir = std::env::var("XBLAS_DIR").ok();
+    if xblas_dir.is_some() {
+        println!("cargo::rustc-cfg=real_xblas");
+    }
+    if xblas_dir.is_none() {
+        let shim =
+            PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is set"))
+                .join("tests/shared/xblas_shim.f90");
+        println!("cargo::rerun-if-changed={}", shim.display());
+        let shim_object = out_dir.join("xblas_shim.o");
+        let status = Command::new("gfortran")
+            .args(fortran_flags)
+            .arg(format!("-J{}", out_dir.display()))
+            .arg("-o")
+            .arg(&shim_object)
+            .arg(&shim)
+            .status()
+            .expect("failed to invoke gfortran");
+        assert!(
+            status.success(),
+            "gfortran failed to compile the XBLAS shim"
+        );
+        objects.push(shim_object);
+    }
 
     let archive = out_dir.join("liblapack_reference.a");
     let _ = std::fs::remove_file(&archive);
@@ -2447,6 +2456,10 @@ fn main() {
 
     println!("cargo::rustc-link-search=native={}", out_dir.display());
     println!("cargo::rustc-link-lib=static=lapack_reference");
+    if let Some(dir) = xblas_dir {
+        println!("cargo::rustc-link-search=native={dir}");
+        println!("cargo::rustc-link-lib=static=xblas");
+    }
     println!("cargo::rustc-link-lib=dylib=gfortran");
     println!("cargo::rustc-cfg=fortran_parity");
 }

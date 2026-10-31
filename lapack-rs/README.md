@@ -15,3 +15,9 @@ The parity tests compare against whatever is checked out in `external/lapack`,
 so moving that tree to another commit makes tests fail wherever upstream changed
 behaviour. Treat a bump as a deliberate step: check out the new commit, run
 `cargo test --test fortran_parity`, port what changed, and update the hash above.
+
+### XBLAS
+
+`*rfsx`/`*svxx` parity runs against a quad-precision shim by default; with
+`XBLAS_DIR=<dir containing libxblas.a>` (netlib xblas-1.0.248) the real
+library is linked instead. Both pass bit-for-bit. See `tools/translate/README.md`.

@@ -38,9 +38,11 @@ relevant `run_*.py`/`gen_fn.py`, hand-fix what the translator cannot express, ad
 
 ## XBLAS
 
-`tests/shared/xblas_shim.f90` is a quad-precision stand-in for the XBLAS
-kernels the `*rfsx`/`*svxx` routines call. Parity for those routines is
-therefore against reference LAPACK linked to the shim, not to the real XBLAS
-(`BLAS_*_X`, netlib `xblas-1.0.248`). Linking the real library needs it
-built with `./configure && make` (C, m4-generated) and its Fortran bridge
-symbols (`blas_dgemv_x_`, ...) in place of the shim in `build.rs`.
+By default `build.rs` links `tests/shared/xblas_shim.f90`, a quad-precision
+stand-in for the XBLAS kernels the `*rfsx`/`*svxx` routines call. To check
+against the real library instead, build netlib `xblas-1.0.248`
+(`./configure && make`, C) and run the tests with
+`XBLAS_DIR=<dir containing libxblas.a>`; `build.rs` then links it in place
+of the shim and sets `cfg(real_xblas)`, which skips the few direct-kernel
+shapes the real library rejects (empty problems, `kl >= m`/`ku >= n`, and
+`gemv2` with `lda < n`). Both modes pass bit-for-bit.

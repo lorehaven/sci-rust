@@ -91,13 +91,13 @@ pub fn dsymv(
 pub fn csymv(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    beta: num::complex::Complex<f32>,
-    y: &mut FortranArray<num::complex::Complex<f32>>,
+    beta: num_core::complex::Complex<f32>,
+    y: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
 ) -> Result<()> {
     symv(false, uplo, n, alpha, a, lda, x, incx, beta, y, incy)
@@ -111,13 +111,13 @@ pub fn csymv(
 pub fn zsymv(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    beta: num::complex::Complex<f64>,
-    y: &mut FortranArray<num::complex::Complex<f64>>,
+    beta: num_core::complex::Complex<f64>,
+    y: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
 ) -> Result<()> {
     symv(false, uplo, n, alpha, a, lda, x, incx, beta, y, incy)
@@ -131,13 +131,13 @@ pub fn zsymv(
 pub fn chemv(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    beta: num::complex::Complex<f32>,
-    y: &mut FortranArray<num::complex::Complex<f32>>,
+    beta: num_core::complex::Complex<f32>,
+    y: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
 ) -> Result<()> {
     symv(true, uplo, n, alpha, a, lda, x, incx, beta, y, incy)
@@ -151,13 +151,13 @@ pub fn chemv(
 pub fn zhemv(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    beta: num::complex::Complex<f64>,
-    y: &mut FortranArray<num::complex::Complex<f64>>,
+    beta: num_core::complex::Complex<f64>,
+    y: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
 ) -> Result<()> {
     symv(true, uplo, n, alpha, a, lda, x, incx, beta, y, incy)

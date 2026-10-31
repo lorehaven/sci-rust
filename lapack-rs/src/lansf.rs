@@ -497,9 +497,13 @@ macro_rules! lansf_wrapper {
 
 lansf_wrapper!(
     /// Real Single Precision implementation of `lansf`
-    slansf, f32, slassq
+    slansf,
+    f32,
+    slassq
 );
 lansf_wrapper!(
     /// Real Double Precision implementation of `lansf`
-    dlansf, f64, dlassq
+    dlansf,
+    f64,
+    dlassq
 );

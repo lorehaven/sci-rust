@@ -38,7 +38,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gelqt::{cgelqt, dgelqt, sgelqt, zgelqt};
@@ -246,17 +246,45 @@ macro_rules! laswlq_impl {
 
 laswlq_impl!(
     /// Real Single Precision implementation of laswlq
-    slaswlq, slamswlq, f32, Trans::ConjugateTranspose, sgelqt, stplqt, sgemlqt, stpmlqt
+    slaswlq,
+    slamswlq,
+    f32,
+    Trans::ConjugateTranspose,
+    sgelqt,
+    stplqt,
+    sgemlqt,
+    stpmlqt
 );
 laswlq_impl!(
     /// Real Double Precision implementation of laswlq
-    dlaswlq, dlamswlq, f64, Trans::ConjugateTranspose, dgelqt, dtplqt, dgemlqt, dtpmlqt
+    dlaswlq,
+    dlamswlq,
+    f64,
+    Trans::ConjugateTranspose,
+    dgelqt,
+    dtplqt,
+    dgemlqt,
+    dtpmlqt
 );
 laswlq_impl!(
     /// Complex Single Precision implementation of laswlq
-    claswlq, clamswlq, Complex<f32>, Trans::Transpose, cgelqt, ctplqt, cgemlqt, ctpmlqt
+    claswlq,
+    clamswlq,
+    Complex<f32>,
+    Trans::Transpose,
+    cgelqt,
+    ctplqt,
+    cgemlqt,
+    ctpmlqt
 );
 laswlq_impl!(
     /// Complex Double Precision implementation of laswlq
-    zlaswlq, zlamswlq, Complex<f64>, Trans::Transpose, zgelqt, ztplqt, zgemlqt, ztpmlqt
+    zlaswlq,
+    zlamswlq,
+    Complex<f64>,
+    Trans::Transpose,
+    zgelqt,
+    ztplqt,
+    zgemlqt,
+    ztpmlqt
 );

@@ -60,9 +60,9 @@ pub fn dlangt(
 pub fn clangt(
     norm: Norm,
     n: i32,
-    dl: &FortranArray<num::complex::Complex<f32>>,
-    d: &FortranArray<num::complex::Complex<f32>>,
-    du: &FortranArray<num::complex::Complex<f32>>,
+    dl: &FortranArray<num_core::complex::Complex<f32>>,
+    d: &FortranArray<num_core::complex::Complex<f32>>,
+    du: &FortranArray<num_core::complex::Complex<f32>>,
 ) -> f32 {
     langt(norm, n, dl, d, du, classq)
 }
@@ -72,9 +72,9 @@ pub fn clangt(
 pub fn zlangt(
     norm: Norm,
     n: i32,
-    dl: &FortranArray<num::complex::Complex<f64>>,
-    d: &FortranArray<num::complex::Complex<f64>>,
-    du: &FortranArray<num::complex::Complex<f64>>,
+    dl: &FortranArray<num_core::complex::Complex<f64>>,
+    d: &FortranArray<num_core::complex::Complex<f64>>,
+    du: &FortranArray<num_core::complex::Complex<f64>>,
 ) -> f64 {
     langt(norm, n, dl, d, du, zlassq)
 }

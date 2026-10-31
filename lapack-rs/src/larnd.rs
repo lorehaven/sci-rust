@@ -21,7 +21,7 @@
 #![allow(clippy::suboptimal_flops)]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::laran::{dlaran, slaran};
 
@@ -49,11 +49,17 @@ macro_rules! larnd_real {
 
 larnd_real!(
     /// Real Single Precision implementation of `larnd`
-    slarnd, f32, slaran, TWOPI32
+    slarnd,
+    f32,
+    slaran,
+    TWOPI32
 );
 larnd_real!(
     /// Real Double Precision implementation of `larnd`
-    dlarnd, f64, dlaran, TWOPI64
+    dlarnd,
+    f64,
+    dlaran,
+    TWOPI64
 );
 
 macro_rules! larnd_complex {
@@ -81,9 +87,15 @@ macro_rules! larnd_complex {
 
 larnd_complex!(
     /// Complex Single Precision implementation of `larnd`
-    clarnd, f32, slaran, TWOPI32
+    clarnd,
+    f32,
+    slaran,
+    TWOPI32
 );
 larnd_complex!(
     /// Complex Double Precision implementation of `larnd`
-    zlarnd, f64, dlaran, TWOPI64
+    zlarnd,
+    f64,
+    dlaran,
+    TWOPI64
 );

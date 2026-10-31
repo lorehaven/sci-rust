@@ -10,7 +10,7 @@ mod tests {
 
     use fortran_array::prelude::*;
     use lapack_rs::la_lin_berr::{cla_lin_berr, dla_lin_berr};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// `n = 2`, `nrhs = 2`. Column-major: `res = [[1,-3],[2,4]]`,
     /// `ayb = [[10,0],[5,8]]`.

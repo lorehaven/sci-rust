@@ -147,11 +147,27 @@ macro_rules! bdsdc_wrapper {
 
 bdsdc_wrapper!(
     /// Real Single Precision implementation of `bdsdc`
-    sbdsdc, f32, slamch, "SBDSDC", 1.0_f32, slartg_t, slanst, slasdq, slasd0
+    sbdsdc,
+    f32,
+    slamch,
+    "SBDSDC",
+    1.0_f32,
+    slartg_t,
+    slanst,
+    slasdq,
+    slasd0
 );
 bdsdc_wrapper!(
     /// Real Double Precision implementation of `bdsdc`
-    dbdsdc, f64, dlamch, "DBDSDC", 0.9_f64, dlartg_t, dlanst, dlasdq, dlasd0
+    dbdsdc,
+    f64,
+    dlamch,
+    "DBDSDC",
+    0.9_f64,
+    dlartg_t,
+    dlanst,
+    dlasdq,
+    dlasd0
 );
 
 /// Copy of `len` entries of `x` from 0-based `start` as a vector (clipped to

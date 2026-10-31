@@ -5,7 +5,7 @@
 mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::axpby::{caxpby, daxpby, saxpby, zaxpby};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// `x = [1,2,3]`, `y = [10,20,30]`, `alpha=3`, `beta=2`:
     /// `y := 3*x + 2*y = [3+20, 6+40, 9+60] = [23, 46, 69]`.

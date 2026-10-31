@@ -44,7 +44,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::ger::ger;
 use crate::error::{LapackError, Result};
@@ -72,7 +72,7 @@ fn tplqt2<T: Scalar + Number>(
         return;
     }
     let (zero, one) = (T::zero(), T::one());
-    let neg = |z: T| z.scale_real(-<T::Real as num::One>::one());
+    let neg = |z: T| z.scale_real(-<T::Real as num_core::One>::one());
     let ct = conj_trans::<T>();
     let nt = Trans::NoTranspose;
     let ia = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
@@ -287,19 +287,31 @@ macro_rules! tplqt_wrapper {
 
 tplqt_wrapper!(
     /// Real Single Precision implementation of tplqt
-    stplqt, stplqt2, f32, slarfg
+    stplqt,
+    stplqt2,
+    f32,
+    slarfg
 );
 tplqt_wrapper!(
     /// Real Double Precision implementation of tplqt
-    dtplqt, dtplqt2, f64, dlarfg
+    dtplqt,
+    dtplqt2,
+    f64,
+    dlarfg
 );
 tplqt_wrapper!(
     /// Complex Single Precision implementation of tplqt
-    ctplqt, ctplqt2, Complex<f32>, clarfg
+    ctplqt,
+    ctplqt2,
+    Complex<f32>,
+    clarfg
 );
 tplqt_wrapper!(
     /// Complex Double Precision implementation of tplqt
-    ztplqt, ztplqt2, Complex<f64>, zlarfg
+    ztplqt,
+    ztplqt2,
+    Complex<f64>,
+    zlarfg
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -457,17 +469,25 @@ macro_rules! tpmlqt_wrapper {
 
 tpmlqt_wrapper!(
     /// Real Single Precision implementation of tpmlqt
-    stpmlqt, f32, Trans::ConjugateTranspose
+    stpmlqt,
+    f32,
+    Trans::ConjugateTranspose
 );
 tpmlqt_wrapper!(
     /// Real Double Precision implementation of tpmlqt
-    dtpmlqt, f64, Trans::ConjugateTranspose
+    dtpmlqt,
+    f64,
+    Trans::ConjugateTranspose
 );
 tpmlqt_wrapper!(
     /// Complex Single Precision implementation of tpmlqt
-    ctpmlqt, Complex<f32>, Trans::Transpose
+    ctpmlqt,
+    Complex<f32>,
+    Trans::Transpose
 );
 tpmlqt_wrapper!(
     /// Complex Double Precision implementation of tpmlqt
-    ztpmlqt, Complex<f64>, Trans::Transpose
+    ztpmlqt,
+    Complex<f64>,
+    Trans::Transpose
 );

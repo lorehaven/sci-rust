@@ -49,7 +49,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::iamax::{idamax, isamax};
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
@@ -149,7 +149,7 @@ fn geqp3rk_core<T, R>(
 ) -> i32
 where
     T: Scalar<Real = R> + Number,
-    R: RealScalar + Number + num::Float,
+    R: RealScalar + Number + num_core::Float,
 {
     let (zero, one, two) = (R::zero(), R::one(), R::one() + R::one());
     let czero = T::from_real(zero);
@@ -375,7 +375,7 @@ where
 }
 
 /// Argument checks shared by the wrappers; returns `(minmn, nb, lwkopt)`.
-fn geqp3rk_check<R: num::Float>(
+fn geqp3rk_check<R: num_core::Float>(
     kit_name: &str,
     cplx: bool,
     m: i32,
@@ -550,17 +550,51 @@ macro_rules! geqp3rk_complex {
 
 geqp3rk_real!(
     /// Real Single Precision implementation of `geqp3rk`
-    sgeqp3rk, sgeqp3rk_work_size, f32, slamch, snrm2, isamax, slaqp2rk, slaqp3rk, "SGEQP3RK"
+    sgeqp3rk,
+    sgeqp3rk_work_size,
+    f32,
+    slamch,
+    snrm2,
+    isamax,
+    slaqp2rk,
+    slaqp3rk,
+    "SGEQP3RK"
 );
 geqp3rk_real!(
     /// Real Double Precision implementation of `geqp3rk`
-    dgeqp3rk, dgeqp3rk_work_size, f64, dlamch, dnrm2, idamax, dlaqp2rk, dlaqp3rk, "DGEQP3RK"
+    dgeqp3rk,
+    dgeqp3rk_work_size,
+    f64,
+    dlamch,
+    dnrm2,
+    idamax,
+    dlaqp2rk,
+    dlaqp3rk,
+    "DGEQP3RK"
 );
 geqp3rk_complex!(
     /// Complex Single Precision implementation of `geqp3rk`
-    cgeqp3rk, cgeqp3rk_work_size, Complex<f32>, f32, slamch, scnrm2, isamax, claqp2rk, claqp3rk, "CGEQP3RK"
+    cgeqp3rk,
+    cgeqp3rk_work_size,
+    Complex<f32>,
+    f32,
+    slamch,
+    scnrm2,
+    isamax,
+    claqp2rk,
+    claqp3rk,
+    "CGEQP3RK"
 );
 geqp3rk_complex!(
     /// Complex Double Precision implementation of `geqp3rk`
-    zgeqp3rk, zgeqp3rk_work_size, Complex<f64>, f64, dlamch, dznrm2, idamax, zlaqp2rk, zlaqp3rk, "ZGEQP3RK"
+    zgeqp3rk,
+    zgeqp3rk_work_size,
+    Complex<f64>,
+    f64,
+    dlamch,
+    dznrm2,
+    idamax,
+    zlaqp2rk,
+    zlaqp3rk,
+    "ZGEQP3RK"
 );

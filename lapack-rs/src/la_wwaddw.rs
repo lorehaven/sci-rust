@@ -54,9 +54,9 @@ pub fn dla_wwaddw(
 /// Complex Single Precision implementation of `la_wwaddw`
 pub fn cla_wwaddw(
     n: i32,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
-    y: &mut FortranArray<num::complex::Complex<f32>>,
-    w: &FortranArray<num::complex::Complex<f32>>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
+    y: &mut FortranArray<num_core::complex::Complex<f32>>,
+    w: &FortranArray<num_core::complex::Complex<f32>>,
 ) {
     la_wwaddw(n, x, y, w);
 }
@@ -64,9 +64,9 @@ pub fn cla_wwaddw(
 /// Complex Double Precision implementation of `la_wwaddw`
 pub fn zla_wwaddw(
     n: i32,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
-    y: &mut FortranArray<num::complex::Complex<f64>>,
-    w: &FortranArray<num::complex::Complex<f64>>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
+    y: &mut FortranArray<num_core::complex::Complex<f64>>,
+    w: &FortranArray<num_core::complex::Complex<f64>>,
 ) {
     la_wwaddw(n, x, y, w);
 }

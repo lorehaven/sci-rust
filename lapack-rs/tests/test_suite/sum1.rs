@@ -8,7 +8,7 @@ mod tests {
 
     use fortran_array::prelude::*;
     use lapack_rs::sum1::{dzsum1, scsum1};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Sum of the true moduli of the elements.
     #[test]

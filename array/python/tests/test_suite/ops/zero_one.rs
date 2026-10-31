@@ -1,4 +1,4 @@
-use num_traits::{One, Zero};
+use num_core::{One, Zero};
 use python_array::prelude::*;
 
 #[test]

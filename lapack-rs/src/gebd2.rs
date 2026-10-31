@@ -86,19 +86,35 @@ macro_rules! gebd2_wrapper {
 
 gebd2_wrapper!(
     /// Real Single Precision implementation of `gebd2`
-    sgebd2, f32, f32, slarfg, slarf1f
+    sgebd2,
+    f32,
+    f32,
+    slarfg,
+    slarf1f
 );
 gebd2_wrapper!(
     /// Real Double Precision implementation of `gebd2`
-    dgebd2, f64, f64, dlarfg, dlarf1f
+    dgebd2,
+    f64,
+    f64,
+    dlarfg,
+    dlarf1f
 );
 gebd2_wrapper!(
     /// Complex Single Precision implementation of `gebd2`
-    cgebd2, num::complex::Complex<f32>, f32, clarfg, clarf1f
+    cgebd2,
+    num_core::complex::Complex<f32>,
+    f32,
+    clarfg,
+    clarf1f
 );
 gebd2_wrapper!(
     /// Complex Double Precision implementation of `gebd2`
-    zgebd2, num::complex::Complex<f64>, f64, zlarfg, zlarf1f
+    zgebd2,
+    num_core::complex::Complex<f64>,
+    f64,
+    zlarfg,
+    zlarf1f
 );
 
 /// `larfg` on `count` elements spaced `stride` apart (0 elements is legal:

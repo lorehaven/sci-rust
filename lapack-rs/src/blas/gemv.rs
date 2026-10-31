@@ -96,13 +96,13 @@ pub fn cgemv(
     trans: Trans,
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    beta: num::complex::Complex<f32>,
-    y: &mut FortranArray<num::complex::Complex<f32>>,
+    beta: num_core::complex::Complex<f32>,
+    y: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
 ) -> Result<()> {
     gemv(trans, m, n, alpha, a, lda, x, incx, beta, y, incy)
@@ -117,13 +117,13 @@ pub fn zgemv(
     trans: Trans,
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    beta: num::complex::Complex<f64>,
-    y: &mut FortranArray<num::complex::Complex<f64>>,
+    beta: num_core::complex::Complex<f64>,
+    y: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
 ) -> Result<()> {
     gemv(trans, m, n, alpha, a, lda, x, incx, beta, y, incy)
@@ -259,14 +259,14 @@ pub(crate) fn gemv_s<N: Number + Scalar>(
                 let temp = alpha * xd[xo + (jx - 1) as usize];
                 let a_col = &a_data[j * ldau..][..mu];
                 // Manual 8-wide unroll (each y[i] independent -> bit-exact).
-                let mut yc = y_slice.chunks_exact_mut(8);
-                let mut ac = a_col.chunks_exact(8);
-                for (y8, a8) in (&mut yc).zip(&mut ac) {
+                let (y_chunks, y_rem) = y_slice.as_chunks_mut::<8>();
+                let (a_chunks, a_rem) = a_col.as_chunks::<8>();
+                for (y8, a8) in y_chunks.iter_mut().zip(a_chunks) {
                     for lane in 0..8 {
                         y8[lane] += temp * a8[lane];
                     }
                 }
-                for (yi, &aij) in yc.into_remainder().iter_mut().zip(ac.remainder()) {
+                for (yi, &aij) in y_rem.iter_mut().zip(a_rem) {
                     *yi += temp * aij;
                 }
                 jx += incx;

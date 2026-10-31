@@ -117,9 +117,9 @@ mod tests {
 
     #[test]
     fn complex_and_single_precision() {
-        let mut c = FortranArray::new(&[num::complex::Complex::new(1.0_f32, -2.0)], &[1, 1]);
+        let mut c = FortranArray::new(&[num_core::complex::Complex::new(1.0_f32, -2.0)], &[1, 1]);
         clascl(MatrixType::General, 0, 0, 1.0, 3.0, 1, 1, &mut c, 1).unwrap();
-        assert_eq!(c[(1, 1)], num::complex::Complex::new(3.0_f32, -6.0));
+        assert_eq!(c[(1, 1)], num_core::complex::Complex::new(3.0_f32, -6.0));
 
         let mut s = FortranArray::new(&[2.0_f32], &[1, 1]);
         slascl(MatrixType::General, 0, 0, 4.0, 1.0, 1, 1, &mut s, 1).unwrap();

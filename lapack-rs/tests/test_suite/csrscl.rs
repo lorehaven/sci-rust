@@ -7,7 +7,7 @@ mod tests {
 
     use fortran_array::prelude::*;
     use lapack_rs::csrscl::zdrscl;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     #[test]
     fn scales_by_the_reciprocal() {

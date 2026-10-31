@@ -48,10 +48,10 @@ pub fn cherk(
     n: i32,
     k: i32,
     alpha: f32,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
     beta: f32,
-    c: &mut FortranArray<num::complex::Complex<f32>>,
+    c: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
     if trans == Trans::Transpose {
@@ -85,10 +85,10 @@ pub fn zherk(
     n: i32,
     k: i32,
     alpha: f64,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
     beta: f64,
-    c: &mut FortranArray<num::complex::Complex<f64>>,
+    c: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
     if trans == Trans::Transpose {
@@ -123,15 +123,17 @@ pub(crate) fn herk<N: Number + Scalar>(
     n: i32,
     k: i32,
     alpha: N::Real,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
     beta: N::Real,
-    c: &mut FortranArray<N>,
+    c: &mut impl AsMatMut<N>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let c = &mut c.as_mat_mut();
     let nrowa = if nota { n } else { k };
-    let zero_r = <N::Real as num::Zero>::zero();
-    let one_r = <N::Real as num::One>::one();
+    let zero_r = <N::Real as num_core::Zero>::zero();
+    let one_r = <N::Real as num_core::One>::one();
 
     if n < 0 {
         return Err(LapackError::invalid_argument(3, "N must be non-negative"));
@@ -252,7 +254,7 @@ pub(crate) fn herk<N: Number + Scalar>(
     } else {
         // C := alpha*Aᴴ*A + beta*C.
         for j in 1..=n {
-            let off = |c: &mut FortranArray<N>, i: i32| {
+            let off = |c: &mut MatMut<'_, N>, i: i32| {
                 let mut temp = N::zero();
                 for l in 1..=k {
                     temp += a[(l, i)].conjugate() * a[(l, j)];
@@ -263,7 +265,7 @@ pub(crate) fn herk<N: Number + Scalar>(
                     alpha_c * temp + beta_c * c[(i, j)]
                 };
             };
-            let diag = |c: &mut FortranArray<N>| {
+            let diag = |c: &mut MatMut<'_, N>| {
                 let mut rtemp = zero_r;
                 for l in 1..=k {
                     rtemp += (a[(l, j)].conjugate() * a[(l, j)]).real_part();

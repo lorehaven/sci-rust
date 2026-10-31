@@ -24,7 +24,7 @@ mod tests {
     #[case::f64_tpsv(dtpsv)]
     #[case::c32_tpsv(ctpsv)]
     #[case::c64_tpsv(ztpsv)]
-    fn upper_packed_solve<N: Number + num::NumCast>(#[case] tpsv_fn: TpsvFn<N>) {
+    fn upper_packed_solve<N: Number + num_core::NumCast>(#[case] tpsv_fn: TpsvFn<N>) {
         let ap = convert(&FortranArray::new(&[1., 2., 4., 3., 5., 6.], &[6]));
         let mut x = convert(&FortranArray::new(&[14., 23., 18.], &[3]));
         tpsv_fn(

@@ -30,7 +30,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
 use crate::blas::symm::{chemm, dsymm, ssymm, zhemm};
@@ -111,23 +111,59 @@ macro_rules! sy2sb_wrapper {
 
 sy2sb_wrapper!(
     /// Real Single Precision implementation of `sytrd_sy2sb`
-    ssytrd_sy2sb, ssytrd_sy2sb_work_size, f32, f32, "SSYTRD_SY2SB", sgelqf, sgeqrf, slarft, sgemm,
-    ssymm, ssyr2k
+    ssytrd_sy2sb,
+    ssytrd_sy2sb_work_size,
+    f32,
+    f32,
+    "SSYTRD_SY2SB",
+    sgelqf,
+    sgeqrf,
+    slarft,
+    sgemm,
+    ssymm,
+    ssyr2k
 );
 sy2sb_wrapper!(
     /// Real Double Precision implementation of `sytrd_sy2sb`
-    dsytrd_sy2sb, dsytrd_sy2sb_work_size, f64, f64, "DSYTRD_SY2SB", dgelqf, dgeqrf, dlarft, dgemm,
-    dsymm, dsyr2k
+    dsytrd_sy2sb,
+    dsytrd_sy2sb_work_size,
+    f64,
+    f64,
+    "DSYTRD_SY2SB",
+    dgelqf,
+    dgeqrf,
+    dlarft,
+    dgemm,
+    dsymm,
+    dsyr2k
 );
 sy2sb_wrapper!(
     /// Complex Single Precision implementation of `hetrd_he2hb`
-    chetrd_he2hb, chetrd_he2hb_work_size, Complex<f32>, f32, "CHETRD_HE2HB", cgelqf, cgeqrf, clarft,
-    cgemm, chemm, cher2k
+    chetrd_he2hb,
+    chetrd_he2hb_work_size,
+    Complex<f32>,
+    f32,
+    "CHETRD_HE2HB",
+    cgelqf,
+    cgeqrf,
+    clarft,
+    cgemm,
+    chemm,
+    cher2k
 );
 sy2sb_wrapper!(
     /// Complex Double Precision implementation of `hetrd_he2hb`
-    zhetrd_he2hb, zhetrd_he2hb_work_size, Complex<f64>, f64, "ZHETRD_HE2HB", zgelqf, zgeqrf, zlarft,
-    zgemm, zhemm, zher2k
+    zhetrd_he2hb,
+    zhetrd_he2hb_work_size,
+    Complex<f64>,
+    f64,
+    "ZHETRD_HE2HB",
+    zgelqf,
+    zgeqrf,
+    zlarft,
+    zgemm,
+    zhemm,
+    zher2k
 );
 
 fn lwmin(n: i32, kd: i32, name: &str) -> i32 {

@@ -56,8 +56,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
-use num::{One, Zero};
+use num_core::complex::Complex;
+use num_core::{One, Zero};
 
 use crate::bdsdc::{dbdsdc, sbdsdc};
 use crate::blas::axpy::{daxpy, saxpy};
@@ -131,14 +131,14 @@ fn fexponent<R: RealScalar>(x: R) -> i32 {
     if x == R::zero() || !x.is_finite() {
         return 0;
     }
-    let (m, e, _) = num::Float::integer_decode(x);
+    let (m, e, _) = num_core::Float::integer_decode(x);
     i32::from(e) + (64 - m.leading_zeros() as i32)
 }
 
 /// Fortran `INT(x)` of a real.
 #[allow(dead_code)]
 fn toi<R: RealScalar>(x: R) -> i32 {
-    num::ToPrimitive::to_i32(&x).unwrap_or(0)
+    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
 }
 
 #[allow(dead_code)]
@@ -175,8 +175,8 @@ pub fn sbdtgk(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut i: i32 = 0;
     let mut m: i32 = 0;
     let mut rad: f32 = zero;
@@ -261,8 +261,8 @@ pub fn dbdtgk(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut i: i32 = 0;
     let mut m: i32 = 0;
     let mut rad: f64 = zero;
@@ -357,8 +357,8 @@ pub fn slar1v_tgk(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut ztz = *ztz_out;
     let mut mingma = *mingma_out;
     let mut r_ = *r_out;
@@ -692,8 +692,8 @@ pub fn dlar1v_tgk(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut ztz = *ztz_out;
     let mut mingma = *mingma_out;
     let mut r_ = *r_out;
@@ -1035,8 +1035,8 @@ pub fn slar1v2_tgk(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut ztz1 = *ztz1_out;
     let mut ztz2 = *ztz2_out;
     let mut mingma1 = *mingma1_out;
@@ -1496,8 +1496,8 @@ pub fn dlar1v2_tgk(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut ztz1 = *ztz1_out;
     let mut ztz2 = *ztz2_out;
     let mut mingma1 = *mingma1_out;
@@ -1937,8 +1937,8 @@ pub fn slarrbtgk_sturm_slow(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut cnt = *cnt_out;
     let mut j: i32 = 0;
     let mut dplus: f32 = zero;
@@ -2004,8 +2004,8 @@ pub fn dlarrbtgk_sturm_slow(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut cnt = *cnt_out;
     let mut j: i32 = 0;
     let mut dplus: f64 = zero;
@@ -2072,8 +2072,8 @@ pub fn slarrbtgk_sturm4(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut c1: i32 = 0;
     let mut c2: i32 = 0;
     let mut c3: i32 = 0;
@@ -2307,8 +2307,8 @@ pub fn dlarrbtgk_sturm4(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut c1: i32 = 0;
     let mut c2: i32 = 0;
     let mut c3: i32 = 0;
@@ -2551,8 +2551,8 @@ pub fn slarrb_tgk(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut b: i32 = 0;
     let mut bafter: i32 = 0;
@@ -3006,8 +3006,8 @@ pub fn dlarrb_tgk(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut b: i32 = 0;
     let mut bafter: i32 = 0;
@@ -3460,8 +3460,8 @@ pub fn slarrf_tgk(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut sigma = *sigma_out;
     let mut info: i32 = 0;
     let mut tgk: bool = false;
@@ -3687,8 +3687,8 @@ pub fn dlarrf_tgk(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut sigma = *sigma_out;
     let mut info: i32 = 0;
     let mut tgk: bool = false;
@@ -3915,8 +3915,8 @@ pub fn slarrv_tgk(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut rep: char = ' ';
     let mut done1: bool = false;
@@ -5610,8 +5610,8 @@ pub fn dlarrv_tgk(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut rep: char = ' ';
     let mut done1: bool = false;
@@ -7297,8 +7297,8 @@ pub fn sbsort(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut i: i32 = 0;
     let mut j: i32 = 0;
     let mut k: i32 = 0;
@@ -7425,8 +7425,8 @@ pub fn dbsort(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut i: i32 = 0;
     let mut j: i32 = 0;
     let mut k: i32 = 0;
@@ -7551,8 +7551,8 @@ pub fn sbdsvdmr3_work_work_size(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut d_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
     let d = &mut d_s;
     let mut e_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -8195,8 +8195,8 @@ pub fn sbdsvdmr3_work(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut liwork: i32 = 0;
     let mut lwork: i32 = 0;
@@ -8818,8 +8818,8 @@ pub fn dbdsvdmr3_work_work_size(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut d_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
     let d = &mut d_s;
     let mut e_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -9453,8 +9453,8 @@ pub fn dbdsvdmr3_work(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut liwork: i32 = 0;
     let mut lwork: i32 = 0;
@@ -10071,8 +10071,8 @@ pub fn sbdsvdmr3_work_size(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut d_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
     let d = &mut d_s;
     let mut e_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -10834,8 +10834,8 @@ pub fn sbdsvdmr3(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut liwork: i32 = 0;
     let mut lwork: i32 = 0;
@@ -11579,8 +11579,8 @@ pub fn dbdsvdmr3_work_size(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut d_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
     let d = &mut d_s;
     let mut e_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -12339,8 +12339,8 @@ pub fn dbdsvdmr3(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut liwork: i32 = 0;
     let mut lwork: i32 = 0;

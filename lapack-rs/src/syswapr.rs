@@ -50,7 +50,7 @@ pub fn dsyswapr(uplo: Uplo, n: i32, a: &mut FortranArray<f64>, lda: i32, i1: i32
 pub fn csyswapr(
     uplo: Uplo,
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
     i1: i32,
     i2: i32,
@@ -62,7 +62,7 @@ pub fn csyswapr(
 pub fn zsyswapr(
     uplo: Uplo,
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
     i1: i32,
     i2: i32,

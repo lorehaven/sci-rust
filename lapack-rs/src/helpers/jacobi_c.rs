@@ -15,7 +15,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::helpers::blocks::{block, put_block, vector};
 use crate::helpers::jacobi::Ops;
@@ -124,7 +124,7 @@ pub(crate) fn dotc_a_work<T: Scalar + Number>(a: &[T], w: &[T], m: usize, po: us
 
 /// `ZAXPY(m, alpha, WORK, 1, A(1,y), 1)` (a zero `CABS1(alpha)` returns early).
 pub(crate) fn axpy_work_c<T: Scalar + Number>(alpha: T, w: &[T], a: &mut [T], m: usize, yo: usize) {
-    if alpha.abs1() == <T::Real as num::Zero>::zero() {
+    if alpha.abs1() == <T::Real as num_core::Zero>::zero() {
         return;
     }
     for i in 0..m {
@@ -170,14 +170,17 @@ pub(crate) fn nrm2_col_c<T: CJ>(a: &[T], m: usize, po: usize) -> T::Real {
 
 /// `T*SQRT(AAPP)` after `ZLASSQ(m, A(1,p), 1, T=0, AAPP=1)`.
 pub(crate) fn sva_norm_c<T: CJ>(a: &[T], m: usize, po: usize) -> T::Real {
-    let (mut t, mut aapp) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (mut t, mut aapp) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     T::lassq(&a[po..po + m], &mut t, &mut aapp);
-    t * num::Float::sqrt(aapp)
+    t * num_core::Float::sqrt(aapp)
 }
 
 /// `ZDSCAL(m, sa, A(1,p), 1)` with a real scalar (one returns early).
 pub(crate) fn dscal_col_c<T: Scalar + Number>(a: &mut [T], m: usize, sa: T::Real, po: usize) {
-    if sa == <T::Real as num::One>::one() {
+    if sa == <T::Real as num_core::One>::one() {
         return;
     }
     for x in &mut a[po..po + m] {

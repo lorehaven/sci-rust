@@ -40,11 +40,10 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
+use num_core::Float;
 
 use crate::blas::trsm::trsm;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block};
 use crate::helpers::ops::rk;
 use crate::options::{Diag, Side, Trans, Uplo};
 
@@ -63,19 +62,27 @@ macro_rules! potrf2_wrapper {
 
 potrf2_wrapper!(
     /// Real Single Precision implementation of potrf2
-    spotrf2, f32, false
+    spotrf2,
+    f32,
+    false
 );
 potrf2_wrapper!(
     /// Real Double Precision implementation of potrf2
-    dpotrf2, f64, false
+    dpotrf2,
+    f64,
+    false
 );
 potrf2_wrapper!(
     /// Complex Single Precision implementation of potrf2
-    cpotrf2, num::complex::Complex<f32>, true
+    cpotrf2,
+    num_core::complex::Complex<f32>,
+    true
 );
 potrf2_wrapper!(
     /// Complex Double Precision implementation of potrf2
-    zpotrf2, num::complex::Complex<f64>, true
+    zpotrf2,
+    num_core::complex::Complex<f64>,
+    true
 );
 
 pub(crate) fn potrf2<T: Scalar + Number>(
@@ -119,7 +126,7 @@ pub(crate) fn potrf2_rec<T: Scalar + Number>(
     }
     if n == 1 {
         let ajj = data[off].real_part();
-        if ajj <= <T::Real as num::Zero>::zero() || ajj.is_nan() {
+        if ajj <= <T::Real as num_core::Zero>::zero() || ajj.is_nan() {
             return 1;
         }
         data[off] = T::from_real(ajj.sqrt());
@@ -132,13 +139,17 @@ pub(crate) fn potrf2_rec<T: Scalar + Number>(
         return iinfo;
     }
     let one = T::one();
-    let mone_r = -<T::Real as num::One>::one();
-    let one_r = <T::Real as num::One>::one();
-    let (n1i, n2i) = (n1 as i32, n2 as i32);
+    let mone_r = -<T::Real as num_core::One>::one();
+    let one_r = <T::Real as num_core::One>::one();
+    let (n1i, n2i, ldi) = (n1 as i32, n2 as i32, ld as i32);
+    // The sub-matrices are views of `data`: the column split hands out the
+    // leading block and the trailing columns as two disjoint borrows. Blocks
+    // that share columns interleave in memory, so the one that is only read
+    // is copied (the smaller one).
+    let (left, right) = data[off..].split_at_mut(n1 * ld);
     if upper {
-        let a11 = block(data, off, ld, n1, n1);
-        let off12 = off + n1 * ld;
-        let mut a12 = block(data, off12, ld, n1, n2);
+        let a11 = MatRef::new(left, ld, n1, n1);
+        let mut a12 = MatMut::new(right, ld, n1, n2);
         trsm(
             Side::Left,
             Uplo::Upper,
@@ -148,27 +159,24 @@ pub(crate) fn potrf2_rec<T: Scalar + Number>(
             n2i,
             one,
             &a11,
-            n1i,
+            ldi,
             &mut a12,
-            n1i,
+            ldi,
         )
         .expect("valid dimensions");
-        put_block(data, off12, ld, n1, n2, &a12);
-        let off22 = off12 + n1;
-        let mut a22 = block(data, off22, ld, n2, n2);
+        let a12_copy = a12.as_ref().to_array();
+        let mut a22 = MatMut::new(&mut right[n1..], ld, n2, n2);
         rk(
-            herm, false, true, n2i, n1i, mone_r, &a12, n1i, one_r, &mut a22, n2i,
+            herm, false, true, n2i, n1i, mone_r, &a12_copy, n1i, one_r, &mut a22, ldi,
         )
         .expect("valid dimensions");
-        put_block(data, off22, ld, n2, n2, &a22);
-        let iinfo = potrf2_rec(upper, n2, data, off22, ld, herm);
+        let iinfo = potrf2_rec(upper, n2, data, off + n1 * ld + n1, ld, herm);
         if iinfo != 0 {
             return iinfo + n1i;
         }
     } else {
-        let a11 = block(data, off, ld, n1, n1);
-        let off21 = off + n1;
-        let mut a21 = block(data, off21, ld, n2, n1);
+        let a11 = MatRef::new(left, ld, n1, n1).to_array();
+        let mut a21 = MatMut::new(&mut left[n1..], ld, n2, n1);
         trsm(
             Side::Right,
             Uplo::Lower,
@@ -180,18 +188,15 @@ pub(crate) fn potrf2_rec<T: Scalar + Number>(
             &a11,
             n1i,
             &mut a21,
-            n2i,
+            ldi,
         )
         .expect("valid dimensions");
-        put_block(data, off21, ld, n2, n1, &a21);
-        let off22 = off + n1 * ld + n1;
-        let mut a22 = block(data, off22, ld, n2, n2);
+        let mut a22 = MatMut::new(&mut right[n1..], ld, n2, n2);
         rk(
-            herm, true, false, n2i, n1i, mone_r, &a21, n2i, one_r, &mut a22, n2i,
+            herm, true, false, n2i, n1i, mone_r, &a21, ldi, one_r, &mut a22, ldi,
         )
         .expect("valid dimensions");
-        put_block(data, off22, ld, n2, n2, &a22);
-        let iinfo = potrf2_rec(upper, n2, data, off22, ld, herm);
+        let iinfo = potrf2_rec(upper, n2, data, off + n1 * ld + n1, ld, herm);
         if iinfo != 0 {
             return iinfo + n1i;
         }

@@ -41,7 +41,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::geqrt::conj_trans;
@@ -89,19 +89,31 @@ macro_rules! gemlqt_wrapper {
 
 gemlqt_wrapper!(
     /// Real Single Precision implementation of gemlqt
-    sgemlqt, f32, Trans::ConjugateTranspose, slarfb
+    sgemlqt,
+    f32,
+    Trans::ConjugateTranspose,
+    slarfb
 );
 gemlqt_wrapper!(
     /// Real Double Precision implementation of gemlqt
-    dgemlqt, f64, Trans::ConjugateTranspose, dlarfb
+    dgemlqt,
+    f64,
+    Trans::ConjugateTranspose,
+    dlarfb
 );
 gemlqt_wrapper!(
     /// Complex Single Precision implementation of gemlqt
-    cgemlqt, Complex<f32>, Trans::Transpose, clarfb
+    cgemlqt,
+    Complex<f32>,
+    Trans::Transpose,
+    clarfb
 );
 gemlqt_wrapper!(
     /// Complex Double Precision implementation of gemlqt
-    zgemlqt, Complex<f64>, Trans::Transpose, zlarfb
+    zgemlqt,
+    Complex<f64>,
+    Trans::Transpose,
+    zlarfb
 );
 
 #[allow(clippy::too_many_arguments)]

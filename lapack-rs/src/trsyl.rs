@@ -53,7 +53,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::block;
@@ -165,19 +165,39 @@ macro_rules! trsyl_complex {
 
 trsyl_real!(
     /// Real Single Precision implementation of trsyl
-    strsyl, f32, slamch, slange, slaln2, slasy2
+    strsyl,
+    f32,
+    slamch,
+    slange,
+    slaln2,
+    slasy2
 );
 trsyl_real!(
     /// Real Double Precision implementation of trsyl
-    dtrsyl, f64, dlamch, dlange, dlaln2, dlasy2
+    dtrsyl,
+    f64,
+    dlamch,
+    dlange,
+    dlaln2,
+    dlasy2
 );
 trsyl_complex!(
     /// Complex Single Precision implementation of trsyl
-    ctrsyl, Complex<f32>, f32, slamch, clange, cladiv
+    ctrsyl,
+    Complex<f32>,
+    f32,
+    slamch,
+    clange,
+    cladiv
 );
 trsyl_complex!(
     /// Complex Double Precision implementation of trsyl
-    ztrsyl, Complex<f64>, f64, dlamch, zlange, zladiv
+    ztrsyl,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zlange,
+    zladiv
 );
 
 fn validate(

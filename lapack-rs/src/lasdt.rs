@@ -37,7 +37,7 @@ use fortran_array::prelude::*;
 
 /// The number of tree levels: `int(log2(max(1,n) / (msub+1))) + 1`, in the
 /// precision `slasdt`/`dlasdt` each use.
-fn tree_level<T: num::traits::Float>(n: i32, msub: i32) -> i32 {
+fn tree_level<T: num_core::traits::Float>(n: i32, msub: i32) -> i32 {
     let maxn = n.max(1);
     let two = T::one() + T::one();
     let temp =

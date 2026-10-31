@@ -9,7 +9,7 @@ mod tests {
     #![allow(clippy::suboptimal_flops)]
 
     use lapack_rs::laev2::{claev2, dlaev2, zlaev2};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// `(cs1, sn1)` is the unit eigenvector for `rt1`: it is unit-length and
     /// `A * v = rt1 * v` for the real symmetric matrix `[[a, b], [b, c]]`.

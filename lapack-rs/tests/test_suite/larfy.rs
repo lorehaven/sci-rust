@@ -10,7 +10,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::larfy::{dlarfy, zlarfy};
     use lapack_rs::options::Uplo;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// `v = [1, 1]`, `tau = 1`: `H = I - v*vᵀ = [[0,-1],[-1,0]]` (a genuine
     /// involution, `H*H = I`, since `‖v‖² = 2` and `tau = 1`).

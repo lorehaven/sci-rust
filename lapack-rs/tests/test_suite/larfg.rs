@@ -7,7 +7,7 @@ mod tests {
 
     use fortran_array::prelude::*;
     use lapack_rs::larfg::{dlarfg, zlarfg};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// `H * (alpha; x) = (beta; 0)` should hold to within a tolerance for a
     /// hand-picked case: `alpha=3, x=[4]` -> `beta = -5` (norm-preserving,

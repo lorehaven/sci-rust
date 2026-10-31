@@ -38,7 +38,7 @@
     clippy::suboptimal_flops
 )]
 
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::options::{Trans, Uplo};
@@ -243,10 +243,13 @@ macro_rules! gemv_like {
 
 gemv_like!(
     /// `y := alpha*op(A)*x + beta*y` in extra precision (`BLAS_xGEMV_X`).
-    gemv_x, );
+    gemv_x,
+);
 gemv_like!(
     /// As [`gemv_x`] with `x = head + tail` (`BLAS_xGEMV2_X`).
-    gemv2_x, tail);
+    gemv2_x,
+    tail
+);
 
 macro_rules! gbmv_like {
     ($(#[$doc:meta])* $name:ident, $($tl:ident)?) => {
@@ -292,10 +295,13 @@ macro_rules! gbmv_like {
 
 gbmv_like!(
     /// Band `y := alpha*op(A)*x + beta*y` in extra precision (`BLAS_xGBMV_X`).
-    gbmv_x, );
+    gbmv_x,
+);
 gbmv_like!(
     /// As [`gbmv_x`] with `x = head + tail` (`BLAS_xGBMV2_X`).
-    gbmv2_x, tail);
+    gbmv2_x,
+    tail
+);
 
 macro_rules! symv_like {
     ($(#[$doc:meta])* $name:ident, $herm:expr, $($tl:ident)?) => {
@@ -338,16 +344,26 @@ macro_rules! symv_like {
 
 symv_like!(
     /// Symmetric `y := alpha*A*x + beta*y` in extra precision (`BLAS_xSYMV_X`).
-    symv_x, false, );
+    symv_x,
+    false,
+);
 symv_like!(
     /// As [`symv_x`] with `x = head + tail` (`BLAS_xSYMV2_X`).
-    symv2_x, false, tail);
+    symv2_x,
+    false,
+    tail
+);
 symv_like!(
     /// Hermitian `y := alpha*A*x + beta*y` in extra precision (`BLAS_xHEMV_X`).
-    hemv_x, true, );
+    hemv_x,
+    true,
+);
 symv_like!(
     /// As [`hemv_x`] with `x = head + tail` (`BLAS_xHEMV2_X`).
-    hemv2_x, true, tail);
+    hemv2_x,
+    true,
+    tail
+);
 
 /// Maps the BLAST transpose constants (`111`, `112`, `113`) LAPACK passes around.
 pub(crate) const fn blas_trans_(t: i32) -> Trans {

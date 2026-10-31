@@ -41,7 +41,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::rot::rot_cells;
 use crate::blas::scal::{cscal, dscal, sscal, zscal};
@@ -107,19 +107,67 @@ macro_rules! sbtrd_wrapper {
 
 sbtrd_wrapper!(
     /// Real Single Precision implementation of `sbtrd`
-    ssbtrd, f32, f32, false, slartg, slargv, slartv, slar2v, srot, sscal, slargv_c, slartv_c, slar2v_c
+    ssbtrd,
+    f32,
+    f32,
+    false,
+    slartg,
+    slargv,
+    slartv,
+    slar2v,
+    srot,
+    sscal,
+    slargv_c,
+    slartv_c,
+    slar2v_c
 );
 sbtrd_wrapper!(
     /// Real Double Precision implementation of `sbtrd`
-    dsbtrd, f64, f64, false, dlartg, dlargv, dlartv, dlar2v, drot, dscal, dlargv_c, dlartv_c, dlar2v_c
+    dsbtrd,
+    f64,
+    f64,
+    false,
+    dlartg,
+    dlargv,
+    dlartv,
+    dlar2v,
+    drot,
+    dscal,
+    dlargv_c,
+    dlartv_c,
+    dlar2v_c
 );
 sbtrd_wrapper!(
     /// Complex Single Precision implementation of `hbtrd`
-    chbtrd, Complex<f32>, f32, true, clartg, clargv, clartv, clar2v, crot, cscal, clargv_c, clartv_c, clar2v_c
+    chbtrd,
+    Complex<f32>,
+    f32,
+    true,
+    clartg,
+    clargv,
+    clartv,
+    clar2v,
+    crot,
+    cscal,
+    clargv_c,
+    clartv_c,
+    clar2v_c
 );
 sbtrd_wrapper!(
     /// Complex Double Precision implementation of `hbtrd`
-    zhbtrd, Complex<f64>, f64, true, zlartg, zlargv, zlartv, zlar2v, zrot, zscal, zlargv_c, zlartv_c, zlar2v_c
+    zhbtrd,
+    Complex<f64>,
+    f64,
+    true,
+    zlartg,
+    zlargv,
+    zlartv,
+    zlar2v,
+    zrot,
+    zscal,
+    zlargv_c,
+    zlartv_c,
+    zlar2v_c
 );
 
 fn sbtrd<T: Scalar<Real = R> + Number, R: RealScalar + Number>(

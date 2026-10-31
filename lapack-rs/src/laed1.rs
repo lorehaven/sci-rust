@@ -111,11 +111,21 @@ macro_rules! laed1_wrapper {
 
 laed1_wrapper!(
     /// Real Single Precision implementation of laed1
-    slaed1, f32, slamch, slapy2, slaed4_k, snrm2
+    slaed1,
+    f32,
+    slamch,
+    slapy2,
+    slaed4_k,
+    snrm2
 );
 laed1_wrapper!(
     /// Real Double Precision implementation of laed1
-    dlaed1, f64, dlamch, dlapy2, dlaed4_k, dnrm2
+    dlaed1,
+    f64,
+    dlamch,
+    dlapy2,
+    dlaed4_k,
+    dnrm2
 );
 
 /// The kernel on flat slices.

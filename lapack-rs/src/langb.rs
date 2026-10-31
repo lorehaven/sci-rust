@@ -70,7 +70,7 @@ pub fn clangb(
     n: i32,
     kl: i32,
     ku: i32,
-    ab: &FortranArray<num::complex::Complex<f32>>,
+    ab: &FortranArray<num_core::complex::Complex<f32>>,
     ldab: i32,
     work: &mut FortranArray<f32>,
 ) -> f32 {
@@ -84,7 +84,7 @@ pub fn zlangb(
     n: i32,
     kl: i32,
     ku: i32,
-    ab: &FortranArray<num::complex::Complex<f64>>,
+    ab: &FortranArray<num_core::complex::Complex<f64>>,
     ldab: i32,
     work: &mut FortranArray<f64>,
 ) -> f64 {

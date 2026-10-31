@@ -38,7 +38,7 @@ mod tests {
     /// A complex element contributes both components: 3² + 4² = 25.
     #[test]
     fn complex_contributes_both_components() {
-        let cx = FortranArray::new(&[num::complex::Complex::new(3.0_f32, 4.0)], &[1]);
+        let cx = FortranArray::new(&[num_core::complex::Complex::new(3.0_f32, 4.0)], &[1]);
         let (mut scale, mut sumsq) = (1.0_f32, 0.0_f32);
         classq(1, &cx, 1, &mut scale, &mut sumsq);
         assert_eq!((scale, sumsq), (1.0, 25.0));
@@ -80,7 +80,7 @@ mod tests {
 
     #[test]
     fn double_precision_complex() {
-        let cx = FortranArray::new(&[num::complex::Complex::new(3.0_f64, 4.0)], &[1]);
+        let cx = FortranArray::new(&[num_core::complex::Complex::new(3.0_f64, 4.0)], &[1]);
         let (mut scale, mut sumsq) = (1.0_f64, 0.0_f64);
         zlassq(1, &cx, 1, &mut scale, &mut sumsq);
         assert_eq!((scale, sumsq), (1.0, 25.0));

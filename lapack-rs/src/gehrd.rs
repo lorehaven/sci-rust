@@ -141,23 +141,59 @@ macro_rules! gehrd_api {
 
 gehrd_api!(
     /// Real Single Precision implementation of `gehrd`
-    sgehrd, sgehrd_work_size, f32, "SGEHRD", Trans::Transpose, sgemm, strmm, saxpy, slahr2,
-    sgehd2, slarfb
+    sgehrd,
+    sgehrd_work_size,
+    f32,
+    "SGEHRD",
+    Trans::Transpose,
+    sgemm,
+    strmm,
+    saxpy,
+    slahr2,
+    sgehd2,
+    slarfb
 );
 gehrd_api!(
     /// Real Double Precision implementation of `gehrd`
-    dgehrd, dgehrd_work_size, f64, "DGEHRD", Trans::Transpose, dgemm, dtrmm, daxpy, dlahr2,
-    dgehd2, dlarfb
+    dgehrd,
+    dgehrd_work_size,
+    f64,
+    "DGEHRD",
+    Trans::Transpose,
+    dgemm,
+    dtrmm,
+    daxpy,
+    dlahr2,
+    dgehd2,
+    dlarfb
 );
 gehrd_api!(
     /// Complex Single Precision implementation of `gehrd`
-    cgehrd, cgehrd_work_size, num::complex::Complex<f32>, "CGEHRD", Trans::ConjugateTranspose,
-    cgemm, ctrmm, caxpy, clahr2, cgehd2, clarfb
+    cgehrd,
+    cgehrd_work_size,
+    num_core::complex::Complex<f32>,
+    "CGEHRD",
+    Trans::ConjugateTranspose,
+    cgemm,
+    ctrmm,
+    caxpy,
+    clahr2,
+    cgehd2,
+    clarfb
 );
 gehrd_api!(
     /// Complex Double Precision implementation of `gehrd`
-    zgehrd, zgehrd_work_size, num::complex::Complex<f64>, "ZGEHRD", Trans::ConjugateTranspose,
-    zgemm, ztrmm, zaxpy, zlahr2, zgehd2, zlarfb
+    zgehrd,
+    zgehrd_work_size,
+    num_core::complex::Complex<f64>,
+    "ZGEHRD",
+    Trans::ConjugateTranspose,
+    zgemm,
+    ztrmm,
+    zaxpy,
+    zlahr2,
+    zgehd2,
+    zlarfb
 );
 
 fn lwkopt(name: &str, n: i32, ilo: i32, ihi: i32) -> i32 {

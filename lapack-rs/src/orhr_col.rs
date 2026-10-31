@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jacobi::Ops;
@@ -270,19 +270,35 @@ const fn check_lu(m: i32, n: i32, lda: i32) -> Result<()> {
 
 orhr_wrapper!(
     /// Real Single Precision implementation of `orhr_col`
-    sorhr_col, slaorhr_col_getrfnp, slaorhr_col_getrfnp2, f32, "SLAORHR_COL_GETRFNP"
+    sorhr_col,
+    slaorhr_col_getrfnp,
+    slaorhr_col_getrfnp2,
+    f32,
+    "SLAORHR_COL_GETRFNP"
 );
 orhr_wrapper!(
     /// Real Double Precision implementation of `orhr_col`
-    dorhr_col, dlaorhr_col_getrfnp, dlaorhr_col_getrfnp2, f64, "DLAORHR_COL_GETRFNP"
+    dorhr_col,
+    dlaorhr_col_getrfnp,
+    dlaorhr_col_getrfnp2,
+    f64,
+    "DLAORHR_COL_GETRFNP"
 );
 orhr_wrapper!(
     /// Complex Single Precision implementation of `unhr_col`
-    cunhr_col, claunhr_col_getrfnp, claunhr_col_getrfnp2, Complex<f32>, "CLAUNHR_COL_GETRFNP"
+    cunhr_col,
+    claunhr_col_getrfnp,
+    claunhr_col_getrfnp2,
+    Complex<f32>,
+    "CLAUNHR_COL_GETRFNP"
 );
 orhr_wrapper!(
     /// Complex Double Precision implementation of `unhr_col`
-    zunhr_col, zlaunhr_col_getrfnp, zlaunhr_col_getrfnp2, Complex<f64>, "ZLAUNHR_COL_GETRFNP"
+    zunhr_col,
+    zlaunhr_col_getrfnp,
+    zlaunhr_col_getrfnp2,
+    Complex<f64>,
+    "ZLAUNHR_COL_GETRFNP"
 );
 
 #[allow(clippy::too_many_arguments)]

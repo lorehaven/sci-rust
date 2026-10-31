@@ -49,11 +49,11 @@ pub fn ddot(n: i32, sx: &FortranArray<f64>, incx: i32, sy: &FortranArray<f64>, i
 #[must_use]
 pub fn cdotc(
     n: i32,
-    cx: &FortranArray<num::complex::Complex<f32>>,
+    cx: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    cy: &FortranArray<num::complex::Complex<f32>>,
+    cy: &FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
-) -> num::complex::Complex<f32> {
+) -> num_core::complex::Complex<f32> {
     dot(n, cx, incx, cy, incy, true)
 }
 
@@ -61,11 +61,11 @@ pub fn cdotc(
 #[must_use]
 pub fn cdotu(
     n: i32,
-    cx: &FortranArray<num::complex::Complex<f32>>,
+    cx: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    cy: &FortranArray<num::complex::Complex<f32>>,
+    cy: &FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
-) -> num::complex::Complex<f32> {
+) -> num_core::complex::Complex<f32> {
     dot(n, cx, incx, cy, incy, false)
 }
 
@@ -73,11 +73,11 @@ pub fn cdotu(
 #[must_use]
 pub fn zdotc(
     n: i32,
-    cx: &FortranArray<num::complex::Complex<f64>>,
+    cx: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    cy: &FortranArray<num::complex::Complex<f64>>,
+    cy: &FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
-) -> num::complex::Complex<f64> {
+) -> num_core::complex::Complex<f64> {
     dot(n, cx, incx, cy, incy, true)
 }
 
@@ -85,11 +85,11 @@ pub fn zdotc(
 #[must_use]
 pub fn zdotu(
     n: i32,
-    cx: &FortranArray<num::complex::Complex<f64>>,
+    cx: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    cy: &FortranArray<num::complex::Complex<f64>>,
+    cy: &FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
-) -> num::complex::Complex<f64> {
+) -> num_core::complex::Complex<f64> {
     dot(n, cx, incx, cy, incy, false)
 }
 
@@ -157,6 +157,9 @@ pub fn sdsdot(
 }
 
 /// Shared kernel for the two mixed precision variants.
+// The separate multiply and add are the reference's: a fused multiply-add
+// would round differently.
+#[allow(clippy::suboptimal_flops)]
 fn widened_dot(
     init: f64,
     n: i32,

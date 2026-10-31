@@ -387,7 +387,7 @@ pub(crate) fn rscal_inc<T: Scalar + Number>(
     xo: usize,
     inc: usize,
 ) {
-    if alpha == <T::Real as num::One>::one() {
+    if alpha == <T::Real as num_core::One>::one() {
         return;
     }
     for i in 0..n {

@@ -65,19 +65,31 @@ macro_rules! potrf_wrapper {
 
 potrf_wrapper!(
     /// Real Single Precision implementation of potrf
-    spotrf, f32, false, "SPOTRF"
+    spotrf,
+    f32,
+    false,
+    "SPOTRF"
 );
 potrf_wrapper!(
     /// Real Double Precision implementation of potrf
-    dpotrf, f64, false, "DPOTRF"
+    dpotrf,
+    f64,
+    false,
+    "DPOTRF"
 );
 potrf_wrapper!(
     /// Complex Single Precision implementation of potrf
-    cpotrf, num::complex::Complex<f32>, true, "CPOTRF"
+    cpotrf,
+    num_core::complex::Complex<f32>,
+    true,
+    "CPOTRF"
 );
 potrf_wrapper!(
     /// Complex Double Precision implementation of potrf
-    zpotrf, num::complex::Complex<f64>, true, "ZPOTRF"
+    zpotrf,
+    num_core::complex::Complex<f64>,
+    true,
+    "ZPOTRF"
 );
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
@@ -109,7 +121,7 @@ fn potrf<T: Scalar + Number + core::ops::Neg<Output = T>>(
     let ld = lda as usize;
     let data = a.get_data_mut();
     let (one, mone) = (T::one(), -T::one());
-    let one_r = <T::Real as num::One>::one();
+    let one_r = <T::Real as num_core::One>::one();
     let mone_r = -one_r;
     let mut j = 1;
     while j <= n {

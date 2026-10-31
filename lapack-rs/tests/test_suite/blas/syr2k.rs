@@ -3,7 +3,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::syr2k::*;
     use lapack_rs::options::{Trans, Uplo};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// `C := A*Bᵀ + B*Aᵀ` with A=[1,2]ᵀ, B=[1,1]ᵀ (k=1). Upper = [[2,3],[_,4]].
     #[test]

@@ -77,7 +77,7 @@ use crate::laqr2::{
     zlaqr3, zlaqr3_work_size,
 };
 use crate::laqr5::{claqr5, dlaqr5, slaqr5, zlaqr5};
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 type Fa<R> = FortranArray<R>;
 type Aed<R> = fn(
@@ -221,21 +221,55 @@ macro_rules! laqr0_api {
 
 laqr0_api!(
     /// Real Single Precision implementation of `laqr0`
-    slaqr0, slaqr0_work_size, f32, "SLAQR0", slaqr3, slaqr3_work_size, slahqr, Some(slaqr4),
-    slaqr5, slanv2
+    slaqr0,
+    slaqr0_work_size,
+    f32,
+    "SLAQR0",
+    slaqr3,
+    slaqr3_work_size,
+    slahqr,
+    Some(slaqr4),
+    slaqr5,
+    slanv2
 );
 laqr0_api!(
     /// Real Double Precision implementation of `laqr0`
-    dlaqr0, dlaqr0_work_size, f64, "DLAQR0", dlaqr3, dlaqr3_work_size, dlahqr, Some(dlaqr4),
-    dlaqr5, dlanv2
+    dlaqr0,
+    dlaqr0_work_size,
+    f64,
+    "DLAQR0",
+    dlaqr3,
+    dlaqr3_work_size,
+    dlahqr,
+    Some(dlaqr4),
+    dlaqr5,
+    dlanv2
 );
 laqr0_api!(
     /// Real Single Precision implementation of `laqr4`
-    slaqr4, slaqr4_work_size, f32, "SLAQR4", slaqr2, slaqr2_work_size, slahqr, None, slaqr5, slanv2
+    slaqr4,
+    slaqr4_work_size,
+    f32,
+    "SLAQR4",
+    slaqr2,
+    slaqr2_work_size,
+    slahqr,
+    None,
+    slaqr5,
+    slanv2
 );
 laqr0_api!(
     /// Real Double Precision implementation of `laqr4`
-    dlaqr4, dlaqr4_work_size, f64, "DLAQR4", dlaqr2, dlaqr2_work_size, dlahqr, None, dlaqr5, dlanv2
+    dlaqr4,
+    dlaqr4_work_size,
+    f64,
+    "DLAQR4",
+    dlaqr2,
+    dlaqr2_work_size,
+    dlahqr,
+    None,
+    dlaqr5,
+    dlanv2
 );
 
 const NTINY: i32 = 15;
@@ -864,23 +898,55 @@ macro_rules! claqr0_api {
 
 claqr0_api!(
     /// Complex Single Precision implementation of `laqr0`
-    claqr0, claqr0_work_size, Complex<f32>, "CLAQR0", claqr3, claqr3_work_size, clahqr,
-    Some(claqr4), claqr5, csqrt32
+    claqr0,
+    claqr0_work_size,
+    Complex<f32>,
+    "CLAQR0",
+    claqr3,
+    claqr3_work_size,
+    clahqr,
+    Some(claqr4),
+    claqr5,
+    csqrt32
 );
 claqr0_api!(
     /// Complex Double Precision implementation of `laqr0`
-    zlaqr0, zlaqr0_work_size, Complex<f64>, "ZLAQR0", zlaqr3, zlaqr3_work_size, zlahqr,
-    Some(zlaqr4), zlaqr5, csqrt64
+    zlaqr0,
+    zlaqr0_work_size,
+    Complex<f64>,
+    "ZLAQR0",
+    zlaqr3,
+    zlaqr3_work_size,
+    zlahqr,
+    Some(zlaqr4),
+    zlaqr5,
+    csqrt64
 );
 claqr0_api!(
     /// Complex Single Precision implementation of `laqr4`
-    claqr4, claqr4_work_size, Complex<f32>, "CLAQR4", claqr2, claqr2_work_size, clahqr, None,
-    claqr5, csqrt32
+    claqr4,
+    claqr4_work_size,
+    Complex<f32>,
+    "CLAQR4",
+    claqr2,
+    claqr2_work_size,
+    clahqr,
+    None,
+    claqr5,
+    csqrt32
 );
 claqr0_api!(
     /// Complex Double Precision implementation of `laqr4`
-    zlaqr4, zlaqr4_work_size, Complex<f64>, "ZLAQR4", zlaqr2, zlaqr2_work_size, zlahqr, None,
-    zlaqr5, csqrt64
+    zlaqr4,
+    zlaqr4_work_size,
+    Complex<f64>,
+    "ZLAQR4",
+    zlaqr2,
+    zlaqr2_work_size,
+    zlahqr,
+    None,
+    zlaqr5,
+    csqrt64
 );
 
 fn cquery<T: Number>(

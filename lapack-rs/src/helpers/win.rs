@@ -13,7 +13,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 /// Bitwise equality, so that a window write-back distinguishes `-0.0` from `0.0`.
 pub(crate) trait SameBits {

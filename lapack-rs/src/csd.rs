@@ -51,8 +51,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
-use num::{One, Zero};
+use num_core::complex::Complex;
+use num_core::{One, Zero};
 
 use crate::blas::axpy::{caxpy, daxpy, saxpy, zaxpy};
 use crate::blas::copy::{ccopy, dcopy, scopy, zcopy};
@@ -121,7 +121,7 @@ fn fsign<R: RealScalar>(a: R, b: R) -> R {
 /// Fortran `INT(x)` of a real.
 #[allow(dead_code)]
 fn toi<R: RealScalar>(x: R) -> i32 {
-    num::ToPrimitive::to_i32(&x).unwrap_or(0)
+    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
 }
 
 #[allow(dead_code)]
@@ -158,8 +158,8 @@ pub fn sorbdb6_work_size(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -516,8 +516,8 @@ pub fn sorbdb6(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut i: i32 = 0;
@@ -859,8 +859,8 @@ pub fn dorbdb6_work_size(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -1217,8 +1217,8 @@ pub fn dorbdb6(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut i: i32 = 0;
@@ -1560,8 +1560,8 @@ pub fn cunbdb6_work_size(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1]);
@@ -1918,8 +1918,8 @@ pub fn cunbdb6(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut i: i32 = 0;
@@ -2261,8 +2261,8 @@ pub fn zunbdb6_work_size(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1]);
@@ -2619,8 +2619,8 @@ pub fn zunbdb6(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut i: i32 = 0;
@@ -2962,8 +2962,8 @@ pub fn sorbdb5_work_size(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -3248,8 +3248,8 @@ pub fn sorbdb5(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut childinfo: i32 = 0;
@@ -3519,8 +3519,8 @@ pub fn dorbdb5_work_size(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -3805,8 +3805,8 @@ pub fn dorbdb5(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut childinfo: i32 = 0;
@@ -4076,8 +4076,8 @@ pub fn cunbdb5_work_size(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1]);
@@ -4362,8 +4362,8 @@ pub fn cunbdb5(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut childinfo: i32 = 0;
@@ -4633,8 +4633,8 @@ pub fn zunbdb5_work_size(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x1_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1]);
     let x1 = &mut x1_s;
     let mut x2_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1]);
@@ -4919,8 +4919,8 @@ pub fn zunbdb5(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut childinfo: i32 = 0;
@@ -5182,8 +5182,8 @@ pub fn sorbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -5780,8 +5780,8 @@ pub fn sorbdb1(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f32 = zero;
@@ -6348,8 +6348,8 @@ pub fn dorbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -6946,8 +6946,8 @@ pub fn dorbdb1(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f64 = zero;
@@ -7514,8 +7514,8 @@ pub fn cunbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -8141,8 +8141,8 @@ pub fn cunbdb1(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f32 = zero;
@@ -8738,8 +8738,8 @@ pub fn zunbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -9364,8 +9364,8 @@ pub fn zunbdb1(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f64 = zero;
@@ -9960,8 +9960,8 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -10663,8 +10663,8 @@ pub fn sorbdb2(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f32 = zero;
@@ -11336,8 +11336,8 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -12039,8 +12039,8 @@ pub fn dorbdb2(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f64 = zero;
@@ -12712,8 +12712,8 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -13456,8 +13456,8 @@ pub fn cunbdb2(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f32 = zero;
@@ -14170,8 +14170,8 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -14911,8 +14911,8 @@ pub fn zunbdb2(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f64 = zero;
@@ -15622,8 +15622,8 @@ pub fn sorbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -16300,8 +16300,8 @@ pub fn sorbdb3(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f32 = zero;
@@ -16948,8 +16948,8 @@ pub fn dorbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -17626,8 +17626,8 @@ pub fn dorbdb3(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f64 = zero;
@@ -18274,8 +18274,8 @@ pub fn cunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -18993,8 +18993,8 @@ pub fn cunbdb3(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f32 = zero;
@@ -19682,8 +19682,8 @@ pub fn zunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -20398,8 +20398,8 @@ pub fn zunbdb3(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f64 = zero;
@@ -21084,8 +21084,8 @@ pub fn sorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -22133,8 +22133,8 @@ pub fn sorbdb4(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f32 = zero;
@@ -23149,8 +23149,8 @@ pub fn dorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -24198,8 +24198,8 @@ pub fn dorbdb4(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f64 = zero;
@@ -25214,8 +25214,8 @@ pub fn cunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -26380,8 +26380,8 @@ pub fn cunbdb4(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f32 = zero;
@@ -27513,8 +27513,8 @@ pub fn zunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -28676,8 +28676,8 @@ pub fn zunbdb4(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut c: f64 = zero;
@@ -29816,8 +29816,8 @@ pub fn sorbdb_work_size(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x12_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -32563,8 +32563,8 @@ pub fn sorbdb(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut colmajor: bool = false;
@@ -35277,8 +35277,8 @@ pub fn dorbdb_work_size(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x12_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -38024,8 +38024,8 @@ pub fn dorbdb(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut colmajor: bool = false;
@@ -40738,8 +40738,8 @@ pub fn cunbdb_work_size(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x12_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -43607,8 +43607,8 @@ pub fn cunbdb(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut colmajor: bool = false;
@@ -46443,8 +46443,8 @@ pub fn zunbdb_work_size(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x12_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -49309,8 +49309,8 @@ pub fn zunbdb(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut colmajor: bool = false;
@@ -52145,8 +52145,8 @@ pub fn sbbcsd_work_size(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut theta_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
     let theta = &mut theta_s;
     let mut phi_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -53880,8 +53880,8 @@ pub fn sbbcsd(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut colmajor: bool = false;
@@ -55570,8 +55570,8 @@ pub fn dbbcsd_work_size(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut theta_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
     let theta = &mut theta_s;
     let mut phi_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -57305,8 +57305,8 @@ pub fn dbbcsd(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut colmajor: bool = false;
@@ -58995,8 +58995,8 @@ pub fn cbbcsd_work_size(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut theta_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
     let theta = &mut theta_s;
     let mut phi_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -60742,8 +60742,8 @@ pub fn cbbcsd(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lrwork: i32 = 0;
     let mut colmajor: bool = false;
@@ -62444,8 +62444,8 @@ pub fn zbbcsd_work_size(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut theta_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
     let theta = &mut theta_s;
     let mut phi_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1]);
@@ -64191,8 +64191,8 @@ pub fn zbbcsd(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lrwork: i32 = 0;
     let mut colmajor: bool = false;
@@ -65892,8 +65892,8 @@ pub fn sorcsd2by1_work_size(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -67888,8 +67888,8 @@ pub fn sorcsd2by1(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut childinfo: i32 = 0;
@@ -69860,8 +69860,8 @@ pub fn dorcsd2by1_work_size(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -71856,8 +71856,8 @@ pub fn dorcsd2by1(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut childinfo: i32 = 0;
@@ -73828,8 +73828,8 @@ pub fn cuncsd2by1_work_size(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -75776,8 +75776,8 @@ pub fn cuncsd2by1(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut lrwork: i32 = 0;
@@ -77697,8 +77697,8 @@ pub fn zuncsd2by1_work_size(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x21_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -79642,8 +79642,8 @@ pub fn zuncsd2by1(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut lrwork: i32 = 0;
@@ -81566,8 +81566,8 @@ pub fn sorcsd_work_size(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x12_s: Fa<f32> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -82577,8 +82577,8 @@ pub fn sorcsd(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut transt: Trans = Trans::NoTranspose;
@@ -83555,8 +83555,8 @@ pub fn dorcsd_work_size(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x12_s: Fa<f64> = FortranArray::new(&vec![zero; 1], &[1, 1]);
@@ -84568,8 +84568,8 @@ pub fn dorcsd(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lwork: i32 = 0;
     let mut transt: Trans = Trans::NoTranspose;
@@ -85548,8 +85548,8 @@ pub fn cuncsd_work_size(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x12_s: Fa<Complex<f32>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -86578,8 +86578,8 @@ pub fn cuncsd(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lrwork: i32 = 0;
     let mut lwork: i32 = 0;
@@ -87572,8 +87572,8 @@ pub fn zuncsd_work_size(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut x11_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
     let x11 = &mut x11_s;
     let mut x12_s: Fa<Complex<f64>> = FortranArray::new(&vec![czero; 1], &[1, 1]);
@@ -88598,8 +88598,8 @@ pub fn zuncsd(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut lrwork: i32 = 0;
     let mut lwork: i32 = 0;

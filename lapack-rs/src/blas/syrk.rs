@@ -111,11 +111,11 @@ pub fn csyrk(
     trans: Trans,
     n: i32,
     k: i32,
-    alpha: num::complex::Complex<f32>,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    beta: num::complex::Complex<f32>,
-    c: &mut FortranArray<num::complex::Complex<f32>>,
+    beta: num_core::complex::Complex<f32>,
+    c: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
@@ -149,11 +149,11 @@ pub fn zsyrk(
     trans: Trans,
     n: i32,
     k: i32,
-    alpha: num::complex::Complex<f64>,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    beta: num::complex::Complex<f64>,
-    c: &mut FortranArray<num::complex::Complex<f64>>,
+    beta: num_core::complex::Complex<f64>,
+    c: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
@@ -182,12 +182,14 @@ pub(crate) fn syrk<N: Number + Scalar>(
     n: i32,
     k: i32,
     alpha: N,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
     beta: N,
-    c: &mut FortranArray<N>,
+    c: &mut impl AsMatMut<N>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let c = &mut c.as_mat_mut();
     let nrowa = if nota { n } else { k };
 
     if n < 0 {

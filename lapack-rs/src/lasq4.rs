@@ -102,7 +102,7 @@ pub fn dlasq4(
     clippy::too_many_lines,
     clippy::cognitive_complexity
 )]
-fn lasq4<T: Number + num::traits::Float>(
+fn lasq4<T: Number + num_core::traits::Float>(
     i0: i32,
     n0: i32,
     z: &FortranArray<T>,

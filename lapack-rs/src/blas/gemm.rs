@@ -102,13 +102,13 @@ pub fn cgemm(
     m: i32,
     n: i32,
     k: i32,
-    alpha: num::complex::Complex<f32>,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &FortranArray<num::complex::Complex<f32>>,
+    b: &FortranArray<num_core::complex::Complex<f32>>,
     ldb: i32,
-    beta: num::complex::Complex<f32>,
-    c: &mut FortranArray<num::complex::Complex<f32>>,
+    beta: num_core::complex::Complex<f32>,
+    c: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
     gemm(transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -125,13 +125,13 @@ pub fn zgemm(
     m: i32,
     n: i32,
     k: i32,
-    alpha: num::complex::Complex<f64>,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &FortranArray<num::complex::Complex<f64>>,
+    b: &FortranArray<num_core::complex::Complex<f64>>,
     ldb: i32,
-    beta: num::complex::Complex<f64>,
-    c: &mut FortranArray<num::complex::Complex<f64>>,
+    beta: num_core::complex::Complex<f64>,
+    c: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
     gemm(transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -144,14 +144,17 @@ pub(crate) fn gemm<N: Number + Scalar>(
     n: i32,
     k: i32,
     alpha: N,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
-    b: &FortranArray<N>,
+    b: &impl AsMat<N>,
     ldb: i32,
     beta: N,
-    c: &mut FortranArray<N>,
+    c: &mut impl AsMatMut<N>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let c = &mut c.as_mat_mut();
     let nota = transa == Trans::NoTranspose;
     let notb = transb == Trans::NoTranspose;
     let conja = transa == Trans::ConjugateTranspose;
@@ -251,14 +254,14 @@ pub(crate) fn gemm<N: Number + Scalar>(
                     // Manual 8-wide unroll of the AXPY. Each c[i] is independent,
                     // so this is bit-identical to the element loop; the explicit
                     // width helps the vectoriser schedule the store/load stream.
-                    let mut cc = c_col.chunks_exact_mut(8);
-                    let mut aa = a_col.chunks_exact(8);
-                    for (c8, a8) in (&mut cc).zip(&mut aa) {
+                    let (c_chunks, c_rem) = c_col.as_chunks_mut::<8>();
+                    let (a_chunks, a_rem) = a_col.as_chunks::<8>();
+                    for (c8, a8) in c_chunks.iter_mut().zip(a_chunks) {
                         for lane in 0..8 {
                             c8[lane] += temp * a8[lane];
                         }
                     }
-                    for (ci, &ail) in cc.into_remainder().iter_mut().zip(aa.remainder()) {
+                    for (ci, &ail) in c_rem.iter_mut().zip(a_rem) {
                         *ci += temp * ail;
                     }
                 }
@@ -305,7 +308,7 @@ pub(crate) fn gemm<N: Number + Scalar>(
 /// Applies the `beta` pre-scaling to column `j` of `C`, matching the
 /// reference: clear when `beta` is zero, leave untouched when `beta` is one,
 /// scale otherwise.
-fn scale_column<N: Number>(c: &mut FortranArray<N>, m: i32, j: i32, beta: N) {
+fn scale_column<N: Number>(c: &mut MatMut<'_, N>, m: i32, j: i32, beta: N) {
     if beta == N::zero() {
         for i in 1..=m {
             c[(i, j)] = N::zero();

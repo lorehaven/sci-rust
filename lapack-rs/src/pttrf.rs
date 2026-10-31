@@ -39,7 +39,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 
@@ -104,19 +104,27 @@ macro_rules! pttrf_wrapper {
 
 pttrf_wrapper!(
     /// Real Single Precision implementation of pttrf
-    spttrf, f32, f32
+    spttrf,
+    f32,
+    f32
 );
 pttrf_wrapper!(
     /// Real Double Precision implementation of pttrf
-    dpttrf, f64, f64
+    dpttrf,
+    f64,
+    f64
 );
 pttrf_wrapper!(
     /// Complex Single Precision implementation of pttrf
-    cpttrf, Complex<f32>, f32
+    cpttrf,
+    Complex<f32>,
+    f32
 );
 pttrf_wrapper!(
     /// Complex Double Precision implementation of pttrf
-    zpttrf, Complex<f64>, f64
+    zpttrf,
+    Complex<f64>,
+    f64
 );
 
 /// The factorization; the reference unrolls the loop by four but the
@@ -125,7 +133,7 @@ pub(crate) fn pttrf<T: PtElem>(n: usize, d: &mut [T::Real], e: &mut [T]) -> i32 
     if n == 0 {
         return 0;
     }
-    let zero = <T::Real as num::Zero>::zero();
+    let zero = <T::Real as num_core::Zero>::zero();
     for i in 0..n - 1 {
         if d[i] <= zero {
             return i as i32 + 1;

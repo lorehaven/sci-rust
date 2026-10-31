@@ -94,11 +94,15 @@ macro_rules! lagts_wrapper {
 
 lagts_wrapper!(
     /// Real Single Precision implementation of lagts
-    slagts, f32, slamch
+    slagts,
+    f32,
+    slamch
 );
 lagts_wrapper!(
     /// Real Double Precision implementation of lagts
-    dlagts, f64, dlamch
+    dlagts,
+    f64,
+    dlamch
 );
 
 fn sign<R: RealScalar>(mag: R, s: R) -> R {

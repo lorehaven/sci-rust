@@ -149,21 +149,59 @@ macro_rules! lahr2_wrapper {
 
 lahr2_wrapper!(
     /// Real Single Precision implementation of `lahr2`
-    slahr2, f32, Trans::Transpose, sgemv, strmv, saxpy, sscal, strmm, sgemm, slacpy, slarfg
+    slahr2,
+    f32,
+    Trans::Transpose,
+    sgemv,
+    strmv,
+    saxpy,
+    sscal,
+    strmm,
+    sgemm,
+    slacpy,
+    slarfg
 );
 lahr2_wrapper!(
     /// Real Double Precision implementation of `lahr2`
-    dlahr2, f64, Trans::Transpose, dgemv, dtrmv, daxpy, dscal, dtrmm, dgemm, dlacpy, dlarfg
+    dlahr2,
+    f64,
+    Trans::Transpose,
+    dgemv,
+    dtrmv,
+    daxpy,
+    dscal,
+    dtrmm,
+    dgemm,
+    dlacpy,
+    dlarfg
 );
 lahr2_wrapper!(
     /// Complex Single Precision implementation of `lahr2`
-    clahr2, num::complex::Complex<f32>, Trans::ConjugateTranspose, cgemv, ctrmv, caxpy, cscal,
-    ctrmm, cgemm, clacpy, clarfg
+    clahr2,
+    num_core::complex::Complex<f32>,
+    Trans::ConjugateTranspose,
+    cgemv,
+    ctrmv,
+    caxpy,
+    cscal,
+    ctrmm,
+    cgemm,
+    clacpy,
+    clarfg
 );
 lahr2_wrapper!(
     /// Complex Double Precision implementation of `lahr2`
-    zlahr2, num::complex::Complex<f64>, Trans::ConjugateTranspose, zgemv, ztrmv, zaxpy, zscal,
-    ztrmm, zgemm, zlacpy, zlarfg
+    zlahr2,
+    num_core::complex::Complex<f64>,
+    Trans::ConjugateTranspose,
+    zgemv,
+    ztrmv,
+    zaxpy,
+    zscal,
+    ztrmm,
+    zgemm,
+    zlacpy,
+    zlarfg
 );
 
 #[allow(

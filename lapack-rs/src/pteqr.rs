@@ -55,7 +55,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::bdsqr::{cbdsqr, dbdsqr, sbdsqr, zbdsqr};
 use crate::error::{LapackError, Result};
@@ -127,17 +127,33 @@ macro_rules! pteqr_wrapper {
 
 pteqr_wrapper!(
     /// Real Single Precision implementation of `pteqr`
-    spteqr, f32, f32, spttrf, sbdsqr
+    spteqr,
+    f32,
+    f32,
+    spttrf,
+    sbdsqr
 );
 pteqr_wrapper!(
     /// Real Double Precision implementation of `pteqr`
-    dpteqr, f64, f64, dpttrf, dbdsqr
+    dpteqr,
+    f64,
+    f64,
+    dpttrf,
+    dbdsqr
 );
 pteqr_wrapper!(
     /// Complex Single Precision implementation of `pteqr`
-    cpteqr, Complex<f32>, f32, spttrf, cbdsqr
+    cpteqr,
+    Complex<f32>,
+    f32,
+    spttrf,
+    cbdsqr
 );
 pteqr_wrapper!(
     /// Complex Double Precision implementation of `pteqr`
-    zpteqr, Complex<f64>, f64, dpttrf, zbdsqr
+    zpteqr,
+    Complex<f64>,
+    f64,
+    dpttrf,
+    zbdsqr
 );

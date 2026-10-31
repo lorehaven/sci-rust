@@ -44,7 +44,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
@@ -127,11 +127,27 @@ macro_rules! ptsvx_real {
 
 ptsvx_real!(
     /// Real Single Precision implementation of ptsvx
-    sptsvx, f32, spttrf, sptcon, spttrs, sptrfs, slanst, slacpy, slamch
+    sptsvx,
+    f32,
+    spttrf,
+    sptcon,
+    spttrs,
+    sptrfs,
+    slanst,
+    slacpy,
+    slamch
 );
 ptsvx_real!(
     /// Real Double Precision implementation of ptsvx
-    dptsvx, f64, dpttrf, dptcon, dpttrs, dptrfs, dlanst, dlacpy, dlamch
+    dptsvx,
+    f64,
+    dpttrf,
+    dptcon,
+    dpttrs,
+    dptrfs,
+    dlanst,
+    dlacpy,
+    dlamch
 );
 
 macro_rules! ptsvx_complex {
@@ -173,9 +189,25 @@ macro_rules! ptsvx_complex {
 
 ptsvx_complex!(
     /// Complex Single Precision implementation of ptsvx
-    cptsvx, f32, cpttrf, cptcon, cpttrs, cptrfs, clanht, clacpy, slamch
+    cptsvx,
+    f32,
+    cpttrf,
+    cptcon,
+    cpttrs,
+    cptrfs,
+    clanht,
+    clacpy,
+    slamch
 );
 ptsvx_complex!(
     /// Complex Double Precision implementation of ptsvx
-    zptsvx, f64, zpttrf, zptcon, zpttrs, zptrfs, zlanht, zlacpy, dlamch
+    zptsvx,
+    f64,
+    zpttrf,
+    zptcon,
+    zpttrs,
+    zptrfs,
+    zlanht,
+    zlacpy,
+    dlamch
 );

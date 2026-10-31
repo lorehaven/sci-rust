@@ -170,11 +170,13 @@ macro_rules! gejsv_wrapper {
 
 gejsv_wrapper!(
     /// Real Single Precision implementation of gejsv
-    sgejsv, f32
+    sgejsv,
+    f32
 );
 gejsv_wrapper!(
     /// Real Double Precision implementation of gejsv
-    dgejsv, f64
+    dgejsv,
+    f64
 );
 
 fn invalid(pos: i32, reason: &'static str) -> LapackError {
@@ -1841,14 +1843,14 @@ macro_rules! gejsv_complex_wrapper {
             perturb: bool,
             m: i32,
             n: i32,
-            a: &mut FortranArray<num::complex::Complex<$r>>,
+            a: &mut FortranArray<num_core::complex::Complex<$r>>,
             lda: i32,
             sva: &mut FortranArray<$r>,
-            u: &mut FortranArray<num::complex::Complex<$r>>,
+            u: &mut FortranArray<num_core::complex::Complex<$r>>,
             ldu: i32,
-            v: &mut FortranArray<num::complex::Complex<$r>>,
+            v: &mut FortranArray<num_core::complex::Complex<$r>>,
             ldv: i32,
-            cwork: &mut FortranArray<num::complex::Complex<$r>>,
+            cwork: &mut FortranArray<num_core::complex::Complex<$r>>,
             rwork: &mut FortranArray<$r>,
             iwork: &mut FortranArray<i32>,
         ) -> Result<i32> {
@@ -1863,11 +1865,13 @@ macro_rules! gejsv_complex_wrapper {
 
 gejsv_complex_wrapper!(
     /// Complex Single Precision implementation of gejsv
-    cgejsv, f32
+    cgejsv,
+    f32
 );
 gejsv_complex_wrapper!(
     /// Complex Double Precision implementation of gejsv
-    zgejsv, f64
+    zgejsv,
+    f64
 );
 
 /// `ZLACGV(n, X(xo), 1)`.

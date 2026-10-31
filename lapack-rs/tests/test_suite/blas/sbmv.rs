@@ -3,7 +3,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::sbmv::*;
     use lapack_rs::options::Uplo;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Symmetric tridiagonal (k=1) `[[2,1,0],[1,2,1],[0,1,2]]`, upper band.
     /// y = A*[1,1,1] = [3, 4, 3].

@@ -17,6 +17,19 @@
 #![allow(clippy::similar_names)]
 #![allow(clippy::too_many_arguments)]
 #![allow(clippy::too_many_lines)]
+// Test code builds small matrices from loop counters and compares exact,
+// hand-computed results.
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    clippy::float_cmp,
+    clippy::must_use_candidate,
+    clippy::needless_range_loop,
+    clippy::suboptimal_flops,
+    clippy::useless_vec
+)]
 #![cfg_attr(test, deny(rust_2018_idioms))]
 
 #[cfg(test)]

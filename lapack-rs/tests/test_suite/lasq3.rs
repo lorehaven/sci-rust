@@ -139,7 +139,7 @@ mod tests {
     #[test]
     fn two_by_two_block_with_coupling_matches_mirrored_formula() {
         let (q1, e, q2) = (4.0_f64, 2.0, 1.0);
-        let t0 = 0.5 * ((q1 - q2) + e);
+        let t0 = f64::midpoint(q1 - q2, e);
         let mut s = q2 * (e / t0);
         assert!(s <= t0, "test assumes the S<=T sub-branch");
         s = q2 * (e / (t0 * (1.0 + (1.0 + s / t0).sqrt())));

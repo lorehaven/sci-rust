@@ -35,7 +35,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::ilaenv::ilaenv;
@@ -78,11 +78,13 @@ macro_rules! pttrs_real {
 
 pttrs_real!(
     /// Real Single Precision implementation of pttrs
-    spttrs, f32
+    spttrs,
+    f32
 );
 pttrs_real!(
     /// Real Double Precision implementation of pttrs
-    dpttrs, f64
+    dpttrs,
+    f64
 );
 
 macro_rules! pttrs_complex {
@@ -105,11 +107,13 @@ macro_rules! pttrs_complex {
 
 pttrs_complex!(
     /// Complex Single Precision implementation of pttrs
-    cpttrs, f32
+    cpttrs,
+    f32
 );
 pttrs_complex!(
     /// Complex Double Precision implementation of pttrs
-    zpttrs, f64
+    zpttrs,
+    f64
 );
 
 /// Blocked driver; `complex` selects the reference's `C/Z` name for
@@ -183,7 +187,7 @@ pub(crate) fn ptts2<T: PtElem>(
 ) {
     if n <= 1 {
         if n == 1 {
-            let r = <T::Real as num::One>::one() / d[0];
+            let r = <T::Real as num_core::One>::one() / d[0];
             for j in 0..nrhs {
                 b[j * ldb] = b[j * ldb].scale_real(r);
             }

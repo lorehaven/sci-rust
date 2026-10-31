@@ -99,19 +99,39 @@ macro_rules! ormhr_wrapper {
 
 ormhr_wrapper!(
     /// Real Single Precision implementation of `ormhr`
-    sormhr, sormhr_work_size, f32, "SORMQR", Trans::ConjugateTranspose, sormqr
+    sormhr,
+    sormhr_work_size,
+    f32,
+    "SORMQR",
+    Trans::ConjugateTranspose,
+    sormqr
 );
 ormhr_wrapper!(
     /// Real Double Precision implementation of `ormhr`
-    dormhr, dormhr_work_size, f64, "DORMQR", Trans::ConjugateTranspose, dormqr
+    dormhr,
+    dormhr_work_size,
+    f64,
+    "DORMQR",
+    Trans::ConjugateTranspose,
+    dormqr
 );
 ormhr_wrapper!(
     /// Complex Single Precision implementation of `unmhr`
-    cunmhr, cunmhr_work_size, num::complex::Complex<f32>, "CUNMQR", Trans::Transpose, cunmqr
+    cunmhr,
+    cunmhr_work_size,
+    num_core::complex::Complex<f32>,
+    "CUNMQR",
+    Trans::Transpose,
+    cunmqr
 );
 ormhr_wrapper!(
     /// Complex Double Precision implementation of `unmhr`
-    zunmhr, zunmhr_work_size, num::complex::Complex<f64>, "ZUNMQR", Trans::Transpose, zunmqr
+    zunmhr,
+    zunmhr_work_size,
+    num_core::complex::Complex<f64>,
+    "ZUNMQR",
+    Trans::Transpose,
+    zunmqr
 );
 
 #[allow(

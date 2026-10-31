@@ -62,19 +62,31 @@ macro_rules! gehd2_wrapper {
 
 gehd2_wrapper!(
     /// Real Single Precision implementation of `gehd2`
-    sgehd2, f32, slarfg, slarf1f
+    sgehd2,
+    f32,
+    slarfg,
+    slarf1f
 );
 gehd2_wrapper!(
     /// Real Double Precision implementation of `gehd2`
-    dgehd2, f64, dlarfg, dlarf1f
+    dgehd2,
+    f64,
+    dlarfg,
+    dlarf1f
 );
 gehd2_wrapper!(
     /// Complex Single Precision implementation of `gehd2`
-    cgehd2, num::complex::Complex<f32>, clarfg, clarf1f
+    cgehd2,
+    num_core::complex::Complex<f32>,
+    clarfg,
+    clarf1f
 );
 gehd2_wrapper!(
     /// Complex Double Precision implementation of `gehd2`
-    zgehd2, num::complex::Complex<f64>, zlarfg, zlarf1f
+    zgehd2,
+    num_core::complex::Complex<f64>,
+    zlarfg,
+    zlarf1f
 );
 
 /// Validates `n`, `ilo`, `ihi` (positions 1, 2, 3) like the reference.

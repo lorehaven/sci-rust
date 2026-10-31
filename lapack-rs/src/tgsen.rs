@@ -61,7 +61,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::block;
@@ -241,11 +241,23 @@ macro_rules! tgsen_real_wrapper {
 
 tgsen_real_wrapper!(
     /// Real Single Precision implementation of tgsen
-    stgsen, f32, slamch, stgexc, stgsyl, slacn2, slassq
+    stgsen,
+    f32,
+    slamch,
+    stgexc,
+    stgsyl,
+    slacn2,
+    slassq
 );
 tgsen_real_wrapper!(
     /// Real Double Precision implementation of tgsen
-    dtgsen, f64, dlamch, dtgexc, dtgsyl, dlacn2, dlassq
+    dtgsen,
+    f64,
+    dlamch,
+    dtgexc,
+    dtgsyl,
+    dlacn2,
+    dlassq
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -710,11 +722,23 @@ macro_rules! tgsen_cplx_wrapper {
 
 tgsen_cplx_wrapper!(
     /// Complex Single Precision implementation of tgsen
-    ctgsen, f32, slamch, ctgexc, ctgsyl, clacn2, classq
+    ctgsen,
+    f32,
+    slamch,
+    ctgexc,
+    ctgsyl,
+    clacn2,
+    classq
 );
 tgsen_cplx_wrapper!(
     /// Complex Double Precision implementation of tgsen
-    ztgsen, f64, dlamch, ztgexc, ztgsyl, zlacn2, zlassq
+    ztgsen,
+    f64,
+    dlamch,
+    ztgexc,
+    ztgsyl,
+    zlacn2,
+    zlassq
 );
 
 #[allow(clippy::too_many_arguments)]

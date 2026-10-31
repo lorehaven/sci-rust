@@ -22,7 +22,7 @@
 #![allow(clippy::cast_possible_wrap, clippy::cast_sign_loss)]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::Result;
 use crate::options::Uplo;
@@ -51,25 +51,37 @@ macro_rules! sytri_rook_wrapper {
 
 sytri_rook_wrapper!(
     /// Real Single Precision implementation of `sytri_rook`
-    ssytri_rook, f32, false
+    ssytri_rook,
+    f32,
+    false
 );
 sytri_rook_wrapper!(
     /// Real Double Precision implementation of `sytri_rook`
-    dsytri_rook, f64, false
+    dsytri_rook,
+    f64,
+    false
 );
 sytri_rook_wrapper!(
     /// Complex Single Precision implementation of `sytri_rook` (symmetric)
-    csytri_rook, Complex<f32>, false
+    csytri_rook,
+    Complex<f32>,
+    false
 );
 sytri_rook_wrapper!(
     /// Complex Double Precision implementation of `sytri_rook` (symmetric)
-    zsytri_rook, Complex<f64>, false
+    zsytri_rook,
+    Complex<f64>,
+    false
 );
 sytri_rook_wrapper!(
     /// Complex Single Precision implementation of `hetri_rook` (Hermitian)
-    chetri_rook, Complex<f32>, true
+    chetri_rook,
+    Complex<f32>,
+    true
 );
 sytri_rook_wrapper!(
     /// Complex Double Precision implementation of `hetri_rook` (Hermitian)
-    zhetri_rook, Complex<f64>, true
+    zhetri_rook,
+    Complex<f64>,
+    true
 );

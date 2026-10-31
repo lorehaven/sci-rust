@@ -50,7 +50,7 @@ pub fn dlartgp(f: f64, g: f64, cs: &mut f64, sn: &mut f64, r: &mut f64) {
 ///
 /// Shared by [`slartgp`]/[`dlartgp`] and reused by [`crate::lartgs`].
 #[allow(clippy::suboptimal_flops)]
-pub(crate) fn lartgp<T: num::traits::Float>(f: T, g: T) -> (T, T, T) {
+pub(crate) fn lartgp<T: num_core::traits::Float>(f: T, g: T) -> (T, T, T) {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

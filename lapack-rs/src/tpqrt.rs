@@ -44,7 +44,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemv::gemv;
 use crate::blas::ger::ger;
@@ -138,7 +138,7 @@ fn tpqrt2<T: Scalar + Number>(
         return;
     }
     let (zero, one) = (T::zero(), T::one());
-    let neg = |z: T| z.scale_real(-<T::Real as num::One>::one());
+    let neg = |z: T| z.scale_real(-<T::Real as num_core::One>::one());
     let ct = conj_trans::<T>();
     let ia = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let ib = |i: usize, j: usize| (i - 1) + (j - 1) * ldb;
@@ -322,19 +322,39 @@ use crate::options::Storev;
 
 tpqrt_wrapper!(
     /// Real Single Precision implementation of tpqrt
-    stpqrt, stpqrt2, stpmqrt_unused, f32, Trans::ConjugateTranspose, slarfg
+    stpqrt,
+    stpqrt2,
+    stpmqrt_unused,
+    f32,
+    Trans::ConjugateTranspose,
+    slarfg
 );
 tpqrt_wrapper!(
     /// Real Double Precision implementation of tpqrt
-    dtpqrt, dtpqrt2, dtpmqrt_unused, f64, Trans::ConjugateTranspose, dlarfg
+    dtpqrt,
+    dtpqrt2,
+    dtpmqrt_unused,
+    f64,
+    Trans::ConjugateTranspose,
+    dlarfg
 );
 tpqrt_wrapper!(
     /// Complex Single Precision implementation of tpqrt
-    ctpqrt, ctpqrt2, ctpmqrt_unused, Complex<f32>, Trans::Transpose, clarfg
+    ctpqrt,
+    ctpqrt2,
+    ctpmqrt_unused,
+    Complex<f32>,
+    Trans::Transpose,
+    clarfg
 );
 tpqrt_wrapper!(
     /// Complex Double Precision implementation of tpqrt
-    ztpqrt, ztpqrt2, ztpmqrt_unused, Complex<f64>, Trans::Transpose, zlarfg
+    ztpqrt,
+    ztpqrt2,
+    ztpmqrt_unused,
+    Complex<f64>,
+    Trans::Transpose,
+    zlarfg
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -483,17 +503,25 @@ macro_rules! tpmqrt_wrapper {
 
 tpmqrt_wrapper!(
     /// Real Single Precision implementation of tpmqrt
-    stpmqrt, f32, Trans::ConjugateTranspose
+    stpmqrt,
+    f32,
+    Trans::ConjugateTranspose
 );
 tpmqrt_wrapper!(
     /// Real Double Precision implementation of tpmqrt
-    dtpmqrt, f64, Trans::ConjugateTranspose
+    dtpmqrt,
+    f64,
+    Trans::ConjugateTranspose
 );
 tpmqrt_wrapper!(
     /// Complex Single Precision implementation of tpmqrt
-    ctpmqrt, Complex<f32>, Trans::Transpose
+    ctpmqrt,
+    Complex<f32>,
+    Trans::Transpose
 );
 tpmqrt_wrapper!(
     /// Complex Double Precision implementation of tpmqrt
-    ztpmqrt, Complex<f64>, Trans::Transpose
+    ztpmqrt,
+    Complex<f64>,
+    Trans::Transpose
 );

@@ -58,7 +58,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
 use crate::error::{LapackError, Result};
@@ -285,19 +285,47 @@ macro_rules! tgsyl_wrapper {
 
 tgsyl_wrapper!(
     /// Real Single Precision implementation of tgsyl
-    stgsyl, f32, f32, false, "STGSYL", Trans::Transpose, tgsy2_real_s, sgemm
+    stgsyl,
+    f32,
+    f32,
+    false,
+    "STGSYL",
+    Trans::Transpose,
+    tgsy2_real_s,
+    sgemm
 );
 tgsyl_wrapper!(
     /// Real Double Precision implementation of tgsyl
-    dtgsyl, f64, f64, false, "DTGSYL", Trans::Transpose, tgsy2_real_d, dgemm
+    dtgsyl,
+    f64,
+    f64,
+    false,
+    "DTGSYL",
+    Trans::Transpose,
+    tgsy2_real_d,
+    dgemm
 );
 tgsyl_wrapper!(
     /// Complex Single Precision implementation of tgsyl
-    ctgsyl, Complex<f32>, f32, true, "CTGSYL", Trans::ConjugateTranspose, tgsy2_cplx_c, cgemm
+    ctgsyl,
+    Complex<f32>,
+    f32,
+    true,
+    "CTGSYL",
+    Trans::ConjugateTranspose,
+    tgsy2_cplx_c,
+    cgemm
 );
 tgsyl_wrapper!(
     /// Complex Double Precision implementation of tgsyl
-    ztgsyl, Complex<f64>, f64, true, "ZTGSYL", Trans::ConjugateTranspose, tgsy2_cplx_z, zgemm
+    ztgsyl,
+    Complex<f64>,
+    f64,
+    true,
+    "ZTGSYL",
+    Trans::ConjugateTranspose,
+    tgsy2_cplx_z,
+    zgemm
 );
 
 /// `xGEMM` with `beta = 1` on windows of slices.

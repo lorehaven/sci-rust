@@ -37,7 +37,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::larfb_gett::{gemm_w, trmm_w};
@@ -77,14 +77,14 @@ pub(crate) fn orm22_core<T: Scalar + Number>(
     work: &mut [T],
     lwork: usize,
 ) where
-    T::Real: num::NumCast,
+    T::Real: num_core::NumCast,
 {
     let one = T::one();
     let left = side == Side::Left;
     let nq = if left { m } else { n };
     let lwkopt = m * n;
     let set1 = |w: &mut [T], v: usize| {
-        w[0] = T::from_real(<T::Real as num::NumCast>::from(v).unwrap());
+        w[0] = T::from_real(<T::Real as num_core::NumCast>::from(v).unwrap());
     };
     if m == 0 || n == 0 {
         set1(work, 1);
@@ -419,17 +419,29 @@ macro_rules! orm22_wrapper {
 
 orm22_wrapper!(
     /// Real Single Precision implementation of orm22
-    sorm22, f32, Trans::Transpose, "TRANS must be NoTranspose or Transpose"
+    sorm22,
+    f32,
+    Trans::Transpose,
+    "TRANS must be NoTranspose or Transpose"
 );
 orm22_wrapper!(
     /// Real Double Precision implementation of orm22
-    dorm22, f64, Trans::Transpose, "TRANS must be NoTranspose or Transpose"
+    dorm22,
+    f64,
+    Trans::Transpose,
+    "TRANS must be NoTranspose or Transpose"
 );
 orm22_wrapper!(
     /// Complex Single Precision implementation of unm22
-    cunm22, Complex<f32>, Trans::ConjugateTranspose, "TRANS must be NoTranspose or ConjugateTranspose"
+    cunm22,
+    Complex<f32>,
+    Trans::ConjugateTranspose,
+    "TRANS must be NoTranspose or ConjugateTranspose"
 );
 orm22_wrapper!(
     /// Complex Double Precision implementation of unm22
-    zunm22, Complex<f64>, Trans::ConjugateTranspose, "TRANS must be NoTranspose or ConjugateTranspose"
+    zunm22,
+    Complex<f64>,
+    Trans::ConjugateTranspose,
+    "TRANS must be NoTranspose or ConjugateTranspose"
 );

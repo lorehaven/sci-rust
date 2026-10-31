@@ -13,7 +13,7 @@ mod tests {
     #[rstest]
     #[case::f32_scal(sscal)]
     #[case::f64_scal(dscal)]
-    fn test_strided_scaling_touches_every_other_element<N: Number + num::NumCast>(
+    fn test_strided_scaling_touches_every_other_element<N: Number + num_core::NumCast>(
         #[case] scal_fn: ScalFn<N, N>,
     ) {
         let mut x = convert::<f32, N>(&FortranArray::new(&[1., 2., 3., 4., 5., 6., 7., 8.], &[8]));
@@ -22,7 +22,7 @@ mod tests {
             &[8],
         ));
 
-        scal_fn(4, num::cast(2.0).unwrap(), &mut x, 2);
+        scal_fn(4, num_core::cast(2.0).unwrap(), &mut x, 2);
         assert_eq!(x, expected);
     }
 
@@ -30,7 +30,7 @@ mod tests {
     #[rstest]
     #[case::f32_scal(sscal)]
     #[case::f64_scal(dscal)]
-    fn test_scaling_by_one_leaves_the_vector_untouched<N: Number + num::NumCast>(
+    fn test_scaling_by_one_leaves_the_vector_untouched<N: Number + num_core::NumCast>(
         #[case] scal_fn: ScalFn<N, N>,
     ) {
         let mut x = convert::<f32, N>(&FortranArray::new(&[1., -2., 3.], &[3]));
@@ -44,13 +44,13 @@ mod tests {
     #[rstest]
     #[case::f32_scal(sscal)]
     #[case::f64_scal(dscal)]
-    fn test_non_positive_increment_is_a_quick_return<N: Number + num::NumCast>(
+    fn test_non_positive_increment_is_a_quick_return<N: Number + num_core::NumCast>(
         #[case] scal_fn: ScalFn<N, N>,
     ) {
         let original = convert::<f32, N>(&FortranArray::new(&[1., 2., 3.], &[3]));
         for inc in [0, -1, -2] {
             let mut x = original.clone();
-            scal_fn(3, num::cast(5.0).unwrap(), &mut x, inc);
+            scal_fn(3, num_core::cast(5.0).unwrap(), &mut x, inc);
             assert_eq!(x, original, "incx={inc} must not modify the vector");
         }
     }
@@ -61,19 +61,19 @@ mod tests {
     fn test_complex_scalar_multiplies_as_complex() {
         let mut cx = FortranArray::new(
             &[
-                num::complex::Complex::new(1.0_f32, 2.0),
-                num::complex::Complex::new(3.0, -1.0),
+                num_core::complex::Complex::new(1.0_f32, 2.0),
+                num_core::complex::Complex::new(3.0, -1.0),
             ],
             &[2],
         );
-        cscal(2, num::complex::Complex::new(0.0, 1.0), &mut cx, 1);
+        cscal(2, num_core::complex::Complex::new(0.0, 1.0), &mut cx, 1);
 
         assert_eq!(
             cx,
             FortranArray::new(
                 &[
-                    num::complex::Complex::new(-2.0_f32, 1.0),
-                    num::complex::Complex::new(1.0, 3.0),
+                    num_core::complex::Complex::new(-2.0_f32, 1.0),
+                    num_core::complex::Complex::new(1.0, 3.0),
                 ],
                 &[2],
             )
@@ -88,9 +88,9 @@ mod tests {
     fn test_real_scalar_scales_a_complex_vector() {
         let mut cx = FortranArray::new(
             &[
-                num::complex::Complex::new(1.0_f32, 2.0),
-                num::complex::Complex::new(3.0, -1.0),
-                num::complex::Complex::new(0.5, 0.25),
+                num_core::complex::Complex::new(1.0_f32, 2.0),
+                num_core::complex::Complex::new(3.0, -1.0),
+                num_core::complex::Complex::new(0.5, 0.25),
             ],
             &[3],
         );
@@ -100,9 +100,9 @@ mod tests {
             cx,
             FortranArray::new(
                 &[
-                    num::complex::Complex::new(2.0_f32, 4.0),
-                    num::complex::Complex::new(6.0, -2.0),
-                    num::complex::Complex::new(1.0, 0.5),
+                    num_core::complex::Complex::new(2.0_f32, 4.0),
+                    num_core::complex::Complex::new(6.0, -2.0),
+                    num_core::complex::Complex::new(1.0, 0.5),
                 ],
                 &[3],
             )
@@ -111,21 +111,21 @@ mod tests {
 
     #[test]
     fn test_double_precision_real_scalar_scales_a_complex_vector() {
-        let mut cx = FortranArray::new(&[num::complex::Complex::new(1.0_f64, 2.0)], &[1]);
+        let mut cx = FortranArray::new(&[num_core::complex::Complex::new(1.0_f64, 2.0)], &[1]);
         zdscal(1, 2.0_f64, &mut cx, 1);
         assert_eq!(
             cx,
-            FortranArray::new(&[num::complex::Complex::new(2.0_f64, 4.0)], &[1])
+            FortranArray::new(&[num_core::complex::Complex::new(2.0_f64, 4.0)], &[1])
         );
     }
 
     #[rstest]
     #[case::f32_scal(sscal)]
     #[case::f64_scal(dscal)]
-    fn test_empty_vector<N: Number + num::NumCast>(#[case] scal_fn: ScalFn<N, N>) {
+    fn test_empty_vector<N: Number + num_core::NumCast>(#[case] scal_fn: ScalFn<N, N>) {
         let original = convert::<f32, N>(&FortranArray::new(&[1., 2.], &[2]));
         let mut x = original.clone();
-        scal_fn(0, num::cast(9.0).unwrap(), &mut x, 1);
+        scal_fn(0, num_core::cast(9.0).unwrap(), &mut x, 1);
         assert_eq!(x, original);
     }
 }

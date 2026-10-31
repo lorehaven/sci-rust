@@ -84,19 +84,47 @@ macro_rules! orgtr_wrapper {
 
 orgtr_wrapper!(
     /// Real Single Precision implementation of `orgtr`
-    sorgtr, sorgtr_work_size, f32, f32, "SORGQL", "SORGQR", sorgql, sorgqr
+    sorgtr,
+    sorgtr_work_size,
+    f32,
+    f32,
+    "SORGQL",
+    "SORGQR",
+    sorgql,
+    sorgqr
 );
 orgtr_wrapper!(
     /// Real Double Precision implementation of `orgtr`
-    dorgtr, dorgtr_work_size, f64, f64, "DORGQL", "DORGQR", dorgql, dorgqr
+    dorgtr,
+    dorgtr_work_size,
+    f64,
+    f64,
+    "DORGQL",
+    "DORGQR",
+    dorgql,
+    dorgqr
 );
 orgtr_wrapper!(
     /// Complex Single Precision implementation of `ungtr`
-    cungtr, cungtr_work_size, num::complex::Complex<f32>, f32, "CUNGQL", "CUNGQR", cungql, cungqr
+    cungtr,
+    cungtr_work_size,
+    num_core::complex::Complex<f32>,
+    f32,
+    "CUNGQL",
+    "CUNGQR",
+    cungql,
+    cungqr
 );
 orgtr_wrapper!(
     /// Complex Double Precision implementation of `ungtr`
-    zungtr, zungtr_work_size, num::complex::Complex<f64>, f64, "ZUNGQL", "ZUNGQR", zungql, zungqr
+    zungtr,
+    zungtr_work_size,
+    num_core::complex::Complex<f64>,
+    f64,
+    "ZUNGQL",
+    "ZUNGQR",
+    zungql,
+    zungqr
 );
 
 #[allow(

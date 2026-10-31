@@ -28,8 +28,8 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
-use num::{Float, ToPrimitive};
+use num_core::complex::Complex;
+use num_core::{Float, ToPrimitive};
 
 use crate::error::{LapackError, Result};
 
@@ -51,35 +51,51 @@ macro_rules! poequ_wrapper {
 
 poequ_wrapper!(
     /// Real Single Precision implementation of poequ
-    spoequ, f32, false
+    spoequ,
+    f32,
+    false
 );
 poequ_wrapper!(
     /// Real Double Precision implementation of poequ
-    dpoequ, f64, false
+    dpoequ,
+    f64,
+    false
 );
 poequ_wrapper!(
     /// Complex Single Precision implementation of poequ
-    cpoequ, Complex<f32>, false
+    cpoequ,
+    Complex<f32>,
+    false
 );
 poequ_wrapper!(
     /// Complex Double Precision implementation of poequ
-    zpoequ, Complex<f64>, false
+    zpoequ,
+    Complex<f64>,
+    false
 );
 poequ_wrapper!(
     /// Real Single Precision implementation of poequb
-    spoequb, f32, true
+    spoequb,
+    f32,
+    true
 );
 poequ_wrapper!(
     /// Real Double Precision implementation of poequb
-    dpoequb, f64, true
+    dpoequb,
+    f64,
+    true
 );
 poequ_wrapper!(
     /// Complex Single Precision implementation of poequb
-    cpoequb, Complex<f32>, true
+    cpoequb,
+    Complex<f32>,
+    true
 );
 poequ_wrapper!(
     /// Complex Double Precision implementation of poequb
-    zpoequb, Complex<f64>, true
+    zpoequb,
+    Complex<f64>,
+    true
 );
 
 fn poequ<T: Scalar + Number>(
@@ -100,15 +116,18 @@ fn poequ<T: Scalar + Number>(
             "LDA must be at least max(1, N)",
         ));
     }
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     if n == 0 {
         *scond = one;
         *amax = zero;
         return Ok(0);
     }
     let (nu, ld) = (n as usize, lda as usize);
-    let base = <T::Real as num::NumCast>::from(2).unwrap();
-    let tmp = -(<T::Real as num::NumCast>::from(0.5).unwrap()) / base.ln();
+    let base = <T::Real as num_core::NumCast>::from(2).unwrap();
+    let tmp = -(<T::Real as num_core::NumCast>::from(0.5).unwrap()) / base.ln();
     s[0] = a[0].real_part();
     let mut smin = s[0];
     *amax = s[0];

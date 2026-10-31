@@ -96,11 +96,13 @@ macro_rules! laebz_wrapper {
 
 laebz_wrapper!(
     /// Real Single Precision implementation of laebz
-    slaebz, f32
+    slaebz,
+    f32
 );
 laebz_wrapper!(
     /// Real Double Precision implementation of laebz
-    dlaebz, f64
+    dlaebz,
+    f64
 );
 
 /// The kernel on flat slices (all indices below are 1-based `Fortran` ones

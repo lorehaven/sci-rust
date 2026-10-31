@@ -115,11 +115,13 @@ macro_rules! gesvj_wrapper {
 
 gesvj_wrapper!(
     /// Real Single Precision implementation of gesvj
-    sgesvj, f32
+    sgesvj,
+    f32
 );
 gesvj_wrapper!(
     /// Real Double Precision implementation of gesvj
-    dgesvj, f64
+    dgesvj,
+    f64
 );
 
 /// The part of `x` from `off` on (empty when `off` is past the end, as for
@@ -585,13 +587,13 @@ macro_rules! gesvj_complex_wrapper {
             jobv: JacobiV,
             m: i32,
             n: i32,
-            a: &mut FortranArray<num::complex::Complex<$r>>,
+            a: &mut FortranArray<num_core::complex::Complex<$r>>,
             lda: i32,
             sva: &mut FortranArray<$r>,
             mv: i32,
-            v: &mut FortranArray<num::complex::Complex<$r>>,
+            v: &mut FortranArray<num_core::complex::Complex<$r>>,
             ldv: i32,
-            cwork: &mut FortranArray<num::complex::Complex<$r>>,
+            cwork: &mut FortranArray<num_core::complex::Complex<$r>>,
             rwork: &mut FortranArray<$r>,
         ) -> Result<i32> {
             gesvj_c(
@@ -604,11 +606,15 @@ macro_rules! gesvj_complex_wrapper {
 
 gesvj_complex_wrapper!(
     /// Complex Single Precision implementation of gesvj
-    cgesvj, f32, true
+    cgesvj,
+    f32,
+    true
 );
 gesvj_complex_wrapper!(
     /// Complex Double Precision implementation of gesvj
-    zgesvj, f64, false
+    zgesvj,
+    f64,
+    false
 );
 
 /// The complex kernel on flat slices.

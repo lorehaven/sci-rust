@@ -6,7 +6,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::trmv::*;
     use lapack_rs::options::{Diag, Trans, Uplo};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type TrmvFn<N> = fn(
         Uplo,
@@ -21,7 +21,7 @@ mod tests {
 
     /// Upper triangular `[[1,2,3],[0,4,5],[0,0,6]]`, column-major (the strict
     /// lower part is stored as zero but never referenced).
-    fn upper_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
+    fn upper_3x3<N: Number + num_core::NumCast>() -> FortranArray<N> {
         convert(&FortranArray::new(
             &[1., 0., 0., 2., 4., 0., 3., 5., 6.],
             &[3, 3],
@@ -29,7 +29,7 @@ mod tests {
     }
 
     /// Lower triangular `[[1,0,0],[2,4,0],[3,5,6]]`, column-major.
-    fn lower_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
+    fn lower_3x3<N: Number + num_core::NumCast>() -> FortranArray<N> {
         convert(&FortranArray::new(
             &[1., 2., 3., 0., 4., 5., 0., 0., 6.],
             &[3, 3],
@@ -42,7 +42,7 @@ mod tests {
     #[case::f64_trmv(dtrmv)]
     #[case::c32_trmv(ctrmv)]
     #[case::c64_trmv(ztrmv)]
-    fn upper_no_transpose<N: Number + num::NumCast>(#[case] trmv_fn: TrmvFn<N>) {
+    fn upper_no_transpose<N: Number + num_core::NumCast>(#[case] trmv_fn: TrmvFn<N>) {
         let a = upper_3x3::<N>();
         let mut x = convert(&FortranArray::new(&[1., 2., 3.], &[3]));
 
@@ -67,7 +67,7 @@ mod tests {
     #[case::f64_trmv(dtrmv)]
     #[case::c32_trmv(ctrmv)]
     #[case::c64_trmv(ztrmv)]
-    fn upper_transpose<N: Number + num::NumCast>(#[case] trmv_fn: TrmvFn<N>) {
+    fn upper_transpose<N: Number + num_core::NumCast>(#[case] trmv_fn: TrmvFn<N>) {
         let a = upper_3x3::<N>();
         let mut x = convert(&FortranArray::new(&[1., 2., 3.], &[3]));
 
@@ -92,7 +92,7 @@ mod tests {
     #[case::f64_trmv(dtrmv)]
     #[case::c32_trmv(ctrmv)]
     #[case::c64_trmv(ztrmv)]
-    fn lower_no_transpose<N: Number + num::NumCast>(#[case] trmv_fn: TrmvFn<N>) {
+    fn lower_no_transpose<N: Number + num_core::NumCast>(#[case] trmv_fn: TrmvFn<N>) {
         let a = lower_3x3::<N>();
         let mut x = convert(&FortranArray::new(&[1., 2., 3.], &[3]));
 
@@ -117,7 +117,7 @@ mod tests {
     #[case::f64_trmv(dtrmv)]
     #[case::c32_trmv(ctrmv)]
     #[case::c64_trmv(ztrmv)]
-    fn upper_unit_diagonal<N: Number + num::NumCast>(#[case] trmv_fn: TrmvFn<N>) {
+    fn upper_unit_diagonal<N: Number + num_core::NumCast>(#[case] trmv_fn: TrmvFn<N>) {
         let a = upper_3x3::<N>();
         let mut x = convert(&FortranArray::new(&[1., 2., 3.], &[3]));
 
@@ -144,7 +144,9 @@ mod tests {
     #[case::f64_trmv(dtrmv)]
     #[case::c32_trmv(ctrmv)]
     #[case::c64_trmv(ztrmv)]
-    fn upper_no_transpose_negative_stride<N: Number + num::NumCast>(#[case] trmv_fn: TrmvFn<N>) {
+    fn upper_no_transpose_negative_stride<N: Number + num_core::NumCast>(
+        #[case] trmv_fn: TrmvFn<N>,
+    ) {
         let a = upper_3x3::<N>();
         // x laid out reversed; with incx = -1 it is read as [1,2,3].
         let mut x = convert(&FortranArray::new(&[3., 2., 1.], &[3]));

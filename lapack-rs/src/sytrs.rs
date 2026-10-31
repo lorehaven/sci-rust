@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemv::gemv;
 use crate::blas::ger::ger;
@@ -93,27 +93,39 @@ macro_rules! sytrs_wrapper {
 
 sytrs_wrapper!(
     /// Real Single Precision implementation of sytrs
-    ssytrs, f32, false
+    ssytrs,
+    f32,
+    false
 );
 sytrs_wrapper!(
     /// Real Double Precision implementation of sytrs
-    dsytrs, f64, false
+    dsytrs,
+    f64,
+    false
 );
 sytrs_wrapper!(
     /// Complex Single Precision implementation of sytrs (symmetric)
-    csytrs, Complex<f32>, false
+    csytrs,
+    Complex<f32>,
+    false
 );
 sytrs_wrapper!(
     /// Complex Double Precision implementation of sytrs (symmetric)
-    zsytrs, Complex<f64>, false
+    zsytrs,
+    Complex<f64>,
+    false
 );
 sytrs_wrapper!(
     /// Complex Single Precision implementation of hetrs (Hermitian)
-    chetrs, Complex<f32>, true
+    chetrs,
+    Complex<f32>,
+    true
 );
 sytrs_wrapper!(
     /// Complex Double Precision implementation of hetrs (Hermitian)
-    zhetrs, Complex<f64>, true
+    zhetrs,
+    Complex<f64>,
+    true
 );
 
 /// `B(arow.., :) -= x · B(yrow, :)ᵀ` (the unconjugated `GER`).
@@ -129,7 +141,7 @@ pub(crate) fn ger_sub<T: Scalar + Number>(
     if m == 0 {
         return;
     }
-    let mone = T::one().scale_real(-<T::Real as num::One>::one());
+    let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
     let xv = vector(x);
     let y = vget(b, yrow - 1, ldb, nrhs);
     let mut a = block(b, arow - 1, ldb, m, nrhs);
@@ -162,7 +174,7 @@ pub(crate) fn gemv_sub<T: Scalar + Number>(
     if m == 0 {
         return;
     }
-    let mone = T::one().scale_real(-<T::Real as num::One>::one());
+    let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
     let a = block(b, arow - 1, ldb, m, nrhs);
     let xv = vector(x);
     let mut y = vget(b, yrow - 1, ldb, nrhs);
@@ -225,7 +237,7 @@ pub(crate) fn sytrs<T: PtElem>(
     };
     let scale_row = |b: &mut [T], row: usize, a_kk: T| {
         if herm {
-            let s = <T::Real as num::One>::one() / a_kk.real_part();
+            let s = <T::Real as num_core::One>::one() / a_kk.real_part();
             for c in 0..nrhs {
                 b[(row - 1) + c * ldb] = b[(row - 1) + c * ldb].scale_real(s);
             }

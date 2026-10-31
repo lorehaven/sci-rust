@@ -39,9 +39,9 @@ pub fn dcopy(n: i32, sx: &FortranArray<f64>, incx: i32, sy: &mut FortranArray<f6
 /// Complex Single Precision implementation of copy
 pub fn ccopy(
     n: i32,
-    cx: &FortranArray<num::complex::Complex<f32>>,
+    cx: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    cy: &mut FortranArray<num::complex::Complex<f32>>,
+    cy: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
 ) {
     copy(n, cx, incx, cy, incy);
@@ -50,9 +50,9 @@ pub fn ccopy(
 /// Complex Double Precision implementation of copy
 pub fn zcopy(
     n: i32,
-    cx: &FortranArray<num::complex::Complex<f64>>,
+    cx: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    cy: &mut FortranArray<num::complex::Complex<f64>>,
+    cy: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
 ) {
     copy(n, cx, incx, cy, incy);

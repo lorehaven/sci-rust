@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::asum::{dasum, dzasum, sasum, scasum};
 use crate::gecon::{cgecon, dgecon, sgecon, zgecon};
@@ -159,11 +159,21 @@ macro_rules! latdf_real {
 
 latdf_real!(
     /// Real Single Precision implementation of latdf
-    slatdf, f32, sgecon, sgesc2, slassq, sasum
+    slatdf,
+    f32,
+    sgecon,
+    sgesc2,
+    slassq,
+    sasum
 );
 latdf_real!(
     /// Real Double Precision implementation of latdf
-    dlatdf, f64, dgecon, dgesc2, dlassq, dasum
+    dlatdf,
+    f64,
+    dgecon,
+    dgesc2,
+    dlassq,
+    dasum
 );
 
 macro_rules! latdf_cplx {
@@ -275,9 +285,19 @@ macro_rules! latdf_cplx {
 
 latdf_cplx!(
     /// Complex Single Precision implementation of latdf
-    clatdf, f32, cgecon, cgesc2, classq, scasum
+    clatdf,
+    f32,
+    cgecon,
+    cgesc2,
+    classq,
+    scasum
 );
 latdf_cplx!(
     /// Complex Double Precision implementation of latdf
-    zlatdf, f64, zgecon, zgesc2, zlassq, dzasum
+    zlatdf,
+    f64,
+    zgecon,
+    zgesc2,
+    zlassq,
+    dzasum
 );

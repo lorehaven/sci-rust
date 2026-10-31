@@ -27,7 +27,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::lu::trsm_two;
@@ -63,19 +63,23 @@ macro_rules! trtrs_wrapper {
 
 trtrs_wrapper!(
     /// Real Single Precision implementation of trtrs
-    strtrs, f32
+    strtrs,
+    f32
 );
 trtrs_wrapper!(
     /// Real Double Precision implementation of trtrs
-    dtrtrs, f64
+    dtrtrs,
+    f64
 );
 trtrs_wrapper!(
     /// Complex Single Precision implementation of trtrs
-    ctrtrs, Complex<f32>
+    ctrtrs,
+    Complex<f32>
 );
 trtrs_wrapper!(
     /// Complex Double Precision implementation of trtrs
-    ztrtrs, Complex<f64>
+    ztrtrs,
+    Complex<f64>
 );
 
 /// The solve on slices: returns `k > 0` if `A(k,k)` is exactly zero.

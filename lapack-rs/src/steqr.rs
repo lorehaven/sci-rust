@@ -87,19 +87,47 @@ macro_rules! steqr_wrapper {
 
 steqr_wrapper!(
     /// Real Single Precision implementation of `steqr`
-    ssteqr, f32, f32, Norm::Max, slamch(MachineParam::Eps), slamch(MachineParam::SafeMin), slanst, slasrt
+    ssteqr,
+    f32,
+    f32,
+    Norm::Max,
+    slamch(MachineParam::Eps),
+    slamch(MachineParam::SafeMin),
+    slanst,
+    slasrt
 );
 steqr_wrapper!(
     /// Real Double Precision implementation of `steqr`
-    dsteqr, f64, f64, Norm::Max, dlamch(MachineParam::Eps), dlamch(MachineParam::SafeMin), dlanst, dlasrt
+    dsteqr,
+    f64,
+    f64,
+    Norm::Max,
+    dlamch(MachineParam::Eps),
+    dlamch(MachineParam::SafeMin),
+    dlanst,
+    dlasrt
 );
 steqr_wrapper!(
     /// Complex Single Precision implementation of `steqr`
-    csteqr, num::complex::Complex<f32>, f32, Norm::Inf, slamch(MachineParam::Eps), slamch(MachineParam::SafeMin), slanst, slasrt
+    csteqr,
+    num_core::complex::Complex<f32>,
+    f32,
+    Norm::Inf,
+    slamch(MachineParam::Eps),
+    slamch(MachineParam::SafeMin),
+    slanst,
+    slasrt
 );
 steqr_wrapper!(
     /// Complex Double Precision implementation of `steqr`
-    zsteqr, num::complex::Complex<f64>, f64, Norm::Inf, dlamch(MachineParam::Eps), dlamch(MachineParam::SafeMin), dlanst, dlasrt
+    zsteqr,
+    num_core::complex::Complex<f64>,
+    f64,
+    Norm::Inf,
+    dlamch(MachineParam::Eps),
+    dlamch(MachineParam::SafeMin),
+    dlanst,
+    dlasrt
 );
 
 #[allow(

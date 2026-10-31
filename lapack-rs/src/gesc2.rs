@@ -98,9 +98,9 @@ pub fn dgesc2(
 #[must_use]
 pub fn cgesc2(
     n: i32,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    rhs: &mut FortranArray<num::complex::Complex<f32>>,
+    rhs: &mut FortranArray<num_core::complex::Complex<f32>>,
     ipiv: &FortranArray<i32>,
     jpiv: &FortranArray<i32>,
 ) -> f32 {
@@ -125,9 +125,9 @@ pub fn cgesc2(
 #[must_use]
 pub fn zgesc2(
     n: i32,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    rhs: &mut FortranArray<num::complex::Complex<f64>>,
+    rhs: &mut FortranArray<num_core::complex::Complex<f64>>,
     ipiv: &FortranArray<i32>,
     jpiv: &FortranArray<i32>,
 ) -> f64 {

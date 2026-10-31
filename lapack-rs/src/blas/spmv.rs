@@ -80,12 +80,12 @@ pub fn dspmv(
 pub fn cspmv(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    ap: &FortranArray<num::complex::Complex<f32>>,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    ap: &FortranArray<num_core::complex::Complex<f32>>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    beta: num::complex::Complex<f32>,
-    y: &mut FortranArray<num::complex::Complex<f32>>,
+    beta: num_core::complex::Complex<f32>,
+    y: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
 ) -> Result<()> {
     spmv(false, uplo, n, alpha, ap, x, incx, beta, y, incy)
@@ -99,12 +99,12 @@ pub fn cspmv(
 pub fn zspmv(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    ap: &FortranArray<num::complex::Complex<f64>>,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    ap: &FortranArray<num_core::complex::Complex<f64>>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    beta: num::complex::Complex<f64>,
-    y: &mut FortranArray<num::complex::Complex<f64>>,
+    beta: num_core::complex::Complex<f64>,
+    y: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
 ) -> Result<()> {
     spmv(false, uplo, n, alpha, ap, x, incx, beta, y, incy)
@@ -118,12 +118,12 @@ pub fn zspmv(
 pub fn chpmv(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    ap: &FortranArray<num::complex::Complex<f32>>,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    ap: &FortranArray<num_core::complex::Complex<f32>>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    beta: num::complex::Complex<f32>,
-    y: &mut FortranArray<num::complex::Complex<f32>>,
+    beta: num_core::complex::Complex<f32>,
+    y: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
 ) -> Result<()> {
     spmv(true, uplo, n, alpha, ap, x, incx, beta, y, incy)
@@ -137,12 +137,12 @@ pub fn chpmv(
 pub fn zhpmv(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    ap: &FortranArray<num::complex::Complex<f64>>,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    ap: &FortranArray<num_core::complex::Complex<f64>>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    beta: num::complex::Complex<f64>,
-    y: &mut FortranArray<num::complex::Complex<f64>>,
+    beta: num_core::complex::Complex<f64>,
+    y: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
 ) -> Result<()> {
     spmv(true, uplo, n, alpha, ap, x, incx, beta, y, incy)

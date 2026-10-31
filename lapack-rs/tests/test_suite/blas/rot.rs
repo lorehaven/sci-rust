@@ -8,7 +8,7 @@ mod tests {
 
     use fortran_array::prelude::*;
     use lapack_rs::blas::rot::{crot, csrot, drot, srot, zdrot};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// A 90-degree rotation (c = 0, s = 1) sends `(x, y)` to `(y, -x)`.
     #[test]

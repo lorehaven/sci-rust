@@ -26,7 +26,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::lu::{scal_inc, trmv_buf};
@@ -54,19 +54,23 @@ macro_rules! trti2_wrapper {
 
 trti2_wrapper!(
     /// Real Single Precision implementation of trti2
-    strti2, f32
+    strti2,
+    f32
 );
 trti2_wrapper!(
     /// Real Double Precision implementation of trti2
-    dtrti2, f64
+    dtrti2,
+    f64
 );
 trti2_wrapper!(
     /// Complex Single Precision implementation of trti2
-    ctrti2, Complex<f32>
+    ctrti2,
+    Complex<f32>
 );
 trti2_wrapper!(
     /// Complex Double Precision implementation of trti2
-    ztrti2, Complex<f64>
+    ztrti2,
+    Complex<f64>
 );
 
 /// The kernel on `A(off)`.
@@ -82,14 +86,14 @@ pub(crate) fn trti2<T: Scalar + Number>(
         return;
     }
     let nounit = diag == Diag::NonUnit;
-    let m1 = T::one().scale_real(-<T::Real as num::One>::one());
+    let m1 = T::one().scale_real(-<T::Real as num_core::One>::one());
     let ix = |i: usize, j: usize| off + (i - 1) + (j - 1) * lda;
     if uplo == Uplo::Upper {
         for j in 1..=n {
             let ajj;
             if nounit {
                 a[ix(j, j)] = T::one().fortran_div(a[ix(j, j)]);
-                ajj = a[ix(j, j)].scale_real(-<T::Real as num::One>::one());
+                ajj = a[ix(j, j)].scale_real(-<T::Real as num_core::One>::one());
             } else {
                 ajj = m1;
             }
@@ -111,7 +115,7 @@ pub(crate) fn trti2<T: Scalar + Number>(
             let ajj;
             if nounit {
                 a[ix(j, j)] = T::one().fortran_div(a[ix(j, j)]);
-                ajj = a[ix(j, j)].scale_real(-<T::Real as num::One>::one());
+                ajj = a[ix(j, j)].scale_real(-<T::Real as num_core::One>::one());
             } else {
                 ajj = m1;
             }

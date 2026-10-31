@@ -46,7 +46,7 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::laneg::{dlaneg, slaneg};
@@ -914,7 +914,7 @@ macro_rules! lar1v_impl {
                 while i >= b1 {
                     z[i] = neg_t(<$zt as Scalar>::from_real(work[indlpl + i]) * z[i + 1]);
                     if (abs1r(z[i]) + abs1r(z[i + 1])) * ld[i].abs() < gaptol {
-                        z[i] = <$zt as num::Zero>::zero();
+                        z[i] = <$zt as num_core::Zero>::zero();
                         isuppz[1_i32] = i + 1;
                         break;
                     }
@@ -924,13 +924,13 @@ macro_rules! lar1v_impl {
             } else {
                 let mut i = *r - 1;
                 while i >= b1 {
-                    if z[i + 1] == <$zt as num::Zero>::zero() {
+                    if z[i + 1] == <$zt as num_core::Zero>::zero() {
                         z[i] = neg_t(<$zt as Scalar>::from_real(ld[i + 1] / ld[i]) * z[i + 2]);
                     } else {
                         z[i] = neg_t(<$zt as Scalar>::from_real(work[indlpl + i]) * z[i + 1]);
                     }
                     if (abs1r(z[i]) + abs1r(z[i + 1])) * ld[i].abs() < gaptol {
-                        z[i] = <$zt as num::Zero>::zero();
+                        z[i] = <$zt as num_core::Zero>::zero();
                         isuppz[1_i32] = i + 1;
                         break;
                     }
@@ -943,7 +943,7 @@ macro_rules! lar1v_impl {
                 while i <= bn - 1 {
                     z[i + 1] = neg_t(<$zt as Scalar>::from_real(work[indumn + i]) * z[i]);
                     if (abs1r(z[i]) + abs1r(z[i + 1])) * ld[i].abs() < gaptol {
-                        z[i + 1] = <$zt as num::Zero>::zero();
+                        z[i + 1] = <$zt as num_core::Zero>::zero();
                         isuppz[2_i32] = i;
                         break;
                     }
@@ -953,13 +953,13 @@ macro_rules! lar1v_impl {
             } else {
                 let mut i = *r;
                 while i <= bn - 1 {
-                    if z[i] == <$zt as num::Zero>::zero() {
+                    if z[i] == <$zt as num_core::Zero>::zero() {
                         z[i + 1] = neg_t(<$zt as Scalar>::from_real(ld[i - 1] / ld[i]) * z[i - 1]);
                     } else {
                         z[i + 1] = neg_t(<$zt as Scalar>::from_real(work[indumn + i]) * z[i]);
                     }
                     if (abs1r(z[i]) + abs1r(z[i + 1])) * ld[i].abs() < gaptol {
-                        z[i + 1] = <$zt as num::Zero>::zero();
+                        z[i + 1] = <$zt as num_core::Zero>::zero();
                         isuppz[2_i32] = i;
                         break;
                     }
@@ -976,7 +976,7 @@ macro_rules! lar1v_impl {
 }
 
 fn neg_t<T: Scalar + Number>(x: T) -> T {
-    x.scale_real(-<T::Real as num::One>::one())
+    x.scale_real(-<T::Real as num_core::One>::one())
 }
 
 /// `ABS(z)` for a real `z`, and the modulus of a complex one (`ABS` of the Fortran complex `Z`).
@@ -986,17 +986,37 @@ fn abs1r<T: Scalar + Number>(z: T) -> T::Real {
 
 lar1v_impl!(
     /// Real Single Precision implementation of lar1v
-    slar1v, f32, f32, slamch, 1.0_f32, |z: f32| z * z
+    slar1v,
+    f32,
+    f32,
+    slamch,
+    1.0_f32,
+    |z: f32| z * z
 );
 lar1v_impl!(
     /// Real Double Precision implementation of lar1v
-    dlar1v, f64, f64, dlamch, 1.0_f64, |z: f64| z * z
+    dlar1v,
+    f64,
+    f64,
+    dlamch,
+    1.0_f64,
+    |z: f64| z * z
 );
 lar1v_impl!(
     /// Complex Single Precision implementation of lar1v
-    clar1v, Complex<f32>, f32, slamch, Complex::new(1.0_f32, 0.0), |z: Complex<f32>| (z * z).re
+    clar1v,
+    Complex<f32>,
+    f32,
+    slamch,
+    Complex::new(1.0_f32, 0.0),
+    |z: Complex<f32>| (z * z).re
 );
 lar1v_impl!(
     /// Complex Double Precision implementation of lar1v
-    zlar1v, Complex<f64>, f64, dlamch, Complex::new(1.0_f64, 0.0), |z: Complex<f64>| (z * z).re
+    zlar1v,
+    Complex<f64>,
+    f64,
+    dlamch,
+    Complex::new(1.0_f64, 0.0),
+    |z: Complex<f64>| (z * z).re
 );

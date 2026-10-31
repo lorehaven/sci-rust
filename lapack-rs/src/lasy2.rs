@@ -120,7 +120,7 @@ pub fn dlasy2(
 /// Solves the shared 2-by-2 system (both the 1-by-2 and 2-by-1 cases
 /// reduce to this) by complete pivoting. Returns `(x2, scale, info)`.
 #[allow(clippy::float_cmp)]
-fn solve2x2<T: Number + num::traits::Float>(
+fn solve2x2<T: Number + num_core::traits::Float>(
     tmp: [T; 4],
     mut btmp: [T; 2],
     smin: T,
@@ -185,7 +185,7 @@ fn solve2x2<T: Number + num::traits::Float>(
     clippy::float_cmp,
     clippy::many_single_char_names
 )]
-fn lasy2<T: Number + num::traits::Float>(
+fn lasy2<T: Number + num_core::traits::Float>(
     ltranl: bool,
     ltranr: bool,
     isgn: i32,

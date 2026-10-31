@@ -148,12 +148,12 @@ pub fn cunml2(
     m: i32,
     n: i32,
     k: i32,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    tau: &FortranArray<num::complex::Complex<f32>>,
-    c: &mut FortranArray<num::complex::Complex<f32>>,
+    tau: &FortranArray<num_core::complex::Complex<f32>>,
+    c: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldc: i32,
-    work: &mut FortranArray<num::complex::Complex<f32>>,
+    work: &mut FortranArray<num_core::complex::Complex<f32>>,
 ) -> Result<()> {
     if trans == Trans::Transpose {
         return Err(LapackError::invalid_argument(
@@ -176,12 +176,12 @@ pub fn zunml2(
     m: i32,
     n: i32,
     k: i32,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    tau: &FortranArray<num::complex::Complex<f64>>,
-    c: &mut FortranArray<num::complex::Complex<f64>>,
+    tau: &FortranArray<num_core::complex::Complex<f64>>,
+    c: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldc: i32,
-    work: &mut FortranArray<num::complex::Complex<f64>>,
+    work: &mut FortranArray<num_core::complex::Complex<f64>>,
 ) -> Result<()> {
     if trans == Trans::Transpose {
         return Err(LapackError::invalid_argument(

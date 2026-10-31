@@ -102,11 +102,17 @@ macro_rules! laed8_wrapper {
 
 laed8_wrapper!(
     /// Real Single Precision implementation of laed8
-    slaed8, f32, slamch, slapy2
+    slaed8,
+    f32,
+    slamch,
+    slapy2
 );
 laed8_wrapper!(
     /// Real Double Precision implementation of laed8
-    dlaed8, f64, dlamch, dlapy2
+    dlaed8,
+    f64,
+    dlamch,
+    dlapy2
 );
 
 fn idamax<R: RealScalar>(x: &[R]) -> usize {
@@ -411,7 +417,7 @@ pub(crate) fn laed8_core<R: RealScalar>(
 
 // --------------------------------------------------------------- complex ---
 
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::rot::{csrot, zdrot};
 
@@ -460,11 +466,21 @@ macro_rules! claed8_wrapper {
 
 claed8_wrapper!(
     /// Complex Single Precision implementation of laed8
-    claed8, Complex<f32>, f32, slamch, slapy2, csrot
+    claed8,
+    Complex<f32>,
+    f32,
+    slamch,
+    slapy2,
+    csrot
 );
 claed8_wrapper!(
     /// Complex Double Precision implementation of laed8
-    zlaed8, Complex<f64>, f64, dlamch, dlapy2, zdrot
+    zlaed8,
+    Complex<f64>,
+    f64,
+    dlamch,
+    dlapy2,
+    zdrot
 );
 
 pub(crate) fn laed8_complex<R: RealScalar, T: Scalar<Real = R> + Number>(

@@ -46,7 +46,7 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::Result;
 use crate::lamch::{MachineParam, dlamch, slamch};
@@ -159,19 +159,47 @@ macro_rules! larrv_wrapper {
 
 larrv_wrapper!(
     /// Real Single Precision implementation of larrv
-    slarrv, f32, f32, slamch, slarrb, slarrf, slar1v, false
+    slarrv,
+    f32,
+    f32,
+    slamch,
+    slarrb,
+    slarrf,
+    slar1v,
+    false
 );
 larrv_wrapper!(
     /// Real Double Precision implementation of larrv
-    dlarrv, f64, f64, dlamch, dlarrb, dlarrf, dlar1v, false
+    dlarrv,
+    f64,
+    f64,
+    dlamch,
+    dlarrb,
+    dlarrf,
+    dlar1v,
+    false
 );
 larrv_wrapper!(
     /// Complex Single Precision implementation of larrv
-    clarrv, Complex<f32>, f32, slamch, slarrb, slarrf, clar1v, true
+    clarrv,
+    Complex<f32>,
+    f32,
+    slamch,
+    slarrb,
+    slarrf,
+    clar1v,
+    true
 );
 larrv_wrapper!(
     /// Complex Double Precision implementation of larrv
-    zlarrv, Complex<f64>, f64, dlamch, dlarrb, dlarrf, zlar1v, true
+    zlarrv,
+    Complex<f64>,
+    f64,
+    dlamch,
+    dlarrb,
+    dlarrf,
+    zlar1v,
+    true
 );
 
 fn larrv<T: Scalar<Real = R> + Number, R: RealScalar>(

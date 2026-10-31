@@ -36,7 +36,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::geql2::Larfg;
@@ -107,19 +107,51 @@ macro_rules! geqrfp_wrapper {
 
 geqrfp_wrapper!(
     /// Real Single Precision implementation of geqrfp
-    sgeqrfp, sgeqrfp_work_size, f32, "SGEQRF", Trans::Transpose, slarfgp, slarf1f, slarft, slarfb
+    sgeqrfp,
+    sgeqrfp_work_size,
+    f32,
+    "SGEQRF",
+    Trans::Transpose,
+    slarfgp,
+    slarf1f,
+    slarft,
+    slarfb
 );
 geqrfp_wrapper!(
     /// Real Double Precision implementation of geqrfp
-    dgeqrfp, dgeqrfp_work_size, f64, "DGEQRF", Trans::Transpose, dlarfgp, dlarf1f, dlarft, dlarfb
+    dgeqrfp,
+    dgeqrfp_work_size,
+    f64,
+    "DGEQRF",
+    Trans::Transpose,
+    dlarfgp,
+    dlarf1f,
+    dlarft,
+    dlarfb
 );
 geqrfp_wrapper!(
     /// Complex Single Precision implementation of geqrfp
-    cgeqrfp, cgeqrfp_work_size, Complex<f32>, "CGEQRF", Trans::ConjugateTranspose, clarfgp, clarf1f, clarft, clarfb
+    cgeqrfp,
+    cgeqrfp_work_size,
+    Complex<f32>,
+    "CGEQRF",
+    Trans::ConjugateTranspose,
+    clarfgp,
+    clarf1f,
+    clarft,
+    clarfb
 );
 geqrfp_wrapper!(
     /// Complex Double Precision implementation of geqrfp
-    zgeqrfp, zgeqrfp_work_size, Complex<f64>, "ZGEQRF", Trans::ConjugateTranspose, zlarfgp, zlarf1f, zlarft, zlarfb
+    zgeqrfp,
+    zgeqrfp_work_size,
+    Complex<f64>,
+    "ZGEQRF",
+    Trans::ConjugateTranspose,
+    zlarfgp,
+    zlarf1f,
+    zlarft,
+    zlarfb
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -154,7 +186,7 @@ fn geqrfp<T: Scalar + Number>(
     if lwork < lwkmin {
         return Err(LapackError::invalid_argument(7, "LWORK is too small"));
     }
-    work.get_data_mut()[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work.get_data_mut()[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     if k == 0 {
         work.get_data_mut()[0] = T::one();
         return Ok(());
@@ -249,6 +281,6 @@ fn geqrfp<T: Scalar + Number>(
             larf1f,
         )?;
     }
-    work.get_data_mut()[0] = T::from_real(<T::Real as num::NumCast>::from(iws).unwrap());
+    work.get_data_mut()[0] = T::from_real(<T::Real as num_core::NumCast>::from(iws).unwrap());
     Ok(())
 }

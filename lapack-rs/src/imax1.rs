@@ -31,13 +31,13 @@ use fortran_array::prelude::*;
 
 /// Complex Single Precision implementation of imax1
 #[must_use]
-pub fn icmax1(n: i32, cx: &FortranArray<num::complex::Complex<f32>>, incx: i32) -> i32 {
+pub fn icmax1(n: i32, cx: &FortranArray<num_core::complex::Complex<f32>>, incx: i32) -> i32 {
     imax1(n, cx, incx)
 }
 
 /// Complex Double Precision implementation of imax1
 #[must_use]
-pub fn izmax1(n: i32, cx: &FortranArray<num::complex::Complex<f64>>, incx: i32) -> i32 {
+pub fn izmax1(n: i32, cx: &FortranArray<num_core::complex::Complex<f64>>, incx: i32) -> i32 {
     imax1(n, cx, incx)
 }
 

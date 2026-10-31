@@ -69,9 +69,9 @@ pub fn claset(
     uplo: Option<Uplo>,
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    beta: num::complex::Complex<f32>,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    beta: num_core::complex::Complex<f32>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
 ) {
     laset(uplo, m, n, alpha, beta, a, lda);
@@ -82,9 +82,9 @@ pub fn zlaset(
     uplo: Option<Uplo>,
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    beta: num::complex::Complex<f64>,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    beta: num_core::complex::Complex<f64>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
 ) {
     laset(uplo, m, n, alpha, beta, a, lda);

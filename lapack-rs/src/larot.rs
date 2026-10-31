@@ -205,14 +205,14 @@
 use std::cell::Cell;
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::cells::{CellView, Vec1, cells_of};
 
 /// Fortran unary minus (keeps the sign of a zero part).
 fn neg<T: Scalar>(x: T) -> T {
-    x.scale_real(-<T::Real as num::One>::one())
+    x.scale_real(-<T::Real as num_core::One>::one())
 }
 
 /// The rotation on the cells of a flat array, `a(1)` being `cells[off]`.
@@ -319,17 +319,21 @@ macro_rules! larot {
 
 larot!(
     /// Real Single Precision implementation of `larot`
-    slarot, f32
+    slarot,
+    f32
 );
 larot!(
     /// Real Double Precision implementation of `larot`
-    dlarot, f64
+    dlarot,
+    f64
 );
 larot!(
     /// Complex Single Precision implementation of `larot`
-    clarot, Complex<f32>
+    clarot,
+    Complex<f32>
 );
 larot!(
     /// Complex Double Precision implementation of `larot`
-    zlarot, Complex<f64>
+    zlarot,
+    Complex<f64>
 );

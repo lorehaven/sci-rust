@@ -30,7 +30,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gbtrs::gbtrs;
@@ -60,7 +60,7 @@ fn sytrs_aa_2stage<T: PtElem>(
     }
     let upper = uplo == Uplo::Upper;
     let nb = tb[0].real_part();
-    let nb = <usize as num::NumCast>::from(nb).unwrap_or(0);
+    let nb = <usize as num_core::NumCast>::from(nb).unwrap_or(0);
     let ldtb = tb.len() / n;
     let tt = if kind == Kind::Herm {
         Trans::ConjugateTranspose
@@ -149,27 +149,39 @@ macro_rules! sytrs_aa_2stage_wrapper {
 
 sytrs_aa_2stage_wrapper!(
     /// Real Single Precision implementation of `sytrs_aa_2stage`
-    ssytrs_aa_2stage, f32, Kind::Real
+    ssytrs_aa_2stage,
+    f32,
+    Kind::Real
 );
 sytrs_aa_2stage_wrapper!(
     /// Real Double Precision implementation of `sytrs_aa_2stage`
-    dsytrs_aa_2stage, f64, Kind::Real
+    dsytrs_aa_2stage,
+    f64,
+    Kind::Real
 );
 sytrs_aa_2stage_wrapper!(
     /// Complex Single Precision implementation of `sytrs_aa_2stage` (symmetric)
-    csytrs_aa_2stage, Complex<f32>, Kind::CSym
+    csytrs_aa_2stage,
+    Complex<f32>,
+    Kind::CSym
 );
 sytrs_aa_2stage_wrapper!(
     /// Complex Double Precision implementation of `sytrs_aa_2stage` (symmetric)
-    zsytrs_aa_2stage, Complex<f64>, Kind::CSym
+    zsytrs_aa_2stage,
+    Complex<f64>,
+    Kind::CSym
 );
 sytrs_aa_2stage_wrapper!(
     /// Complex Single Precision implementation of `hetrs_aa_2stage` (Hermitian)
-    chetrs_aa_2stage, Complex<f32>, Kind::Herm
+    chetrs_aa_2stage,
+    Complex<f32>,
+    Kind::Herm
 );
 sytrs_aa_2stage_wrapper!(
     /// Complex Double Precision implementation of `hetrs_aa_2stage` (Hermitian)
-    zhetrs_aa_2stage, Complex<f64>, Kind::Herm
+    zhetrs_aa_2stage,
+    Complex<f64>,
+    Kind::Herm
 );
 
 fn sysv_aa_2stage<T: PtElem + Jsv + core::ops::Neg<Output = T>>(
@@ -203,7 +215,7 @@ where
     } else {
         info
     };
-    work[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     info
 }
 
@@ -244,25 +256,43 @@ macro_rules! sysv_aa_2stage_wrapper {
 
 sysv_aa_2stage_wrapper!(
     /// Real Single Precision implementation of `sysv_aa_2stage`
-    ssysv_aa_2stage, f32, Kind::Real, "SSYTRF_AA_2STAGE"
+    ssysv_aa_2stage,
+    f32,
+    Kind::Real,
+    "SSYTRF_AA_2STAGE"
 );
 sysv_aa_2stage_wrapper!(
     /// Real Double Precision implementation of `sysv_aa_2stage`
-    dsysv_aa_2stage, f64, Kind::Real, "DSYTRF_AA_2STAGE"
+    dsysv_aa_2stage,
+    f64,
+    Kind::Real,
+    "DSYTRF_AA_2STAGE"
 );
 sysv_aa_2stage_wrapper!(
     /// Complex Single Precision implementation of `sysv_aa_2stage` (symmetric)
-    csysv_aa_2stage, Complex<f32>, Kind::CSym, "CSYTRF_AA_2STAGE"
+    csysv_aa_2stage,
+    Complex<f32>,
+    Kind::CSym,
+    "CSYTRF_AA_2STAGE"
 );
 sysv_aa_2stage_wrapper!(
     /// Complex Double Precision implementation of `sysv_aa_2stage` (symmetric)
-    zsysv_aa_2stage, Complex<f64>, Kind::CSym, "ZSYTRF_AA_2STAGE"
+    zsysv_aa_2stage,
+    Complex<f64>,
+    Kind::CSym,
+    "ZSYTRF_AA_2STAGE"
 );
 sysv_aa_2stage_wrapper!(
     /// Complex Single Precision implementation of `hesv_aa_2stage` (Hermitian)
-    chesv_aa_2stage, Complex<f32>, Kind::Herm, "CHETRF_AA_2STAGE"
+    chesv_aa_2stage,
+    Complex<f32>,
+    Kind::Herm,
+    "CHETRF_AA_2STAGE"
 );
 sysv_aa_2stage_wrapper!(
     /// Complex Double Precision implementation of `hesv_aa_2stage` (Hermitian)
-    zhesv_aa_2stage, Complex<f64>, Kind::Herm, "ZHETRF_AA_2STAGE"
+    zhesv_aa_2stage,
+    Complex<f64>,
+    Kind::Herm,
+    "ZHETRF_AA_2STAGE"
 );

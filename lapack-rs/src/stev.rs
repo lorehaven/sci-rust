@@ -140,11 +140,21 @@ macro_rules! stev_wrapper {
 
 stev_wrapper!(
     /// Real Single Precision implementation of `stev`
-    sstev, f32, slamch, slanst, ssteqr, ssterf
+    sstev,
+    f32,
+    slamch,
+    slanst,
+    ssteqr,
+    ssterf
 );
 stev_wrapper!(
     /// Real Double Precision implementation of `stev`
-    dstev, f64, dlamch, dlanst, dsteqr, dsterf
+    dstev,
+    f64,
+    dlamch,
+    dlanst,
+    dsteqr,
+    dsterf
 );
 
 fn stevd_sizes(jobz: EigJob, n: i32) -> (i32, i32) {
@@ -223,9 +233,21 @@ macro_rules! stevd_wrapper {
 
 stevd_wrapper!(
     /// Real Single Precision implementation of `stevd`
-    sstevd, sstevd_work_size, f32, slamch, slanst, sstedc, ssterf
+    sstevd,
+    sstevd_work_size,
+    f32,
+    slamch,
+    slanst,
+    sstedc,
+    ssterf
 );
 stevd_wrapper!(
     /// Real Double Precision implementation of `stevd`
-    dstevd, dstevd_work_size, f64, dlamch, dlanst, dstedc, dsterf
+    dstevd,
+    dstevd_work_size,
+    f64,
+    dlamch,
+    dlanst,
+    dstedc,
+    dsterf
 );

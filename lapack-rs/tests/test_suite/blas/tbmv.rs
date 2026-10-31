@@ -60,7 +60,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_upper_triangular_n<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
+    fn test_upper_triangular_n<N: Number + num_core::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[46., 118., 226., 196., 125.], &[5]));
 
@@ -85,7 +85,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_upper_triangular_n_negative_stride<N: Number + num::NumCast>(
+    fn test_upper_triangular_n_negative_stride<N: Number + num_core::NumCast>(
         #[case] tbmv_fn: TbmvFn<N>,
     ) {
         let x = vec![1., 2., 3., 4., 5.]
@@ -116,7 +116,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_n<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
+    fn test_lower_triangular_n<N: Number + num_core::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[1., 16., 58., 136., 250.], &[5]));
 
@@ -141,7 +141,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_n_negative_stride<N: Number + num::NumCast>(
+    fn test_lower_triangular_n_negative_stride<N: Number + num_core::NumCast>(
         #[case] tbmv_fn: TbmvFn<N>,
     ) {
         let x = vec![1., 2., 3., 4., 5.]
@@ -175,7 +175,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_n_negative_stride_with_zeros<N: Number + num::NumCast>(
+    fn test_lower_triangular_n_negative_stride_with_zeros<N: Number + num_core::NumCast>(
         #[case] tbmv_fn: TbmvFn<N>,
     ) {
         let mut x = convert(&FortranArray::new(&[5., 0., 3., 0., 1.], &[5]));
@@ -202,7 +202,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_upper_triangular_t<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
+    fn test_upper_triangular_t<N: Number + num_core::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[1., 20., 74., 164., 290.], &[5]));
 
@@ -227,7 +227,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_upper_triangular_t_negative_stride<N: Number + num::NumCast>(
+    fn test_upper_triangular_t_negative_stride<N: Number + num_core::NumCast>(
         #[case] tbmv_fn: TbmvFn<N>,
     ) {
         let x = vec![1., 2., 3., 4., 5.]
@@ -258,7 +258,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_t<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
+    fn test_lower_triangular_t<N: Number + num_core::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[14., 74., 170., 176., 125.], &[5]));
 
@@ -283,7 +283,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_lower_triangular_t_negative_stride<N: Number + num::NumCast>(
+    fn test_lower_triangular_t_negative_stride<N: Number + num_core::NumCast>(
         #[case] tbmv_fn: TbmvFn<N>,
     ) {
         let x = vec![1., 2., 3., 4., 5.]
@@ -314,7 +314,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_unit_upper_triangular<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
+    fn test_unit_upper_triangular<N: Number + num_core::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[46., 106., 190., 124., 5.], &[5]));
 
@@ -339,7 +339,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_unit_lower_triangular<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
+    fn test_unit_lower_triangular<N: Number + num_core::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[1., 4., 22., 64., 130.], &[5]));
 
@@ -364,7 +364,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_non_unit_stride<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
+    fn test_non_unit_stride<N: Number + num_core::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[46., 118., 226., 196., 125.], &[5]));
 
@@ -389,7 +389,7 @@ mod tests {
     #[case::f64_tbmv(dtbmv)]
     #[case::c32_tbmv(ctbmv)]
     #[case::c64_tbmv(ztbmv)]
-    fn test_zero_elements<N: Number + num::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
+    fn test_zero_elements<N: Number + num_core::NumCast>(#[case] tbmv_fn: TbmvFn<N>) {
         let mut x = convert(&FortranArray::new(&[1., 2., 3., 4., 5.], &[5]));
         let expected = convert(&FortranArray::new(&[0., 0., 0., 0., 0.], &[5]));
 
@@ -417,24 +417,24 @@ mod tests {
     /// is a no-op, so `'C'` and `'T'` agree no matter what the implementation
     /// does. Only a matrix with non-zero imaginary parts can tell them apart.
     #[allow(clippy::cast_precision_loss)]
-    fn complex_upper_band() -> FortranArray<num::complex::Complex<f32>> {
-        let mut a = FortranArray::new(&[num::complex::Complex::new(0., 0.); 12], &[3, 4]);
+    fn complex_upper_band() -> FortranArray<num_core::complex::Complex<f32>> {
+        let mut a = FortranArray::new(&[num_core::complex::Complex::new(0., 0.); 12], &[3, 4]);
         for j in 1..=4_i32 {
             for i in 1.max(j - 2)..=j {
                 a[(3 - (j - i), j)] =
-                    num::complex::Complex::new((i + j) as f32, (i - 2 * j) as f32);
+                    num_core::complex::Complex::new((i + j) as f32, (i - 2 * j) as f32);
             }
         }
         a
     }
 
-    fn complex_x() -> FortranArray<num::complex::Complex<f32>> {
+    fn complex_x() -> FortranArray<num_core::complex::Complex<f32>> {
         FortranArray::new(
             &[
-                num::complex::Complex::new(1., 2.),
-                num::complex::Complex::new(0., 0.),
-                num::complex::Complex::new(-1., 0.5),
-                num::complex::Complex::new(2., -1.),
+                num_core::complex::Complex::new(1., 2.),
+                num_core::complex::Complex::new(0., 0.),
+                num_core::complex::Complex::new(-1., 0.5),
+                num_core::complex::Complex::new(2., -1.),
             ],
             &[4],
         )
@@ -460,10 +460,10 @@ mod tests {
         .unwrap();
         let expected_c = FortranArray::new(
             &[
-                num::complex::Complex::new(0., 5.),
-                num::complex::Complex::new(-3., 9.),
-                num::complex::Complex::new(-13.5, 13.),
-                num::complex::Complex::new(10.5, -1.5),
+                num_core::complex::Complex::new(0., 5.),
+                num_core::complex::Complex::new(-3., 9.),
+                num_core::complex::Complex::new(-13.5, 13.),
+                num_core::complex::Complex::new(10.5, -1.5),
             ],
             &[4],
         );
@@ -484,10 +484,10 @@ mod tests {
         .unwrap();
         let expected_t = FortranArray::new(
             &[
-                num::complex::Complex::new(4., 3.),
-                num::complex::Complex::new(9., 3.),
-                num::complex::Complex::new(9.5, 9.),
-                num::complex::Complex::new(7.5, -7.5),
+                num_core::complex::Complex::new(4., 3.),
+                num_core::complex::Complex::new(9., 3.),
+                num_core::complex::Complex::new(9.5, 9.),
+                num_core::complex::Complex::new(7.5, -7.5),
             ],
             &[4],
         );

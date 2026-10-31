@@ -54,7 +54,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::bdsvdx::{dbdsvdx, sbdsvdx};
 use crate::error::{LapackError, Result};
@@ -277,27 +277,75 @@ macro_rules! gesvdx_complex {
 
 gesvdx_real!(
     /// Real Single Precision implementation of `gesvdx`
-    sgesvdx, sgesvdx_work_size, f32, slamch,
-    ["SGESVD", "SGEQRF", "SGELQF", "SGEBRD", "SORMQR", "SORMLQ"], slange, slascl, sgeqrf, sgelqf,
-    sgebrd, sormbr, sormqr, sormlq, sbdsvdx
+    sgesvdx,
+    sgesvdx_work_size,
+    f32,
+    slamch,
+    ["SGESVD", "SGEQRF", "SGELQF", "SGEBRD", "SORMQR", "SORMLQ"],
+    slange,
+    slascl,
+    sgeqrf,
+    sgelqf,
+    sgebrd,
+    sormbr,
+    sormqr,
+    sormlq,
+    sbdsvdx
 );
 gesvdx_real!(
     /// Real Double Precision implementation of `gesvdx`
-    dgesvdx, dgesvdx_work_size, f64, dlamch,
-    ["DGESVD", "DGEQRF", "DGELQF", "DGEBRD", "DORMQR", "DORMLQ"], dlange, dlascl, dgeqrf, dgelqf,
-    dgebrd, dormbr, dormqr, dormlq, dbdsvdx
+    dgesvdx,
+    dgesvdx_work_size,
+    f64,
+    dlamch,
+    ["DGESVD", "DGEQRF", "DGELQF", "DGEBRD", "DORMQR", "DORMLQ"],
+    dlange,
+    dlascl,
+    dgeqrf,
+    dgelqf,
+    dgebrd,
+    dormbr,
+    dormqr,
+    dormlq,
+    dbdsvdx
 );
 gesvdx_complex!(
     /// Complex Single Precision implementation of `gesvdx`
-    cgesvdx, cgesvdx_work_size, Complex<f32>, f32, slamch,
-    ["CGESVD", "CGEQRF", "CGELQF", "CGEBRD", "CUNMQR", "CUNMLQ"], clange, clascl, slascl, cgeqrf,
-    cgelqf, cgebrd, cunmbr, cunmqr, cunmlq, sbdsvdx
+    cgesvdx,
+    cgesvdx_work_size,
+    Complex<f32>,
+    f32,
+    slamch,
+    ["CGESVD", "CGEQRF", "CGELQF", "CGEBRD", "CUNMQR", "CUNMLQ"],
+    clange,
+    clascl,
+    slascl,
+    cgeqrf,
+    cgelqf,
+    cgebrd,
+    cunmbr,
+    cunmqr,
+    cunmlq,
+    sbdsvdx
 );
 gesvdx_complex!(
     /// Complex Double Precision implementation of `gesvdx`
-    zgesvdx, zgesvdx_work_size, Complex<f64>, f64, dlamch,
-    ["ZGESVD", "ZGEQRF", "ZGELQF", "ZGEBRD", "ZUNMQR", "ZUNMLQ"], zlange, zlascl, dlascl, zgeqrf,
-    zgelqf, zgebrd, zunmbr, zunmqr, zunmlq, dbdsvdx
+    zgesvdx,
+    zgesvdx_work_size,
+    Complex<f64>,
+    f64,
+    dlamch,
+    ["ZGESVD", "ZGEQRF", "ZGELQF", "ZGEBRD", "ZUNMQR", "ZUNMLQ"],
+    zlange,
+    zlascl,
+    dlascl,
+    zgeqrf,
+    zgelqf,
+    zgebrd,
+    zunmbr,
+    zunmqr,
+    zunmlq,
+    dbdsvdx
 );
 
 /// `(minwrk, maxwrk)`; `mnthr` is returned alongside through `sizes_full`.

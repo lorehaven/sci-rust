@@ -115,21 +115,47 @@ macro_rules! ormtr_wrapper {
 
 ormtr_wrapper!(
     /// Real Single Precision implementation of `ormtr`
-    sormtr, sormtr_work_size, f32, Trans::ConjugateTranspose, "SORMQL", "SORMQR", sormql, sormqr
+    sormtr,
+    sormtr_work_size,
+    f32,
+    Trans::ConjugateTranspose,
+    "SORMQL",
+    "SORMQR",
+    sormql,
+    sormqr
 );
 ormtr_wrapper!(
     /// Real Double Precision implementation of `ormtr`
-    dormtr, dormtr_work_size, f64, Trans::ConjugateTranspose, "DORMQL", "DORMQR", dormql, dormqr
+    dormtr,
+    dormtr_work_size,
+    f64,
+    Trans::ConjugateTranspose,
+    "DORMQL",
+    "DORMQR",
+    dormql,
+    dormqr
 );
 ormtr_wrapper!(
     /// Complex Single Precision implementation of `unmtr`
-    cunmtr, cunmtr_work_size, num::complex::Complex<f32>, Trans::Transpose, "CUNMQL", "CUNMQR",
-    cunmql, cunmqr
+    cunmtr,
+    cunmtr_work_size,
+    num_core::complex::Complex<f32>,
+    Trans::Transpose,
+    "CUNMQL",
+    "CUNMQR",
+    cunmql,
+    cunmqr
 );
 ormtr_wrapper!(
     /// Complex Double Precision implementation of `unmtr`
-    zunmtr, zunmtr_work_size, num::complex::Complex<f64>, Trans::Transpose, "ZUNMQL", "ZUNMQR",
-    zunmql, zunmqr
+    zunmtr,
+    zunmtr_work_size,
+    num_core::complex::Complex<f64>,
+    Trans::Transpose,
+    "ZUNMQL",
+    "ZUNMQR",
+    zunmql,
+    zunmqr
 );
 
 fn lwkopt(side: Side, uplo: Uplo, trans: Trans, m: i32, n: i32, ql: &str, qr: &str) -> i32 {

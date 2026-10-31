@@ -37,7 +37,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::iamax::{icamax, idamax, isamax, izamax};
 use crate::csrscl::{csrscl, zdrscl};
@@ -155,11 +155,23 @@ macro_rules! gecon_real {
 
 gecon_real!(
     /// Real Single Precision implementation of gecon
-    sgecon, f32, slamch, slacn2, slatrs, isamax, srscl
+    sgecon,
+    f32,
+    slamch,
+    slacn2,
+    slatrs,
+    isamax,
+    srscl
 );
 gecon_real!(
     /// Real Double Precision implementation of gecon
-    dgecon, f64, dlamch, dlacn2, dlatrs, idamax, drscl
+    dgecon,
+    f64,
+    dlamch,
+    dlacn2,
+    dlatrs,
+    idamax,
+    drscl
 );
 
 macro_rules! gecon_complex {
@@ -248,9 +260,21 @@ macro_rules! gecon_complex {
 
 gecon_complex!(
     /// Complex Single Precision implementation of gecon
-    cgecon, f32, slamch, clacn2, clatrs, icamax, csrscl
+    cgecon,
+    f32,
+    slamch,
+    clacn2,
+    clatrs,
+    icamax,
+    csrscl
 );
 gecon_complex!(
     /// Complex Double Precision implementation of gecon
-    zgecon, f64, dlamch, zlacn2, zlatrs, izamax, zdrscl
+    zgecon,
+    f64,
+    dlamch,
+    zlacn2,
+    zlatrs,
+    izamax,
+    zdrscl
 );

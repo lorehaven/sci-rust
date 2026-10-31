@@ -48,9 +48,9 @@ mod tests {
     fn test_complex_uses_the_one_norm() {
         let cx = FortranArray::new(
             &[
-                num::complex::Complex::new(3.0_f32, -4.0),
-                num::complex::Complex::new(1.0, 1.0),
-                num::complex::Complex::new(0.0, 2.0),
+                num_core::complex::Complex::new(3.0_f32, -4.0),
+                num_core::complex::Complex::new(1.0, 1.0),
+                num_core::complex::Complex::new(0.0, 2.0),
             ],
             &[3],
         );
@@ -62,9 +62,9 @@ mod tests {
     fn test_nan_wins_over_infinity() {
         let cx = FortranArray::new(
             &[
-                num::complex::Complex::new(1.0_f32, 1.0),
-                num::complex::Complex::new(f32::INFINITY, 0.0),
-                num::complex::Complex::new(f32::NAN, 0.0),
+                num_core::complex::Complex::new(1.0_f32, 1.0),
+                num_core::complex::Complex::new(f32::INFINITY, 0.0),
+                num_core::complex::Complex::new(f32::NAN, 0.0),
             ],
             &[3],
         );
@@ -76,9 +76,9 @@ mod tests {
     fn test_infinity_wins_when_no_nan_follows() {
         let cx = FortranArray::new(
             &[
-                num::complex::Complex::new(1.0_f64, 1.0),
-                num::complex::Complex::new(f64::INFINITY, 0.0),
-                num::complex::Complex::new(5.0, 5.0),
+                num_core::complex::Complex::new(1.0_f64, 1.0),
+                num_core::complex::Complex::new(f64::INFINITY, 0.0),
+                num_core::complex::Complex::new(5.0, 5.0),
             ],
             &[3],
         );
@@ -91,9 +91,9 @@ mod tests {
     fn test_overflowing_one_norm_still_compares_correctly() {
         let cx = FortranArray::new(
             &[
-                num::complex::Complex::new(1.0_f32, 1.0),
-                num::complex::Complex::new(f32::MAX, f32::MAX),
-                num::complex::Complex::new(f32::MAX, 0.0),
+                num_core::complex::Complex::new(1.0_f32, 1.0),
+                num_core::complex::Complex::new(f32::MAX, f32::MAX),
+                num_core::complex::Complex::new(f32::MAX, 0.0),
             ],
             &[3],
         );

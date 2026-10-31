@@ -31,7 +31,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::heswapr::{cheswapr, zheswapr};
@@ -124,25 +124,73 @@ macro_rules! sytri2_wrapper {
 
 sytri2_wrapper!(
     /// Real Single Precision implementation of `sytri2`
-    ssytri2, ssytri2x, ssytri2_work_size, f32, false, false, "SSYTRF", "STRTRI", ssyswapr
+    ssytri2,
+    ssytri2x,
+    ssytri2_work_size,
+    f32,
+    false,
+    false,
+    "SSYTRF",
+    "STRTRI",
+    ssyswapr
 );
 sytri2_wrapper!(
     /// Real Double Precision implementation of `sytri2`
-    dsytri2, dsytri2x, dsytri2_work_size, f64, false, false, "DSYTRI2", "DTRTRI", dsyswapr
+    dsytri2,
+    dsytri2x,
+    dsytri2_work_size,
+    f64,
+    false,
+    false,
+    "DSYTRI2",
+    "DTRTRI",
+    dsyswapr
 );
 sytri2_wrapper!(
     /// Complex Single Precision implementation of `sytri2` (symmetric)
-    csytri2, csytri2x, csytri2_work_size, Complex<f32>, false, true, "CSYTRI2", "CTRTRI", csyswapr
+    csytri2,
+    csytri2x,
+    csytri2_work_size,
+    Complex<f32>,
+    false,
+    true,
+    "CSYTRI2",
+    "CTRTRI",
+    csyswapr
 );
 sytri2_wrapper!(
     /// Complex Double Precision implementation of `sytri2` (symmetric)
-    zsytri2, zsytri2x, zsytri2_work_size, Complex<f64>, false, true, "ZSYTRI2", "ZTRTRI", zsyswapr
+    zsytri2,
+    zsytri2x,
+    zsytri2_work_size,
+    Complex<f64>,
+    false,
+    true,
+    "ZSYTRI2",
+    "ZTRTRI",
+    zsyswapr
 );
 sytri2_wrapper!(
     /// Complex Single Precision implementation of `hetri2` (Hermitian)
-    chetri2, chetri2x, chetri2_work_size, Complex<f32>, true, true, "CHETRF", "CTRTRI", cheswapr
+    chetri2,
+    chetri2x,
+    chetri2_work_size,
+    Complex<f32>,
+    true,
+    true,
+    "CHETRF",
+    "CTRTRI",
+    cheswapr
 );
 sytri2_wrapper!(
     /// Complex Double Precision implementation of `hetri2` (Hermitian)
-    zhetri2, zhetri2x, zhetri2_work_size, Complex<f64>, true, true, "ZHETRF", "ZTRTRI", zheswapr
+    zhetri2,
+    zhetri2x,
+    zhetri2_work_size,
+    Complex<f64>,
+    true,
+    true,
+    "ZHETRF",
+    "ZTRTRI",
+    zheswapr
 );

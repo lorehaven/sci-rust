@@ -6,7 +6,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::symv::*;
     use lapack_rs::options::Uplo;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type SymvFn<N> = fn(
         Uplo,
@@ -21,8 +21,8 @@ mod tests {
         i32,
     ) -> lapack_rs::error::Result<()>;
 
-    fn scalar<N: Number + num::NumCast>(v: f64) -> N {
-        num::cast(v).expect("cast")
+    fn scalar<N: Number + num_core::NumCast>(v: f64) -> N {
+        num_core::cast(v).expect("cast")
     }
 
     /// Symmetric matrix `[[1,2,3],[2,4,5],[3,5,6]]` (upper stored). With
@@ -32,7 +32,7 @@ mod tests {
     #[case::f64(dsymv)]
     #[case::c32(csymv)]
     #[case::c64(zsymv)]
-    fn symmetric_product<N: Number + num::NumCast>(#[case] symv_fn: SymvFn<N>) {
+    fn symmetric_product<N: Number + num_core::NumCast>(#[case] symv_fn: SymvFn<N>) {
         let a = convert(&FortranArray::new(
             &[1., 0., 0., 2., 4., 0., 3., 5., 6.],
             &[3, 3],

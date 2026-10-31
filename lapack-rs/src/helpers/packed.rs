@@ -108,7 +108,7 @@ pub(crate) fn spr_s<T: Scalar + Number>(
 
 /// `xSCAL`/`xDSCAL` by a real factor on `buf[off..off+n]` (no-op for a factor of exactly one).
 pub(crate) fn scal_real<T: Scalar + Number>(buf: &mut [T], off: usize, n: usize, alpha: T::Real) {
-    if n == 0 || alpha == <T::Real as num::One>::one() {
+    if n == 0 || alpha == <T::Real as num_core::One>::one() {
         return;
     }
     for v in &mut buf[off..off + n] {

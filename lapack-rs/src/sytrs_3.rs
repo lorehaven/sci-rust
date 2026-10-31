@@ -28,7 +28,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::trsm::trsm;
 use crate::error::{LapackError, Result};
@@ -66,27 +66,39 @@ macro_rules! sytrs_3_wrapper {
 
 sytrs_3_wrapper!(
     /// Real Single Precision implementation of `sytrs_3`
-    ssytrs_3, f32, false
+    ssytrs_3,
+    f32,
+    false
 );
 sytrs_3_wrapper!(
     /// Real Double Precision implementation of `sytrs_3`
-    dsytrs_3, f64, false
+    dsytrs_3,
+    f64,
+    false
 );
 sytrs_3_wrapper!(
     /// Complex Single Precision implementation of `sytrs_3` (symmetric)
-    csytrs_3, Complex<f32>, false
+    csytrs_3,
+    Complex<f32>,
+    false
 );
 sytrs_3_wrapper!(
     /// Complex Double Precision implementation of `sytrs_3` (symmetric)
-    zsytrs_3, Complex<f64>, false
+    zsytrs_3,
+    Complex<f64>,
+    false
 );
 sytrs_3_wrapper!(
     /// Complex Single Precision implementation of `hetrs_3` (Hermitian)
-    chetrs_3, Complex<f32>, true
+    chetrs_3,
+    Complex<f32>,
+    true
 );
 sytrs_3_wrapper!(
     /// Complex Double Precision implementation of `hetrs_3` (Hermitian)
-    zhetrs_3, Complex<f64>, true
+    zhetrs_3,
+    Complex<f64>,
+    true
 );
 
 pub(crate) fn sytrs_3<T: PtElem>(
@@ -137,7 +149,7 @@ pub(crate) fn sytrs_3<T: PtElem>(
     let scale_row = |b: &mut [T], i: usize| {
         let aii = a[(i - 1) + (i - 1) * lda];
         if herm {
-            let s = <T::Real as num::One>::one() / aii.real_part();
+            let s = <T::Real as num_core::One>::one() / aii.real_part();
             for c in 0..nrhs {
                 b[(i - 1) + c * ldb] = b[(i - 1) + c * ldb].scale_real(s);
             }

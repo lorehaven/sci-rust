@@ -28,7 +28,7 @@ use std::os::raw::c_char;
 use criterion::{BatchSize, BenchmarkId, Criterion, Throughput, criterion_group};
 use fortran_array::prelude::*;
 use lapack_rs::options::{Diag, Direct, Norm, Side, Storev, Trans, Uplo};
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 // The reference BLAS/LAPACK symbols. Trailing `usize` arguments are gfortran's
 // hidden CHARACTER lengths, one per `CHARACTER*1` option.
@@ -962,10 +962,10 @@ fn diag_dominant(n: usize, seed: u64) -> Vec<f64> {
 }
 
 /// A `len`-element vector of pseudo-random complex values.
-fn filled_c(len: usize, seed: u64) -> Vec<num::complex::Complex<f64>> {
+fn filled_c(len: usize, seed: u64) -> Vec<num_core::complex::Complex<f64>> {
     let mut rng = Lcg::new(seed);
     (0..len)
-        .map(|_| num::complex::Complex::new(rng.next_f64(), rng.next_f64()))
+        .map(|_| num_core::complex::Complex::new(rng.next_f64(), rng.next_f64()))
         .collect()
 }
 

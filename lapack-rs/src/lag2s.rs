@@ -23,7 +23,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::lamch::{MachineParam, slamch};
 use crate::options::Uplo;

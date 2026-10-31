@@ -94,11 +94,17 @@ macro_rules! larrd_wrapper {
 
 larrd_wrapper!(
     /// Real Single Precision implementation of larrd
-    slarrd, f32, slamch, "SSTEBZ"
+    slarrd,
+    f32,
+    slamch,
+    "SSTEBZ"
 );
 larrd_wrapper!(
     /// Real Double Precision implementation of larrd
-    dlarrd, f64, dlamch, "DSTEBZ"
+    dlarrd,
+    f64,
+    dlamch,
+    "DSTEBZ"
 );
 
 pub(crate) fn larrd<R: RealScalar>(

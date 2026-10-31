@@ -63,7 +63,7 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::nrm2::{dnrm2, snrm2};
 use crate::error::{LapackError, Result};
@@ -110,19 +110,43 @@ macro_rules! stein_wrapper {
 
 stein_wrapper!(
     /// Real Single Precision implementation of stein
-    sstein, f32, f32, false, slamch, slarnv, snrm2
+    sstein,
+    f32,
+    f32,
+    false,
+    slamch,
+    slarnv,
+    snrm2
 );
 stein_wrapper!(
     /// Real Double Precision implementation of stein
-    dstein, f64, f64, false, dlamch, dlarnv, dnrm2
+    dstein,
+    f64,
+    f64,
+    false,
+    dlamch,
+    dlarnv,
+    dnrm2
 );
 stein_wrapper!(
     /// Complex Single Precision implementation of stein
-    cstein, Complex<f32>, f32, true, slamch, slarnv, snrm2
+    cstein,
+    Complex<f32>,
+    f32,
+    true,
+    slamch,
+    slarnv,
+    snrm2
 );
 stein_wrapper!(
     /// Complex Double Precision implementation of stein
-    zstein, Complex<f64>, f64, true, dlamch, dlarnv, dnrm2
+    zstein,
+    Complex<f64>,
+    f64,
+    true,
+    dlamch,
+    dlarnv,
+    dnrm2
 );
 
 /// First (1-based) index of the entry of largest magnitude.

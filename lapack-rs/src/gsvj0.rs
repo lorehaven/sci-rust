@@ -102,11 +102,13 @@ macro_rules! gsvj0_wrapper {
 
 gsvj0_wrapper!(
     /// Real Single Precision implementation of gsvj0
-    sgsvj0, f32
+    sgsvj0,
+    f32
 );
 gsvj0_wrapper!(
     /// Real Double Precision implementation of gsvj0
-    dgsvj0, f64
+    dgsvj0,
+    f64
 );
 
 /// The kernel on flat slices.
@@ -1131,18 +1133,18 @@ macro_rules! gsvj0_complex_wrapper {
             jobv: JacobiV,
             m: i32,
             n: i32,
-            a: &mut FortranArray<num::complex::Complex<$r>>,
+            a: &mut FortranArray<num_core::complex::Complex<$r>>,
             lda: i32,
-            d: &mut FortranArray<num::complex::Complex<$r>>,
+            d: &mut FortranArray<num_core::complex::Complex<$r>>,
             sva: &mut FortranArray<$r>,
             mv: i32,
-            v: &mut FortranArray<num::complex::Complex<$r>>,
+            v: &mut FortranArray<num_core::complex::Complex<$r>>,
             ldv: i32,
             eps: $r,
             sfmin: $r,
             tol: $r,
             nsweep: i32,
-            work: &mut FortranArray<num::complex::Complex<$r>>,
+            work: &mut FortranArray<num_core::complex::Complex<$r>>,
         ) -> Result<i32> {
             gsvj0_c(
                 jobv, m, n, a.get_data_mut(), lda, d.get_data_mut(), sva.get_data_mut(), mv,
@@ -1154,11 +1156,13 @@ macro_rules! gsvj0_complex_wrapper {
 
 gsvj0_complex_wrapper!(
     /// Complex Single Precision implementation of gsvj0
-    cgsvj0, f32
+    cgsvj0,
+    f32
 );
 gsvj0_complex_wrapper!(
     /// Complex Double Precision implementation of gsvj0
-    zgsvj0, f64
+    zgsvj0,
+    f64
 );
 
 /// The complex kernel on flat slices.

@@ -62,7 +62,7 @@ use crate::laqr0::{
     zlaqr0_work_size,
 };
 use crate::options::{Compz, SchurJob};
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 type Fa<T> = FortranArray<T>;
 const NTINY: i32 = 15;
@@ -153,11 +153,23 @@ macro_rules! hseqr_real {
 
 hseqr_real!(
     /// Real Single Precision implementation of `hseqr`
-    shseqr, shseqr_work_size, f32, "SHSEQR", slahqr, slaqr0, slaqr0_work_size
+    shseqr,
+    shseqr_work_size,
+    f32,
+    "SHSEQR",
+    slahqr,
+    slaqr0,
+    slaqr0_work_size
 );
 hseqr_real!(
     /// Real Double Precision implementation of `hseqr`
-    dhseqr, dhseqr_work_size, f64, "DHSEQR", dlahqr, dlaqr0, dlaqr0_work_size
+    dhseqr,
+    dhseqr_work_size,
+    f64,
+    "DHSEQR",
+    dlahqr,
+    dlaqr0,
+    dlaqr0_work_size
 );
 
 #[allow(
@@ -361,11 +373,25 @@ macro_rules! hseqr_complex {
 
 hseqr_complex!(
     /// Complex Single Precision implementation of `hseqr`
-    chseqr, chseqr_work_size, Complex<f32>, f32, "CHSEQR", clahqr, claqr0, claqr0_work_size
+    chseqr,
+    chseqr_work_size,
+    Complex<f32>,
+    f32,
+    "CHSEQR",
+    clahqr,
+    claqr0,
+    claqr0_work_size
 );
 hseqr_complex!(
     /// Complex Double Precision implementation of `hseqr`
-    zhseqr, zhseqr_work_size, Complex<f64>, f64, "ZHSEQR", zlahqr, zlaqr0, zlaqr0_work_size
+    zhseqr,
+    zhseqr_work_size,
+    Complex<f64>,
+    f64,
+    "ZHSEQR",
+    zlahqr,
+    zlaqr0,
+    zlaqr0_work_size
 );
 
 #[allow(

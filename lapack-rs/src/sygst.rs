@@ -72,19 +72,31 @@ macro_rules! sygst_wrapper {
 
 sygst_wrapper!(
     /// Real Single Precision implementation of sygst
-    ssygst, f32, false, "SSYGST"
+    ssygst,
+    f32,
+    false,
+    "SSYGST"
 );
 sygst_wrapper!(
     /// Real Double Precision implementation of sygst
-    dsygst, f64, false, "DSYGST"
+    dsygst,
+    f64,
+    false,
+    "DSYGST"
 );
 sygst_wrapper!(
     /// Complex Single Precision implementation of hegst
-    chegst, num::complex::Complex<f32>, true, "CHEGST"
+    chegst,
+    num_core::complex::Complex<f32>,
+    true,
+    "CHEGST"
 );
 sygst_wrapper!(
     /// Complex Double Precision implementation of hegst
-    zhegst, num::complex::Complex<f64>, true, "ZHEGST"
+    zhegst,
+    num_core::complex::Complex<f64>,
+    true,
+    "ZHEGST"
 );
 
 #[allow(
@@ -119,9 +131,9 @@ pub(crate) fn sygst<T: Scalar + Number + core::ops::Neg<Output = T>>(
     }
     let (one, half) = (
         T::one(),
-        T::from_real(<T::Real as num::NumCast>::from(0.5).expect("0.5 is representable")),
+        T::from_real(<T::Real as num_core::NumCast>::from(0.5).expect("0.5 is representable")),
     );
-    let (one_r, mone) = (<T::Real as num::One>::one(), -T::one());
+    let (one_r, mone) = (<T::Real as num_core::One>::one(), -T::one());
     let conj_t = Trans::ConjugateTranspose;
     let (n_, nbu) = (n as usize, nb as usize);
     let ix = |i: usize, j: usize, ld: usize| i + j * ld; // 0-based (i, j)

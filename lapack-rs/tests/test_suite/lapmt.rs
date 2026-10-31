@@ -54,28 +54,28 @@ mod tests {
 
         let mut xc = FortranArray::new(
             &[
-                num::complex::Complex::new(1.0_f32, 0.0),
-                num::complex::Complex::new(4.0, 0.0),
-                num::complex::Complex::new(2.0, 0.0),
-                num::complex::Complex::new(5.0, 0.0),
+                num_core::complex::Complex::new(1.0_f32, 0.0),
+                num_core::complex::Complex::new(4.0, 0.0),
+                num_core::complex::Complex::new(2.0, 0.0),
+                num_core::complex::Complex::new(5.0, 0.0),
             ],
             &[2, 2],
         );
         let mut kc = FortranArray::new(&[2, 1], &[2]);
         clapmt(true, 2, 2, &mut xc, 2, &mut kc);
-        assert_eq!(xc.get_data()[0], num::complex::Complex::new(2.0, 0.0));
+        assert_eq!(xc.get_data()[0], num_core::complex::Complex::new(2.0, 0.0));
 
         let mut xz = FortranArray::new(
             &[
-                num::complex::Complex::new(1.0_f64, 0.0),
-                num::complex::Complex::new(4.0, 0.0),
-                num::complex::Complex::new(2.0, 0.0),
-                num::complex::Complex::new(5.0, 0.0),
+                num_core::complex::Complex::new(1.0_f64, 0.0),
+                num_core::complex::Complex::new(4.0, 0.0),
+                num_core::complex::Complex::new(2.0, 0.0),
+                num_core::complex::Complex::new(5.0, 0.0),
             ],
             &[2, 2],
         );
         let mut kz = FortranArray::new(&[2, 1], &[2]);
         zlapmt(true, 2, 2, &mut xz, 2, &mut kz);
-        assert_eq!(xz.get_data()[0], num::complex::Complex::new(2.0, 0.0));
+        assert_eq!(xz.get_data()[0], num_core::complex::Complex::new(2.0, 0.0));
     }
 }

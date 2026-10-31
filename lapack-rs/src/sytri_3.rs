@@ -35,7 +35,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::trmm::trmm;
@@ -67,7 +67,7 @@ macro_rules! sytri_3_wrapper {
             let lwkopt = if !$herm && n == 0 { 1 } else { (n + nb + 1) * (nb + 3) };
             if !$herm {
                 work.get_data_mut()[0] = <$t as Scalar>::from_real(
-                    <<$t as Scalar>::Real as num::NumCast>::from(lwkopt).unwrap(),
+                    <<$t as Scalar>::Real as num_core::NumCast>::from(lwkopt).unwrap(),
                 );
             }
             if n < 0 {
@@ -79,7 +79,7 @@ macro_rules! sytri_3_wrapper {
             }
             if $herm {
                 work.get_data_mut()[0] = <$t as Scalar>::from_real(
-                    <<$t as Scalar>::Real as num::NumCast>::from(lwkopt).unwrap(),
+                    <<$t as Scalar>::Real as num_core::NumCast>::from(lwkopt).unwrap(),
                 );
             }
             if n == 0 {
@@ -90,7 +90,7 @@ macro_rules! sytri_3_wrapper {
                 work.get_data_mut(), nb as usize, $swapr, $trname, None,
             );
             work.get_data_mut()[0] = <$t as Scalar>::from_real(
-                <<$t as Scalar>::Real as num::NumCast>::from(lwkopt).unwrap(),
+                <<$t as Scalar>::Real as num_core::NumCast>::from(lwkopt).unwrap(),
             );
             Ok(info)
         }
@@ -133,27 +133,69 @@ macro_rules! sytri_3_wrapper {
 
 sytri_3_wrapper!(
     /// Real Single Precision implementation of `sytri_3`
-    ssytri_3, ssytri_3x, ssytri_3_work_size, f32, false, "SSYTRI_3", "STRTRI", ssyswapr
+    ssytri_3,
+    ssytri_3x,
+    ssytri_3_work_size,
+    f32,
+    false,
+    "SSYTRI_3",
+    "STRTRI",
+    ssyswapr
 );
 sytri_3_wrapper!(
     /// Real Double Precision implementation of `sytri_3`
-    dsytri_3, dsytri_3x, dsytri_3_work_size, f64, false, "DSYTRI_3", "DTRTRI", dsyswapr
+    dsytri_3,
+    dsytri_3x,
+    dsytri_3_work_size,
+    f64,
+    false,
+    "DSYTRI_3",
+    "DTRTRI",
+    dsyswapr
 );
 sytri_3_wrapper!(
     /// Complex Single Precision implementation of `sytri_3` (symmetric)
-    csytri_3, csytri_3x, csytri_3_work_size, Complex<f32>, false, "CSYTRI_3", "CTRTRI", csyswapr
+    csytri_3,
+    csytri_3x,
+    csytri_3_work_size,
+    Complex<f32>,
+    false,
+    "CSYTRI_3",
+    "CTRTRI",
+    csyswapr
 );
 sytri_3_wrapper!(
     /// Complex Double Precision implementation of `sytri_3` (symmetric)
-    zsytri_3, zsytri_3x, zsytri_3_work_size, Complex<f64>, false, "ZSYTRI_3", "ZTRTRI", zsyswapr
+    zsytri_3,
+    zsytri_3x,
+    zsytri_3_work_size,
+    Complex<f64>,
+    false,
+    "ZSYTRI_3",
+    "ZTRTRI",
+    zsyswapr
 );
 sytri_3_wrapper!(
     /// Complex Single Precision implementation of `hetri_3` (Hermitian)
-    chetri_3, chetri_3x, chetri_3_work_size, Complex<f32>, true, "CHETRI_3", "CTRTRI", cheswapr
+    chetri_3,
+    chetri_3x,
+    chetri_3_work_size,
+    Complex<f32>,
+    true,
+    "CHETRI_3",
+    "CTRTRI",
+    cheswapr
 );
 sytri_3_wrapper!(
     /// Complex Double Precision implementation of `hetri_3` (Hermitian)
-    zhetri_3, zhetri_3x, zhetri_3_work_size, Complex<f64>, true, "ZHETRI_3", "ZTRTRI", zheswapr
+    zhetri_3,
+    zhetri_3x,
+    zhetri_3_work_size,
+    Complex<f64>,
+    true,
+    "ZHETRI_3",
+    "ZTRTRI",
+    zheswapr
 );
 
 #[allow(clippy::many_single_char_names)]
@@ -172,7 +214,7 @@ pub(crate) fn sytri_3x<T: PtElem>(
     v2: Option<bool>,
 ) -> i32 {
     let (zero, one) = (T::zero(), T::one());
-    let rone = <T::Real as num::One>::one();
+    let rone = <T::Real as num_core::One>::one();
     let upper = uplo == Uplo::Upper;
     let ldw = n + nb + 1;
     let wi = |i: usize, j: usize| (i - 1) + (j - 1) * ldw;

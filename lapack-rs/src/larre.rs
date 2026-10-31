@@ -542,11 +542,31 @@ macro_rules! larre_impl {
 
 larre_wrapper!(
     /// Real Single Precision implementation of larre
-    slarre, f32, slamch, slarra, slarrb, slarrc, slarrk, slarnv, slasq2,
-    4.0, |eps: f32| 100.0 * eps, |eps: f32| eps.sqrt() * 5.0e-4
+    slarre,
+    f32,
+    slamch,
+    slarra,
+    slarrb,
+    slarrc,
+    slarrk,
+    slarnv,
+    slasq2,
+    4.0,
+    |eps: f32| 100.0 * eps,
+    |eps: f32| eps.sqrt() * 5.0e-4
 );
 larre_wrapper!(
     /// Real Double Precision implementation of larre
-    dlarre, f64, dlamch, dlarra, dlarrb, dlarrc, dlarrk, dlarnv, dlasq2,
-    8.0, |eps: f64| eps.sqrt(), |eps: f64| eps.sqrt()
+    dlarre,
+    f64,
+    dlamch,
+    dlarra,
+    dlarrb,
+    dlarrc,
+    dlarrk,
+    dlarnv,
+    dlasq2,
+    8.0,
+    |eps: f64| eps.sqrt(),
+    |eps: f64| eps.sqrt()
 );

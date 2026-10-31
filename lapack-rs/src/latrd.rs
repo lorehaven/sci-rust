@@ -85,19 +85,35 @@ macro_rules! latrd_wrapper {
 
 latrd_wrapper!(
     /// Real Single Precision implementation of `latrd`
-    slatrd, f32, f32, false, slarfg
+    slatrd,
+    f32,
+    f32,
+    false,
+    slarfg
 );
 latrd_wrapper!(
     /// Real Double Precision implementation of `latrd`
-    dlatrd, f64, f64, false, dlarfg
+    dlatrd,
+    f64,
+    f64,
+    false,
+    dlarfg
 );
 latrd_wrapper!(
     /// Complex Single Precision implementation of `latrd`
-    clatrd, num::complex::Complex<f32>, f32, true, clarfg
+    clatrd,
+    num_core::complex::Complex<f32>,
+    f32,
+    true,
+    clarfg
 );
 latrd_wrapper!(
     /// Complex Double Precision implementation of `latrd`
-    zlatrd, num::complex::Complex<f64>, f64, true, zlarfg
+    zlatrd,
+    num_core::complex::Complex<f64>,
+    f64,
+    true,
+    zlarfg
 );
 
 /// The panel kernel, on raw buffers whose `(1,1)` elements sit at the given

@@ -70,7 +70,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::vector;
@@ -171,11 +171,31 @@ macro_rules! syevd_real {
 
 syevd_real!(
     /// Real Single Precision implementation of `syevd`
-    ssyevd, ssyevd_work_size, f32, slamch, "SSYTRD", ssytrd, sormtr, ssterf, sstedc, slansy, slascl
+    ssyevd,
+    ssyevd_work_size,
+    f32,
+    slamch,
+    "SSYTRD",
+    ssytrd,
+    sormtr,
+    ssterf,
+    sstedc,
+    slansy,
+    slascl
 );
 syevd_real!(
     /// Real Double Precision implementation of `syevd`
-    dsyevd, dsyevd_work_size, f64, dlamch, "DSYTRD", dsytrd, dormtr, dsterf, dstedc, dlansy, dlascl
+    dsyevd,
+    dsyevd_work_size,
+    f64,
+    dlamch,
+    "DSYTRD",
+    dsytrd,
+    dormtr,
+    dsterf,
+    dstedc,
+    dlansy,
+    dlascl
 );
 
 /// `(lwmin, liwmin, lopt, liopt)`.
@@ -358,11 +378,33 @@ macro_rules! syevd_complex {
 
 syevd_complex!(
     /// Complex Single Precision implementation of `heevd`
-    cheevd, cheevd_work_size, Complex<f32>, f32, slamch, "CHETRD", chetrd, cunmtr, ssterf, cstedc, clanhe, clascl
+    cheevd,
+    cheevd_work_size,
+    Complex<f32>,
+    f32,
+    slamch,
+    "CHETRD",
+    chetrd,
+    cunmtr,
+    ssterf,
+    cstedc,
+    clanhe,
+    clascl
 );
 syevd_complex!(
     /// Complex Double Precision implementation of `heevd`
-    zheevd, zheevd_work_size, Complex<f64>, f64, dlamch, "ZHETRD", zhetrd, zunmtr, dsterf, zstedc, zlanhe, zlascl
+    zheevd,
+    zheevd_work_size,
+    Complex<f64>,
+    f64,
+    dlamch,
+    "ZHETRD",
+    zhetrd,
+    zunmtr,
+    dsterf,
+    zstedc,
+    zlanhe,
+    zlascl
 );
 
 /// `(lwmin, lrwmin, liwmin, lopt, lropt, liopt)`.

@@ -52,8 +52,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
-use num::{One, Zero};
+use num_core::complex::Complex;
+use num_core::{One, Zero};
 
 use crate::blas::asum::{dzasum, scasum};
 use crate::blas::axpy::{daxpy, saxpy};
@@ -109,14 +109,14 @@ fn fexponent<R: RealScalar>(x: R) -> i32 {
     if x == R::zero() || !x.is_finite() {
         return 0;
     }
-    let (m, e, _) = num::Float::integer_decode(x);
+    let (m, e, _) = num_core::Float::integer_decode(x);
     i32::from(e) + (64 - m.leading_zeros() as i32)
 }
 
 /// Fortran `INT(x)` of a real.
 #[allow(dead_code)]
 fn toi<R: RealScalar>(x: R) -> i32 {
-    num::ToPrimitive::to_i32(&x).unwrap_or(0)
+    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
 }
 
 #[allow(dead_code)]
@@ -158,8 +158,8 @@ pub fn strevc(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut m: i32 = 0;
     let mut allv: bool = false;
@@ -3144,8 +3144,8 @@ pub fn dtrevc(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut m: i32 = 0;
     let mut allv: bool = false;
@@ -6131,8 +6131,8 @@ pub fn ctrevc(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut m: i32 = 0;
     let mut allv: bool = false;
@@ -6762,8 +6762,8 @@ pub fn ztrevc(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut m: i32 = 0;
     let mut allv: bool = false;
@@ -7397,8 +7397,8 @@ pub fn shsein(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut m: i32 = 0;
     let mut bothv: bool = false;
@@ -7799,8 +7799,8 @@ pub fn dhsein(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut m: i32 = 0;
     let mut bothv: bool = false;
@@ -8201,8 +8201,8 @@ pub fn chsein(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut m: i32 = 0;
     let mut bothv: bool = false;
@@ -8525,8 +8525,8 @@ pub fn zhsein(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut m: i32 = 0;
     let mut bothv: bool = false;

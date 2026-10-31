@@ -76,7 +76,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::vector;
@@ -283,23 +283,73 @@ macro_rules! syevx_complex {
 
 syevx_real!(
     /// Real Single Precision implementation of `syevx`
-    ssyevx, ssyevx_work_size, f32, slamch, ("SSYTRD", "SORMTR"), ssytrd, sorgtr, sormtr, ssterf,
-    ssteqr, sstebz, sstein, slansy, slacpy
+    ssyevx,
+    ssyevx_work_size,
+    f32,
+    slamch,
+    ("SSYTRD", "SORMTR"),
+    ssytrd,
+    sorgtr,
+    sormtr,
+    ssterf,
+    ssteqr,
+    sstebz,
+    sstein,
+    slansy,
+    slacpy
 );
 syevx_real!(
     /// Real Double Precision implementation of `syevx`
-    dsyevx, dsyevx_work_size, f64, dlamch, ("DSYTRD", "DORMTR"), dsytrd, dorgtr, dormtr, dsterf,
-    dsteqr, dstebz, dstein, dlansy, dlacpy
+    dsyevx,
+    dsyevx_work_size,
+    f64,
+    dlamch,
+    ("DSYTRD", "DORMTR"),
+    dsytrd,
+    dorgtr,
+    dormtr,
+    dsterf,
+    dsteqr,
+    dstebz,
+    dstein,
+    dlansy,
+    dlacpy
 );
 syevx_complex!(
     /// Complex Single Precision implementation of `heevx`
-    cheevx, cheevx_work_size, Complex<f32>, f32, slamch, ("CHETRD", "CUNMTR"), chetrd, cungtr,
-    cunmtr, ssterf, csteqr, sstebz, cstein, clanhe, clacpy
+    cheevx,
+    cheevx_work_size,
+    Complex<f32>,
+    f32,
+    slamch,
+    ("CHETRD", "CUNMTR"),
+    chetrd,
+    cungtr,
+    cunmtr,
+    ssterf,
+    csteqr,
+    sstebz,
+    cstein,
+    clanhe,
+    clacpy
 );
 syevx_complex!(
     /// Complex Double Precision implementation of `heevx`
-    zheevx, zheevx_work_size, Complex<f64>, f64, dlamch, ("ZHETRD", "ZUNMTR"), zhetrd, zungtr,
-    zunmtr, dsterf, zsteqr, dstebz, zstein, zlanhe, zlacpy
+    zheevx,
+    zheevx_work_size,
+    Complex<f64>,
+    f64,
+    dlamch,
+    ("ZHETRD", "ZUNMTR"),
+    zhetrd,
+    zungtr,
+    zunmtr,
+    dsterf,
+    zsteqr,
+    dstebz,
+    zstein,
+    zlanhe,
+    zlacpy
 );
 
 fn lwkopt(uplo: Uplo, n: i32, complex: bool, names: (&str, &str)) -> i32 {

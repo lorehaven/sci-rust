@@ -8,7 +8,7 @@ mod tests {
 
     use fortran_array::prelude::*;
     use lapack_rs::larnv::{clarnv, dlarnv, zlarnv};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Both draws behind every case here: `u1 = 0.6866396027342354` (`MM`'s
     /// row 0 applied to `iseed = [1, 2, 3, 5]`) and `u2 = 0.9104670537402519`

@@ -32,8 +32,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
-use num::{Float, ToPrimitive};
+use num_core::complex::Complex;
+use num_core::{Float, ToPrimitive};
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jacobi::Ops;
@@ -57,35 +57,51 @@ macro_rules! geequ_wrapper {
 
 geequ_wrapper!(
     /// Real Single Precision implementation of geequ
-    sgeequ, f32, false
+    sgeequ,
+    f32,
+    false
 );
 geequ_wrapper!(
     /// Real Double Precision implementation of geequ
-    dgeequ, f64, false
+    dgeequ,
+    f64,
+    false
 );
 geequ_wrapper!(
     /// Complex Single Precision implementation of geequ
-    cgeequ, Complex<f32>, false
+    cgeequ,
+    Complex<f32>,
+    false
 );
 geequ_wrapper!(
     /// Complex Double Precision implementation of geequ
-    zgeequ, Complex<f64>, false
+    zgeequ,
+    Complex<f64>,
+    false
 );
 geequ_wrapper!(
     /// Real Single Precision implementation of geequb
-    sgeequb, f32, true
+    sgeequb,
+    f32,
+    true
 );
 geequ_wrapper!(
     /// Real Double Precision implementation of geequb
-    dgeequb, f64, true
+    dgeequb,
+    f64,
+    true
 );
 geequ_wrapper!(
     /// Complex Single Precision implementation of geequb
-    cgeequb, Complex<f32>, true
+    cgeequb,
+    Complex<f32>,
+    true
 );
 geequ_wrapper!(
     /// Complex Double Precision implementation of geequb
-    zgeequb, Complex<f64>, true
+    zgeequb,
+    Complex<f64>,
+    true
 );
 
 fn geequ<T>(
@@ -116,7 +132,10 @@ where
             "LDA must be at least max(1, M)",
         ));
     }
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     if m == 0 || n == 0 {
         *rowcnd = one;
         *colcnd = one;
@@ -126,7 +145,7 @@ where
     let (mu, nu, ld) = (m as usize, n as usize, lda as usize);
     let smlnum = <T::Real as Ops>::safe_min();
     let bignum = one / smlnum;
-    let radix = <T::Real as num::NumCast>::from(2).unwrap();
+    let radix = <T::Real as num_core::NumCast>::from(2).unwrap();
     let logrdx = radix.ln();
     let pow = |x: T::Real| -> T::Real { radix.powi((x.ln() / logrdx).to_i32().unwrap()) };
     for ri in r.iter_mut().take(mu) {

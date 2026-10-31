@@ -18,7 +18,7 @@ mod tests {
         i32,
     ) -> lapack_rs::error::Result<()>;
 
-    fn upper_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
+    fn upper_3x3<N: Number + num_core::NumCast>() -> FortranArray<N> {
         convert(&FortranArray::new(
             &[1., 0., 0., 2., 4., 0., 3., 5., 6.],
             &[3, 3],
@@ -31,7 +31,7 @@ mod tests {
     #[case::f64_trsv(dtrsv)]
     #[case::c32_trsv(ctrsv)]
     #[case::c64_trsv(ztrsv)]
-    fn upper_solve<N: Number + num::NumCast>(#[case] trsv_fn: TrsvFn<N>) {
+    fn upper_solve<N: Number + num_core::NumCast>(#[case] trsv_fn: TrsvFn<N>) {
         let a = upper_3x3::<N>();
         let mut x = convert(&FortranArray::new(&[14., 23., 18.], &[3]));
         trsv_fn(

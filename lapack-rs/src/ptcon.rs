@@ -38,7 +38,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::pttrf::PtElem;
@@ -65,19 +65,27 @@ macro_rules! ptcon_wrapper {
 
 ptcon_wrapper!(
     /// Real Single Precision implementation of ptcon
-    sptcon, f32, f32
+    sptcon,
+    f32,
+    f32
 );
 ptcon_wrapper!(
     /// Real Double Precision implementation of ptcon
-    dptcon, f64, f64
+    dptcon,
+    f64,
+    f64
 );
 ptcon_wrapper!(
     /// Complex Single Precision implementation of ptcon
-    cptcon, Complex<f32>, f32
+    cptcon,
+    Complex<f32>,
+    f32
 );
 ptcon_wrapper!(
     /// Complex Double Precision implementation of ptcon
-    zptcon, Complex<f64>, f64
+    zptcon,
+    Complex<f64>,
+    f64
 );
 
 fn ptcon<T: PtElem>(
@@ -87,7 +95,10 @@ fn ptcon<T: PtElem>(
     anorm: T::Real,
     work: &mut [T::Real],
 ) -> T::Real {
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     if n == 0 {
         return one;
     } else if anorm == zero {

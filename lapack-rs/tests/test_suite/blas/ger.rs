@@ -5,7 +5,7 @@ mod tests {
     use crate::shared::convert::convert;
     use fortran_array::prelude::*;
     use lapack_rs::blas::ger::*;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type GerFn<N> = fn(
         i32,
@@ -19,8 +19,8 @@ mod tests {
         i32,
     ) -> lapack_rs::error::Result<()>;
 
-    fn scalar<N: Number + num::NumCast>(v: f64) -> N {
-        num::cast(v).expect("scalar conversion failed")
+    fn scalar<N: Number + num_core::NumCast>(v: f64) -> N {
+        num_core::cast(v).expect("scalar conversion failed")
     }
 
     /// `A := x*yᵀ` starting from a zero matrix, with `x = [1,2]`, `y = [3,4]`.
@@ -30,7 +30,7 @@ mod tests {
     #[case::f64_ger(dger)]
     #[case::c32_geru(cgeru)]
     #[case::c64_geru(zgeru)]
-    fn rank_one_outer_product<N: Number + num::NumCast>(#[case] ger_fn: GerFn<N>) {
+    fn rank_one_outer_product<N: Number + num_core::NumCast>(#[case] ger_fn: GerFn<N>) {
         let x = convert(&FortranArray::new(&[1., 2.], &[2]));
         let y = convert(&FortranArray::new(&[3., 4.], &[2]));
         let mut a = convert(&FortranArray::new(&[0.; 4], &[2, 2]));
@@ -46,7 +46,9 @@ mod tests {
     #[case::f64_ger(dger)]
     #[case::c32_geru(cgeru)]
     #[case::c64_geru(zgeru)]
-    fn rank_one_with_alpha_and_accumulation<N: Number + num::NumCast>(#[case] ger_fn: GerFn<N>) {
+    fn rank_one_with_alpha_and_accumulation<N: Number + num_core::NumCast>(
+        #[case] ger_fn: GerFn<N>,
+    ) {
         let x = convert(&FortranArray::new(&[1., 2.], &[2]));
         let y = convert(&FortranArray::new(&[3., 4.], &[2]));
         let mut a = convert(&FortranArray::new(&[1., 1., 1., 1.], &[2, 2]));
@@ -65,7 +67,7 @@ mod tests {
     #[case::f64_ger(dger)]
     #[case::c32_geru(cgeru)]
     #[case::c64_geru(zgeru)]
-    fn zero_in_y_skips_the_column<N: Number + num::NumCast>(#[case] ger_fn: GerFn<N>) {
+    fn zero_in_y_skips_the_column<N: Number + num_core::NumCast>(#[case] ger_fn: GerFn<N>) {
         let x = convert(&FortranArray::new(&[1., 2.], &[2]));
         let y = convert(&FortranArray::new(&[3., 0.], &[2]));
         let mut a = convert(&FortranArray::new(&[5., 6., 7., 8.], &[2, 2]));

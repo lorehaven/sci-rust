@@ -86,7 +86,7 @@ pub fn dgetc2(
 #[must_use]
 pub fn cgetc2(
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
     ipiv: &mut FortranArray<i32>,
     jpiv: &mut FortranArray<i32>,
@@ -100,7 +100,7 @@ pub fn cgetc2(
 #[must_use]
 pub fn zgetc2(
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
     ipiv: &mut FortranArray<i32>,
     jpiv: &mut FortranArray<i32>,

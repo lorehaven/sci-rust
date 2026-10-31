@@ -83,19 +83,47 @@ macro_rules! sytrd_wrapper {
 
 sytrd_wrapper!(
     /// Real Single Precision implementation of `sytrd`
-    ssytrd, ssytrd_work_size, f32, f32, "SSYTRD", false, slarfg, ssytd2
+    ssytrd,
+    ssytrd_work_size,
+    f32,
+    f32,
+    "SSYTRD",
+    false,
+    slarfg,
+    ssytd2
 );
 sytrd_wrapper!(
     /// Real Double Precision implementation of `sytrd`
-    dsytrd, dsytrd_work_size, f64, f64, "DSYTRD", false, dlarfg, dsytd2
+    dsytrd,
+    dsytrd_work_size,
+    f64,
+    f64,
+    "DSYTRD",
+    false,
+    dlarfg,
+    dsytd2
 );
 sytrd_wrapper!(
     /// Complex Single Precision implementation of `hetrd`
-    chetrd, chetrd_work_size, num::complex::Complex<f32>, f32, "CHETRD", true, clarfg, chetd2
+    chetrd,
+    chetrd_work_size,
+    num_core::complex::Complex<f32>,
+    f32,
+    "CHETRD",
+    true,
+    clarfg,
+    chetd2
 );
 sytrd_wrapper!(
     /// Complex Double Precision implementation of `hetrd`
-    zhetrd, zhetrd_work_size, num::complex::Complex<f64>, f64, "ZHETRD", true, zlarfg, zhetd2
+    zhetrd,
+    zhetrd_work_size,
+    num_core::complex::Complex<f64>,
+    f64,
+    "ZHETRD",
+    true,
+    zlarfg,
+    zhetd2
 );
 
 #[allow(

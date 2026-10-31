@@ -66,7 +66,7 @@ pub fn dlaneg(
     laneg(n, d, lld, sigma, r)
 }
 
-fn laneg<T: Number + num::traits::Float>(
+fn laneg<T: Number + num_core::traits::Float>(
     n: i32,
     d: &FortranArray<T>,
     lld: &FortranArray<T>,

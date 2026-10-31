@@ -6,7 +6,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::syr::*;
     use lapack_rs::options::Uplo;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type SyrFn<N> = fn(
         Uplo,
@@ -18,8 +18,8 @@ mod tests {
         i32,
     ) -> lapack_rs::error::Result<()>;
 
-    fn scalar<N: Number + num::NumCast>(v: f64) -> N {
-        num::cast(v).expect("cast")
+    fn scalar<N: Number + num_core::NumCast>(v: f64) -> N {
+        num_core::cast(v).expect("cast")
     }
 
     /// `A := x*xᵀ` from zero, upper, `x = [1,2,3]`. Upper triangle holds the
@@ -29,7 +29,7 @@ mod tests {
     #[case::f64(dsyr)]
     #[case::c32(csyr)]
     #[case::c64(zsyr)]
-    fn symmetric_rank_one<N: Number + num::NumCast>(#[case] syr_fn: SyrFn<N>) {
+    fn symmetric_rank_one<N: Number + num_core::NumCast>(#[case] syr_fn: SyrFn<N>) {
         let x = convert(&FortranArray::new(&[1., 2., 3.], &[3]));
         let mut a = convert(&FortranArray::new(&[0.; 9], &[3, 3]));
         syr_fn(Uplo::Upper, 3, scalar(1.0), &x, 1, &mut a, 3).unwrap();

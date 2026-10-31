@@ -50,7 +50,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemv::gemv;
 use crate::blas::rot::{crot, drot, srot, zrot};
@@ -279,7 +279,7 @@ fn orm22_w<T: Scalar + Number>(
     pw: usize,
     lwork_rem: usize,
 ) where
-    T::Real: num::NumCast,
+    T::Real: num_core::NumCast,
 {
     let qcopy = win(work, qo, 2 * nnb, 2 * nnb, 2 * nnb);
     orm22_core(
@@ -324,7 +324,7 @@ fn gghd3_core<T: Scalar<Real = R> + Number, R: RealScalar>(
     rot: Rot<T, R>,
 ) -> i32
 where
-    T::Real: num::NumCast,
+    T::Real: num_core::NumCast,
 {
     let _ = initz;
     let (zero, one) = (T::zero(), T::one());
@@ -997,16 +997,16 @@ macro_rules! gghd3_wrapper {
             }
             let nu = n as usize;
             if initq {
-                laset('A', nu, nu, <$t as num::Zero>::zero(), <$t as num::One>::one(), q.get_data_mut(), 0, ldq as usize);
+                laset('A', nu, nu, <$t as num_core::Zero>::zero(), <$t as num_core::One>::one(), q.get_data_mut(), 0, ldq as usize);
             }
             if initz {
-                laset('A', nu, nu, <$t as num::Zero>::zero(), <$t as num::One>::one(), z.get_data_mut(), 0, ldz as usize);
+                laset('A', nu, nu, <$t as num_core::Zero>::zero(), <$t as num_core::One>::one(), z.get_data_mut(), 0, ldz as usize);
             }
             if n > 1 {
-                laset('L', nu - 1, nu - 1, <$t as num::Zero>::zero(), <$t as num::Zero>::zero(), b.get_data_mut(), 1, ldb as usize);
+                laset('L', nu - 1, nu - 1, <$t as num_core::Zero>::zero(), <$t as num_core::Zero>::zero(), b.get_data_mut(), 1, ldb as usize);
             }
             if ihi - ilo + 1 <= 1 {
-                work.get_data_mut()[0] = <$t as num::One>::one();
+                work.get_data_mut()[0] = <$t as num_core::One>::one();
                 return Ok(());
             }
             let jcol = gghd3_core::<$t, $r>(
@@ -1035,17 +1035,45 @@ macro_rules! gghd3_wrapper {
 
 gghd3_wrapper!(
     /// Real Single Precision implementation of gghd3
-    sgghd3, sgghd3_work_size, f32, f32, "S", sgghrd, lartg_s, srot
+    sgghd3,
+    sgghd3_work_size,
+    f32,
+    f32,
+    "S",
+    sgghrd,
+    lartg_s,
+    srot
 );
 gghd3_wrapper!(
     /// Real Double Precision implementation of gghd3
-    dgghd3, dgghd3_work_size, f64, f64, "D", dgghrd, lartg_d, drot
+    dgghd3,
+    dgghd3_work_size,
+    f64,
+    f64,
+    "D",
+    dgghrd,
+    lartg_d,
+    drot
 );
 gghd3_wrapper!(
     /// Complex Single Precision implementation of gghd3
-    cgghd3, cgghd3_work_size, Complex<f32>, f32, "C", cgghrd, clartg, crot
+    cgghd3,
+    cgghd3_work_size,
+    Complex<f32>,
+    f32,
+    "C",
+    cgghrd,
+    clartg,
+    crot
 );
 gghd3_wrapper!(
     /// Complex Double Precision implementation of gghd3
-    zgghd3, zgghd3_work_size, Complex<f64>, f64, "Z", zgghrd, zlartg, zrot
+    zgghd3,
+    zgghd3_work_size,
+    Complex<f64>,
+    f64,
+    "Z",
+    zgghrd,
+    zlartg,
+    zrot
 );

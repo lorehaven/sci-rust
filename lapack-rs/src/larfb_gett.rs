@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::helpers::lu::{gemm_buf, trmm_buf};
 use crate::larz::conj_trans;
@@ -449,17 +449,21 @@ macro_rules! larfb_gett_wrapper {
 
 larfb_gett_wrapper!(
     /// Real Single Precision implementation of `larfb_gett`
-    slarfb_gett, f32
+    slarfb_gett,
+    f32
 );
 larfb_gett_wrapper!(
     /// Real Double Precision implementation of `larfb_gett`
-    dlarfb_gett, f64
+    dlarfb_gett,
+    f64
 );
 larfb_gett_wrapper!(
     /// Complex Single Precision implementation of `larfb_gett`
-    clarfb_gett, Complex<f32>
+    clarfb_gett,
+    Complex<f32>
 );
 larfb_gett_wrapper!(
     /// Complex Double Precision implementation of `larfb_gett`
-    zlarfb_gett, Complex<f64>
+    zlarfb_gett,
+    Complex<f64>
 );

@@ -83,9 +83,15 @@ macro_rules! laed8_br_wrapper {
 
 laed8_br_wrapper!(
     /// Real Single Precision implementation of `laed8_br`
-    slaed8_br, f32, slamch, slapy2
+    slaed8_br,
+    f32,
+    slamch,
+    slapy2
 );
 laed8_br_wrapper!(
     /// Real Double Precision implementation of `laed8_br`
-    dlaed8_br, f64, dlamch, dlapy2
+    dlaed8_br,
+    f64,
+    dlamch,
+    dlapy2
 );

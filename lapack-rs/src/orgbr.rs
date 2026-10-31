@@ -116,19 +116,43 @@ macro_rules! orgbr_wrapper {
 
 orgbr_wrapper!(
     /// Real Single Precision implementation of `orgbr`
-    sorgbr, sorgbr_work_size, f32, sorgqr, sorglq, sorgqr_work_size, sorglq_work_size
+    sorgbr,
+    sorgbr_work_size,
+    f32,
+    sorgqr,
+    sorglq,
+    sorgqr_work_size,
+    sorglq_work_size
 );
 orgbr_wrapper!(
     /// Real Double Precision implementation of `orgbr`
-    dorgbr, dorgbr_work_size, f64, dorgqr, dorglq, dorgqr_work_size, dorglq_work_size
+    dorgbr,
+    dorgbr_work_size,
+    f64,
+    dorgqr,
+    dorglq,
+    dorgqr_work_size,
+    dorglq_work_size
 );
 orgbr_wrapper!(
     /// Complex Single Precision implementation of `ungbr`
-    cungbr, cungbr_work_size, num::complex::Complex<f32>, cungqr, cunglq, cungqr_work_size, cunglq_work_size
+    cungbr,
+    cungbr_work_size,
+    num_core::complex::Complex<f32>,
+    cungqr,
+    cunglq,
+    cungqr_work_size,
+    cunglq_work_size
 );
 orgbr_wrapper!(
     /// Complex Double Precision implementation of `ungbr`
-    zungbr, zungbr_work_size, num::complex::Complex<f64>, zungqr, zunglq, zungqr_work_size, zunglq_work_size
+    zungbr,
+    zungbr_work_size,
+    num_core::complex::Complex<f64>,
+    zungqr,
+    zunglq,
+    zungqr_work_size,
+    zunglq_work_size
 );
 
 fn work_size(vect: Vect, m: i32, n: i32, k: i32, qrs: WorkSize, lqs: WorkSize) -> i32 {

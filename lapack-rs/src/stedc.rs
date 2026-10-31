@@ -132,11 +132,29 @@ macro_rules! stedc_wrapper {
 
 stedc_wrapper!(
     /// Real Single Precision implementation of `stedc`
-    sstedc, sstedc_work_size, f32, "SSTEDC", slamch, slanst, slascl, ssteqr, ssterf, kit_s
+    sstedc,
+    sstedc_work_size,
+    f32,
+    "SSTEDC",
+    slamch,
+    slanst,
+    slascl,
+    ssteqr,
+    ssterf,
+    kit_s
 );
 stedc_wrapper!(
     /// Real Double Precision implementation of `stedc`
-    dstedc, dstedc_work_size, f64, "DSTEDC", dlamch, dlanst, dlascl, dsteqr, dsterf, kit_d
+    dstedc,
+    dstedc_work_size,
+    f64,
+    "DSTEDC",
+    dlamch,
+    dlanst,
+    dlascl,
+    dsteqr,
+    dsterf,
+    kit_d
 );
 
 /// `(lwmin, liwmin)`.
@@ -497,7 +515,7 @@ fn stedc<R: RealScalar + Number>(
 
 // --------------------------------------------------------------- complex ---
 
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::lacrm::{clacrm, zlacrm};
 use crate::laed0::{Laed0CKit, ckit_c, ckit_z, laed0_complex};
@@ -573,13 +591,41 @@ macro_rules! cstedc_wrapper {
 
 cstedc_wrapper!(
     /// Complex Single Precision implementation of `stedc`
-    cstedc, cstedc_work_size, Complex<f32>, f32, "CSTEDC", "SSTEDC", slamch, slanst, slascl,
-    ssteqr, ssterf, kit_s, ckit_c, csteqr, clacrm, sstedc
+    cstedc,
+    cstedc_work_size,
+    Complex<f32>,
+    f32,
+    "CSTEDC",
+    "SSTEDC",
+    slamch,
+    slanst,
+    slascl,
+    ssteqr,
+    ssterf,
+    kit_s,
+    ckit_c,
+    csteqr,
+    clacrm,
+    sstedc
 );
 cstedc_wrapper!(
     /// Complex Double Precision implementation of `stedc`
-    zstedc, zstedc_work_size, Complex<f64>, f64, "ZSTEDC", "DSTEDC", dlamch, dlanst, dlascl,
-    dsteqr, dsterf, kit_d, ckit_z, zsteqr, zlacrm, dstedc
+    zstedc,
+    zstedc_work_size,
+    Complex<f64>,
+    f64,
+    "ZSTEDC",
+    "DSTEDC",
+    dlamch,
+    dlanst,
+    dlascl,
+    dsteqr,
+    dsterf,
+    kit_d,
+    ckit_z,
+    zsteqr,
+    zlacrm,
+    dstedc
 );
 
 /// `(lwmin, lrwmin, liwmin)`.

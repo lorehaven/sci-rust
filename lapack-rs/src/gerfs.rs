@@ -37,7 +37,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::getrs::getrs;
@@ -122,11 +122,15 @@ macro_rules! gerfs_real {
 
 gerfs_real!(
     /// Real Single Precision implementation of gerfs
-    sgerfs, f32, slacn2
+    sgerfs,
+    f32,
+    slacn2
 );
 gerfs_real!(
     /// Real Double Precision implementation of gerfs
-    dgerfs, f64, dlacn2
+    dgerfs,
+    f64,
+    dlacn2
 );
 
 macro_rules! gerfs_complex {
@@ -173,11 +177,15 @@ macro_rules! gerfs_complex {
 
 gerfs_complex!(
     /// Complex Single Precision implementation of gerfs
-    cgerfs, f32, clacn2
+    cgerfs,
+    f32,
+    clacn2
 );
 gerfs_complex!(
     /// Complex Double Precision implementation of gerfs
-    zgerfs, f64, zlacn2
+    zgerfs,
+    f64,
+    zlacn2
 );
 
 /// The refinement kernel; `res`, `v`, `bnd` are the residual, the `lacn2`
@@ -224,7 +232,10 @@ where
     } else if ldx < 1.max(n) {
         return bad(12, "LDX must be at least max(1, N)");
     }
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let (nu, rh, ld, ldfu, ldbu, ldxu) = (
         n as usize,
         nrhs as usize,

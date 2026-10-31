@@ -20,6 +20,7 @@
     clippy::pedantic,
     clippy::nursery,
     dead_code,
+    non_snake_case,
     unused_mut,
     unused_variables,
     unused_parens
@@ -33,7 +34,7 @@ use std::time::{Duration, Instant};
 
 use fortran_array::prelude::*;
 use lapack_rs::options::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 type Fa<T> = FortranArray<T>;
 

@@ -69,7 +69,7 @@ mod tests {
     /// A complex rectangular copy of the full matrix.
     #[test]
     fn complex_rectangular() {
-        use num::complex::Complex;
+        use num_core::complex::Complex;
         let data = [
             Complex::new(0.0_f32, 0.0),
             Complex::new(1.0, -1.0),

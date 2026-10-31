@@ -131,7 +131,7 @@ const ZSWAP: [bool; 4] = [false, false, true, true];
     clippy::float_cmp,
     clippy::many_single_char_names
 )]
-fn laln2<T: Number + num::traits::Float>(
+fn laln2<T: Number + num_core::traits::Float>(
     ltrans: bool,
     na: i32,
     nw: i32,

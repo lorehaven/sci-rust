@@ -29,7 +29,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::dot::dot;
 use crate::lamch::{MachineParam, dlamch, slamch};
@@ -204,9 +204,13 @@ macro_rules! laic1_complex {
 
 laic1_complex!(
     /// Complex Single Precision implementation of `laic1`
-    claic1, f32, slamch
+    claic1,
+    f32,
+    slamch
 );
 laic1_complex!(
     /// Complex Double Precision implementation of `laic1`
-    zlaic1, f64, dlamch
+    zlaic1,
+    f64,
+    dlamch
 );

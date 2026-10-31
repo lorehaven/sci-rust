@@ -40,7 +40,7 @@
 use std::ops::MulAssign;
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::herk::herk;
@@ -70,19 +70,35 @@ macro_rules! pbtrf_wrapper {
 
 pbtrf_wrapper!(
     /// Real Single Precision implementation of pbtrf
-    spbtrf, f32, f32, "SPBTRF", false
+    spbtrf,
+    f32,
+    f32,
+    "SPBTRF",
+    false
 );
 pbtrf_wrapper!(
     /// Real Double Precision implementation of pbtrf
-    dpbtrf, f64, f64, "DPBTRF", false
+    dpbtrf,
+    f64,
+    f64,
+    "DPBTRF",
+    false
 );
 pbtrf_wrapper!(
     /// Complex Single Precision implementation of pbtrf
-    cpbtrf, Complex<f32>, f32, "CPBTRF", true
+    cpbtrf,
+    Complex<f32>,
+    f32,
+    "CPBTRF",
+    true
 );
 pbtrf_wrapper!(
     /// Complex Double Precision implementation of pbtrf
-    zpbtrf, Complex<f64>, f64, "ZPBTRF", true
+    zpbtrf,
+    Complex<f64>,
+    f64,
+    "ZPBTRF",
+    true
 );
 
 const NBMAX: usize = 32;
@@ -99,7 +115,7 @@ fn gemm_sub<T: Scalar + Number>(
     bm: &FortranArray<T>,
     cm: &mut FortranArray<T>,
 ) {
-    let mone = T::one().scale_real(-<T::Real as num::One>::one());
+    let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
     let ar = if ta == Trans::NoTranspose { m } else { k };
     let br = if tb == Trans::NoTranspose { k } else { n };
     let _ = gemm(
@@ -129,7 +145,7 @@ fn rk_sub<T: Scalar + Number>(
     am: &FortranArray<T>,
     cm: &mut FortranArray<T>,
 ) {
-    let one = <T::Real as num::One>::one();
+    let one = <T::Real as num_core::One>::one();
     let ar = if nota { n } else { k };
     if cx {
         let _ = herk(
@@ -230,7 +246,7 @@ where
                         true,
                         i2,
                         ib,
-                        one.scale_real(-<R as num::One>::one()),
+                        one.scale_real(-<R as num_core::One>::one()),
                         ab,
                         ix(kd + 1 - ib, i + ib),
                         s,
@@ -302,7 +318,7 @@ where
                         false,
                         i2,
                         ib,
-                        one.scale_real(-<R as num::One>::one()),
+                        one.scale_real(-<R as num_core::One>::one()),
                         ab,
                         ix(1 + ib, i),
                         s,

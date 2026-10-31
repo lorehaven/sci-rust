@@ -36,7 +36,7 @@
 //! resulting real sine is turned back into the complex `sn1 = w * t`. This
 //! function is part of the LAPACK library.
 
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::lae2::lae2;
 
@@ -87,7 +87,7 @@ pub fn zlaev2(
 /// The complex reduction shared by [`claev2`] and [`zlaev2`]: run the real
 /// routine on the real parts and `|b|`, then rotate the real sine back into the
 /// complex plane. Returns `sn1`.
-fn claev2_reduce<T: num::traits::Float>(
+fn claev2_reduce<T: num_core::traits::Float>(
     a: Complex<T>,
     b: Complex<T>,
     c: Complex<T>,
@@ -114,7 +114,7 @@ fn claev2_reduce<T: num::traits::Float>(
 }
 
 /// Returns `(rt1, rt2, cs1, sn1)` for the real symmetric problem.
-pub(crate) fn laev2<T: num::traits::Float>(a: T, b: T, c: T) -> (T, T, T, T) {
+pub(crate) fn laev2<T: num_core::traits::Float>(a: T, b: T, c: T) -> (T, T, T, T) {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

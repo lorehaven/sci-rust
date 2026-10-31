@@ -13,7 +13,7 @@ mod tests {
     #[case::f64_swap(dswap)]
     #[case::c32_swap(cswap)]
     #[case::c64_swap(zswap)]
-    fn test_unit_stride_exchanges_both_vectors<N: Number + num::NumCast>(
+    fn test_unit_stride_exchanges_both_vectors<N: Number + num_core::NumCast>(
         #[case] swap_fn: SwapFn<N>,
     ) {
         let mut x = convert::<f32, N>(&FortranArray::new(&[1., 2., 3.], &[3]));
@@ -34,7 +34,7 @@ mod tests {
     #[case::f64_swap(dswap)]
     #[case::c32_swap(cswap)]
     #[case::c64_swap(zswap)]
-    fn test_opposing_strides<N: Number + num::NumCast>(#[case] swap_fn: SwapFn<N>) {
+    fn test_opposing_strides<N: Number + num_core::NumCast>(#[case] swap_fn: SwapFn<N>) {
         let mut x = convert::<f32, N>(&FortranArray::new(&[1., 2., 3.], &[3]));
         let mut y = convert::<f32, N>(&FortranArray::new(&[7., 8., 9.], &[3]));
 
@@ -53,7 +53,7 @@ mod tests {
     #[rstest]
     #[case::f32_swap(sswap)]
     #[case::f64_swap(dswap)]
-    fn test_zero_length_is_a_no_op<N: Number + num::NumCast>(#[case] swap_fn: SwapFn<N>) {
+    fn test_zero_length_is_a_no_op<N: Number + num_core::NumCast>(#[case] swap_fn: SwapFn<N>) {
         let mut x = convert::<f32, N>(&FortranArray::new(&[1., 2.], &[2]));
         let mut y = convert::<f32, N>(&FortranArray::new(&[7., 8.], &[2]));
         let (x0, y0) = (x.clone(), y.clone());

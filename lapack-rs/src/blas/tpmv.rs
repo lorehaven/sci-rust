@@ -76,8 +76,8 @@ pub fn ctpmv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    ap: &FortranArray<num::complex::Complex<f32>>,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
+    ap: &FortranArray<num_core::complex::Complex<f32>>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
 ) -> Result<()> {
     tpmv(uplo, trans, diag, n, ap, x, incx)
@@ -93,8 +93,8 @@ pub fn ztpmv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    ap: &FortranArray<num::complex::Complex<f64>>,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
+    ap: &FortranArray<num_core::complex::Complex<f64>>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
 ) -> Result<()> {
     tpmv(uplo, trans, diag, n, ap, x, incx)

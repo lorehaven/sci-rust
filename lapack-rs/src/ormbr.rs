@@ -109,19 +109,47 @@ macro_rules! ormbr_wrapper {
 
 ormbr_wrapper!(
     /// Real Single Precision implementation of `ormbr`
-    sormbr, f32, sormqr, sormlq, "SORMQR", "SORMLQ", Trans::ConjugateTranspose, Trans::Transpose
+    sormbr,
+    f32,
+    sormqr,
+    sormlq,
+    "SORMQR",
+    "SORMLQ",
+    Trans::ConjugateTranspose,
+    Trans::Transpose
 );
 ormbr_wrapper!(
     /// Real Double Precision implementation of `ormbr`
-    dormbr, f64, dormqr, dormlq, "DORMQR", "DORMLQ", Trans::ConjugateTranspose, Trans::Transpose
+    dormbr,
+    f64,
+    dormqr,
+    dormlq,
+    "DORMQR",
+    "DORMLQ",
+    Trans::ConjugateTranspose,
+    Trans::Transpose
 );
 ormbr_wrapper!(
     /// Complex Single Precision implementation of `unmbr`
-    cunmbr, num::complex::Complex<f32>, cunmqr, cunmlq, "CUNMQR", "CUNMLQ", Trans::Transpose, Trans::ConjugateTranspose
+    cunmbr,
+    num_core::complex::Complex<f32>,
+    cunmqr,
+    cunmlq,
+    "CUNMQR",
+    "CUNMLQ",
+    Trans::Transpose,
+    Trans::ConjugateTranspose
 );
 ormbr_wrapper!(
     /// Complex Double Precision implementation of `unmbr`
-    zunmbr, num::complex::Complex<f64>, zunmqr, zunmlq, "ZUNMQR", "ZUNMLQ", Trans::Transpose, Trans::ConjugateTranspose
+    zunmbr,
+    num_core::complex::Complex<f64>,
+    zunmqr,
+    zunmlq,
+    "ZUNMQR",
+    "ZUNMLQ",
+    Trans::Transpose,
+    Trans::ConjugateTranspose
 );
 
 /// Copies the `rows x cols` block at 0-based `(r0, c0)` (leading dimension

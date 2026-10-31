@@ -80,12 +80,12 @@ pub fn dsyr2(
 pub fn cher2(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    y: &FortranArray<num::complex::Complex<f32>>,
+    y: &FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
 ) -> Result<()> {
     syr2(true, uplo, n, alpha, x, incx, y, incy, a, lda)
@@ -99,12 +99,12 @@ pub fn cher2(
 pub fn zher2(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    y: &FortranArray<num::complex::Complex<f64>>,
+    y: &FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
 ) -> Result<()> {
     syr2(true, uplo, n, alpha, x, incx, y, incy, a, lda)

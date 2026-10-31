@@ -96,10 +96,10 @@ pub fn ctrsm(
     diag: Diag,
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &mut FortranArray<num::complex::Complex<f32>>,
+    b: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldb: i32,
 ) -> Result<()> {
     trsm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
@@ -117,13 +117,61 @@ pub fn ztrsm(
     diag: Diag,
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &mut FortranArray<num::complex::Complex<f64>>,
+    b: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldb: i32,
 ) -> Result<()> {
     trsm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
+}
+
+/// `B := alpha*inv(op(A))*B` on `W` columns at once, `op` being a transpose
+/// (conjugated unless `noconj`). Each column runs the reference's dot-product
+/// recurrence unchanged; the `W` chains are independent.
+#[allow(clippy::too_many_arguments)]
+fn solve_left_t<N: Number + Scalar, const W: usize>(
+    a: &[N],
+    lda: usize,
+    m: usize,
+    upper: bool,
+    nounit: bool,
+    noconj: bool,
+    alpha: N,
+    mut cols: [&mut [N]; W],
+) {
+    let ca = |v: N| if noconj { v } else { v.conjugate() };
+    let mut step = |i: usize, range: core::ops::Range<usize>| {
+        let a_col = &a[i * lda..i * lda + m];
+        let mut temp = [N::zero(); W];
+        for (t, c) in temp.iter_mut().zip(cols.iter()) {
+            *t = alpha * c[i];
+        }
+        for k in range {
+            let aki = ca(a_col[k]);
+            for (t, c) in temp.iter_mut().zip(cols.iter()) {
+                *t -= aki * c[k];
+            }
+        }
+        if nounit {
+            let aii = ca(a_col[i]);
+            for t in &mut temp {
+                *t = t.fortran_div(aii);
+            }
+        }
+        for (t, c) in temp.iter().zip(cols.iter_mut()) {
+            c[i] = *t;
+        }
+    };
+    if upper {
+        for i in 0..m {
+            step(i, 0..i);
+        }
+    } else {
+        for i in (0..m).rev() {
+            step(i, i + 1..m);
+        }
+    }
 }
 
 pub(crate) fn trsm<N: Number + Scalar>(
@@ -134,11 +182,13 @@ pub(crate) fn trsm<N: Number + Scalar>(
     m: i32,
     n: i32,
     alpha: N,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
-    b: &mut FortranArray<N>,
+    b: &mut impl AsMatMut<N>,
     ldb: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &mut b.as_mat_mut();
     let lside = side == Side::Left;
     let upper = uplo == Uplo::Upper;
     let nounit = diag == Diag::NonUnit;
@@ -185,6 +235,13 @@ pub(crate) fn trsm<N: Number + Scalar>(
     let ca = |v: N| if noconj { v } else { v.conjugate() };
 
     if lside {
+        let (mu, ldau, ldbu) = (
+            m.unsigned_abs() as usize,
+            lda.unsigned_abs() as usize,
+            ldb.unsigned_abs() as usize,
+        );
+        let a_data = a.get_data();
+        let b_data = b.get_data_mut();
         if transa == Trans::NoTranspose {
             // Form B := alpha*inv(A)*B. Column j of B and column k of A are
             // contiguous, so the back/forward-substitution update is an
@@ -192,13 +249,6 @@ pub(crate) fn trsm<N: Number + Scalar>(
             // `b[k,j]` is read out before the tail is written (split borrow), and
             // every operation keeps the reference's order, so the result is
             // bit-for-bit identical.
-            let (mu, ldau, ldbu) = (
-                m.unsigned_abs() as usize,
-                lda.unsigned_abs() as usize,
-                ldb.unsigned_abs() as usize,
-            );
-            let a_data = a.get_data();
-            let b_data = b.get_data_mut();
             if upper {
                 for j in 1..=n {
                     let jb = (j - 1).unsigned_abs() as usize * ldbu;
@@ -241,74 +291,87 @@ pub(crate) fn trsm<N: Number + Scalar>(
                 }
             }
         } else {
-            // Form B := alpha*inv(op(A))*B.
-            if upper {
-                for j in 1..=n {
-                    for i in 1..=m {
-                        let mut temp = alpha * b[(i, j)];
-                        for k in 1..i {
-                            temp -= ca(a[(k, i)]) * b[(k, j)];
-                        }
-                        if nounit {
-                            temp = temp.fortran_div(ca(a[(i, i)]));
-                        }
-                        b[(i, j)] = temp;
-                    }
-                }
-            } else {
-                for j in 1..=n {
-                    for i in (1..=m).rev() {
-                        let mut temp = alpha * b[(i, j)];
-                        for k in i + 1..=m {
-                            temp -= ca(a[(k, i)]) * b[(k, j)];
-                        }
-                        if nounit {
-                            temp = temp.fortran_div(ca(a[(i, i)]));
-                        }
-                        b[(i, j)] = temp;
-                    }
-                }
+            // Form B := alpha*inv(op(A))*B. Each entry is a dot product down a
+            // column of A and a column of B, a chain of dependent subtractions;
+            // columns of B are independent of one another, so four are solved
+            // side by side (each keeping its own order) to hide the latency.
+            let nu = n.unsigned_abs() as usize;
+            let mut j = 0;
+            while j + 4 <= nu {
+                let g = &mut b_data[j * ldbu..];
+                let (c0, r) = g.split_at_mut(ldbu);
+                let (c1, r) = r.split_at_mut(ldbu);
+                let (c2, c3) = r.split_at_mut(ldbu);
+                solve_left_t(
+                    a_data,
+                    ldau,
+                    mu,
+                    upper,
+                    nounit,
+                    noconj,
+                    alpha,
+                    [&mut c0[..mu], &mut c1[..mu], &mut c2[..mu], &mut c3[..mu]],
+                );
+                j += 4;
+            }
+            while j < nu {
+                let c = &mut b_data[j * ldbu..j * ldbu + mu];
+                solve_left_t(a_data, ldau, mu, upper, nounit, noconj, alpha, [c]);
+                j += 1;
             }
         }
     } else {
+        // SIDE = 'R': every update runs down whole columns of B, so each is an
+        // element-wise pass over contiguous column slices (the optimiser
+        // vectorises them). The columns are taken as disjoint borrows; the
+        // operations and their order are those of the indexed reference loops.
+        let (mu, ldbu) = (m.unsigned_abs() as usize, ldb.unsigned_abs() as usize);
+        let b_data = b.get_data_mut();
+        let col = |j: i32| (j - 1).unsigned_abs() as usize * ldbu;
+        let scale = |b: &mut [N], j: i32, s: N| {
+            for x in &mut b[col(j)..col(j) + mu] {
+                *x = s * *x;
+            }
+        };
+        let divide = |b: &mut [N], j: i32, d: N| {
+            for x in &mut b[col(j)..col(j) + mu] {
+                *x = x.fortran_div(d);
+            }
+        };
+        // B(:, dst) -= t * B(:, src), dst != src
+        let update = |b: &mut [N], dst: i32, src: i32, t: N| {
+            let (d, s) = (col(dst), col(src));
+            let (dcol, scol): (&mut [N], &[N]) = if d < s {
+                let (lo, hi) = b.split_at_mut(s);
+                (&mut lo[d..d + mu], &hi[..mu])
+            } else {
+                let (lo, hi) = b.split_at_mut(d);
+                (&mut hi[..mu], &lo[s..s + mu])
+            };
+            for (x, &y) in dcol.iter_mut().zip(scol) {
+                *x -= t * y;
+            }
+        };
         if transa == Trans::NoTranspose {
             // Form B := alpha*B*inv(A).
             if upper {
                 for j in 1..=n {
-                    for i in 1..=m {
-                        b[(i, j)] = alpha * b[(i, j)];
-                    }
+                    scale(b_data, j, alpha);
                     for k in 1..j {
-                        let akj = a[(k, j)];
-                        for i in 1..=m {
-                            let bik = b[(i, k)];
-                            b[(i, j)] -= akj * bik;
-                        }
+                        update(b_data, j, k, a[(k, j)]);
                     }
                     if nounit {
-                        let ajj = a[(j, j)];
-                        for i in 1..=m {
-                            b[(i, j)] = b[(i, j)].fortran_div(ajj);
-                        }
+                        divide(b_data, j, a[(j, j)]);
                     }
                 }
             } else {
                 for j in (1..=n).rev() {
-                    for i in 1..=m {
-                        b[(i, j)] = alpha * b[(i, j)];
-                    }
+                    scale(b_data, j, alpha);
                     for k in j + 1..=n {
-                        let akj = a[(k, j)];
-                        for i in 1..=m {
-                            let bik = b[(i, k)];
-                            b[(i, j)] -= akj * bik;
-                        }
+                        update(b_data, j, k, a[(k, j)]);
                     }
                     if nounit {
-                        let ajj = a[(j, j)];
-                        for i in 1..=m {
-                            b[(i, j)] = b[(i, j)].fortran_div(ajj);
-                        }
+                        divide(b_data, j, a[(j, j)]);
                     }
                 }
             }
@@ -317,40 +380,22 @@ pub(crate) fn trsm<N: Number + Scalar>(
             if upper {
                 for k in (1..=n).rev() {
                     if nounit {
-                        let akk = ca(a[(k, k)]);
-                        for i in 1..=m {
-                            b[(i, k)] = b[(i, k)].fortran_div(akk);
-                        }
+                        divide(b_data, k, ca(a[(k, k)]));
                     }
                     for j in 1..k {
-                        let temp = ca(a[(j, k)]);
-                        for i in 1..=m {
-                            let bik = b[(i, k)];
-                            b[(i, j)] -= temp * bik;
-                        }
+                        update(b_data, j, k, ca(a[(j, k)]));
                     }
-                    for i in 1..=m {
-                        b[(i, k)] = alpha * b[(i, k)];
-                    }
+                    scale(b_data, k, alpha);
                 }
             } else {
                 for k in 1..=n {
                     if nounit {
-                        let akk = ca(a[(k, k)]);
-                        for i in 1..=m {
-                            b[(i, k)] = b[(i, k)].fortran_div(akk);
-                        }
+                        divide(b_data, k, ca(a[(k, k)]));
                     }
                     for j in k + 1..=n {
-                        let temp = ca(a[(j, k)]);
-                        for i in 1..=m {
-                            let bik = b[(i, k)];
-                            b[(i, j)] -= temp * bik;
-                        }
+                        update(b_data, j, k, ca(a[(j, k)]));
                     }
-                    for i in 1..=m {
-                        b[(i, k)] = alpha * b[(i, k)];
-                    }
+                    scale(b_data, k, alpha);
                 }
             }
         }

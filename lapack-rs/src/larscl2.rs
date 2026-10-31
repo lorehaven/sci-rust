@@ -69,7 +69,7 @@ pub fn clarscl2(
     m: i32,
     n: i32,
     d: &FortranArray<f32>,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldx: i32,
 ) -> Result<()> {
     larscl2(m, n, d, x, ldx)
@@ -89,7 +89,7 @@ pub fn zlarscl2(
     m: i32,
     n: i32,
     d: &FortranArray<f64>,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldx: i32,
 ) -> Result<()> {
     larscl2(m, n, d, x, ldx)

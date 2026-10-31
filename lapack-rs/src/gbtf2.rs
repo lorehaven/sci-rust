@@ -40,7 +40,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::ger::ger;
 use crate::error::{LapackError, Result};
@@ -85,19 +85,23 @@ macro_rules! gbtf2_wrapper {
 
 gbtf2_wrapper!(
     /// Real Single Precision implementation of gbtf2
-    sgbtf2, f32
+    sgbtf2,
+    f32
 );
 gbtf2_wrapper!(
     /// Real Double Precision implementation of gbtf2
-    dgbtf2, f64
+    dgbtf2,
+    f64
 );
 gbtf2_wrapper!(
     /// Complex Single Precision implementation of gbtf2
-    cgbtf2, Complex<f32>
+    cgbtf2,
+    Complex<f32>
 );
 gbtf2_wrapper!(
     /// Complex Double Precision implementation of gbtf2
-    zgbtf2, Complex<f64>
+    zgbtf2,
+    Complex<f64>
 );
 
 /// `ab` elementwise swaps of `cnt` entries at stride `s`, starting at
@@ -126,7 +130,7 @@ pub(crate) fn ger_band<T: Scalar + Number>(
         false,
         km as i32,
         nc as i32,
-        T::one().scale_real(-<T::Real as num::One>::one()),
+        T::one().scale_real(-<T::Real as num_core::One>::one()),
         &x,
         1,
         &y,

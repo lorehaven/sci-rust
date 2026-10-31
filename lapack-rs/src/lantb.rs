@@ -33,7 +33,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
+use num_core::Float;
 
 use crate::lassq::{classq, dlassq, slassq, zlassq};
 use crate::options::{Diag, Norm, Uplo};
@@ -53,19 +53,31 @@ macro_rules! lantb_wrapper {
 
 lantb_wrapper!(
     /// Real Single Precision implementation of lantb
-    slantb, f32, f32, slassq
+    slantb,
+    f32,
+    f32,
+    slassq
 );
 lantb_wrapper!(
     /// Real Double Precision implementation of lantb
-    dlantb, f64, f64, dlassq
+    dlantb,
+    f64,
+    f64,
+    dlassq
 );
 lantb_wrapper!(
     /// Complex Single Precision implementation of lantb
-    clantb, num::complex::Complex<f32>, f32, classq
+    clantb,
+    num_core::complex::Complex<f32>,
+    f32,
+    classq
 );
 lantb_wrapper!(
     /// Complex Double Precision implementation of lantb
-    zlantb, num::complex::Complex<f64>, f64, zlassq
+    zlantb,
+    num_core::complex::Complex<f64>,
+    f64,
+    zlassq
 );
 
 fn lantb<T>(
@@ -84,7 +96,10 @@ where
     T::Real: Float + Number,
 {
     type R<T> = <T as Scalar>::Real;
-    let (zero, one) = (<R<T> as num::Zero>::zero(), <R<T> as num::One>::one());
+    let (zero, one) = (
+        <R<T> as num_core::Zero>::zero(),
+        <R<T> as num_core::One>::one(),
+    );
     if n <= 0 {
         return zero;
     }
@@ -177,7 +192,7 @@ where
             if upper {
                 if udiag {
                     scale = one;
-                    sum = <R<T> as num::NumCast>::from(nu).unwrap();
+                    sum = <R<T> as num_core::NumCast>::from(nu).unwrap();
                     if ku > 0 {
                         for j in 2..=nu {
                             let len = (j - 1).min(ku);
@@ -194,7 +209,7 @@ where
                 }
             } else if udiag {
                 scale = one;
-                sum = <R<T> as num::NumCast>::from(nu).unwrap();
+                sum = <R<T> as num_core::NumCast>::from(nu).unwrap();
                 if ku > 0 {
                     for j in 1..nu {
                         let len = (nu - j).min(ku);

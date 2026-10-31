@@ -99,7 +99,7 @@ mod tests {
 
     /// Complex system (`nw = 2`): checks
     /// `(ca*op(A) - (wr+i*wi)*D)*(Xre+i*Xim) = scale*(Bre+i*Bim)`
-    /// entrywise, for `na` in `1..=2`, via `num::complex::Complex`
+    /// entrywise, for `na` in `1..=2`, via `num_core::complex::Complex`
     /// arithmetic.
     fn assert_solves_complex(
         a: &FortranArray<f64>,
@@ -114,7 +114,7 @@ mod tests {
         scale: f64,
         na: i32,
     ) {
-        use num::complex::Complex;
+        use num_core::complex::Complex;
         let d = [d1, d2];
         let w = Complex::new(wr, wi);
         for i in 1..=na {

@@ -78,19 +78,35 @@ macro_rules! orghr_wrapper {
 
 orghr_wrapper!(
     /// Real Single Precision implementation of `orghr`
-    sorghr, sorghr_work_size, f32, "SORGQR", sorgqr
+    sorghr,
+    sorghr_work_size,
+    f32,
+    "SORGQR",
+    sorgqr
 );
 orghr_wrapper!(
     /// Real Double Precision implementation of `orghr`
-    dorghr, dorghr_work_size, f64, "DORGQR", dorgqr
+    dorghr,
+    dorghr_work_size,
+    f64,
+    "DORGQR",
+    dorgqr
 );
 orghr_wrapper!(
     /// Complex Single Precision implementation of `unghr`
-    cunghr, cunghr_work_size, num::complex::Complex<f32>, "CUNGQR", cungqr
+    cunghr,
+    cunghr_work_size,
+    num_core::complex::Complex<f32>,
+    "CUNGQR",
+    cungqr
 );
 orghr_wrapper!(
     /// Complex Double Precision implementation of `unghr`
-    zunghr, zunghr_work_size, num::complex::Complex<f64>, "ZUNGQR", zungqr
+    zunghr,
+    zunghr_work_size,
+    num_core::complex::Complex<f64>,
+    "ZUNGQR",
+    zungqr
 );
 
 #[allow(

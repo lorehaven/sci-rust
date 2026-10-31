@@ -33,7 +33,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::geqrt::Larfg;
 use crate::helpers::blocks::{vget, vput};
@@ -55,19 +55,27 @@ macro_rules! latrz_wrapper {
 
 latrz_wrapper!(
     /// Real Single Precision implementation of latrz
-    slatrz, f32, slarfg
+    slatrz,
+    f32,
+    slarfg
 );
 latrz_wrapper!(
     /// Real Double Precision implementation of latrz
-    dlatrz, f64, dlarfg
+    dlatrz,
+    f64,
+    dlarfg
 );
 latrz_wrapper!(
     /// Complex Single Precision implementation of latrz
-    clatrz, Complex<f32>, clarfg
+    clatrz,
+    Complex<f32>,
+    clarfg
 );
 latrz_wrapper!(
     /// Complex Double Precision implementation of latrz
-    zlatrz, Complex<f64>, zlarfg
+    zlatrz,
+    Complex<f64>,
+    zlarfg
 );
 
 /// The kernel on raw slices (so the blocked driver can call it on a window).

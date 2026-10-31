@@ -89,11 +89,17 @@ macro_rules! laed9_wrapper {
 
 laed9_wrapper!(
     /// Real Single Precision implementation of laed9
-    slaed9, f32, slaed4_k, snrm2
+    slaed9,
+    f32,
+    slaed4_k,
+    snrm2
 );
 laed9_wrapper!(
     /// Real Double Precision implementation of laed9
-    dlaed9, f64, dlaed4_k, dnrm2
+    dlaed9,
+    f64,
+    dlaed4_k,
+    dnrm2
 );
 
 fn sign<R: RealScalar>(mag: R, s: R) -> R {

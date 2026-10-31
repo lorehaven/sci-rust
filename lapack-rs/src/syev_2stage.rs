@@ -38,7 +38,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::vector;
@@ -210,7 +210,7 @@ macro_rules! syev_2stage_fn {
             $($rw: &mut FortranArray<$r>,)?
         ) -> Result<i32> {
             let kit = $kit;
-            let mut rw_dummy = vector(&[<$r as num::Zero>::zero()]);
+            let mut rw_dummy = vector(&[<$r as num_core::Zero>::zero()]);
             $(let _ = &$rw;)?
             syev_2stage(jobz, uplo, n, a, lda, w, work, &kit, &mut rw_dummy)
         }
@@ -227,23 +227,95 @@ macro_rules! syev_2stage_fn {
 
 syev_2stage_fn!(
     /// Real Single Precision implementation of `syev_2stage`
-    ssyev_2stage, ssyev_2stage_work_size, f32, f32,
-    kit!(f32, f32, false, "SSYTRD_2STAGE", "SSYEVR", slamch, single_roundup, ssytrd_2stage, ssterf, sstebz, slansy, slansy, slascl), []
+    ssyev_2stage,
+    ssyev_2stage_work_size,
+    f32,
+    f32,
+    kit!(
+        f32,
+        f32,
+        false,
+        "SSYTRD_2STAGE",
+        "SSYEVR",
+        slamch,
+        single_roundup,
+        ssytrd_2stage,
+        ssterf,
+        sstebz,
+        slansy,
+        slansy,
+        slascl
+    ),
+    []
 );
 syev_2stage_fn!(
     /// Real Double Precision implementation of `syev_2stage`
-    dsyev_2stage, dsyev_2stage_work_size, f64, f64,
-    kit!(f64, f64, false, "DSYTRD_2STAGE", "DSYEVR", dlamch, double_roundup, dsytrd_2stage, dsterf, dstebz, dlansy, dlansy, dlascl), []
+    dsyev_2stage,
+    dsyev_2stage_work_size,
+    f64,
+    f64,
+    kit!(
+        f64,
+        f64,
+        false,
+        "DSYTRD_2STAGE",
+        "DSYEVR",
+        dlamch,
+        double_roundup,
+        dsytrd_2stage,
+        dsterf,
+        dstebz,
+        dlansy,
+        dlansy,
+        dlascl
+    ),
+    []
 );
 syev_2stage_fn!(
     /// Complex Single Precision implementation of `heev_2stage`
-    cheev_2stage, cheev_2stage_work_size, Complex<f32>, f32,
-    kit!(Complex<f32>, f32, true, "CHETRD_2STAGE", "CHEEVR", slamch, single_roundup, chetrd_2stage, ssterf, sstebz, clanhe, clansy, clascl), [rwork]
+    cheev_2stage,
+    cheev_2stage_work_size,
+    Complex<f32>,
+    f32,
+    kit!(
+        Complex<f32>,
+        f32,
+        true,
+        "CHETRD_2STAGE",
+        "CHEEVR",
+        slamch,
+        single_roundup,
+        chetrd_2stage,
+        ssterf,
+        sstebz,
+        clanhe,
+        clansy,
+        clascl
+    ),
+    [rwork]
 );
 syev_2stage_fn!(
     /// Complex Double Precision implementation of `heev_2stage`
-    zheev_2stage, zheev_2stage_work_size, Complex<f64>, f64,
-    kit!(Complex<f64>, f64, true, "ZHETRD_2STAGE", "ZHEEVR", dlamch, double_roundup, zhetrd_2stage, dsterf, dstebz, zlanhe, zlansy, zlascl), [rwork]
+    zheev_2stage,
+    zheev_2stage_work_size,
+    Complex<f64>,
+    f64,
+    kit!(
+        Complex<f64>,
+        f64,
+        true,
+        "ZHETRD_2STAGE",
+        "ZHEEVR",
+        dlamch,
+        double_roundup,
+        zhetrd_2stage,
+        dsterf,
+        dstebz,
+        zlanhe,
+        zlansy,
+        zlascl
+    ),
+    [rwork]
 );
 
 fn syev_2stage<T: Scalar<Real = R> + Number, R: RealScalar>(
@@ -342,7 +414,7 @@ macro_rules! syevd_2stage_fn {
             iwork: &mut FortranArray<i32>,
         ) -> Result<i32> {
             let kit = $kit;
-            let mut rw_dummy = vector(&[<$r as num::Zero>::zero()]);
+            let mut rw_dummy = vector(&[<$r as num_core::Zero>::zero()]);
             let rw_ref: &mut FortranArray<$r> = &mut rw_dummy;
             $(let rw_ref: &mut FortranArray<$r> = &mut *$rw;)?
             syevd_2stage(jobz, uplo, n, a, lda, w, work, rw_ref, iwork, &kit)
@@ -371,23 +443,95 @@ fn syevd_sizes<T: Number, R: RealScalar>(kit: &Kit<T, R>, n: i32) -> (i32, i32, 
 
 syevd_2stage_fn!(
     /// Real Single Precision implementation of `syevd_2stage`
-    ssyevd_2stage, ssyevd_2stage_work_size, f32, f32,
-    kit!(f32, f32, false, "SSYTRD_2STAGE", "SSYEVR", slamch, single_roundup, ssytrd_2stage, ssterf, sstebz, slansy, slansy, slascl), []
+    ssyevd_2stage,
+    ssyevd_2stage_work_size,
+    f32,
+    f32,
+    kit!(
+        f32,
+        f32,
+        false,
+        "SSYTRD_2STAGE",
+        "SSYEVR",
+        slamch,
+        single_roundup,
+        ssytrd_2stage,
+        ssterf,
+        sstebz,
+        slansy,
+        slansy,
+        slascl
+    ),
+    []
 );
 syevd_2stage_fn!(
     /// Real Double Precision implementation of `syevd_2stage`
-    dsyevd_2stage, dsyevd_2stage_work_size, f64, f64,
-    kit!(f64, f64, false, "DSYTRD_2STAGE", "DSYEVR", dlamch, double_roundup, dsytrd_2stage, dsterf, dstebz, dlansy, dlansy, dlascl), []
+    dsyevd_2stage,
+    dsyevd_2stage_work_size,
+    f64,
+    f64,
+    kit!(
+        f64,
+        f64,
+        false,
+        "DSYTRD_2STAGE",
+        "DSYEVR",
+        dlamch,
+        double_roundup,
+        dsytrd_2stage,
+        dsterf,
+        dstebz,
+        dlansy,
+        dlansy,
+        dlascl
+    ),
+    []
 );
 syevd_2stage_fn!(
     /// Complex Single Precision implementation of `heevd_2stage`
-    cheevd_2stage, cheevd_2stage_work_size, Complex<f32>, f32,
-    kit!(Complex<f32>, f32, true, "CHETRD_2STAGE", "CHEEVR", slamch, single_roundup, chetrd_2stage, ssterf, sstebz, clanhe, clansy, clascl), [rwork]
+    cheevd_2stage,
+    cheevd_2stage_work_size,
+    Complex<f32>,
+    f32,
+    kit!(
+        Complex<f32>,
+        f32,
+        true,
+        "CHETRD_2STAGE",
+        "CHEEVR",
+        slamch,
+        single_roundup,
+        chetrd_2stage,
+        ssterf,
+        sstebz,
+        clanhe,
+        clansy,
+        clascl
+    ),
+    [rwork]
 );
 syevd_2stage_fn!(
     /// Complex Double Precision implementation of `heevd_2stage`
-    zheevd_2stage, zheevd_2stage_work_size, Complex<f64>, f64,
-    kit!(Complex<f64>, f64, true, "ZHETRD_2STAGE", "ZHEEVR", dlamch, double_roundup, zhetrd_2stage, dsterf, dstebz, zlanhe, zlansy, zlascl), [rwork]
+    zheevd_2stage,
+    zheevd_2stage_work_size,
+    Complex<f64>,
+    f64,
+    kit!(
+        Complex<f64>,
+        f64,
+        true,
+        "ZHETRD_2STAGE",
+        "ZHEEVR",
+        dlamch,
+        double_roundup,
+        zhetrd_2stage,
+        dsterf,
+        dstebz,
+        zlanhe,
+        zlansy,
+        zlascl
+    ),
+    [rwork]
 );
 
 fn syevd_2stage<T: Scalar<Real = R> + Number, R: RealScalar>(
@@ -523,7 +667,7 @@ macro_rules! syevxr_2stage_fn {
             iwork: &mut FortranArray<i32>,
         ) -> Result<i32> {
             let kit = $kit;
-            let mut rw_dummy = vector(&[<$r as num::Zero>::zero()]);
+            let mut rw_dummy = vector(&[<$r as num_core::Zero>::zero()]);
             let rw_ref: &mut FortranArray<$r> = &mut rw_dummy;
             $(let rw_ref: &mut FortranArray<$r> = &mut *$rw;)?
             $(let _ = &$extra;)*

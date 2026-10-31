@@ -43,8 +43,8 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::blas::axpy::axpy_loop;
 use crate::blas::dot::dot;
@@ -87,19 +87,35 @@ macro_rules! latbs_wrapper {
 
 latbs_wrapper!(
     /// Real Single Precision implementation of latbs
-    slatbs, f32, f32, false, |a: f32, b: f32| a / b
+    slatbs,
+    f32,
+    f32,
+    false,
+    |a: f32, b: f32| a / b
 );
 latbs_wrapper!(
     /// Real Double Precision implementation of latbs
-    dlatbs, f64, f64, false, |a: f64, b: f64| a / b
+    dlatbs,
+    f64,
+    f64,
+    false,
+    |a: f64, b: f64| a / b
 );
 latbs_wrapper!(
     /// Complex Single Precision implementation of latbs
-    clatbs, Complex<f32>, f32, true, cladiv
+    clatbs,
+    Complex<f32>,
+    f32,
+    true,
+    cladiv
 );
 latbs_wrapper!(
     /// Complex Double Precision implementation of latbs
-    zlatbs, Complex<f64>, f64, true, zladiv
+    zlatbs,
+    Complex<f64>,
+    f64,
+    true,
+    zladiv
 );
 
 pub(crate) fn latbs<T>(
@@ -122,8 +138,8 @@ where
 {
     type R<T> = <T as Scalar>::Real;
     let ab = ab_fa.get_data();
-    let zero = <R<T> as num::Zero>::zero();
-    let one = <R<T> as num::One>::one();
+    let zero = <R<T> as num_core::Zero>::zero();
+    let one = <R<T> as num_core::One>::one();
     let two = one + one;
     let half = one / two;
     let (czero, cone) = (T::zero(), T::one());

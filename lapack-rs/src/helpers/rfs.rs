@@ -16,7 +16,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
+use num_core::Float;
 
 use crate::helpers::blocks::vector;
 
@@ -47,7 +47,7 @@ pub(crate) fn backward_error<T: Scalar + Number>(
     bnd: &[T::Real],
     c: &Consts<T::Real>,
 ) -> T::Real {
-    let mut s = <T::Real as num::Zero>::zero();
+    let mut s = <T::Real as num_core::Zero>::zero();
     for i in 0..res.len() {
         if bnd[i] > c.safe2 {
             s = s.max(res[i].abs1() / bnd[i]);
@@ -82,11 +82,11 @@ pub(crate) fn scale_by_bounds<T: Scalar + Number>(res: &mut [T], bnd: &[T::Real]
 
 /// `FERR = FERR / max_i |x_i|` (unless that max is zero).
 pub(crate) fn finish_ferr<T: Scalar + Number>(x: &[T], ferr: &mut T::Real) {
-    let mut lstres = <T::Real as num::Zero>::zero();
+    let mut lstres = <T::Real as num_core::Zero>::zero();
     for v in x {
         lstres = lstres.max(v.abs1());
     }
-    if lstres != <T::Real as num::Zero>::zero() {
+    if lstres != <T::Real as num_core::Zero>::zero() {
         *ferr = *ferr / lstres;
     }
 }

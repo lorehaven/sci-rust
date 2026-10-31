@@ -12,8 +12,8 @@
 //! rather than the polar one. This is both closer to the reference and more
 //! accurate.
 
-use num::complex::Complex;
-use num::traits::Float;
+use num_core::complex::Complex;
+use num_core::traits::Float;
 
 /// Complex division matching libgcc's `__divdc3`/`__divsc3`, which is what
 /// gfortran emits for a complex divide.
@@ -93,7 +93,7 @@ mod tests {
     #![allow(clippy::float_cmp)]
 
     use super::{cdiv, csqrt};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// The property that motivates `cdiv`: Smith's algorithm factors out the
     /// larger component, so a divisor whose square would overflow still gives

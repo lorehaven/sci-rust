@@ -59,7 +59,7 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jacobi::Ops;
@@ -113,11 +113,17 @@ macro_rules! tgevc_wrapper {
 
 tgevc_wrapper!(
     /// Real Single Precision implementation of tgevc
-    stgevc, f32, slaln2, slamch
+    stgevc,
+    f32,
+    slaln2,
+    slamch
 );
 tgevc_wrapper!(
     /// Real Double Precision implementation of tgevc
-    dtgevc, f64, dlaln2, dlamch
+    dtgevc,
+    f64,
+    dlaln2,
+    dlamch
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -906,11 +912,17 @@ macro_rules! tgevc_complex_wrapper {
 
 tgevc_complex_wrapper!(
     /// Complex Single Precision implementation of tgevc
-    ctgevc, f32, cladiv, slamch
+    ctgevc,
+    f32,
+    cladiv,
+    slamch
 );
 tgevc_complex_wrapper!(
     /// Complex Double Precision implementation of tgevc
-    ztgevc, f64, zladiv, dlamch
+    ztgevc,
+    f64,
+    zladiv,
+    dlamch
 );
 
 #[allow(clippy::too_many_arguments)]

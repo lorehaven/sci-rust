@@ -59,8 +59,8 @@ pub fn drscl(n: i32, sa: f64, sx: &mut FortranArray<f64>, incx: i32) {
 /// Complex Single Precision implementation of crscl
 pub fn crscl(
     n: i32,
-    a: num::complex::Complex<f32>,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
+    a: num_core::complex::Complex<f32>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
 ) {
     crscl_generic(
@@ -79,8 +79,8 @@ pub fn crscl(
 /// Complex Double Precision implementation of zrscl
 pub fn zrscl(
     n: i32,
-    a: num::complex::Complex<f64>,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
+    a: num_core::complex::Complex<f64>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
 ) {
     crscl_generic(
@@ -100,14 +100,19 @@ pub fn zrscl(
 #[allow(clippy::too_many_arguments)]
 fn crscl_generic<R: RealScalar>(
     n: i32,
-    a: num::complex::Complex<R>,
-    x: &mut FortranArray<num::complex::Complex<R>>,
+    a: num_core::complex::Complex<R>,
+    x: &mut FortranArray<num_core::complex::Complex<R>>,
     incx: i32,
     safmin: R,
     ov: R,
-    rscl_real_by: fn(i32, R, &mut FortranArray<num::complex::Complex<R>>, i32),
-    cscal: fn(i32, num::complex::Complex<R>, &mut FortranArray<num::complex::Complex<R>>, i32),
-    csscal: fn(i32, R, &mut FortranArray<num::complex::Complex<R>>, i32),
+    rscl_real_by: fn(i32, R, &mut FortranArray<num_core::complex::Complex<R>>, i32),
+    cscal: fn(
+        i32,
+        num_core::complex::Complex<R>,
+        &mut FortranArray<num_core::complex::Complex<R>>,
+        i32,
+    ),
+    csscal: fn(i32, R, &mut FortranArray<num_core::complex::Complex<R>>, i32),
 ) {
     if n <= 0 {
         return;
@@ -129,12 +134,22 @@ fn crscl_generic<R: RealScalar>(
         // case, but with the sign/axis flipped onto the imaginary part.
         if absi > safmax {
             csscal(n, safmin, x, incx);
-            cscal(n, num::complex::Complex::new(zero, -safmax / ai), x, incx);
+            cscal(
+                n,
+                num_core::complex::Complex::new(zero, -safmax / ai),
+                x,
+                incx,
+            );
         } else if absi < safmin {
-            cscal(n, num::complex::Complex::new(zero, -safmin / ai), x, incx);
+            cscal(
+                n,
+                num_core::complex::Complex::new(zero, -safmin / ai),
+                x,
+                incx,
+            );
             csscal(n, safmax, x, incx);
         } else {
-            cscal(n, num::complex::Complex::new(zero, -one / ai), x, incx);
+            cscal(n, num_core::complex::Complex::new(zero, -one / ai), x, incx);
         }
         return;
     }
@@ -150,7 +165,7 @@ fn crscl_generic<R: RealScalar>(
         // Both alphaR and alphaI are very small.
         cscal(
             n,
-            num::complex::Complex::new(safmin / ur, -safmin / ui),
+            num_core::complex::Complex::new(safmin / ur, -safmin / ui),
             x,
             incx,
         );
@@ -158,7 +173,12 @@ fn crscl_generic<R: RealScalar>(
     } else if ur.abs() > safmax || ui.abs() > safmax {
         if absr > ov || absi > ov {
             // Alpha's real and imaginary parts are both already infinite.
-            cscal(n, num::complex::Complex::new(one / ur, -one / ui), x, incx);
+            cscal(
+                n,
+                num_core::complex::Complex::new(one / ur, -one / ui),
+                x,
+                incx,
+            );
         } else {
             csscal(n, safmin, x, incx);
             if ur.abs() > ov || ui.abs() > ov {
@@ -171,17 +191,27 @@ fn crscl_generic<R: RealScalar>(
                     ur = (safmin * ar) + ai * ((safmin * ai) / ar);
                     ui = (safmin * ai) + safmin * (ar * (ar / ai));
                 }
-                cscal(n, num::complex::Complex::new(one / ur, -one / ui), x, incx);
+                cscal(
+                    n,
+                    num_core::complex::Complex::new(one / ur, -one / ui),
+                    x,
+                    incx,
+                );
             } else {
                 cscal(
                     n,
-                    num::complex::Complex::new(safmax / ur, -safmax / ui),
+                    num_core::complex::Complex::new(safmax / ur, -safmax / ui),
                     x,
                     incx,
                 );
             }
         }
     } else {
-        cscal(n, num::complex::Complex::new(one / ur, -one / ui), x, incx);
+        cscal(
+            n,
+            num_core::complex::Complex::new(one / ur, -one / ui),
+            x,
+            incx,
+        );
     }
 }

@@ -48,7 +48,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jsv::Jsv;
@@ -91,27 +91,51 @@ macro_rules! sysv_wrapper {
 
 sysv_wrapper!(
     /// Real Single Precision implementation of sysv
-    ssysv, ssysv_work_size, f32, false, "SSYTRF"
+    ssysv,
+    ssysv_work_size,
+    f32,
+    false,
+    "SSYTRF"
 );
 sysv_wrapper!(
     /// Real Double Precision implementation of sysv
-    dsysv, dsysv_work_size, f64, false, "DSYTRF"
+    dsysv,
+    dsysv_work_size,
+    f64,
+    false,
+    "DSYTRF"
 );
 sysv_wrapper!(
     /// Complex Single Precision implementation of sysv (symmetric)
-    csysv, csysv_work_size, Complex<f32>, false, "CSYTRF"
+    csysv,
+    csysv_work_size,
+    Complex<f32>,
+    false,
+    "CSYTRF"
 );
 sysv_wrapper!(
     /// Complex Double Precision implementation of sysv (symmetric)
-    zsysv, zsysv_work_size, Complex<f64>, false, "ZSYTRF"
+    zsysv,
+    zsysv_work_size,
+    Complex<f64>,
+    false,
+    "ZSYTRF"
 );
 sysv_wrapper!(
     /// Complex Single Precision implementation of hesv (Hermitian)
-    chesv, chesv_work_size, Complex<f32>, true, "CHETRF"
+    chesv,
+    chesv_work_size,
+    Complex<f32>,
+    true,
+    "CHETRF"
 );
 sysv_wrapper!(
     /// Complex Double Precision implementation of hesv (Hermitian)
-    zhesv, zhesv_work_size, Complex<f64>, true, "ZHETRF"
+    zhesv,
+    zhesv_work_size,
+    Complex<f64>,
+    true,
+    "ZHETRF"
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -130,7 +154,7 @@ fn sysv<T>(
 ) -> i32
 where
     T: PtElem + Jsv,
-    T::Real: num::Float,
+    T::Real: num_core::Float,
 {
     let lwork = work.len();
     let lwkopt = if n == 0 {
@@ -155,6 +179,6 @@ where
             sytrs2::<T>(herm, uplo, n, nrhs, a, lda, ipiv, b, ldb, work);
         }
     }
-    work[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     info
 }

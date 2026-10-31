@@ -38,7 +38,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::Result;
 use crate::options::Uplo;
@@ -68,17 +68,29 @@ macro_rules! pbsv_wrapper {
 
 pbsv_wrapper!(
     /// Real Single Precision implementation of pbsv
-    spbsv, f32, "SPBTRF", false
+    spbsv,
+    f32,
+    "SPBTRF",
+    false
 );
 pbsv_wrapper!(
     /// Real Double Precision implementation of pbsv
-    dpbsv, f64, "DPBTRF", false
+    dpbsv,
+    f64,
+    "DPBTRF",
+    false
 );
 pbsv_wrapper!(
     /// Complex Single Precision implementation of pbsv
-    cpbsv, Complex<f32>, "CPBTRF", true
+    cpbsv,
+    Complex<f32>,
+    "CPBTRF",
+    true
 );
 pbsv_wrapper!(
     /// Complex Double Precision implementation of pbsv
-    zpbsv, Complex<f64>, "ZPBTRF", true
+    zpbsv,
+    Complex<f64>,
+    "ZPBTRF",
+    true
 );

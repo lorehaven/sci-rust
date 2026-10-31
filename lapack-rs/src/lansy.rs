@@ -75,7 +75,7 @@ pub fn clansy(
     norm: Norm,
     uplo: Uplo,
     n: i32,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
     work: &mut FortranArray<f32>,
 ) -> f32 {
@@ -88,7 +88,7 @@ pub fn zlansy(
     norm: Norm,
     uplo: Uplo,
     n: i32,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
     work: &mut FortranArray<f64>,
 ) -> f64 {

@@ -75,7 +75,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::iamax::{idamax, isamax};
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
@@ -311,11 +311,17 @@ macro_rules! real_api {
 
 real_api!(
     /// Real Single Precision implementation of `geevx`
-    sgeevx, sgeevx_work_size, f32, r_fns_s
+    sgeevx,
+    sgeevx_work_size,
+    f32,
+    r_fns_s
 );
 real_api!(
     /// Real Double Precision implementation of `geevx`
-    dgeevx, dgeevx_work_size, f64, r_fns_d
+    dgeevx,
+    dgeevx_work_size,
+    f64,
+    r_fns_d
 );
 
 /// `(maxwrk, minwrk)`.
@@ -871,11 +877,19 @@ macro_rules! complex_api {
 
 complex_api!(
     /// Complex Single Precision implementation of `geevx`
-    cgeevx, cgeevx_work_size, Complex<f32>, f32, c_fns_c
+    cgeevx,
+    cgeevx_work_size,
+    Complex<f32>,
+    f32,
+    c_fns_c
 );
 complex_api!(
     /// Complex Double Precision implementation of `geevx`
-    zgeevx, zgeevx_work_size, Complex<f64>, f64, c_fns_z
+    zgeevx,
+    zgeevx_work_size,
+    Complex<f64>,
+    f64,
+    c_fns_z
 );
 
 /// `(maxwrk, minwrk)`.

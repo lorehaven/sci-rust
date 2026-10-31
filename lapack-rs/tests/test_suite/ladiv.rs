@@ -6,7 +6,7 @@ mod tests {
     #![allow(clippy::float_cmp)]
 
     use lapack_rs::ladiv::{cladiv, dladiv, zladiv};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     #[test]
     fn real_division() {

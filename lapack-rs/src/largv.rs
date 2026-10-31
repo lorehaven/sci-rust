@@ -38,7 +38,7 @@
 use crate::helpers::GfMaxMin;
 use crate::helpers::cells::{CellView, Vec1};
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 use std::cell::Cell;
 
 use crate::lamch::{MachineParam, dlamch, slamch};

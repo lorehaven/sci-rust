@@ -40,7 +40,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::iamax::{icamax, idamax, isamax, izamax};
 use crate::blas::tbmv::tbmv;
@@ -84,7 +84,7 @@ macro_rules! tbtrs_wrapper {
             if n == 0 {
                 return Ok(0);
             }
-            let zero = <$t as num::Zero>::zero();
+            let zero = <$t as num_core::Zero>::zero();
             if diag == Diag::NonUnit {
                 let row = if uplo == Uplo::Upper { kd as usize } else { 0 };
                 for info in 1..=n as usize {
@@ -106,19 +106,23 @@ macro_rules! tbtrs_wrapper {
 
 tbtrs_wrapper!(
     /// Real Single Precision implementation of tbtrs
-    stbtrs, f32
+    stbtrs,
+    f32
 );
 tbtrs_wrapper!(
     /// Real Double Precision implementation of tbtrs
-    dtbtrs, f64
+    dtbtrs,
+    f64
 );
 tbtrs_wrapper!(
     /// Complex Single Precision implementation of tbtrs
-    ctbtrs, Complex<f32>
+    ctbtrs,
+    Complex<f32>
 );
 tbtrs_wrapper!(
     /// Complex Double Precision implementation of tbtrs
-    ztbtrs, Complex<f64>
+    ztbtrs,
+    Complex<f64>
 );
 
 const fn check_tb(norm: Norm, n: i32, kd: i32, ldab: i32) -> Result<bool> {
@@ -272,19 +276,47 @@ macro_rules! tbcon_complex {
 
 tbcon_real!(
     /// Real Single Precision implementation of tbcon
-    stbcon, f32, slamch, slacn2, slatbs, isamax, srscl, slantb
+    stbcon,
+    f32,
+    slamch,
+    slacn2,
+    slatbs,
+    isamax,
+    srscl,
+    slantb
 );
 tbcon_real!(
     /// Real Double Precision implementation of tbcon
-    dtbcon, f64, dlamch, dlacn2, dlatbs, idamax, drscl, dlantb
+    dtbcon,
+    f64,
+    dlamch,
+    dlacn2,
+    dlatbs,
+    idamax,
+    drscl,
+    dlantb
 );
 tbcon_complex!(
     /// Complex Single Precision implementation of tbcon
-    ctbcon, f32, slamch, clacn2, clatbs, icamax, csrscl, clantb
+    ctbcon,
+    f32,
+    slamch,
+    clacn2,
+    clatbs,
+    icamax,
+    csrscl,
+    clantb
 );
 tbcon_complex!(
     /// Complex Double Precision implementation of tbcon
-    ztbcon, f64, dlamch, zlacn2, zlatbs, izamax, zdrscl, zlantb
+    ztbcon,
+    f64,
+    dlamch,
+    zlacn2,
+    zlatbs,
+    izamax,
+    zdrscl,
+    zlantb
 );
 
 macro_rules! tbrfs_real {
@@ -334,11 +366,15 @@ macro_rules! tbrfs_real {
 
 tbrfs_real!(
     /// Real Single Precision implementation of tbrfs
-    stbrfs, f32, slacn2
+    stbrfs,
+    f32,
+    slacn2
 );
 tbrfs_real!(
     /// Real Double Precision implementation of tbrfs
-    dtbrfs, f64, dlacn2
+    dtbrfs,
+    f64,
+    dlacn2
 );
 
 macro_rules! tbrfs_complex {
@@ -385,11 +421,15 @@ macro_rules! tbrfs_complex {
 
 tbrfs_complex!(
     /// Complex Single Precision implementation of tbrfs
-    ctbrfs, f32, clacn2
+    ctbrfs,
+    f32,
+    clacn2
 );
 tbrfs_complex!(
     /// Complex Double Precision implementation of tbrfs
-    ztbrfs, f64, zlacn2
+    ztbrfs,
+    f64,
+    zlacn2
 );
 
 fn tbrfs<T, L>(
@@ -433,7 +473,10 @@ where
     } else if ldx < 1.max(n) {
         return bad(12, "LDX must be at least max(1, N)");
     }
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let (nu, rh, ld, ldbu, ldxu, kdu) = (
         n as usize,
         nrhs as usize,

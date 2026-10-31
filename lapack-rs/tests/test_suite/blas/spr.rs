@@ -3,7 +3,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::spr::*;
     use lapack_rs::options::Uplo;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// `A := x*xᵀ` packed, upper, x=[1,2,3]. ap = [1, 2,4, 3,6,9].
     #[test]

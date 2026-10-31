@@ -18,7 +18,7 @@
 #![allow(clippy::cast_sign_loss, clippy::too_many_arguments)]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::helpers::jacobi::Ops;
 use crate::options::Equed;
@@ -38,19 +38,23 @@ macro_rules! laqge_wrapper {
 
 laqge_wrapper!(
     /// Real Single Precision implementation of laqge
-    slaqge, f32
+    slaqge,
+    f32
 );
 laqge_wrapper!(
     /// Real Double Precision implementation of laqge
-    dlaqge, f64
+    dlaqge,
+    f64
 );
 laqge_wrapper!(
     /// Complex Single Precision implementation of laqge
-    claqge, Complex<f32>
+    claqge,
+    Complex<f32>
 );
 laqge_wrapper!(
     /// Complex Double Precision implementation of laqge
-    zlaqge, Complex<f64>
+    zlaqge,
+    Complex<f64>
 );
 
 fn laqge<T>(
@@ -72,8 +76,8 @@ where
         return Equed::None;
     }
     let (mu, nu, ld) = (m as usize, n as usize, lda as usize);
-    let one = <T::Real as num::One>::one();
-    let thresh = <T::Real as num::NumCast>::from(0.1).unwrap();
+    let one = <T::Real as num_core::One>::one();
+    let thresh = <T::Real as num_core::NumCast>::from(0.1).unwrap();
     let small = <T::Real as Ops>::safe_min() / (<T::Real as Ops>::eps() + <T::Real as Ops>::eps());
     let large = one / small;
     if rowcnd >= thresh && amax >= small && amax <= large {

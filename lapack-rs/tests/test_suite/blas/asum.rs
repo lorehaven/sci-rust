@@ -28,9 +28,9 @@ mod tests {
     fn test_complex_uses_the_one_norm_not_the_modulus() {
         let cx = FortranArray::new(
             &[
-                num::complex::Complex::new(3.0_f32, -4.0),
-                num::complex::Complex::new(1.0, 1.0),
-                num::complex::Complex::new(0.0, 2.0),
+                num_core::complex::Complex::new(3.0_f32, -4.0),
+                num_core::complex::Complex::new(1.0, 1.0),
+                num_core::complex::Complex::new(0.0, 2.0),
             ],
             &[3],
         );
@@ -39,7 +39,7 @@ mod tests {
 
     #[test]
     fn test_complex_double_precision() {
-        let cx = FortranArray::new(&[num::complex::Complex::new(3.0_f64, -4.0)], &[1]);
+        let cx = FortranArray::new(&[num_core::complex::Complex::new(3.0_f64, -4.0)], &[1]);
         assert_eq!(dzasum(1, &cx, 1), 7.0);
     }
 

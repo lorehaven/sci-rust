@@ -45,7 +45,7 @@ use crate::lapy2::lapy2;
 /// Fortran `SIGN(a, b)`: `|a|` carrying the sign of `b` (with `-0.0`
 /// counting as negative, matching gfortran) - same helper as
 /// [`crate::lasv2`]'s `fsign`.
-fn fsign<T: num::traits::Float>(a: T, b: T) -> T {
+fn fsign<T: num_core::traits::Float>(a: T, b: T) -> T {
     a.abs().copysign(b)
 }
 
@@ -99,7 +99,7 @@ pub fn dlanv2(
 
 #[allow(clippy::float_cmp, clippy::suboptimal_flops, clippy::too_many_lines)]
 #[allow(clippy::type_complexity)]
-fn lanv2<T: num::traits::Float>(
+fn lanv2<T: num_core::traits::Float>(
     mut a: T,
     mut b: T,
     mut c: T,

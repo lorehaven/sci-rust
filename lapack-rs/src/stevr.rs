@@ -163,11 +163,27 @@ macro_rules! stevr_wrapper {
 
 stevr_wrapper!(
     /// Real Single Precision implementation of `stevr`
-    sstevr, f32, slamch, "SSTEVR", slanst, ssterf, sstemr, sstebz, sstein
+    sstevr,
+    f32,
+    slamch,
+    "SSTEVR",
+    slanst,
+    ssterf,
+    sstemr,
+    sstebz,
+    sstein
 );
 stevr_wrapper!(
     /// Real Double Precision implementation of `stevr`
-    dstevr, f64, dlamch, "DSTEVR", dlanst, dsterf, dstemr, dstebz, dstein
+    dstevr,
+    f64,
+    dlamch,
+    "DSTEVR",
+    dlanst,
+    dsterf,
+    dstemr,
+    dstebz,
+    dstein
 );
 
 /// `(lwork, liwork)` the routine requires.

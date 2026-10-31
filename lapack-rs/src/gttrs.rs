@@ -37,7 +37,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::options::Trans;
@@ -74,19 +74,27 @@ macro_rules! gttrs_wrapper {
 
 gttrs_wrapper!(
     /// Real Single Precision implementation of gttrs
-    sgttrs, f32, false
+    sgttrs,
+    f32,
+    false
 );
 gttrs_wrapper!(
     /// Real Double Precision implementation of gttrs
-    dgttrs, f64, false
+    dgttrs,
+    f64,
+    false
 );
 gttrs_wrapper!(
     /// Complex Single Precision implementation of gttrs
-    cgttrs, Complex<f32>, true
+    cgttrs,
+    Complex<f32>,
+    true
 );
 gttrs_wrapper!(
     /// Complex Double Precision implementation of gttrs
-    zgttrs, Complex<f64>, true
+    zgttrs,
+    Complex<f64>,
+    true
 );
 
 /// The reference's `ITRANS`: 0 = none, 1 = transpose, 2 = conjugate transpose

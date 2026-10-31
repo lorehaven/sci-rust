@@ -37,7 +37,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::trsm::trsm;
@@ -163,7 +163,7 @@ where
     let td = 2 * nb;
     let lt = ldtb - 1;
     let (zero, one) = (T::zero(), T::one());
-    let neg1 = one.scale_real(-<T::Real as num::One>::one());
+    let neg1 = one.scale_real(-<T::Real as num_core::One>::one());
     let cj = |z: T| if herm { z.conjugate() } else { z };
     let tt = if herm {
         Trans::ConjugateTranspose
@@ -179,7 +179,7 @@ where
     for j in 1..=kb0 {
         ipiv[j - 1] = j as i32;
     }
-    tb[0] = T::from_real(<T::Real as num::NumCast>::from(nb).unwrap());
+    tb[0] = T::from_real(<T::Real as num_core::NumCast>::from(nb).unwrap());
     let swp = |a: &mut [T], o1: usize, i1: usize, o2: usize, i2: usize, cnt: usize| {
         for t in 0..cnt {
             a.swap(o1 + t * i1, o2 + t * i2);
@@ -794,25 +794,43 @@ macro_rules! sytrf_aa_2stage_wrapper {
 
 sytrf_aa_2stage_wrapper!(
     /// Real Single Precision implementation of `sytrf_aa_2stage`
-    ssytrf_aa_2stage, f32, Kind::Real, "SSYTRF_AA_2STAGE"
+    ssytrf_aa_2stage,
+    f32,
+    Kind::Real,
+    "SSYTRF_AA_2STAGE"
 );
 sytrf_aa_2stage_wrapper!(
     /// Real Double Precision implementation of `sytrf_aa_2stage`
-    dsytrf_aa_2stage, f64, Kind::Real, "DSYTRF_AA_2STAGE"
+    dsytrf_aa_2stage,
+    f64,
+    Kind::Real,
+    "DSYTRF_AA_2STAGE"
 );
 sytrf_aa_2stage_wrapper!(
     /// Complex Single Precision implementation of `sytrf_aa_2stage` (symmetric)
-    csytrf_aa_2stage, Complex<f32>, Kind::CSym, "CSYTRF_AA_2STAGE"
+    csytrf_aa_2stage,
+    Complex<f32>,
+    Kind::CSym,
+    "CSYTRF_AA_2STAGE"
 );
 sytrf_aa_2stage_wrapper!(
     /// Complex Double Precision implementation of `sytrf_aa_2stage` (symmetric)
-    zsytrf_aa_2stage, Complex<f64>, Kind::CSym, "ZSYTRF_AA_2STAGE"
+    zsytrf_aa_2stage,
+    Complex<f64>,
+    Kind::CSym,
+    "ZSYTRF_AA_2STAGE"
 );
 sytrf_aa_2stage_wrapper!(
     /// Complex Single Precision implementation of `hetrf_aa_2stage` (Hermitian)
-    chetrf_aa_2stage, Complex<f32>, Kind::Herm, "CHETRF_AA_2STAGE"
+    chetrf_aa_2stage,
+    Complex<f32>,
+    Kind::Herm,
+    "CHETRF_AA_2STAGE"
 );
 sytrf_aa_2stage_wrapper!(
     /// Complex Double Precision implementation of `hetrf_aa_2stage` (Hermitian)
-    zhetrf_aa_2stage, Complex<f64>, Kind::Herm, "ZHETRF_AA_2STAGE"
+    zhetrf_aa_2stage,
+    Complex<f64>,
+    Kind::Herm,
+    "ZHETRF_AA_2STAGE"
 );

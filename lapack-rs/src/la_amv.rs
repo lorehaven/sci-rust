@@ -50,7 +50,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jacobi::Ops;
@@ -183,19 +183,35 @@ macro_rules! amv_wrappers {
 
 amv_wrappers!(
     /// Real Single Precision implementation of `la_geamv`
-    sla_geamv, sla_gbamv, sla_syamv, f32, f32
+    sla_geamv,
+    sla_gbamv,
+    sla_syamv,
+    f32,
+    f32
 );
 amv_wrappers!(
     /// Real Double Precision implementation of `la_geamv`
-    dla_geamv, dla_gbamv, dla_syamv, f64, f64
+    dla_geamv,
+    dla_gbamv,
+    dla_syamv,
+    f64,
+    f64
 );
 amv_wrappers!(
     /// Complex Single Precision implementation of `la_geamv`
-    cla_geamv, cla_gbamv, cla_syamv, Complex<f32>, f32
+    cla_geamv,
+    cla_gbamv,
+    cla_syamv,
+    Complex<f32>,
+    f32
 );
 amv_wrappers!(
     /// Complex Double Precision implementation of `la_geamv`
-    zla_geamv, zla_gbamv, zla_syamv, Complex<f64>, f64
+    zla_geamv,
+    zla_gbamv,
+    zla_syamv,
+    Complex<f64>,
+    f64
 );
 
 /// Complex Single Precision implementation of `la_heamv`

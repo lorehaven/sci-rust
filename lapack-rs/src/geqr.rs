@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gelqt::{cgelqt, dgelqt, sgelqt, zgelqt};
@@ -320,7 +320,7 @@ macro_rules! geqr_impl {
             let tsize = t.get_data().len() as i32;
             let lwork = work.get_data().len() as i32;
             let (mb, nb) = if tsize >= 3 {
-                (num::ToPrimitive::to_i32(&t.get_data()[1].real_part()).unwrap_or(0), num::ToPrimitive::to_i32(&t.get_data()[2].real_part()).unwrap_or(0))
+                (num_core::ToPrimitive::to_i32(&t.get_data()[1].real_part()).unwrap_or(0), num_core::ToPrimitive::to_i32(&t.get_data()[2].real_part()).unwrap_or(0))
             } else {
                 (0, 0)
             };
@@ -410,7 +410,7 @@ macro_rules! geqr_impl {
             let tsize = t.get_data().len() as i32;
             let lwork = work.get_data().len() as i32;
             let (mb, nb) = if tsize >= 3 {
-                (num::ToPrimitive::to_i32(&t.get_data()[1].real_part()).unwrap_or(0), num::ToPrimitive::to_i32(&t.get_data()[2].real_part()).unwrap_or(0))
+                (num_core::ToPrimitive::to_i32(&t.get_data()[1].real_part()).unwrap_or(0), num_core::ToPrimitive::to_i32(&t.get_data()[2].real_part()).unwrap_or(0))
             } else {
                 (0, 0)
             };
@@ -470,21 +470,85 @@ macro_rules! geqr_impl {
 
 geqr_impl!(
     /// Real Single Precision implementation of geqr
-    sgeqr, sgemqr, sgelq, sgemlq, sgeqr_work_size, sgelq_work_size, f32, 'S', Trans::ConjugateTranspose,
-    sgeqrt, slatsqr, sgemqrt, slamtsqr, sgelqt, slaswlq, sgemlqt, slamswlq, false
+    sgeqr,
+    sgemqr,
+    sgelq,
+    sgemlq,
+    sgeqr_work_size,
+    sgelq_work_size,
+    f32,
+    'S',
+    Trans::ConjugateTranspose,
+    sgeqrt,
+    slatsqr,
+    sgemqrt,
+    slamtsqr,
+    sgelqt,
+    slaswlq,
+    sgemlqt,
+    slamswlq,
+    false
 );
 geqr_impl!(
     /// Real Double Precision implementation of geqr
-    dgeqr, dgemqr, dgelq, dgemlq, dgeqr_work_size, dgelq_work_size, f64, 'D', Trans::ConjugateTranspose,
-    dgeqrt, dlatsqr, dgemqrt, dlamtsqr, dgelqt, dlaswlq, dgemlqt, dlamswlq, false
+    dgeqr,
+    dgemqr,
+    dgelq,
+    dgemlq,
+    dgeqr_work_size,
+    dgelq_work_size,
+    f64,
+    'D',
+    Trans::ConjugateTranspose,
+    dgeqrt,
+    dlatsqr,
+    dgemqrt,
+    dlamtsqr,
+    dgelqt,
+    dlaswlq,
+    dgemlqt,
+    dlamswlq,
+    false
 );
 geqr_impl!(
     /// Complex Single Precision implementation of geqr
-    cgeqr, cgemqr, cgelq, cgemlq, cgeqr_work_size, cgelq_work_size, Complex<f32>, 'C', Trans::Transpose,
-    cgeqrt, clatsqr, cgemqrt, clamtsqr, cgelqt, claswlq, cgemlqt, clamswlq, false
+    cgeqr,
+    cgemqr,
+    cgelq,
+    cgemlq,
+    cgeqr_work_size,
+    cgelq_work_size,
+    Complex<f32>,
+    'C',
+    Trans::Transpose,
+    cgeqrt,
+    clatsqr,
+    cgemqrt,
+    clamtsqr,
+    cgelqt,
+    claswlq,
+    cgemlqt,
+    clamswlq,
+    false
 );
 geqr_impl!(
     /// Complex Double Precision implementation of geqr
-    zgeqr, zgemqr, zgelq, zgemlq, zgeqr_work_size, zgelq_work_size, Complex<f64>, 'Z', Trans::Transpose,
-    zgeqrt, zlatsqr, zgemqrt, zlamtsqr, zgelqt, zlaswlq, zgemlqt, zlamswlq, true
+    zgeqr,
+    zgemqr,
+    zgelq,
+    zgemlq,
+    zgeqr_work_size,
+    zgelq_work_size,
+    Complex<f64>,
+    'Z',
+    Trans::Transpose,
+    zgeqrt,
+    zlatsqr,
+    zgemqrt,
+    zlamtsqr,
+    zgelqt,
+    zlaswlq,
+    zgemlqt,
+    zlamswlq,
+    true
 );

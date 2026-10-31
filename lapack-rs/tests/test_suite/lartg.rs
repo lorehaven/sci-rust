@@ -10,7 +10,7 @@ mod tests {
     #![allow(clippy::suboptimal_flops)]
 
     use lapack_rs::lartg::{clartg, dlartg, slartg, zlartg};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// The generated rotation must annihilate `g`: applying `[c s; -s c]` to
     /// `(f, g)` gives `(r, 0)`, and `c**2 + s**2 == 1` with `c >= 0`.

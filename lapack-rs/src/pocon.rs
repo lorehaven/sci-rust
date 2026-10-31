@@ -29,7 +29,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::iamax::{icamax, idamax, isamax, izamax};
 use crate::csrscl::{csrscl, zdrscl};
@@ -132,11 +132,23 @@ macro_rules! pocon_real {
 
 pocon_real!(
     /// Real Single Precision implementation of pocon
-    spocon, f32, slamch, slacn2, slatrs, isamax, srscl
+    spocon,
+    f32,
+    slamch,
+    slacn2,
+    slatrs,
+    isamax,
+    srscl
 );
 pocon_real!(
     /// Real Double Precision implementation of pocon
-    dpocon, f64, dlamch, dlacn2, dlatrs, idamax, drscl
+    dpocon,
+    f64,
+    dlamch,
+    dlacn2,
+    dlatrs,
+    idamax,
+    drscl
 );
 
 macro_rules! pocon_complex {
@@ -212,9 +224,21 @@ macro_rules! pocon_complex {
 
 pocon_complex!(
     /// Complex Single Precision implementation of pocon
-    cpocon, f32, slamch, clacn2, clatrs, icamax, csrscl
+    cpocon,
+    f32,
+    slamch,
+    clacn2,
+    clatrs,
+    icamax,
+    csrscl
 );
 pocon_complex!(
     /// Complex Double Precision implementation of pocon
-    zpocon, f64, dlamch, zlacn2, zlatrs, izamax, zdrscl
+    zpocon,
+    f64,
+    dlamch,
+    zlacn2,
+    zlatrs,
+    izamax,
+    zdrscl
 );

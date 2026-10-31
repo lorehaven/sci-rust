@@ -40,7 +40,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::rot::{crot, drot, srot, zrot};
 use crate::error::{LapackError, Result};
@@ -78,19 +78,35 @@ fn real_lartg_d(f: f64, g: f64, c: &mut f64, s: &mut f64, r: &mut f64) {
 
 gghrd_wrapper!(
     /// Real Single Precision implementation of gghrd
-    sgghrd, f32, f32, real_lartg_s, srot
+    sgghrd,
+    f32,
+    f32,
+    real_lartg_s,
+    srot
 );
 gghrd_wrapper!(
     /// Real Double Precision implementation of gghrd
-    dgghrd, f64, f64, real_lartg_d, drot
+    dgghrd,
+    f64,
+    f64,
+    real_lartg_d,
+    drot
 );
 gghrd_wrapper!(
     /// Complex Single Precision implementation of gghrd
-    cgghrd, Complex<f32>, f32, clartg, crot
+    cgghrd,
+    Complex<f32>,
+    f32,
+    clartg,
+    crot
 );
 gghrd_wrapper!(
     /// Complex Double Precision implementation of gghrd
-    zgghrd, Complex<f64>, f64, zlartg, zrot
+    zgghrd,
+    Complex<f64>,
+    f64,
+    zlartg,
+    zrot
 );
 
 /// Rotates the strided vectors starting at `x` and `y` (`DROT` / `ZROT`).

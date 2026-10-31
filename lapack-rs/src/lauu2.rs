@@ -24,7 +24,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::lu::{dot_buf, gemm_buf, gemv_buf, lacgv_inc, rscal_inc, scal_inc};
@@ -52,19 +52,27 @@ macro_rules! lauu2_wrapper {
 
 lauu2_wrapper!(
     /// Real Single Precision implementation of lauu2
-    slauu2, f32, false
+    slauu2,
+    f32,
+    false
 );
 lauu2_wrapper!(
     /// Real Double Precision implementation of lauu2
-    dlauu2, f64, false
+    dlauu2,
+    f64,
+    false
 );
 lauu2_wrapper!(
     /// Complex Single Precision implementation of lauu2
-    clauu2, Complex<f32>, true
+    clauu2,
+    Complex<f32>,
+    true
 );
 lauu2_wrapper!(
     /// Complex Double Precision implementation of lauu2
-    zlauu2, Complex<f64>, true
+    zlauu2,
+    Complex<f64>,
+    true
 );
 
 /// The kernel on `A(off)`.

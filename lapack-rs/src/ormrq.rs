@@ -40,7 +40,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::{block, put_block};
@@ -113,19 +113,35 @@ macro_rules! ormr2_wrapper {
 
 ormr2_wrapper!(
     /// Real Single Precision implementation of ormr2
-    sormr2, f32, false, Trans::ConjugateTranspose, slarf
+    sormr2,
+    f32,
+    false,
+    Trans::ConjugateTranspose,
+    slarf
 );
 ormr2_wrapper!(
     /// Real Double Precision implementation of ormr2
-    dormr2, f64, false, Trans::ConjugateTranspose, dlarf
+    dormr2,
+    f64,
+    false,
+    Trans::ConjugateTranspose,
+    dlarf
 );
 ormr2_wrapper!(
     /// Complex Single Precision implementation of unmr2
-    cunmr2, Complex<f32>, true, Trans::Transpose, clarf1l
+    cunmr2,
+    Complex<f32>,
+    true,
+    Trans::Transpose,
+    clarf1l
 );
 ormr2_wrapper!(
     /// Complex Double Precision implementation of unmr2
-    zunmr2, Complex<f64>, true, Trans::Transpose, zlarf1l
+    zunmr2,
+    Complex<f64>,
+    true,
+    Trans::Transpose,
+    zlarf1l
 );
 
 macro_rules! ormrq_wrapper {
@@ -161,19 +177,51 @@ macro_rules! ormrq_wrapper {
 
 ormrq_wrapper!(
     /// Real Single Precision implementation of ormrq
-    sormrq, sormrq_work_size, f32, false, Trans::ConjugateTranspose, "SORMRQ", sormr2, slarft, slarfb
+    sormrq,
+    sormrq_work_size,
+    f32,
+    false,
+    Trans::ConjugateTranspose,
+    "SORMRQ",
+    sormr2,
+    slarft,
+    slarfb
 );
 ormrq_wrapper!(
     /// Real Double Precision implementation of ormrq
-    dormrq, dormrq_work_size, f64, false, Trans::ConjugateTranspose, "DORMRQ", dormr2, dlarft, dlarfb
+    dormrq,
+    dormrq_work_size,
+    f64,
+    false,
+    Trans::ConjugateTranspose,
+    "DORMRQ",
+    dormr2,
+    dlarft,
+    dlarfb
 );
 ormrq_wrapper!(
     /// Complex Single Precision implementation of unmrq
-    cunmrq, cunmrq_work_size, Complex<f32>, true, Trans::Transpose, "CUNMRQ", cunmr2, clarft, clarfb
+    cunmrq,
+    cunmrq_work_size,
+    Complex<f32>,
+    true,
+    Trans::Transpose,
+    "CUNMRQ",
+    cunmr2,
+    clarft,
+    clarfb
 );
 ormrq_wrapper!(
     /// Complex Double Precision implementation of unmrq
-    zunmrq, zunmrq_work_size, Complex<f64>, true, Trans::Transpose, "ZUNMRQ", zunmr2, zlarft, zlarfb
+    zunmrq,
+    zunmrq_work_size,
+    Complex<f64>,
+    true,
+    Trans::Transpose,
+    "ZUNMRQ",
+    zunmr2,
+    zlarft,
+    zlarfb
 );
 
 type Orm2<T> = fn(
@@ -378,7 +426,7 @@ fn ormrq<T: Scalar + Number>(
             i += i3;
         }
     }
-    work.get_data_mut()[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work.get_data_mut()[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     Ok(())
 }
 

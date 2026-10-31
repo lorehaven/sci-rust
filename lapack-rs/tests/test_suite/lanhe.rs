@@ -8,7 +8,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::lanhe::{clanhe, zlanhe};
     use lapack_rs::options::{Norm, Uplo};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Hermitian 2x2: diagonal `[3, -7]` (real), `A(1,2) = 3+4i`, stored upper.
     fn a_upper() -> FortranArray<Complex<f64>> {

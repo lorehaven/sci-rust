@@ -73,19 +73,47 @@ macro_rules! gebrd_wrapper {
 
 gebrd_wrapper!(
     /// Real Single Precision implementation of `gebrd`
-    sgebrd, sgebrd_work_size, f32, f32, "SGEBRD", slarfg, slarf1f, true
+    sgebrd,
+    sgebrd_work_size,
+    f32,
+    f32,
+    "SGEBRD",
+    slarfg,
+    slarf1f,
+    true
 );
 gebrd_wrapper!(
     /// Real Double Precision implementation of `gebrd`
-    dgebrd, dgebrd_work_size, f64, f64, "DGEBRD", dlarfg, dlarf1f, true
+    dgebrd,
+    dgebrd_work_size,
+    f64,
+    f64,
+    "DGEBRD",
+    dlarfg,
+    dlarf1f,
+    true
 );
 gebrd_wrapper!(
     /// Complex Single Precision implementation of `gebrd`
-    cgebrd, cgebrd_work_size, num::complex::Complex<f32>, f32, "CGEBRD", clarfg, clarf1f, false
+    cgebrd,
+    cgebrd_work_size,
+    num_core::complex::Complex<f32>,
+    f32,
+    "CGEBRD",
+    clarfg,
+    clarf1f,
+    false
 );
 gebrd_wrapper!(
     /// Complex Double Precision implementation of `gebrd`
-    zgebrd, zgebrd_work_size, num::complex::Complex<f64>, f64, "ZGEBRD", zlarfg, zlarf1f, false
+    zgebrd,
+    zgebrd_work_size,
+    num_core::complex::Complex<f64>,
+    f64,
+    "ZGEBRD",
+    zlarfg,
+    zlarf1f,
+    false
 );
 
 fn work_size(m: i32, n: i32, name: &str) -> i32 {

@@ -41,43 +41,43 @@ use crate::helpers::complex_math::{cdiv, csqrt};
 
 /// Complex Single Precision implementation of laesy
 pub fn claesy(
-    a: num::complex::Complex<f32>,
-    b: num::complex::Complex<f32>,
-    c: num::complex::Complex<f32>,
-    rt1: &mut num::complex::Complex<f32>,
-    rt2: &mut num::complex::Complex<f32>,
-    evscal: &mut num::complex::Complex<f32>,
-    cs1: &mut num::complex::Complex<f32>,
-    sn1: &mut num::complex::Complex<f32>,
+    a: num_core::complex::Complex<f32>,
+    b: num_core::complex::Complex<f32>,
+    c: num_core::complex::Complex<f32>,
+    rt1: &mut num_core::complex::Complex<f32>,
+    rt2: &mut num_core::complex::Complex<f32>,
+    evscal: &mut num_core::complex::Complex<f32>,
+    cs1: &mut num_core::complex::Complex<f32>,
+    sn1: &mut num_core::complex::Complex<f32>,
 ) {
     laesy(a, b, c, rt1, rt2, evscal, cs1, sn1);
 }
 
 /// Complex Double Precision implementation of laesy
 pub fn zlaesy(
-    a: num::complex::Complex<f64>,
-    b: num::complex::Complex<f64>,
-    c: num::complex::Complex<f64>,
-    rt1: &mut num::complex::Complex<f64>,
-    rt2: &mut num::complex::Complex<f64>,
-    evscal: &mut num::complex::Complex<f64>,
-    cs1: &mut num::complex::Complex<f64>,
-    sn1: &mut num::complex::Complex<f64>,
+    a: num_core::complex::Complex<f64>,
+    b: num_core::complex::Complex<f64>,
+    c: num_core::complex::Complex<f64>,
+    rt1: &mut num_core::complex::Complex<f64>,
+    rt2: &mut num_core::complex::Complex<f64>,
+    evscal: &mut num_core::complex::Complex<f64>,
+    cs1: &mut num_core::complex::Complex<f64>,
+    sn1: &mut num_core::complex::Complex<f64>,
 ) {
     laesy(a, b, c, rt1, rt2, evscal, cs1, sn1);
 }
 
 fn laesy<T>(
-    a: num::complex::Complex<T>,
-    b: num::complex::Complex<T>,
-    c: num::complex::Complex<T>,
-    rt1: &mut num::complex::Complex<T>,
-    rt2: &mut num::complex::Complex<T>,
-    evscal: &mut num::complex::Complex<T>,
-    cs1: &mut num::complex::Complex<T>,
-    sn1: &mut num::complex::Complex<T>,
+    a: num_core::complex::Complex<T>,
+    b: num_core::complex::Complex<T>,
+    c: num_core::complex::Complex<T>,
+    rt1: &mut num_core::complex::Complex<T>,
+    rt2: &mut num_core::complex::Complex<T>,
+    evscal: &mut num_core::complex::Complex<T>,
+    cs1: &mut num_core::complex::Complex<T>,
+    sn1: &mut num_core::complex::Complex<T>,
 ) where
-    T: num::traits::Float,
+    T: num_core::traits::Float,
 {
     // Parameters
     const THRESH: f64 = 0.1;
@@ -85,7 +85,7 @@ fn laesy<T>(
     let zero = T::zero();
     let one = T::one();
     let half = T::from(0.5).unwrap();
-    let cone = num::complex::Complex::new(one, zero);
+    let cone = num_core::complex::Complex::new(one, zero);
 
     // Special case: The matrix is actually diagonal.
     // To avoid divide by zero later, we treat this case separately.
@@ -94,11 +94,11 @@ fn laesy<T>(
         *rt2 = c;
         if rt1.norm() < rt2.norm() {
             std::mem::swap(&mut (*rt1), &mut (*rt2));
-            *cs1 = num::complex::Complex::new(zero, zero);
+            *cs1 = num_core::complex::Complex::new(zero, zero);
             *sn1 = cone;
         } else {
             *cs1 = cone;
-            *sn1 = num::complex::Complex::new(zero, zero);
+            *sn1 = num_core::complex::Complex::new(zero, zero);
         }
     } else {
         // Compute the eigenvalues and eigenvectors.
@@ -106,8 +106,8 @@ fn laesy<T>(
         //    lambda^2 - (A+C) lambda + (A*C - B*B)
         // and we solve it using the quadratic formula.
 
-        let s = (a + c) * num::complex::Complex::new(half, zero);
-        let mut t = (a - c) * num::complex::Complex::new(half, zero);
+        let s = (a + c) * num_core::complex::Complex::new(half, zero);
+        let mut t = (a - c) * num_core::complex::Complex::new(half, zero);
 
         // Take the square root carefully to avoid over/under flow.
         let babs = b.norm();
@@ -115,9 +115,9 @@ fn laesy<T>(
         let z = if babs > tabs { babs } else { tabs };
 
         if z > zero {
-            let t_over_z = cdiv(t, num::complex::Complex::new(z, zero));
-            let b_over_z = cdiv(b, num::complex::Complex::new(z, zero));
-            t = num::complex::Complex::new(z, zero)
+            let t_over_z = cdiv(t, num_core::complex::Complex::new(z, zero));
+            let b_over_z = cdiv(b, num_core::complex::Complex::new(z, zero));
+            t = num_core::complex::Complex::new(z, zero)
                 * csqrt(t_over_z * t_over_z + b_over_z * b_over_z);
         }
 
@@ -142,10 +142,10 @@ fn laesy<T>(
             // If |sn1| > 1, factor out |sn1| for numerical stability
             // T = |sn1| * sqrt((1/|sn1|)**2 + (sn1/|sn1|)**2)
             let tabs_recip = one / tabs;
-            let sn1_over_tabs = cdiv(*sn1, num::complex::Complex::new(tabs, zero));
-            num::complex::Complex::new(tabs, zero)
+            let sn1_over_tabs = cdiv(*sn1, num_core::complex::Complex::new(tabs, zero));
+            num_core::complex::Complex::new(tabs, zero)
                 * csqrt(
-                    num::complex::Complex::new(tabs_recip * tabs_recip, zero)
+                    num_core::complex::Complex::new(tabs_recip * tabs_recip, zero)
                         + sn1_over_tabs * sn1_over_tabs,
                 )
         } else {
@@ -158,9 +158,9 @@ fn laesy<T>(
         if evnorm >= thresh {
             *evscal = cdiv(cone, t);
             *cs1 = *evscal;
-            *sn1 = *sn1 * *evscal;
+            *sn1 *= *evscal;
         } else {
-            *evscal = num::complex::Complex::new(zero, zero);
+            *evscal = num_core::complex::Complex::new(zero, zero);
         }
     }
 }

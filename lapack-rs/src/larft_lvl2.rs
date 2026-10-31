@@ -145,10 +145,10 @@ pub fn clarft_lvl2(
     storev: Storev,
     n: i32,
     k: i32,
-    v: &FortranArray<num::complex::Complex<f32>>,
+    v: &FortranArray<num_core::complex::Complex<f32>>,
     ldv: i32,
-    tau: &FortranArray<num::complex::Complex<f32>>,
-    t: &mut FortranArray<num::complex::Complex<f32>>,
+    tau: &FortranArray<num_core::complex::Complex<f32>>,
+    t: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldt: i32,
 ) -> Result<()> {
     larft_lvl2(
@@ -180,10 +180,10 @@ pub fn zlarft_lvl2(
     storev: Storev,
     n: i32,
     k: i32,
-    v: &FortranArray<num::complex::Complex<f64>>,
+    v: &FortranArray<num_core::complex::Complex<f64>>,
     ldv: i32,
-    tau: &FortranArray<num::complex::Complex<f64>>,
-    t: &mut FortranArray<num::complex::Complex<f64>>,
+    tau: &FortranArray<num_core::complex::Complex<f64>>,
+    t: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldt: i32,
 ) -> Result<()> {
     larft_lvl2(

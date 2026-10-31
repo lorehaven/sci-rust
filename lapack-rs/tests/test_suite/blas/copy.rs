@@ -13,7 +13,7 @@ mod tests {
     #[case::f64_copy(dcopy)]
     #[case::c32_copy(ccopy)]
     #[case::c64_copy(zcopy)]
-    fn test_unit_stride_copies_verbatim<N: Number + num::NumCast>(#[case] copy_fn: CopyFn<N>) {
+    fn test_unit_stride_copies_verbatim<N: Number + num_core::NumCast>(#[case] copy_fn: CopyFn<N>) {
         let x = convert::<f32, N>(&FortranArray::new(&[1., 2., 3., 4.], &[4]));
         let mut y = convert::<f32, N>(&FortranArray::new(&[0., 0., 0., 0.], &[4]));
         copy_fn(4, &x, 1, &mut y, 1);
@@ -27,7 +27,9 @@ mod tests {
     #[case::f64_copy(dcopy)]
     #[case::c32_copy(ccopy)]
     #[case::c64_copy(zcopy)]
-    fn test_negative_source_stride_reverses<N: Number + num::NumCast>(#[case] copy_fn: CopyFn<N>) {
+    fn test_negative_source_stride_reverses<N: Number + num_core::NumCast>(
+        #[case] copy_fn: CopyFn<N>,
+    ) {
         let x = convert::<f32, N>(&FortranArray::new(&[1., 2., 3., 4.], &[4]));
         let mut y = convert::<f32, N>(&FortranArray::new(&[0., 0., 0., 0.], &[4]));
         let expected = convert::<f32, N>(&FortranArray::new(&[4., 3., 2., 1.], &[4]));
@@ -41,7 +43,9 @@ mod tests {
     #[rstest]
     #[case::f32_copy(scopy)]
     #[case::f64_copy(dcopy)]
-    fn test_strided_destination_skips_slots<N: Number + num::NumCast>(#[case] copy_fn: CopyFn<N>) {
+    fn test_strided_destination_skips_slots<N: Number + num_core::NumCast>(
+        #[case] copy_fn: CopyFn<N>,
+    ) {
         let x = convert::<f32, N>(&FortranArray::new(&[1., 2., 3.], &[3]));
         let mut y = convert::<f32, N>(&FortranArray::new(&[9., 9., 9., 9., 9.], &[5]));
         let expected = convert::<f32, N>(&FortranArray::new(&[1., 9., 2., 9., 3.], &[5]));
@@ -55,7 +59,7 @@ mod tests {
     #[case::f64_copy(dcopy)]
     #[case::c32_copy(ccopy)]
     #[case::c64_copy(zcopy)]
-    fn test_zero_length_is_a_no_op<N: Number + num::NumCast>(#[case] copy_fn: CopyFn<N>) {
+    fn test_zero_length_is_a_no_op<N: Number + num_core::NumCast>(#[case] copy_fn: CopyFn<N>) {
         let x = convert::<f32, N>(&FortranArray::new(&[1., 2.], &[2]));
         let original = convert::<f32, N>(&FortranArray::new(&[7., 8.], &[2]));
         let mut y = original.clone();

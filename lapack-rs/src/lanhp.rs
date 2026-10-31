@@ -38,7 +38,7 @@ pub fn clanhp(
     norm: Norm,
     uplo: Uplo,
     n: i32,
-    ap: &FortranArray<num::complex::Complex<f32>>,
+    ap: &FortranArray<num_core::complex::Complex<f32>>,
     work: &mut FortranArray<f32>,
 ) -> f32 {
     lanhp(norm, uplo, n, ap, work, classq)
@@ -50,7 +50,7 @@ pub fn zlanhp(
     norm: Norm,
     uplo: Uplo,
     n: i32,
-    ap: &FortranArray<num::complex::Complex<f64>>,
+    ap: &FortranArray<num_core::complex::Complex<f64>>,
     work: &mut FortranArray<f64>,
 ) -> f64 {
     lanhp(norm, uplo, n, ap, work, zlassq)

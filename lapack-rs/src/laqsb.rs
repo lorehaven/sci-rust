@@ -34,7 +34,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::helpers::jacobi::Ops;
 use crate::options::Uplo;
@@ -54,27 +54,45 @@ macro_rules! laqsb_wrapper {
 
 laqsb_wrapper!(
     /// Real Single Precision implementation of laqsb
-    slaqsb, f32, f32, false
+    slaqsb,
+    f32,
+    f32,
+    false
 );
 laqsb_wrapper!(
     /// Real Double Precision implementation of laqsb
-    dlaqsb, f64, f64, false
+    dlaqsb,
+    f64,
+    f64,
+    false
 );
 laqsb_wrapper!(
     /// Complex Single Precision implementation of laqsb (symmetric)
-    claqsb, Complex<f32>, f32, false
+    claqsb,
+    Complex<f32>,
+    f32,
+    false
 );
 laqsb_wrapper!(
     /// Complex Double Precision implementation of laqsb (symmetric)
-    zlaqsb, Complex<f64>, f64, false
+    zlaqsb,
+    Complex<f64>,
+    f64,
+    false
 );
 laqsb_wrapper!(
     /// Complex Single Precision implementation of laqsb (Hermitian)
-    claqhb, Complex<f32>, f32, true
+    claqhb,
+    Complex<f32>,
+    f32,
+    true
 );
 laqsb_wrapper!(
     /// Complex Double Precision implementation of laqsb (Hermitian)
-    zlaqhb, Complex<f64>, f64, true
+    zlaqhb,
+    Complex<f64>,
+    f64,
+    true
 );
 
 fn laqsb<T>(
@@ -96,8 +114,8 @@ where
         return false;
     }
     let (nu, kdu, ld) = (n as usize, kd as usize, ldab as usize);
-    let one = <T::Real as num::One>::one();
-    let thresh = <T::Real as num::NumCast>::from(0.1).unwrap();
+    let one = <T::Real as num_core::One>::one();
+    let thresh = <T::Real as num_core::NumCast>::from(0.1).unwrap();
     let small = <T::Real as Ops>::safe_min() / (<T::Real as Ops>::eps() + <T::Real as Ops>::eps());
     let large = one / small;
     if scond >= thresh && amax >= small && amax <= large {

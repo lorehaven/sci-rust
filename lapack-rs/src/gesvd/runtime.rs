@@ -32,7 +32,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Zero;
+use num_core::Zero;
 
 use crate::error::Result;
 use crate::options::{Side, Trans, Uplo, Vect};

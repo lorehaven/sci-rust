@@ -55,7 +55,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::tpmv::tpmv;
 use crate::blas::tpsv::tpsv;
@@ -156,19 +156,43 @@ macro_rules! spgv_wrapper {
 
 spgv_wrapper!(
     /// Real Single Precision implementation of `spgv`
-    sspgv, f32, f32, false, spptrf, sspgst, sspev
+    sspgv,
+    f32,
+    f32,
+    false,
+    spptrf,
+    sspgst,
+    sspev
 );
 spgv_wrapper!(
     /// Real Double Precision implementation of `spgv`
-    dspgv, f64, f64, false, dpptrf, dspgst, dspev
+    dspgv,
+    f64,
+    f64,
+    false,
+    dpptrf,
+    dspgst,
+    dspev
 );
 spgv_wrapper!(
     /// Complex Single Precision implementation of `hpgv`
-    chpgv, Complex<f32>, f32, true, cpptrf, chpgst, chpev
+    chpgv,
+    Complex<f32>,
+    f32,
+    true,
+    cpptrf,
+    chpgst,
+    chpev
 );
 spgv_wrapper!(
     /// Complex Double Precision implementation of `hpgv`
-    zhpgv, Complex<f64>, f64, true, zpptrf, zhpgst, zhpev
+    zhpgv,
+    Complex<f64>,
+    f64,
+    true,
+    zpptrf,
+    zhpgst,
+    zhpev
 );
 
 // ----------------------------------------------------------------- spgvd ---
@@ -244,11 +268,21 @@ macro_rules! spgvd_real {
 
 spgvd_real!(
     /// Real Single Precision implementation of `spgvd`
-    sspgvd, sspgvd_work_size, f32, spptrf, sspgst, sspevd
+    sspgvd,
+    sspgvd_work_size,
+    f32,
+    spptrf,
+    sspgst,
+    sspevd
 );
 spgvd_real!(
     /// Real Double Precision implementation of `spgvd`
-    dspgvd, dspgvd_work_size, f64, dpptrf, dspgst, dspevd
+    dspgvd,
+    dspgvd_work_size,
+    f64,
+    dpptrf,
+    dspgst,
+    dspevd
 );
 
 macro_rules! hpgvd_wrapper {
@@ -309,11 +343,23 @@ macro_rules! hpgvd_wrapper {
 
 hpgvd_wrapper!(
     /// Complex Single Precision implementation of `hpgvd`
-    chpgvd, chpgvd_work_size, Complex<f32>, f32, cpptrf, chpgst, chpevd
+    chpgvd,
+    chpgvd_work_size,
+    Complex<f32>,
+    f32,
+    cpptrf,
+    chpgst,
+    chpevd
 );
 hpgvd_wrapper!(
     /// Complex Double Precision implementation of `hpgvd`
-    zhpgvd, zhpgvd_work_size, Complex<f64>, f64, zpptrf, zhpgst, zhpevd
+    zhpgvd,
+    zhpgvd_work_size,
+    Complex<f64>,
+    f64,
+    zpptrf,
+    zhpgst,
+    zhpevd
 );
 
 // ----------------------------------------------------------------- spgvx ---
@@ -377,17 +423,45 @@ macro_rules! spgvx_wrapper {
 
 spgvx_wrapper!(
     /// Real Single Precision implementation of `spgvx`
-    sspgvx, f32, f32, false, true, spptrf, sspgst, sspevx
+    sspgvx,
+    f32,
+    f32,
+    false,
+    true,
+    spptrf,
+    sspgst,
+    sspevx
 );
 spgvx_wrapper!(
     /// Real Double Precision implementation of `spgvx`
-    dspgvx, f64, f64, false, true, dpptrf, dspgst, dspevx
+    dspgvx,
+    f64,
+    f64,
+    false,
+    true,
+    dpptrf,
+    dspgst,
+    dspevx
 );
 spgvx_wrapper!(
     /// Complex Single Precision implementation of `hpgvx`
-    chpgvx, Complex<f32>, f32, true, false, cpptrf, chpgst, chpevx
+    chpgvx,
+    Complex<f32>,
+    f32,
+    true,
+    false,
+    cpptrf,
+    chpgst,
+    chpevx
 );
 spgvx_wrapper!(
     /// Complex Double Precision implementation of `hpgvx`
-    zhpgvx, Complex<f64>, f64, true, false, zpptrf, zhpgst, zhpevx
+    zhpgvx,
+    Complex<f64>,
+    f64,
+    true,
+    false,
+    zpptrf,
+    zhpgst,
+    zhpevx
 );

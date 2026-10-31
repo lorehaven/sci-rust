@@ -60,7 +60,7 @@
 //! either) and no internal call that can fail.
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::asum::{dasum, sasum};
 use crate::blas::copy::{ccopy, dcopy, scopy, zcopy};

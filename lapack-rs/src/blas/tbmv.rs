@@ -98,9 +98,9 @@ pub fn ctbmv(
     diag: Diag,
     n: i32,
     k: i32,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
 ) -> Result<()> {
     tbmv(uplo, trans, diag, n, k, a, lda, x, incx)
@@ -117,9 +117,9 @@ pub fn ztbmv(
     diag: Diag,
     n: i32,
     k: i32,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
 ) -> Result<()> {
     tbmv(uplo, trans, diag, n, k, a, lda, x, incx)

@@ -128,23 +128,55 @@ macro_rules! sygv_wrapper {
 
 sygv_wrapper!(
     /// Real Single Precision implementation of sygv
-    ssygv, ssygv_work_size, f32, f32, false, "SSYTRD", spotrf, ssygst,
-    |j, u, n, a, lda, w, work, _rw| ssyev(j, u, n, a, lda, w, work), ()
+    ssygv,
+    ssygv_work_size,
+    f32,
+    f32,
+    false,
+    "SSYTRD",
+    spotrf,
+    ssygst,
+    |j, u, n, a, lda, w, work, _rw| ssyev(j, u, n, a, lda, w, work),
+    ()
 );
 sygv_wrapper!(
     /// Real Double Precision implementation of sygv
-    dsygv, dsygv_work_size, f64, f64, false, "DSYTRD", dpotrf, dsygst,
-    |j, u, n, a, lda, w, work, _rw| dsyev(j, u, n, a, lda, w, work), ()
+    dsygv,
+    dsygv_work_size,
+    f64,
+    f64,
+    false,
+    "DSYTRD",
+    dpotrf,
+    dsygst,
+    |j, u, n, a, lda, w, work, _rw| dsyev(j, u, n, a, lda, w, work),
+    ()
 );
 sygv_wrapper!(
     /// Complex Single Precision implementation of hegv
-    chegv, chegv_work_size, num::complex::Complex<f32>, f32, true, "CHETRD", cpotrf, chegst,
-    |j, u, n, a, lda, w, work, rw| cheev(j, u, n, a, lda, w, work, rw.expect("rwork")), (rwork)
+    chegv,
+    chegv_work_size,
+    num_core::complex::Complex<f32>,
+    f32,
+    true,
+    "CHETRD",
+    cpotrf,
+    chegst,
+    |j, u, n, a, lda, w, work, rw| cheev(j, u, n, a, lda, w, work, rw.expect("rwork")),
+    (rwork)
 );
 sygv_wrapper!(
     /// Complex Double Precision implementation of hegv
-    zhegv, zhegv_work_size, num::complex::Complex<f64>, f64, true, "ZHETRD", zpotrf, zhegst,
-    |j, u, n, a, lda, w, work, rw| zheev(j, u, n, a, lda, w, work, rw.expect("rwork")), (rwork)
+    zhegv,
+    zhegv_work_size,
+    num_core::complex::Complex<f64>,
+    f64,
+    true,
+    "ZHETRD",
+    zpotrf,
+    zhegst,
+    |j, u, n, a, lda, w, work, rw| zheev(j, u, n, a, lda, w, work, rw.expect("rwork")),
+    (rwork)
 );
 
 fn sygv_work_size(uplo: Uplo, n: i32, complex: bool, trdname: &str) -> i32 {

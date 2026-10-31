@@ -28,7 +28,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::Result;
 use crate::options::Uplo;
@@ -58,27 +58,39 @@ macro_rules! sytrs_rook_wrapper {
 
 sytrs_rook_wrapper!(
     /// Real Single Precision implementation of `sytrs_rook`
-    ssytrs_rook, f32, false
+    ssytrs_rook,
+    f32,
+    false
 );
 sytrs_rook_wrapper!(
     /// Real Double Precision implementation of `sytrs_rook`
-    dsytrs_rook, f64, false
+    dsytrs_rook,
+    f64,
+    false
 );
 sytrs_rook_wrapper!(
     /// Complex Single Precision implementation of `sytrs_rook` (symmetric)
-    csytrs_rook, Complex<f32>, false
+    csytrs_rook,
+    Complex<f32>,
+    false
 );
 sytrs_rook_wrapper!(
     /// Complex Double Precision implementation of `sytrs_rook` (symmetric)
-    zsytrs_rook, Complex<f64>, false
+    zsytrs_rook,
+    Complex<f64>,
+    false
 );
 sytrs_rook_wrapper!(
     /// Complex Single Precision implementation of `hetrs_rook` (Hermitian)
-    chetrs_rook, Complex<f32>, true
+    chetrs_rook,
+    Complex<f32>,
+    true
 );
 sytrs_rook_wrapper!(
     /// Complex Double Precision implementation of `hetrs_rook` (Hermitian)
-    zhetrs_rook, Complex<f64>, true
+    zhetrs_rook,
+    Complex<f64>,
+    true
 );
 
 pub(crate) fn sytrs_rook<T: PtElem>(
@@ -102,7 +114,7 @@ pub(crate) fn sytrs_rook<T: PtElem>(
     };
     let scale_row = |b: &mut [T], row: usize, a_kk: T| {
         if herm {
-            let s = <T::Real as num::One>::one() / a_kk.real_part();
+            let s = <T::Real as num_core::One>::one() / a_kk.real_part();
             for c in 0..nrhs {
                 b[(row - 1) + c * ldb] = b[(row - 1) + c * ldb].scale_real(s);
             }

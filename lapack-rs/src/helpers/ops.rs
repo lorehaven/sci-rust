@@ -20,10 +20,10 @@ pub(crate) fn rk<T: Scalar + Number>(
     n: i32,
     k: i32,
     alpha: T::Real,
-    a: &FortranArray<T>,
+    a: &impl AsMat<T>,
     lda: i32,
     beta: T::Real,
-    c: &mut FortranArray<T>,
+    c: &mut impl AsMatMut<T>,
     ldc: i32,
 ) -> Result<()> {
     if herm {

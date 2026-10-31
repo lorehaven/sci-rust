@@ -109,11 +109,17 @@ macro_rules! lasd7_wrapper {
 
 lasd7_wrapper!(
     /// Real Single Precision implementation of `lasd7`
-    slasd7, f32, slamch, slamrg
+    slasd7,
+    f32,
+    slamch,
+    slamrg
 );
 lasd7_wrapper!(
     /// Real Double Precision implementation of `lasd7`
-    dlasd7, f64, dlamch, dlamrg
+    dlasd7,
+    f64,
+    dlamch,
+    dlamrg
 );
 
 #[allow(

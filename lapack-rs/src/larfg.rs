@@ -43,7 +43,7 @@
 //! LAPACK library.
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
 use crate::blas::scal::{cscal, csscal, dscal, sscal, zdscal, zscal};

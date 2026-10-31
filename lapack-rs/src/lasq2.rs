@@ -127,7 +127,7 @@ pub fn dlasq2(n: i32, z: &mut FortranArray<f64>) -> Result<i32> {
     clippy::many_single_char_names,
     clippy::float_cmp
 )]
-fn lasq2<T: Number + num::traits::Float>(
+fn lasq2<T: Number + num_core::traits::Float>(
     n: i32,
     z: &mut FortranArray<T>,
     name: &str,

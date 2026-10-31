@@ -59,7 +59,7 @@ pub fn clapmr(
     forwrd: bool,
     m: i32,
     n: i32,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldx: i32,
     k: &mut FortranArray<i32>,
 ) {
@@ -71,7 +71,7 @@ pub fn zlapmr(
     forwrd: bool,
     m: i32,
     n: i32,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldx: i32,
     k: &mut FortranArray<i32>,
 ) {

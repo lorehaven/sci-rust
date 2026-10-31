@@ -71,7 +71,7 @@ use crate::ladiv::{cladiv, zladiv};
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::lanv2::{dlanv2, slanv2};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 type Lanv2<R> = fn(&mut R, &mut R, &mut R, &mut R, &mut R, &mut R, &mut R, &mut R, &mut R, &mut R);
 type Larfg<R> = fn(i32, &mut R, &mut FortranArray<R>, i32, &mut R);
@@ -119,11 +119,19 @@ macro_rules! lahqr_wrapper {
 
 lahqr_wrapper!(
     /// Real Single Precision implementation of `lahqr`
-    slahqr, f32, slamch, slanv2, slarfg
+    slahqr,
+    f32,
+    slamch,
+    slanv2,
+    slarfg
 );
 lahqr_wrapper!(
     /// Real Double Precision implementation of `lahqr`
-    dlahqr, f64, dlamch, dlanv2, dlarfg
+    dlahqr,
+    f64,
+    dlamch,
+    dlanv2,
+    dlarfg
 );
 
 /// `DROT` on `count` element pairs of one buffer: `x` at `ix` spaced `incx`,
@@ -595,11 +603,23 @@ macro_rules! clahqr_wrapper {
 
 clahqr_wrapper!(
     /// Complex Single Precision implementation of `lahqr`
-    clahqr, Complex<f32>, f32, slamch, clarfg, csqrt32, cladiv
+    clahqr,
+    Complex<f32>,
+    f32,
+    slamch,
+    clarfg,
+    csqrt32,
+    cladiv
 );
 clahqr_wrapper!(
     /// Complex Double Precision implementation of `lahqr`
-    zlahqr, Complex<f64>, f64, dlamch, zlarfg, csqrt64, zladiv
+    zlahqr,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zlarfg,
+    csqrt64,
+    zladiv
 );
 
 #[allow(

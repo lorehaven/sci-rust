@@ -49,7 +49,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jacobi::Ops;
@@ -92,27 +92,39 @@ macro_rules! syequb_wrapper {
 
 syequb_wrapper!(
     /// Real Single Precision implementation of `syequb`
-    ssyequb, f32, f32
+    ssyequb,
+    f32,
+    f32
 );
 syequb_wrapper!(
     /// Real Double Precision implementation of `syequb`
-    dsyequb, f64, f64
+    dsyequb,
+    f64,
+    f64
 );
 syequb_wrapper!(
     /// Complex Single Precision implementation of `syequb`
-    csyequb, Complex<f32>, f32
+    csyequb,
+    Complex<f32>,
+    f32
 );
 syequb_wrapper!(
     /// Complex Double Precision implementation of `syequb`
-    zsyequb, Complex<f64>, f64
+    zsyequb,
+    Complex<f64>,
+    f64
 );
 syequb_wrapper!(
     /// Complex Single Precision implementation of `heequb`
-    cheequb, Complex<f32>, f32
+    cheequb,
+    Complex<f32>,
+    f32
 );
 syequb_wrapper!(
     /// Complex Double Precision implementation of `heequb`
-    zheequb, Complex<f64>, f64
+    zheequb,
+    Complex<f64>,
+    f64
 );
 
 fn syequb<T: Scalar<Real = R> + Number, R: RealScalar + Number + Ops>(

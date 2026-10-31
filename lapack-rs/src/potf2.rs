@@ -90,7 +90,7 @@ pub fn dpotf2(uplo: Uplo, n: i32, a: &mut FortranArray<f64>, lda: i32) -> Result
 pub fn cpotf2(
     uplo: Uplo,
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
 ) -> Result<i32> {
     potf2(uplo, n, a, lda)
@@ -104,7 +104,7 @@ pub fn cpotf2(
 pub fn zpotf2(
     uplo: Uplo,
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
 ) -> Result<i32> {
     potf2(uplo, n, a, lda)

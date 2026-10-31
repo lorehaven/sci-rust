@@ -88,12 +88,12 @@ pub fn dger(
 pub fn cgeru(
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    y: &FortranArray<num::complex::Complex<f32>>,
+    y: &FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
 ) -> Result<()> {
     ger(false, m, n, alpha, x, incx, y, incy, a, lda)
@@ -107,12 +107,12 @@ pub fn cgeru(
 pub fn zgeru(
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    y: &FortranArray<num::complex::Complex<f64>>,
+    y: &FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
 ) -> Result<()> {
     ger(false, m, n, alpha, x, incx, y, incy, a, lda)
@@ -126,12 +126,12 @@ pub fn zgeru(
 pub fn cgerc(
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    y: &FortranArray<num::complex::Complex<f32>>,
+    y: &FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
 ) -> Result<()> {
     ger(true, m, n, alpha, x, incx, y, incy, a, lda)
@@ -145,12 +145,12 @@ pub fn cgerc(
 pub fn zgerc(
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    y: &FortranArray<num::complex::Complex<f64>>,
+    y: &FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
 ) -> Result<()> {
     ger(true, m, n, alpha, x, incx, y, incy, a, lda)

@@ -62,7 +62,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::dot::{cdotc, zdotc};
 use crate::blas::iamax::{icamax, izamax};
@@ -189,19 +189,53 @@ macro_rules! trsna_complex {
 
 trsna_real!(
     /// Real Single Precision implementation of trsna
-    strsna, f32, slamch, slapy2, strexc, slacn2, slaqtr, snrm2
+    strsna,
+    f32,
+    slamch,
+    slapy2,
+    strexc,
+    slacn2,
+    slaqtr,
+    snrm2
 );
 trsna_real!(
     /// Real Double Precision implementation of trsna
-    dtrsna, f64, dlamch, dlapy2, dtrexc, dlacn2, dlaqtr, dnrm2
+    dtrsna,
+    f64,
+    dlamch,
+    dlapy2,
+    dtrexc,
+    dlacn2,
+    dlaqtr,
+    dnrm2
 );
 trsna_complex!(
     /// Complex Single Precision implementation of trsna
-    ctrsna, Complex<f32>, f32, slamch, ctrexc, clacn2, clatrs, csrscl, icamax, cdotc, scnrm2
+    ctrsna,
+    Complex<f32>,
+    f32,
+    slamch,
+    ctrexc,
+    clacn2,
+    clatrs,
+    csrscl,
+    icamax,
+    cdotc,
+    scnrm2
 );
 trsna_complex!(
     /// Complex Double Precision implementation of trsna
-    ztrsna, Complex<f64>, f64, dlamch, ztrexc, zlacn2, zlatrs, zdrscl, izamax, zdotc, dznrm2
+    ztrsna,
+    Complex<f64>,
+    f64,
+    dlamch,
+    ztrexc,
+    zlacn2,
+    zlatrs,
+    zdrscl,
+    izamax,
+    zdotc,
+    dznrm2
 );
 
 struct Spec {

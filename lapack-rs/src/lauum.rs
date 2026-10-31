@@ -23,7 +23,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::lu::{gemm_buf, rk_buf, trmm_buf};
@@ -46,51 +46,99 @@ macro_rules! lauum_wrapper {
 
 lauum_wrapper!(
     /// Real Single Precision implementation of lauum
-    slauum, lauum_recursive, f32, false, "SLAUUM_RECURSIVE"
+    slauum,
+    lauum_recursive,
+    f32,
+    false,
+    "SLAUUM_RECURSIVE"
 );
 lauum_wrapper!(
     /// Real Double Precision implementation of lauum
-    dlauum, lauum_recursive, f64, false, "DLAUUM_RECURSIVE"
+    dlauum,
+    lauum_recursive,
+    f64,
+    false,
+    "DLAUUM_RECURSIVE"
 );
 lauum_wrapper!(
     /// Complex Single Precision implementation of lauum
-    clauum, lauum_recursive, Complex<f32>, true, "CLAUUM_RECURSIVE"
+    clauum,
+    lauum_recursive,
+    Complex<f32>,
+    true,
+    "CLAUUM_RECURSIVE"
 );
 lauum_wrapper!(
     /// Complex Double Precision implementation of lauum
-    zlauum, lauum_recursive, Complex<f64>, true, "ZLAUUM_RECURSIVE"
+    zlauum,
+    lauum_recursive,
+    Complex<f64>,
+    true,
+    "ZLAUUM_RECURSIVE"
 );
 lauum_wrapper!(
     /// Real Single Precision implementation of `lauum_blocked`
-    slauum_blocked, lauum, f32, false, "SLAUUM_BLOCKED"
+    slauum_blocked,
+    lauum,
+    f32,
+    false,
+    "SLAUUM_BLOCKED"
 );
 lauum_wrapper!(
     /// Real Double Precision implementation of `lauum_blocked`
-    dlauum_blocked, lauum, f64, false, "DLAUUM_BLOCKED"
+    dlauum_blocked,
+    lauum,
+    f64,
+    false,
+    "DLAUUM_BLOCKED"
 );
 lauum_wrapper!(
     /// Complex Single Precision implementation of `lauum_blocked`
-    clauum_blocked, lauum, Complex<f32>, true, "CLAUUM_BLOCKED"
+    clauum_blocked,
+    lauum,
+    Complex<f32>,
+    true,
+    "CLAUUM_BLOCKED"
 );
 lauum_wrapper!(
     /// Complex Double Precision implementation of `lauum_blocked`
-    zlauum_blocked, lauum, Complex<f64>, true, "ZLAUUM_BLOCKED"
+    zlauum_blocked,
+    lauum,
+    Complex<f64>,
+    true,
+    "ZLAUUM_BLOCKED"
 );
 lauum_wrapper!(
     /// Real Single Precision implementation of `lauum_recursive`
-    slauum_recursive, lauum_recursive, f32, false, "SLAUUM_RECURSIVE"
+    slauum_recursive,
+    lauum_recursive,
+    f32,
+    false,
+    "SLAUUM_RECURSIVE"
 );
 lauum_wrapper!(
     /// Real Double Precision implementation of `lauum_recursive`
-    dlauum_recursive, lauum_recursive, f64, false, "DLAUUM_RECURSIVE"
+    dlauum_recursive,
+    lauum_recursive,
+    f64,
+    false,
+    "DLAUUM_RECURSIVE"
 );
 lauum_wrapper!(
     /// Complex Single Precision implementation of `lauum_recursive`
-    clauum_recursive, lauum_recursive, Complex<f32>, true, "CLAUUM_RECURSIVE"
+    clauum_recursive,
+    lauum_recursive,
+    Complex<f32>,
+    true,
+    "CLAUUM_RECURSIVE"
 );
 lauum_wrapper!(
     /// Complex Double Precision implementation of `lauum_recursive`
-    zlauum_recursive, lauum_recursive, Complex<f64>, true, "ZLAUUM_RECURSIVE"
+    zlauum_recursive,
+    lauum_recursive,
+    Complex<f64>,
+    true,
+    "ZLAUUM_RECURSIVE"
 );
 
 pub(crate) fn lauum<T: Scalar + Number>(

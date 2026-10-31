@@ -39,7 +39,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::laset::{claset, zlaset};
@@ -150,9 +150,13 @@ macro_rules! lahilb_cplx {
 
 lahilb_cplx!(
     /// Complex Single Precision implementation of `lahilb`
-    clahilb, f32, claset
+    clahilb,
+    f32,
+    claset
 );
 lahilb_cplx!(
     /// Complex Double Precision implementation of `lahilb`
-    zlahilb, f64, zlaset
+    zlahilb,
+    f64,
+    zlaset
 );

@@ -50,7 +50,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::lae2::lae2;
@@ -214,23 +214,71 @@ macro_rules! stemr_wrapper {
 
 stemr_wrapper!(
     /// Real Single Precision implementation of stemr
-    sstemr, sstemr_work_size, f32, f32, slamch, slarrc, slarre, slarrv, slarrj, slarrr, slanst,
-    slasrt, 3.0e-3_f32, |eps: f32| (eps.sqrt() * 5.0e-2_f32).max(4.0 * eps)
+    sstemr,
+    sstemr_work_size,
+    f32,
+    f32,
+    slamch,
+    slarrc,
+    slarre,
+    slarrv,
+    slarrj,
+    slarrr,
+    slanst,
+    slasrt,
+    3.0e-3_f32,
+    |eps: f32| (eps.sqrt() * 5.0e-2_f32).max(4.0 * eps)
 );
 stemr_wrapper!(
     /// Real Double Precision implementation of stemr
-    dstemr, dstemr_work_size, f64, f64, dlamch, dlarrc, dlarre, dlarrv, dlarrj, dlarrr, dlanst,
-    dlasrt, 1.0e-3_f64, |eps: f64| eps.sqrt()
+    dstemr,
+    dstemr_work_size,
+    f64,
+    f64,
+    dlamch,
+    dlarrc,
+    dlarre,
+    dlarrv,
+    dlarrj,
+    dlarrr,
+    dlanst,
+    dlasrt,
+    1.0e-3_f64,
+    |eps: f64| eps.sqrt()
 );
 stemr_wrapper!(
     /// Complex Single Precision implementation of stemr
-    cstemr, cstemr_work_size, Complex<f32>, f32, slamch, slarrc, slarre, clarrv, slarrj, slarrr,
-    slanst, slasrt, 3.0e-3_f32, |eps: f32| (eps.sqrt() * 5.0e-2_f32).max(4.0 * eps)
+    cstemr,
+    cstemr_work_size,
+    Complex<f32>,
+    f32,
+    slamch,
+    slarrc,
+    slarre,
+    clarrv,
+    slarrj,
+    slarrr,
+    slanst,
+    slasrt,
+    3.0e-3_f32,
+    |eps: f32| (eps.sqrt() * 5.0e-2_f32).max(4.0 * eps)
 );
 stemr_wrapper!(
     /// Complex Double Precision implementation of stemr
-    zstemr, zstemr_work_size, Complex<f64>, f64, dlamch, dlarrc, dlarre, zlarrv, dlarrj, dlarrr,
-    dlanst, dlasrt, 1.0e-3_f64, |eps: f64| eps.sqrt()
+    zstemr,
+    zstemr_work_size,
+    Complex<f64>,
+    f64,
+    dlamch,
+    dlarrc,
+    dlarre,
+    zlarrv,
+    dlarrj,
+    dlarrr,
+    dlanst,
+    dlasrt,
+    1.0e-3_f64,
+    |eps: f64| eps.sqrt()
 );
 
 pub(crate) fn stemr<T: Scalar<Real = R> + Number, R: RealScalar>(

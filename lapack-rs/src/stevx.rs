@@ -91,11 +91,25 @@ macro_rules! stevx_wrapper {
 
 stevx_wrapper!(
     /// Real Single Precision implementation of stevx
-    sstevx, f32, slamch, slanst, ssteqr, ssterf, sstebz, sstein
+    sstevx,
+    f32,
+    slamch,
+    slanst,
+    ssteqr,
+    ssterf,
+    sstebz,
+    sstein
 );
 stevx_wrapper!(
     /// Real Double Precision implementation of stevx
-    dstevx, f64, dlamch, dlanst, dsteqr, dsterf, dstebz, dstein
+    dstevx,
+    f64,
+    dlamch,
+    dlanst,
+    dsteqr,
+    dsterf,
+    dstebz,
+    dstein
 );
 
 fn stevx<R: RealScalar + Number>(

@@ -49,7 +49,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::symv_blk;
@@ -105,11 +105,15 @@ macro_rules! syrfs_real {
 
 syrfs_real!(
     /// Real Single Precision implementation of syrfs
-    ssyrfs, f32, slacn2
+    ssyrfs,
+    f32,
+    slacn2
 );
 syrfs_real!(
     /// Real Double Precision implementation of syrfs
-    dsyrfs, f64, dlacn2
+    dsyrfs,
+    f64,
+    dlacn2
 );
 
 macro_rules! syrfs_complex {
@@ -150,19 +154,31 @@ macro_rules! syrfs_complex {
 
 syrfs_complex!(
     /// Complex Single Precision implementation of syrfs (symmetric)
-    csyrfs, f32, clacn2, false
+    csyrfs,
+    f32,
+    clacn2,
+    false
 );
 syrfs_complex!(
     /// Complex Double Precision implementation of syrfs (symmetric)
-    zsyrfs, f64, zlacn2, false
+    zsyrfs,
+    f64,
+    zlacn2,
+    false
 );
 syrfs_complex!(
     /// Complex Single Precision implementation of herfs (Hermitian)
-    cherfs, f32, clacn2, true
+    cherfs,
+    f32,
+    clacn2,
+    true
 );
 syrfs_complex!(
     /// Complex Double Precision implementation of herfs (Hermitian)
-    zherfs, f64, zlacn2, true
+    zherfs,
+    f64,
+    zlacn2,
+    true
 );
 
 fn syrfs<T, L>(
@@ -205,8 +221,8 @@ where
     } else if ldx < 1.max(n) {
         return bad(12, "LDX must be at least max(1, N)");
     }
-    let zero = <T::Real as num::Zero>::zero();
-    let one = <T::Real as num::One>::one();
+    let zero = <T::Real as num_core::Zero>::zero();
+    let one = <T::Real as num_core::One>::one();
     let (nu, rh, ldbu, ldxu, ldau, ldafu) = (
         n as usize,
         nrhs as usize,

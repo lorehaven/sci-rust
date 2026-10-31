@@ -49,7 +49,7 @@ pub fn dlartgs(x: f64, y: f64, sigma: f64, cs: &mut f64, sn: &mut f64) {
 
 /// Returns `(cs, sn)`, the rotation introducing the bulge.
 #[allow(clippy::suboptimal_flops)]
-fn lartgs<T: num::traits::Float>(x: T, y: T, sigma: T) -> (T, T) {
+fn lartgs<T: num_core::traits::Float>(x: T, y: T, sigma: T) -> (T, T) {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

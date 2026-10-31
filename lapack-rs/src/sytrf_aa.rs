@@ -37,7 +37,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::axpy::axpy_loop;
 use crate::blas::gemm::gemm;
@@ -66,7 +66,7 @@ fn gemv_h_a<T: Scalar + Number>(
     if m == 0 {
         return;
     }
-    let mone = T::one().scale_real(-<T::Real as num::One>::one());
+    let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
     let hm = block(h, mo, ldh, m, n);
     let x = vget(a, xo, xinc, n);
     let mut y = vget(h, yo, 1, m);
@@ -104,7 +104,7 @@ pub(crate) fn lasyf_aa<T: PtElem + Jsv>(
     let (zero, one) = (T::zero(), T::one());
     let ga = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let gh = |i: usize, j: usize| (i - 1) + (j - 1) * ldh;
-    let neg = |z: T| z.scale_real(-<T::Real as num::One>::one());
+    let neg = |z: T| z.scale_real(-<T::Real as num_core::One>::one());
     let cj = |z: T| if herm { z.conjugate() } else { z };
     let iamax = |v: &[T]| -> usize { T::iamax(v) };
     let lacgv = |a: &mut [T], o: usize, inc: usize, cnt: usize| {
@@ -297,27 +297,39 @@ macro_rules! lasyf_aa_wrapper {
 
 lasyf_aa_wrapper!(
     /// Real Single Precision implementation of `lasyf_aa`
-    slasyf_aa, f32, false
+    slasyf_aa,
+    f32,
+    false
 );
 lasyf_aa_wrapper!(
     /// Real Double Precision implementation of `lasyf_aa`
-    dlasyf_aa, f64, false
+    dlasyf_aa,
+    f64,
+    false
 );
 lasyf_aa_wrapper!(
     /// Complex Single Precision implementation of `lasyf_aa` (symmetric)
-    clasyf_aa, Complex<f32>, false
+    clasyf_aa,
+    Complex<f32>,
+    false
 );
 lasyf_aa_wrapper!(
     /// Complex Double Precision implementation of `lasyf_aa` (symmetric)
-    zlasyf_aa, Complex<f64>, false
+    zlasyf_aa,
+    Complex<f64>,
+    false
 );
 lasyf_aa_wrapper!(
     /// Complex Single Precision implementation of `lahef_aa` (Hermitian)
-    clahef_aa, Complex<f32>, true
+    clahef_aa,
+    Complex<f32>,
+    true
 );
 lasyf_aa_wrapper!(
     /// Complex Double Precision implementation of `lahef_aa` (Hermitian)
-    zlahef_aa, Complex<f64>, true
+    zlahef_aa,
+    Complex<f64>,
+    true
 );
 
 macro_rules! sytrf_aa_wrapper {
@@ -359,27 +371,57 @@ macro_rules! sytrf_aa_wrapper {
 
 sytrf_aa_wrapper!(
     /// Real Single Precision implementation of `sytrf_aa`
-    ssytrf_aa, ssytrf_aa_work_size, f32, false, false, "SSYTRF_AA"
+    ssytrf_aa,
+    ssytrf_aa_work_size,
+    f32,
+    false,
+    false,
+    "SSYTRF_AA"
 );
 sytrf_aa_wrapper!(
     /// Real Double Precision implementation of `sytrf_aa`
-    dsytrf_aa, dsytrf_aa_work_size, f64, false, false, "DSYTRF_AA"
+    dsytrf_aa,
+    dsytrf_aa_work_size,
+    f64,
+    false,
+    false,
+    "DSYTRF_AA"
 );
 sytrf_aa_wrapper!(
     /// Complex Single Precision implementation of `sytrf_aa` (symmetric)
-    csytrf_aa, csytrf_aa_work_size, Complex<f32>, false, true, "CSYTRF_AA"
+    csytrf_aa,
+    csytrf_aa_work_size,
+    Complex<f32>,
+    false,
+    true,
+    "CSYTRF_AA"
 );
 sytrf_aa_wrapper!(
     /// Complex Double Precision implementation of `sytrf_aa` (symmetric)
-    zsytrf_aa, zsytrf_aa_work_size, Complex<f64>, false, true, "ZSYTRF_AA"
+    zsytrf_aa,
+    zsytrf_aa_work_size,
+    Complex<f64>,
+    false,
+    true,
+    "ZSYTRF_AA"
 );
 sytrf_aa_wrapper!(
     /// Complex Single Precision implementation of `hetrf_aa` (Hermitian)
-    chetrf_aa, chetrf_aa_work_size, Complex<f32>, true, false, "CHETRF_AA"
+    chetrf_aa,
+    chetrf_aa_work_size,
+    Complex<f32>,
+    true,
+    false,
+    "CHETRF_AA"
 );
 sytrf_aa_wrapper!(
     /// Complex Double Precision implementation of `hetrf_aa` (Hermitian)
-    zhetrf_aa, zhetrf_aa_work_size, Complex<f64>, true, false, "ZHETRF_AA"
+    zhetrf_aa,
+    zhetrf_aa_work_size,
+    Complex<f64>,
+    true,
+    false,
+    "ZHETRF_AA"
 );
 
 /// The optimal `work` length of the reference's workspace query.
@@ -421,7 +463,7 @@ pub(crate) fn sytrf_aa<T: PtElem + Jsv>(
     } else {
         (i64::from(nb + 1) * i64::from(ni)) as usize
     };
-    let cr = |x: usize| T::from_real(<T::Real as num::NumCast>::from(x).unwrap());
+    let cr = |x: usize| T::from_real(<T::Real as num_core::NumCast>::from(x).unwrap());
     work[0] = cr(lwkopt);
     if n == 0 {
         return;
@@ -439,7 +481,7 @@ pub(crate) fn sytrf_aa<T: PtElem + Jsv>(
     let nbu = nb.max(0) as usize;
     let (zero, one) = (T::zero(), T::one());
     let _ = zero;
-    let neg = |z: T| z.scale_real(-<T::Real as num::One>::one());
+    let neg = |z: T| z.scale_real(-<T::Real as num_core::One>::one());
     let ga = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let cj = |z: T| if herm { z.conjugate() } else { z };
     let mut j = 0usize;

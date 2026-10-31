@@ -29,7 +29,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::lu::{laswp, trsm_two};
@@ -53,19 +53,27 @@ macro_rules! getrs_wrapper {
 
 getrs_wrapper!(
     /// Real Single Precision implementation of getrs
-    sgetrs, f32, false
+    sgetrs,
+    f32,
+    false
 );
 getrs_wrapper!(
     /// Real Double Precision implementation of getrs
-    dgetrs, f64, false
+    dgetrs,
+    f64,
+    false
 );
 getrs_wrapper!(
     /// Complex Single Precision implementation of getrs
-    cgetrs, Complex<f32>, true
+    cgetrs,
+    Complex<f32>,
+    true
 );
 getrs_wrapper!(
     /// Complex Double Precision implementation of getrs
-    zgetrs, Complex<f64>, true
+    zgetrs,
+    Complex<f64>,
+    true
 );
 
 pub(crate) fn getrs<T: Scalar + Number>(

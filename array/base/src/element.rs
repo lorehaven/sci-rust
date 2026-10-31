@@ -1,6 +1,6 @@
 /// A base array element trait.
 pub trait Element:
-    Clone + std::fmt::Display + std::fmt::Debug + num::Zero + num::One + PartialEq
+    Clone + std::fmt::Display + std::fmt::Debug + num_core::Zero + num_core::One + PartialEq
 {
 }
 
@@ -8,13 +8,13 @@ pub trait Element:
 ///
 /// The `Number` trait is a custom addition to the standard numeric traits,
 /// combining the properties of being clonable (`Clone`) and copyable (`Copy`)
-/// along with the numeric operations provided by `num_traits::Num`.
+/// along with the numeric operations provided by `num_core::Num`.
 ///
 /// This trait can be implemented for any type that satisfies the following constraints:
 /// - The type must implement the `Clone` trait, allowing its values to be cloned.
 /// - The type must implement the `Copy` trait, meaning its values can be duplicated
 ///   without requiring explicit memory management.
-/// - The type must implement the `num_traits::Num` trait, which includes basic
+/// - The type must implement the `num_core::Num` trait, which includes basic
 ///   numeric functionality such as addition, subtraction, multiplication, division,
 ///   and zero/one constants.
 ///
@@ -25,16 +25,16 @@ pub trait Element:
 /// write generic code that works seamlessly with all numeric types satisfying
 /// these constraints.
 pub trait Number:
-    Element + Copy + num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps
+    Element + Copy + num_core::Num + num_core::NumOps + num_core::NumAssignOps
 {
 }
 
 impl<E> Element for E where
-    E: Clone + std::fmt::Display + std::fmt::Debug + num::Zero + num::One + PartialEq
+    E: Clone + std::fmt::Display + std::fmt::Debug + num_core::Zero + num_core::One + PartialEq
 {
 }
 impl<E> Number for E where
-    E: Element + Copy + num_traits::Num + num_traits::NumOps + num_traits::NumAssignOps
+    E: Element + Copy + num_core::Num + num_core::NumOps + num_core::NumAssignOps
 {
 }
 

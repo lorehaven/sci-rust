@@ -54,7 +54,7 @@ pub fn set_work1<
 ) {
     use fortran_array::prelude::BaseArray;
     if let Some(w) = work.get_data_mut().first_mut() {
-        *w = T::from_real(<R as num::NumCast>::from(v).unwrap());
+        *w = T::from_real(<R as num_core::NumCast>::from(v).unwrap());
     }
 }
 

@@ -25,8 +25,8 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::options::Uplo;
 
@@ -38,7 +38,10 @@ fn gerpvgrw_kernel<T: Scalar + Number>(
     af: &[T],
     ldaf: usize,
 ) -> T::Real {
-    let (zr, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zr, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let mut rpvgrw = one;
     for j in 0..ncols {
         let mut amax = zr;
@@ -66,7 +69,10 @@ fn gbrpvgrw_kernel<T: Scalar + Number>(
     afb: &[T],
     ldafb: usize,
 ) -> T::Real {
-    let (zr, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zr, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let mut rpvgrw = one;
     let kd = ku + 1;
     for j in 1..=ncols {
@@ -95,7 +101,10 @@ fn porpvgrw_kernel<T: Scalar + Number>(
     ldaf: usize,
     work: &mut [T::Real],
 ) -> T::Real {
-    let (zr, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zr, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let upper = uplo == Uplo::Upper;
     let mut rpvgrw = one;
     for w in work.iter_mut().take(2 * ncols) {
@@ -134,7 +143,10 @@ fn syrpvgrw_kernel<T: Scalar + Number>(
     ipiv: &[i32],
     work: &mut [T::Real],
 ) -> T::Real {
-    let (zr, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zr, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let upper = uplo == Uplo::Upper;
     let ncols = if info == 0 {
         if upper { 1 } else { n }

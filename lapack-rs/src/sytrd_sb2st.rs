@@ -33,7 +33,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::ilaenv2stage::ilaenv2stage;
@@ -131,23 +131,63 @@ macro_rules! sb2st_wrapper {
 
 sb2st_wrapper!(
     /// Real Single Precision implementation of `sytrd_sb2st`
-    ssytrd_sb2st, ssytrd_sb2st_work_size, f32, f32, "SSYTRD_SB2ST", false, single_roundup, slarfg,
-    slarfx, slarfy, |x: f32| x, real_phase_f32
+    ssytrd_sb2st,
+    ssytrd_sb2st_work_size,
+    f32,
+    f32,
+    "SSYTRD_SB2ST",
+    false,
+    single_roundup,
+    slarfg,
+    slarfx,
+    slarfy,
+    |x: f32| x,
+    real_phase_f32
 );
 sb2st_wrapper!(
     /// Real Double Precision implementation of `sytrd_sb2st`
-    dsytrd_sb2st, dsytrd_sb2st_work_size, f64, f64, "DSYTRD_SB2ST", false, double_roundup, dlarfg,
-    dlarfx, dlarfy, |x: f64| x, real_phase_f64
+    dsytrd_sb2st,
+    dsytrd_sb2st_work_size,
+    f64,
+    f64,
+    "DSYTRD_SB2ST",
+    false,
+    double_roundup,
+    dlarfg,
+    dlarfx,
+    dlarfy,
+    |x: f64| x,
+    real_phase_f64
 );
 sb2st_wrapper!(
     /// Complex Single Precision implementation of `hetrd_hb2st`
-    chetrd_hb2st, chetrd_hb2st_work_size, Complex<f32>, f32, "CHETRD_HB2ST", true, single_roundup,
-    clarfg, clarfx, clarfy, |x: Complex<f32>| x.conj(), cphase32
+    chetrd_hb2st,
+    chetrd_hb2st_work_size,
+    Complex<f32>,
+    f32,
+    "CHETRD_HB2ST",
+    true,
+    single_roundup,
+    clarfg,
+    clarfx,
+    clarfy,
+    |x: Complex<f32>| x.conj(),
+    cphase32
 );
 sb2st_wrapper!(
     /// Complex Double Precision implementation of `hetrd_hb2st`
-    zhetrd_hb2st, zhetrd_hb2st_work_size, Complex<f64>, f64, "ZHETRD_HB2ST", true, double_roundup,
-    zlarfg, zlarfx, zlarfy, |x: Complex<f64>| x.conj(), cphase64
+    zhetrd_hb2st,
+    zhetrd_hb2st_work_size,
+    Complex<f64>,
+    f64,
+    "ZHETRD_HB2ST",
+    true,
+    double_roundup,
+    zlarfg,
+    zlarfx,
+    zlarfy,
+    |x: Complex<f64>| x.conj(),
+    cphase64
 );
 
 /// `(ib, (lhmin, lwmin))`.

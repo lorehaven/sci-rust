@@ -49,7 +49,7 @@ pub fn dnrm2(n: i32, x: &FortranArray<f64>, incx: i32) -> f64 {
 /// Each element contributes its real and imaginary parts as two separate
 /// terms, exactly as the reference does.
 #[must_use]
-pub fn scnrm2(n: i32, x: &FortranArray<num::complex::Complex<f32>>, incx: i32) -> f32 {
+pub fn scnrm2(n: i32, x: &FortranArray<num_core::complex::Complex<f32>>, incx: i32) -> f32 {
     nrm2_complex(n, x, incx)
 }
 
@@ -57,7 +57,7 @@ pub fn scnrm2(n: i32, x: &FortranArray<num::complex::Complex<f32>>, incx: i32) -
 ///
 /// See [`scnrm2`].
 #[must_use]
-pub fn dznrm2(n: i32, x: &FortranArray<num::complex::Complex<f64>>, incx: i32) -> f64 {
+pub fn dznrm2(n: i32, x: &FortranArray<num_core::complex::Complex<f64>>, incx: i32) -> f64 {
     nrm2_complex(n, x, incx)
 }
 
@@ -84,10 +84,14 @@ where
     scale * sumsq.sqrt()
 }
 
-pub(crate) fn nrm2_complex<T>(n: i32, x: &FortranArray<num::complex::Complex<T>>, incx: i32) -> T
+pub(crate) fn nrm2_complex<T>(
+    n: i32,
+    x: &FortranArray<num_core::complex::Complex<T>>,
+    incx: i32,
+) -> T
 where
     T: Number + SumSqScale,
-    num::complex::Complex<T>: Number,
+    num_core::complex::Complex<T>: Number,
 {
     if n <= 0 {
         return T::zero();

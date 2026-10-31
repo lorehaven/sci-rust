@@ -39,7 +39,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::geql2::Larf1l;
@@ -66,19 +66,27 @@ macro_rules! orgr2_wrapper {
 
 orgr2_wrapper!(
     /// Real Single Precision implementation of orgr2
-    sorgr2, f32, slarf1l
+    sorgr2,
+    f32,
+    slarf1l
 );
 orgr2_wrapper!(
     /// Real Double Precision implementation of orgr2
-    dorgr2, f64, dlarf1l
+    dorgr2,
+    f64,
+    dlarf1l
 );
 orgr2_wrapper!(
     /// Complex Single Precision implementation of ungr2
-    cungr2, Complex<f32>, clarf1l
+    cungr2,
+    Complex<f32>,
+    clarf1l
 );
 orgr2_wrapper!(
     /// Complex Double Precision implementation of ungr2
-    zungr2, Complex<f64>, zlarf1l
+    zungr2,
+    Complex<f64>,
+    zlarf1l
 );
 
 pub(crate) fn check(m: i32, n: i32, k: i32, lda: i32) -> Result<()> {
@@ -148,7 +156,7 @@ pub(crate) fn orgr2<T: Scalar + Number>(
             )?;
             put_block(a, 0, ld, ii - 1, cols, &c);
         }
-        let negtau = taui.scale_real(-<T::Real as num::One>::one());
+        let negtau = taui.scale_real(-<T::Real as num_core::One>::one());
         for t in 0..cols - 1 {
             let p = ix(ii, 1) + t * ld;
             a[p] = negtau * a[p];

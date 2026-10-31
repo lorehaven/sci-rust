@@ -84,9 +84,9 @@ pub fn ctrmv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
 ) -> Result<()> {
     trmv(uplo, trans, diag, n, a, lda, x, incx)
@@ -102,9 +102,9 @@ pub fn ztrmv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
 ) -> Result<()> {
     trmv(uplo, trans, diag, n, a, lda, x, incx)

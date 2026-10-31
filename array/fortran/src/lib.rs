@@ -27,9 +27,12 @@ pub mod index;
 /// Implementations of macros for `FortranArray`.
 pub mod macros;
 
+pub mod view;
+
 /// prelude module
 pub mod prelude {
     pub use crate::array::*;
+    pub use crate::view::{AsMat, AsMatMut, MatMut, MatRef};
     pub use crate::{get, slice};
     pub use base_array::prelude::*;
 }

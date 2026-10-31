@@ -88,7 +88,7 @@ use crate::ormhr::{
     zunmhr_work_size,
 };
 use crate::trexc::{ctrexc, dtrexc, strexc, ztrexc};
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 type Fa<R> = FortranArray<R>;
 type Gehrd<R> = fn(i32, i32, i32, &mut Fa<R>, i32, &mut Fa<R>, &mut Fa<R>) -> Result<()>;
@@ -247,23 +247,75 @@ macro_rules! laqr2_wrapper {
 
 laqr2_wrapper!(
     /// Real Single Precision implementation of `laqr2`
-    slaqr2, slaqr2_work_size, f32, slamch, sgehrd, sgehrd_work_size, sormhr, sormhr_work_size,
-    slahqr, None, strexc, slanv2, slarf1f, slarfg, sgemm
+    slaqr2,
+    slaqr2_work_size,
+    f32,
+    slamch,
+    sgehrd,
+    sgehrd_work_size,
+    sormhr,
+    sormhr_work_size,
+    slahqr,
+    None,
+    strexc,
+    slanv2,
+    slarf1f,
+    slarfg,
+    sgemm
 );
 laqr2_wrapper!(
     /// Real Double Precision implementation of `laqr2`
-    dlaqr2, dlaqr2_work_size, f64, dlamch, dgehrd, dgehrd_work_size, dormhr, dormhr_work_size,
-    dlahqr, None, dtrexc, dlanv2, dlarf1f, dlarfg, dgemm
+    dlaqr2,
+    dlaqr2_work_size,
+    f64,
+    dlamch,
+    dgehrd,
+    dgehrd_work_size,
+    dormhr,
+    dormhr_work_size,
+    dlahqr,
+    None,
+    dtrexc,
+    dlanv2,
+    dlarf1f,
+    dlarfg,
+    dgemm
 );
 laqr2_wrapper!(
     /// Real Single Precision implementation of `laqr3`
-    slaqr3, slaqr3_work_size, f32, slamch, sgehrd, sgehrd_work_size, sormhr, sormhr_work_size,
-    slahqr, Some((slaqr4, slaqr4_work_size)), strexc, slanv2, slarf1f, slarfg, sgemm
+    slaqr3,
+    slaqr3_work_size,
+    f32,
+    slamch,
+    sgehrd,
+    sgehrd_work_size,
+    sormhr,
+    sormhr_work_size,
+    slahqr,
+    Some((slaqr4, slaqr4_work_size)),
+    strexc,
+    slanv2,
+    slarf1f,
+    slarfg,
+    sgemm
 );
 laqr2_wrapper!(
     /// Real Double Precision implementation of `laqr3`
-    dlaqr3, dlaqr3_work_size, f64, dlamch, dgehrd, dgehrd_work_size, dormhr, dormhr_work_size,
-    dlahqr, Some((dlaqr4, dlaqr4_work_size)), dtrexc, dlanv2, dlarf1f, dlarfg, dgemm
+    dlaqr3,
+    dlaqr3_work_size,
+    f64,
+    dlamch,
+    dgehrd,
+    dgehrd_work_size,
+    dormhr,
+    dormhr_work_size,
+    dlahqr,
+    Some((dlaqr4, dlaqr4_work_size)),
+    dtrexc,
+    dlanv2,
+    dlarf1f,
+    dlarfg,
+    dgemm
 );
 
 fn lwkopt<R: RealScalar>(kit: &Kit<R>, ktop: i32, kbot: i32, nw: i32) -> i32 {
@@ -1050,23 +1102,75 @@ macro_rules! claqr2_wrapper {
 
 claqr2_wrapper!(
     /// Complex Single Precision implementation of `laqr2`
-    claqr2, claqr2_work_size, Complex<f32>, f32, slamch, cgehrd, cgehrd_work_size, cunmhr,
-    cunmhr_work_size, clahqr, None, ctrexc, clarf1f, clarfg, cgemm
+    claqr2,
+    claqr2_work_size,
+    Complex<f32>,
+    f32,
+    slamch,
+    cgehrd,
+    cgehrd_work_size,
+    cunmhr,
+    cunmhr_work_size,
+    clahqr,
+    None,
+    ctrexc,
+    clarf1f,
+    clarfg,
+    cgemm
 );
 claqr2_wrapper!(
     /// Complex Double Precision implementation of `laqr2`
-    zlaqr2, zlaqr2_work_size, Complex<f64>, f64, dlamch, zgehrd, zgehrd_work_size, zunmhr,
-    zunmhr_work_size, zlahqr, None, ztrexc, zlarf1f, zlarfg, zgemm
+    zlaqr2,
+    zlaqr2_work_size,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zgehrd,
+    zgehrd_work_size,
+    zunmhr,
+    zunmhr_work_size,
+    zlahqr,
+    None,
+    ztrexc,
+    zlarf1f,
+    zlarfg,
+    zgemm
 );
 claqr2_wrapper!(
     /// Complex Single Precision implementation of `laqr3`
-    claqr3, claqr3_work_size, Complex<f32>, f32, slamch, cgehrd, cgehrd_work_size, cunmhr,
-    cunmhr_work_size, clahqr, Some((claqr4, claqr4_work_size)), ctrexc, clarf1f, clarfg, cgemm
+    claqr3,
+    claqr3_work_size,
+    Complex<f32>,
+    f32,
+    slamch,
+    cgehrd,
+    cgehrd_work_size,
+    cunmhr,
+    cunmhr_work_size,
+    clahqr,
+    Some((claqr4, claqr4_work_size)),
+    ctrexc,
+    clarf1f,
+    clarfg,
+    cgemm
 );
 claqr2_wrapper!(
     /// Complex Double Precision implementation of `laqr3`
-    zlaqr3, zlaqr3_work_size, Complex<f64>, f64, dlamch, zgehrd, zgehrd_work_size, zunmhr,
-    zunmhr_work_size, zlahqr, Some((zlaqr4, zlaqr4_work_size)), ztrexc, zlarf1f, zlarfg, zgemm
+    zlaqr3,
+    zlaqr3_work_size,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zgehrd,
+    zgehrd_work_size,
+    zunmhr,
+    zunmhr_work_size,
+    zlahqr,
+    Some((zlaqr4, zlaqr4_work_size)),
+    ztrexc,
+    zlarf1f,
+    zlarfg,
+    zgemm
 );
 
 fn clwkopt<T: Scalar<Real = R> + Number, R: RealScalar>(

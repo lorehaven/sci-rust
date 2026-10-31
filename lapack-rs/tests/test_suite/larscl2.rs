@@ -28,8 +28,8 @@ mod tests {
     #[case::c32_larscl2(clarscl2)]
     #[case::c64_larscl2(zlarscl2)]
     fn test_valid_input<
-        N: Number + num::NumCast + core::ops::Div<R, Output = N>,
-        R: Number + num::NumCast,
+        N: Number + num_core::NumCast + core::ops::Div<R, Output = N>,
+        R: Number + num_core::NumCast,
     >(
         #[from(valid_d)] d: FortranArray<f32>,
         #[from(valid_x)] x: FortranArray<f32>,
@@ -54,7 +54,10 @@ mod tests {
     #[case::f64_larscl2(dlarscl2)]
     #[case::c32_larscl2(clarscl2)]
     #[case::c64_larscl2(zlarscl2)]
-    fn test_matches_reference_lapack<N: Number + num::NumCast, R: Number + num::NumCast>(
+    fn test_matches_reference_lapack<
+        N: Number + num_core::NumCast,
+        R: Number + num_core::NumCast,
+    >(
         #[from(valid_d)] d: FortranArray<f32>,
         #[from(valid_x)] x: FortranArray<f32>,
         #[case] larscl_fn: LarsclFn<N, R>,
@@ -81,7 +84,7 @@ mod tests {
     #[case::f64_larscl2(dlarscl2)]
     #[case::c32_larscl2(clarscl2)]
     #[case::c64_larscl2(zlarscl2)]
-    fn test_invalid_d_length<N: Number + num::NumCast, R: Number + num::NumCast>(
+    fn test_invalid_d_length<N: Number + num_core::NumCast, R: Number + num_core::NumCast>(
         #[from(invalid_d_length_d)] d: FortranArray<f32>,
         #[from(invalid_d_length_x)] x: FortranArray<f32>,
         #[case] larscl_fn: LarsclFn<N, R>,
@@ -108,7 +111,7 @@ mod tests {
     #[case::f64_larscl2(dlarscl2)]
     #[case::c32_larscl2(clarscl2)]
     #[case::c64_larscl2(zlarscl2)]
-    fn test_invalid_x_length<N: Number + num::NumCast, R: Number + num::NumCast>(
+    fn test_invalid_x_length<N: Number + num_core::NumCast, R: Number + num_core::NumCast>(
         #[from(invalid_x_length_d)] d: FortranArray<f32>,
         #[from(invalid_x_length_x)] x: FortranArray<f32>,
         #[case] larscl_fn: LarsclFn<N, R>,
@@ -134,7 +137,7 @@ mod tests {
     #[case::f64_larscl2(dlarscl2)]
     #[case::c32_larscl2(clarscl2)]
     #[case::c64_larscl2(zlarscl2)]
-    fn test_invalid_ldx<N: Number + num::NumCast, R: Number + num::NumCast>(
+    fn test_invalid_ldx<N: Number + num_core::NumCast, R: Number + num_core::NumCast>(
         #[from(invalid_ldx_d)] d: FortranArray<f32>,
         #[from(invalid_ldx_x)] x: FortranArray<f32>,
         #[case] larscl_fn: LarsclFn<N, R>,
@@ -151,7 +154,7 @@ mod tests {
     #[case::f64_larscl2(dlarscl2)]
     #[case::c32_larscl2(clarscl2)]
     #[case::c64_larscl2(zlarscl2)]
-    fn test_empty_matrix<N: Number + num::NumCast, R: Number + num::NumCast>(
+    fn test_empty_matrix<N: Number + num_core::NumCast, R: Number + num_core::NumCast>(
         #[case] larscl_fn: LarsclFn<N, R>,
     ) {
         let empty = FortranArray::<f32>::empty();
@@ -170,23 +173,23 @@ mod tests {
         let d = FortranArray::new(&[2.0_f32, -4.0, 0.5], &[3]);
         let mut x = FortranArray::new(
             &[
-                num::complex::Complex::new(1.0_f32, 2.0),
-                num::complex::Complex::new(3.0, -1.0),
-                num::complex::Complex::new(0.5, 0.25),
-                num::complex::Complex::new(-2.0, 1.5),
-                num::complex::Complex::new(4.0, 4.0),
-                num::complex::Complex::new(-0.5, -1.0),
+                num_core::complex::Complex::new(1.0_f32, 2.0),
+                num_core::complex::Complex::new(3.0, -1.0),
+                num_core::complex::Complex::new(0.5, 0.25),
+                num_core::complex::Complex::new(-2.0, 1.5),
+                num_core::complex::Complex::new(4.0, 4.0),
+                num_core::complex::Complex::new(-0.5, -1.0),
             ],
             &[3, 2],
         );
         let expected = FortranArray::new(
             &[
-                num::complex::Complex::new(0.5_f32, 1.0),
-                num::complex::Complex::new(-0.75, 0.25),
-                num::complex::Complex::new(1.0, 0.5),
-                num::complex::Complex::new(-1.0, 0.75),
-                num::complex::Complex::new(-1.0, -1.0),
-                num::complex::Complex::new(-1.0, -2.0),
+                num_core::complex::Complex::new(0.5_f32, 1.0),
+                num_core::complex::Complex::new(-0.75, 0.25),
+                num_core::complex::Complex::new(1.0, 0.5),
+                num_core::complex::Complex::new(-1.0, 0.75),
+                num_core::complex::Complex::new(-1.0, -1.0),
+                num_core::complex::Complex::new(-1.0, -2.0),
             ],
             &[3, 2],
         );

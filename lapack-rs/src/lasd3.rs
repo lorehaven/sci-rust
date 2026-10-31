@@ -131,11 +131,21 @@ macro_rules! lasd3_wrapper {
 
 lasd3_wrapper!(
     /// Real Single Precision implementation of `lasd3`
-    slasd3, f32, slamch, snrm2, sgemm, slasd4
+    slasd3,
+    f32,
+    slamch,
+    snrm2,
+    sgemm,
+    slasd4
 );
 lasd3_wrapper!(
     /// Real Double Precision implementation of `lasd3`
-    dlasd3, f64, dlamch, dnrm2, dgemm, dlasd4
+    dlasd3,
+    f64,
+    dlamch,
+    dnrm2,
+    dgemm,
+    dlasd4
 );
 
 /// `C := A*B + beta*C` on the column-major blocks `A` (`m x kk` at 0-based

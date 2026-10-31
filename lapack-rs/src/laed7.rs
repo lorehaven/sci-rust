@@ -112,11 +112,21 @@ macro_rules! laed7_wrapper {
 
 laed7_wrapper!(
     /// Real Single Precision implementation of laed7
-    slaed7, f32, slamch, slapy2, slaed4_k, snrm2
+    slaed7,
+    f32,
+    slamch,
+    slapy2,
+    slaed4_k,
+    snrm2
 );
 laed7_wrapper!(
     /// Real Double Precision implementation of laed7
-    dlaed7, f64, dlamch, dlapy2, dlaed4_k, dnrm2
+    dlaed7,
+    f64,
+    dlamch,
+    dlapy2,
+    dlaed4_k,
+    dnrm2
 );
 
 pub(crate) fn laed7<R: RealScalar + Number>(
@@ -319,7 +329,7 @@ pub(crate) fn laed7<R: RealScalar + Number>(
 
 // --------------------------------------------------------------- complex ---
 
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::rot::{csrot, zdrot};
 use crate::lacrm::{clacrm, zlacrm};
@@ -386,11 +396,27 @@ macro_rules! claed7_wrapper {
 
 claed7_wrapper!(
     /// Complex Single Precision implementation of laed7
-    claed7, Complex<f32>, f32, slamch, slapy2, slaed4_k, snrm2, csrot, clacrm
+    claed7,
+    Complex<f32>,
+    f32,
+    slamch,
+    slapy2,
+    slaed4_k,
+    snrm2,
+    csrot,
+    clacrm
 );
 claed7_wrapper!(
     /// Complex Double Precision implementation of laed7
-    zlaed7, Complex<f64>, f64, dlamch, dlapy2, dlaed4_k, dnrm2, zdrot, zlacrm
+    zlaed7,
+    Complex<f64>,
+    f64,
+    dlamch,
+    dlapy2,
+    dlaed4_k,
+    dnrm2,
+    zdrot,
+    zlacrm
 );
 
 pub(crate) fn laed7_complex<R: RealScalar + Number, T: Scalar<Real = R> + Number>(

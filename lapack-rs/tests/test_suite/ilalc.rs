@@ -5,7 +5,7 @@
 mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::ilalc::{iladlc, ilazlc};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// A fully dense matrix has its last column non-zero, so the answer is `n`.
     #[test]

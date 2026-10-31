@@ -86,11 +86,13 @@ macro_rules! laeda_wrapper {
 
 laeda_wrapper!(
     /// Real Single Precision implementation of laeda
-    slaeda, f32
+    slaeda,
+    f32
 );
 laeda_wrapper!(
     /// Real Double Precision implementation of laeda
-    dlaeda, f64
+    dlaeda,
+    f64
 );
 
 /// The kernel on flat slices (`givcol`/`givnum` are `2 x *`, column-major).

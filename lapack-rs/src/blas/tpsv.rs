@@ -80,8 +80,8 @@ pub fn ctpsv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    ap: &FortranArray<num::complex::Complex<f32>>,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
+    ap: &FortranArray<num_core::complex::Complex<f32>>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
 ) -> Result<()> {
     tpsv(uplo, trans, diag, n, ap, x, incx)
@@ -97,8 +97,8 @@ pub fn ztpsv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    ap: &FortranArray<num::complex::Complex<f64>>,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
+    ap: &FortranArray<num_core::complex::Complex<f64>>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
 ) -> Result<()> {
     tpsv(uplo, trans, diag, n, ap, x, incx)

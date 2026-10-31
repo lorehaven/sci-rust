@@ -40,7 +40,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::csrscl::{csrscl, zdrscl};
 use crate::error::{LapackError, Result};
@@ -112,11 +112,17 @@ macro_rules! pbcon_real {
 
 pbcon_real!(
     /// Real Single Precision implementation of pbcon
-    spbcon, f32, slacn2, srscl
+    spbcon,
+    f32,
+    slacn2,
+    srscl
 );
 pbcon_real!(
     /// Real Double Precision implementation of pbcon
-    dpbcon, f64, dlacn2, drscl
+    dpbcon,
+    f64,
+    dlacn2,
+    drscl
 );
 
 macro_rules! pbcon_complex {
@@ -163,11 +169,19 @@ macro_rules! pbcon_complex {
 
 pbcon_complex!(
     /// Complex Single Precision implementation of pbcon
-    cpbcon, f32, clacn2, csrscl, cladiv
+    cpbcon,
+    f32,
+    clacn2,
+    csrscl,
+    cladiv
 );
 pbcon_complex!(
     /// Complex Double Precision implementation of pbcon
-    zpbcon, f64, zlacn2, zdrscl, zladiv
+    zpbcon,
+    f64,
+    zlacn2,
+    zdrscl,
+    zladiv
 );
 
 fn pbcon<T, L, S>(
@@ -191,7 +205,10 @@ where
     L: FnMut(&mut [T], &mut [T], &mut T::Real, &mut i32, &mut [i32; 3]),
     S: Fn(i32, T::Real, &mut FortranArray<T>, i32),
 {
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let smlnum = <T::Real as Ops>::safe_min();
     let (nu, kdu, ldabu) = (n as usize, kd as usize, ldab as usize);
     let ct = if cx {

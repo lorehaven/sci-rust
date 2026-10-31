@@ -41,7 +41,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::geql2::Larf1l;
@@ -111,19 +111,47 @@ macro_rules! orgrq_wrapper {
 
 orgrq_wrapper!(
     /// Real Single Precision implementation of orgrq
-    sorgrq, sorgrq_work_size, f32, "SORGRQ", Trans::Transpose, slarf1l, slarft, slarfb
+    sorgrq,
+    sorgrq_work_size,
+    f32,
+    "SORGRQ",
+    Trans::Transpose,
+    slarf1l,
+    slarft,
+    slarfb
 );
 orgrq_wrapper!(
     /// Real Double Precision implementation of orgrq
-    dorgrq, dorgrq_work_size, f64, "DORGRQ", Trans::Transpose, dlarf1l, dlarft, dlarfb
+    dorgrq,
+    dorgrq_work_size,
+    f64,
+    "DORGRQ",
+    Trans::Transpose,
+    dlarf1l,
+    dlarft,
+    dlarfb
 );
 orgrq_wrapper!(
     /// Complex Single Precision implementation of ungrq
-    cungrq, cungrq_work_size, Complex<f32>, "CUNGRQ", Trans::ConjugateTranspose, clarf1l, clarft, clarfb
+    cungrq,
+    cungrq_work_size,
+    Complex<f32>,
+    "CUNGRQ",
+    Trans::ConjugateTranspose,
+    clarf1l,
+    clarft,
+    clarfb
 );
 orgrq_wrapper!(
     /// Complex Double Precision implementation of ungrq
-    zungrq, zungrq_work_size, Complex<f64>, "ZUNGRQ", Trans::ConjugateTranspose, zlarf1l, zlarft, zlarfb
+    zungrq,
+    zungrq_work_size,
+    Complex<f64>,
+    "ZUNGRQ",
+    Trans::ConjugateTranspose,
+    zlarf1l,
+    zlarft,
+    zlarfb
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -153,7 +181,7 @@ fn orgrq<T: Scalar + Number>(
     if lwork < 1.max(m) {
         return Err(LapackError::invalid_argument(8, "LWORK is too small"));
     }
-    work.get_data_mut()[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work.get_data_mut()[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     if m <= 0 {
         return Ok(());
     }
@@ -262,6 +290,6 @@ fn orgrq<T: Scalar + Number>(
             i += nb;
         }
     }
-    work.get_data_mut()[0] = T::from_real(<T::Real as num::NumCast>::from(iws).unwrap());
+    work.get_data_mut()[0] = T::from_real(<T::Real as num_core::NumCast>::from(iws).unwrap());
     Ok(())
 }

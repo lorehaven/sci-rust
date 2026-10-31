@@ -24,12 +24,12 @@ use fortran_array::prelude::*;
 
 /// Complex Single Precision implementation of cabs1
 #[must_use]
-pub fn scabs1(z: num::complex::Complex<f32>) -> f32 {
+pub fn scabs1(z: num_core::complex::Complex<f32>) -> f32 {
     z.abs1()
 }
 
 /// Complex Double Precision implementation of cabs1
 #[must_use]
-pub fn dcabs1(z: num::complex::Complex<f64>) -> f64 {
+pub fn dcabs1(z: num_core::complex::Complex<f64>) -> f64 {
     z.abs1()
 }

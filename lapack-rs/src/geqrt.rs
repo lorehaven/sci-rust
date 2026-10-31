@@ -40,7 +40,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::gemv::gemv;
@@ -173,7 +173,7 @@ pub(crate) fn geqrt3<T: Scalar + Number>(
     larfg: Larfg<T>,
 ) {
     let one = T::one();
-    let mone = one.scale_real(-<T::Real as num::One>::one());
+    let mone = one.scale_real(-<T::Real as num_core::One>::one());
     let ct = conj_trans::<T>();
     let ia = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let it = |i: usize, j: usize| (i - 1) + (j - 1) * ldt;
@@ -373,7 +373,7 @@ pub(crate) fn geqrt2<T: Scalar + Number>(
     let ia = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let it = |i: usize, j: usize| (i - 1) + (j - 1) * ldt;
     let ct = conj_trans::<T>();
-    let neg = |z: T| z.scale_real(-<T::Real as num::One>::one());
+    let neg = |z: T| z.scale_real(-<T::Real as num_core::One>::one());
     let k = m.min(n);
     for i in 1..=k {
         let mut alpha = a[ia(i, i)];
@@ -510,19 +510,39 @@ macro_rules! geqrt_wrapper {
 
 geqrt_wrapper!(
     /// Real Single Precision implementation of geqrt
-    sgeqrt, sgeqrt2, sgeqrt3, f32, slarfg, slarfb
+    sgeqrt,
+    sgeqrt2,
+    sgeqrt3,
+    f32,
+    slarfg,
+    slarfb
 );
 geqrt_wrapper!(
     /// Real Double Precision implementation of geqrt
-    dgeqrt, dgeqrt2, dgeqrt3, f64, dlarfg, dlarfb
+    dgeqrt,
+    dgeqrt2,
+    dgeqrt3,
+    f64,
+    dlarfg,
+    dlarfb
 );
 geqrt_wrapper!(
     /// Complex Single Precision implementation of geqrt
-    cgeqrt, cgeqrt2, cgeqrt3, Complex<f32>, clarfg, clarfb
+    cgeqrt,
+    cgeqrt2,
+    cgeqrt3,
+    Complex<f32>,
+    clarfg,
+    clarfb
 );
 geqrt_wrapper!(
     /// Complex Double Precision implementation of geqrt
-    zgeqrt, zgeqrt2, zgeqrt3, Complex<f64>, zlarfg, zlarfb
+    zgeqrt,
+    zgeqrt2,
+    zgeqrt3,
+    Complex<f64>,
+    zlarfg,
+    zlarfb
 );
 
 fn check_panel(m: i32, n: i32, lda: i32, ldt: i32) -> Result<()> {

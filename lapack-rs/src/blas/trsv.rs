@@ -81,9 +81,9 @@ pub fn ctrsv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
 ) -> Result<()> {
     trsv(uplo, trans, diag, n, a, lda, x, incx)
@@ -99,9 +99,9 @@ pub fn ztrsv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
 ) -> Result<()> {
     trsv(uplo, trans, diag, n, a, lda, x, incx)

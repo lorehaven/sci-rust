@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::helpers::blocks::vget;
 use crate::lassq::{classq, zlassq};
@@ -666,9 +666,13 @@ macro_rules! lanhf_wrapper {
 
 lanhf_wrapper!(
     /// Complex Single Precision implementation of `lanhf`
-    clanhf, f32, classq
+    clanhf,
+    f32,
+    classq
 );
 lanhf_wrapper!(
     /// Complex Double Precision implementation of `lanhf`
-    zlanhf, f64, zlassq
+    zlanhf,
+    f64,
+    zlassq
 );

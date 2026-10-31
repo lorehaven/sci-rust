@@ -13,8 +13,8 @@ mod tests {
         (0..n)
             .map(|_| {
                 s = s
-                    .wrapping_mul(6364136223846793005)
-                    .wrapping_add(1442695040888963407);
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1_442_695_040_888_963_407);
                 ((s >> 33) % 50) as f64 - 25.0
             })
             .collect()
@@ -55,7 +55,7 @@ mod tests {
         dlasrt(SortOrder::Increasing, 50, &mut d).unwrap();
         assert_eq!(d.get_data(), &up[..]);
         dlasrt(SortOrder::Decreasing, 50, &mut d).unwrap();
-        let mut down = up.clone();
+        let mut down = up;
         down.reverse();
         assert_eq!(d.get_data(), &down[..]);
     }

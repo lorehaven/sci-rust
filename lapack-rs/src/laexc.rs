@@ -139,11 +139,27 @@ macro_rules! laexc_wrapper {
 
 laexc_wrapper!(
     /// Real Single Precision implementation of `laexc`
-    slaexc, f32, slamch, slasy2, slarfx, slange, slartg, slarfg, slanv2
+    slaexc,
+    f32,
+    slamch,
+    slasy2,
+    slarfx,
+    slange,
+    slartg,
+    slarfg,
+    slanv2
 );
 laexc_wrapper!(
     /// Real Double Precision implementation of `laexc`
-    dlaexc, f64, dlamch, dlasy2, dlarfx, dlange, dlartg, dlarfg, dlanv2
+    dlaexc,
+    f64,
+    dlamch,
+    dlasy2,
+    dlarfx,
+    dlange,
+    dlartg,
+    dlarfg,
+    dlanv2
 );
 
 #[allow(

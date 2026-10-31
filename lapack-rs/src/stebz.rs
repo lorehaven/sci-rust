@@ -111,11 +111,19 @@ macro_rules! stebz_wrapper {
 
 stebz_wrapper!(
     /// Real Single Precision implementation of stebz
-    sstebz, f32, slamch, "SSTEBZ", 2.3
+    sstebz,
+    f32,
+    slamch,
+    "SSTEBZ",
+    2.3
 );
 stebz_wrapper!(
     /// Real Double Precision implementation of stebz
-    dstebz, f64, dlamch, "DSTEBZ", 2.1
+    dstebz,
+    f64,
+    dlamch,
+    "DSTEBZ",
+    2.1
 );
 
 fn stebz<R: RealScalar>(

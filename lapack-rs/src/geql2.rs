@@ -37,7 +37,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::{block, put_block, vget, vput};
@@ -83,19 +83,31 @@ macro_rules! geql2_wrapper {
 
 geql2_wrapper!(
     /// Real Single Precision implementation of geql2
-    sgeql2, f32, slarfg, slarf1l
+    sgeql2,
+    f32,
+    slarfg,
+    slarf1l
 );
 geql2_wrapper!(
     /// Real Double Precision implementation of geql2
-    dgeql2, f64, dlarfg, dlarf1l
+    dgeql2,
+    f64,
+    dlarfg,
+    dlarf1l
 );
 geql2_wrapper!(
     /// Complex Single Precision implementation of geql2
-    cgeql2, Complex<f32>, clarfg, clarf1l
+    cgeql2,
+    Complex<f32>,
+    clarfg,
+    clarf1l
 );
 geql2_wrapper!(
     /// Complex Double Precision implementation of geql2
-    zgeql2, Complex<f64>, zlarfg, zlarf1l
+    zgeql2,
+    Complex<f64>,
+    zlarfg,
+    zlarf1l
 );
 
 /// The kernel on raw slices (so the blocked driver can call it on a window).

@@ -18,7 +18,7 @@
 //! Without a way to name "the real type belonging to this scalar", each such
 //! routine has to be written twice.
 
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::element::Number;
 
@@ -83,7 +83,7 @@ pub trait Scalar: Number {
 
 /// A [`Scalar`] that is itself real, and so carries the full floating point
 /// interface: `sqrt`, `hypot`, machine constants and the rest.
-pub trait RealScalar: Scalar<Real = Self> + num::traits::Float + PartialOrd {}
+pub trait RealScalar: Scalar<Real = Self> + num_core::traits::Float + PartialOrd {}
 
 impl RealScalar for f32 {}
 impl RealScalar for f64 {}
@@ -182,7 +182,7 @@ mod tests {
     #![allow(clippy::float_cmp)]
 
     use super::Scalar;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     #[test]
     fn conjugation_is_identity_on_reals_and_flips_complex() {

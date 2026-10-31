@@ -8,7 +8,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::lanhp::zlanhp;
     use lapack_rs::options::{Norm, Uplo};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Same Hermitian 2x2 as the `lanhe` tests, packed upper:
     /// `[A(1,1), A(1,2), A(2,2)] = [3, 3+4i, -7]`.

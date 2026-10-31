@@ -65,7 +65,7 @@ use crate::helpers::blocks::{vget, vput};
 use crate::laexc::{dlaexc, slaexc};
 use crate::lartg::{clartg, zlartg};
 use crate::options::Compz;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 type Laexc<R> = fn(
     bool,
@@ -136,11 +136,15 @@ macro_rules! trexc_real {
 
 trexc_real!(
     /// Real Single Precision implementation of `trexc`
-    strexc, f32, slaexc
+    strexc,
+    f32,
+    slaexc
 );
 trexc_real!(
     /// Real Double Precision implementation of `trexc`
-    dtrexc, f64, dlaexc
+    dtrexc,
+    f64,
+    dlaexc
 );
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
@@ -350,11 +354,19 @@ macro_rules! trexc_complex {
 
 trexc_complex!(
     /// Complex Single Precision implementation of `trexc`
-    ctrexc, Complex<f32>, f32, clartg, crot
+    ctrexc,
+    Complex<f32>,
+    f32,
+    clartg,
+    crot
 );
 trexc_complex!(
     /// Complex Double Precision implementation of `trexc`
-    ztrexc, Complex<f64>, f64, zlartg, zrot
+    ztrexc,
+    Complex<f64>,
+    f64,
+    zlartg,
+    zrot
 );
 
 #[allow(

@@ -49,7 +49,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};

@@ -9,7 +9,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::heswapr::zheswapr;
     use lapack_rs::options::Uplo;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Full Hermitian matrix (for reference, not what's stored):
     /// ```text

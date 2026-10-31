@@ -39,7 +39,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::error::Result;
@@ -69,19 +69,27 @@ macro_rules! gbtrf_wrapper {
 
 gbtrf_wrapper!(
     /// Real Single Precision implementation of gbtrf
-    sgbtrf, f32, "SGBTRF"
+    sgbtrf,
+    f32,
+    "SGBTRF"
 );
 gbtrf_wrapper!(
     /// Real Double Precision implementation of gbtrf
-    dgbtrf, f64, "DGBTRF"
+    dgbtrf,
+    f64,
+    "DGBTRF"
 );
 gbtrf_wrapper!(
     /// Complex Single Precision implementation of gbtrf
-    cgbtrf, Complex<f32>, "CGBTRF"
+    cgbtrf,
+    Complex<f32>,
+    "CGBTRF"
 );
 gbtrf_wrapper!(
     /// Complex Double Precision implementation of gbtrf
-    zgbtrf, Complex<f64>, "ZGBTRF"
+    zgbtrf,
+    Complex<f64>,
+    "ZGBTRF"
 );
 
 const NBMAX: usize = 64;
@@ -96,7 +104,7 @@ fn gemm_sub<T: Scalar + Number>(
     bm: &FortranArray<T>,
     cm: &mut FortranArray<T>,
 ) {
-    let mone = T::one().scale_real(-<T::Real as num::One>::one());
+    let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
     let _ = gemm(
         Trans::NoTranspose,
         Trans::NoTranspose,

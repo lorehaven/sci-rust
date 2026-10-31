@@ -185,7 +185,7 @@ type Lasq6Fn<T> =
     clippy::too_many_lines,
     clippy::cognitive_complexity
 )]
-fn lasq3<T: Number + num::traits::Float>(
+fn lasq3<T: Number + num_core::traits::Float>(
     i0: i32,
     n0_out: &mut i32,
     z: &mut FortranArray<T>,

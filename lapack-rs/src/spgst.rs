@@ -49,7 +49,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::axpy::axpy_loop;
 use crate::blas::spmv::spmv;
@@ -79,19 +79,27 @@ macro_rules! spgst_wrapper {
 
 spgst_wrapper!(
     /// Real Single Precision implementation of `spgst`
-    sspgst, f32, false
+    sspgst,
+    f32,
+    false
 );
 spgst_wrapper!(
     /// Real Double Precision implementation of `spgst`
-    dspgst, f64, false
+    dspgst,
+    f64,
+    false
 );
 spgst_wrapper!(
     /// Complex Single Precision implementation of `hpgst`
-    chpgst, Complex<f32>, true
+    chpgst,
+    Complex<f32>,
+    true
 );
 spgst_wrapper!(
     /// Complex Double Precision implementation of `hpgst`
-    zhpgst, Complex<f64>, true
+    zhpgst,
+    Complex<f64>,
+    true
 );
 
 fn spgst<T: Scalar<Real = R> + Number, R: RealScalar + Number>(

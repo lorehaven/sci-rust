@@ -60,7 +60,7 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::asum::{dzasum, scasum};
 use crate::blas::axpy::{caxpy, zaxpy};
@@ -130,13 +130,37 @@ macro_rules! latps_api {
 
 latps_api!(
     /// Complex Single Precision implementation of `latps`
-    clatps, Complex<f32>, f32, slamch, scasum, icamax, isamax, cdotu, cdotc, caxpy, csscal,
-    sscal, ctpsv, cladiv
+    clatps,
+    Complex<f32>,
+    f32,
+    slamch,
+    scasum,
+    icamax,
+    isamax,
+    cdotu,
+    cdotc,
+    caxpy,
+    csscal,
+    sscal,
+    ctpsv,
+    cladiv
 );
 latps_api!(
     /// Complex Double Precision implementation of `latps`
-    zlatps, Complex<f64>, f64, dlamch, dzasum, izamax, idamax, zdotu, zdotc, zaxpy, zdscal,
-    dscal, ztpsv, zladiv
+    zlatps,
+    Complex<f64>,
+    f64,
+    dlamch,
+    dzasum,
+    izamax,
+    idamax,
+    zdotu,
+    zdotc,
+    zaxpy,
+    zdscal,
+    dscal,
+    ztpsv,
+    zladiv
 );
 
 #[allow(
@@ -1021,9 +1045,11 @@ macro_rules! latps_real_api {
 
 latps_real_api!(
     /// Real Single Precision implementation of latrs
-    slatps, f32
+    slatps,
+    f32
 );
 latps_real_api!(
     /// Real Double Precision implementation of latrs
-    dlatps, f64
+    dlatps,
+    f64
 );

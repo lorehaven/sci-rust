@@ -32,7 +32,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::iamax::{icamax, idamax, isamax, izamax};
 use crate::csrscl::{csrscl, zdrscl};
@@ -129,11 +129,25 @@ macro_rules! trcon_real {
 
 trcon_real!(
     /// Real Single Precision implementation of trcon
-    strcon, f32, slamch, slacn2, slatrs, isamax, srscl, slantr
+    strcon,
+    f32,
+    slamch,
+    slacn2,
+    slatrs,
+    isamax,
+    srscl,
+    slantr
 );
 trcon_real!(
     /// Real Double Precision implementation of trcon
-    dtrcon, f64, dlamch, dlacn2, dlatrs, idamax, drscl, dlantr
+    dtrcon,
+    f64,
+    dlamch,
+    dlacn2,
+    dlatrs,
+    idamax,
+    drscl,
+    dlantr
 );
 
 macro_rules! trcon_complex {
@@ -203,9 +217,23 @@ macro_rules! trcon_complex {
 
 trcon_complex!(
     /// Complex Single Precision implementation of trcon
-    ctrcon, f32, slamch, clacn2, clatrs, icamax, csrscl, clantr
+    ctrcon,
+    f32,
+    slamch,
+    clacn2,
+    clatrs,
+    icamax,
+    csrscl,
+    clantr
 );
 trcon_complex!(
     /// Complex Double Precision implementation of trcon
-    ztrcon, f64, dlamch, zlacn2, zlatrs, izamax, zdrscl, zlantr
+    ztrcon,
+    f64,
+    dlamch,
+    zlacn2,
+    zlatrs,
+    izamax,
+    zdrscl,
+    zlantr
 );

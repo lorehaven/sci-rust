@@ -39,7 +39,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gels::lange_max;
@@ -162,7 +162,7 @@ macro_rules! ggevx_real {
             if lwork < minwrk {
                 return bad(26, "WORK is too short");
             }
-            let (zero, one) = (<$t as num::Zero>::zero(), <$t as num::One>::one());
+            let (zero, one) = (<$t as num_core::Zero>::zero(), <$t as num_core::One>::one());
             let mut out = Ggevx { ilo: 1, ihi: n, abnrm: zero, bbnrm: zero, info: 0 };
             if n == 0 {
                 return Ok(out);
@@ -354,11 +354,33 @@ macro_rules! ggevx_real {
 
 ggevx_real!(
     /// Real Single Precision implementation of ggevx
-    sggevx, sggevx_work_size, f32, "S", sggbal, sgghrd, shgeqz, stgevc, stgsna, sggbak, slange, slamch
+    sggevx,
+    sggevx_work_size,
+    f32,
+    "S",
+    sggbal,
+    sgghrd,
+    shgeqz,
+    stgevc,
+    stgsna,
+    sggbak,
+    slange,
+    slamch
 );
 ggevx_real!(
     /// Real Double Precision implementation of ggevx
-    dggevx, dggevx_work_size, f64, "D", dggbal, dgghrd, dhgeqz, dtgevc, dtgsna, dggbak, dlange, dlamch
+    dggevx,
+    dggevx_work_size,
+    f64,
+    "D",
+    dggbal,
+    dgghrd,
+    dhgeqz,
+    dtgevc,
+    dtgsna,
+    dggbak,
+    dlange,
+    dlamch
 );
 
 macro_rules! ggevx_cplx {
@@ -421,7 +443,7 @@ macro_rules! ggevx_cplx {
             if lwork < minwrk {
                 return bad(25, "WORK is too short");
             }
-            let (zero, one) = (<$r as num::Zero>::zero(), <$r as num::One>::one());
+            let (zero, one) = (<$r as num_core::Zero>::zero(), <$r as num_core::One>::one());
             let (czero, cone) = (C::new(zero, zero), C::new(one, zero));
             let mut out = Ggevx { ilo: 1, ihi: n, abnrm: zero, bbnrm: zero, info: 0 };
             if n == 0 {
@@ -591,9 +613,31 @@ macro_rules! ggevx_cplx {
 
 ggevx_cplx!(
     /// Complex Single Precision implementation of ggevx
-    cggevx, cggevx_work_size, f32, "C", cggbal, cgghrd, chgeqz, ctgevc, ctgsna, cggbak, clange, slamch
+    cggevx,
+    cggevx_work_size,
+    f32,
+    "C",
+    cggbal,
+    cgghrd,
+    chgeqz,
+    ctgevc,
+    ctgsna,
+    cggbak,
+    clange,
+    slamch
 );
 ggevx_cplx!(
     /// Complex Double Precision implementation of ggevx
-    zggevx, zggevx_work_size, f64, "Z", zggbal, zgghrd, zhgeqz, ztgevc, ztgsna, zggbak, zlange, dlamch
+    zggevx,
+    zggevx_work_size,
+    f64,
+    "Z",
+    zggbal,
+    zgghrd,
+    zhgeqz,
+    ztgevc,
+    ztgsna,
+    zggbak,
+    zlange,
+    dlamch
 );

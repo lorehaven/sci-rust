@@ -52,7 +52,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::syr::syr;
 use crate::error::{LapackError, Result};
@@ -76,19 +76,27 @@ macro_rules! pbstf_wrapper {
 
 pbstf_wrapper!(
     /// Real Single Precision implementation of `pbstf`
-    spbstf, f32, false
+    spbstf,
+    f32,
+    false
 );
 pbstf_wrapper!(
     /// Real Double Precision implementation of `pbstf`
-    dpbstf, f64, false
+    dpbstf,
+    f64,
+    false
 );
 pbstf_wrapper!(
     /// Complex Single Precision implementation of `pbstf`
-    cpbstf, Complex<f32>, true
+    cpbstf,
+    Complex<f32>,
+    true
 );
 pbstf_wrapper!(
     /// Complex Double Precision implementation of `pbstf`
-    zpbstf, Complex<f64>, true
+    zpbstf,
+    Complex<f64>,
+    true
 );
 
 fn pbstf<T: Scalar<Real = R> + Number, R: RealScalar + Number>(

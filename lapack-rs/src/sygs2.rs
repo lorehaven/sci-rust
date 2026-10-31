@@ -86,19 +86,27 @@ macro_rules! sygs2_wrapper {
 
 sygs2_wrapper!(
     /// Real Single Precision implementation of sygs2
-    ssygs2, f32, false
+    ssygs2,
+    f32,
+    false
 );
 sygs2_wrapper!(
     /// Real Double Precision implementation of sygs2
-    dsygs2, f64, false
+    dsygs2,
+    f64,
+    false
 );
 sygs2_wrapper!(
     /// Complex Single Precision implementation of hegs2
-    chegs2, num::complex::Complex<f32>, true
+    chegs2,
+    num_core::complex::Complex<f32>,
+    true
 );
 sygs2_wrapper!(
     /// Complex Double Precision implementation of hegs2
-    zhegs2, num::complex::Complex<f64>, true
+    zhegs2,
+    num_core::complex::Complex<f64>,
+    true
 );
 
 /// Shared argument checks of `sygs2` and `sygst`.
@@ -152,7 +160,7 @@ pub(crate) fn sygs2_slices<T: Scalar + Number + core::ops::Neg<Output = T>>(
     ldb: usize,
     herm: bool,
 ) {
-    let half = <T::Real as num::NumCast>::from(0.5).expect("0.5 is representable");
+    let half = <T::Real as num_core::NumCast>::from(0.5).expect("0.5 is representable");
     let one = T::one();
     let uplo = if upper { Uplo::Upper } else { Uplo::Lower };
     let ldi = |x: usize| x.max(1) as i32;
@@ -171,7 +179,7 @@ pub(crate) fn sygs2_slices<T: Scalar + Number + core::ops::Neg<Output = T>>(
                 };
                 let mut x = vget(a, xoff, xinc, m);
                 for v in x.get_data_mut() {
-                    *v = v.scale_real(<T::Real as num::One>::one() / bkk);
+                    *v = v.scale_real(<T::Real as num_core::One>::one() / bkk);
                 }
                 let ct = T::from_real(-(half * akk));
                 let mut y = vget(b, boffv, binc, m);

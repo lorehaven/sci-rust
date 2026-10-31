@@ -57,7 +57,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::ger::ger;
 use crate::blas::rot::rot_cells;
@@ -3925,11 +3925,29 @@ macro_rules! sbgst_real {
 
 sbgst_real!(
     /// Real Single Precision implementation of `sbgst`
-    ssbgst, f32, slartg, slargv, slartv, slar2v, srot, slargv_c, slartv_c, slar2v_c
+    ssbgst,
+    f32,
+    slartg,
+    slargv,
+    slartv,
+    slar2v,
+    srot,
+    slargv_c,
+    slartv_c,
+    slar2v_c
 );
 sbgst_real!(
     /// Real Double Precision implementation of `sbgst`
-    dsbgst, f64, dlartg, dlargv, dlartv, dlar2v, drot, dlargv_c, dlartv_c, dlar2v_c
+    dsbgst,
+    f64,
+    dlartg,
+    dlargv,
+    dlartv,
+    dlar2v,
+    drot,
+    dlargv_c,
+    dlartv_c,
+    dlar2v_c
 );
 
 macro_rules! hbgst_wrapper {
@@ -3957,9 +3975,29 @@ macro_rules! hbgst_wrapper {
 
 hbgst_wrapper!(
     /// Complex Single Precision implementation of `hbgst`
-    chbgst, Complex<f32>, f32, clartg, clargv, clartv, clar2v, crot, clargv_c, clartv_c, clar2v_c
+    chbgst,
+    Complex<f32>,
+    f32,
+    clartg,
+    clargv,
+    clartv,
+    clar2v,
+    crot,
+    clargv_c,
+    clartv_c,
+    clar2v_c
 );
 hbgst_wrapper!(
     /// Complex Double Precision implementation of `hbgst`
-    zhbgst, Complex<f64>, f64, zlartg, zlargv, zlartv, zlar2v, zrot, zlargv_c, zlartv_c, zlar2v_c
+    zhbgst,
+    Complex<f64>,
+    f64,
+    zlartg,
+    zlargv,
+    zlartv,
+    zlar2v,
+    zrot,
+    zlargv_c,
+    zlartv_c,
+    zlar2v_c
 );

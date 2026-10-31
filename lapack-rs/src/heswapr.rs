@@ -31,7 +31,7 @@
 //! the LAPACK library.
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::options::Uplo;
 
@@ -59,7 +59,7 @@ pub fn zheswapr(
     heswapr(uplo, n, a, lda, i1, i2);
 }
 
-fn heswapr<R: num::traits::Float + Number>(
+fn heswapr<R: num_core::traits::Float + Number>(
     uplo: Uplo,
     n: i32,
     a: &mut FortranArray<Complex<R>>,

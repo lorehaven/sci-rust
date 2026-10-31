@@ -32,9 +32,13 @@ macro_rules! larmm_wrapper {
 
 larmm_wrapper!(
     /// Real Single Precision implementation of `larmm`
-    slarmm, f32, slamch
+    slarmm,
+    f32,
+    slamch
 );
 larmm_wrapper!(
     /// Real Double Precision implementation of `larmm`
-    dlarmm, f64, dlamch
+    dlarmm,
+    f64,
+    dlamch
 );

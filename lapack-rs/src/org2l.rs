@@ -72,19 +72,27 @@ macro_rules! org2l_wrapper {
 
 org2l_wrapper!(
     /// Real Single Precision implementation of `org2l`
-    sorg2l, f32, slarf1l
+    sorg2l,
+    f32,
+    slarf1l
 );
 org2l_wrapper!(
     /// Real Double Precision implementation of `org2l`
-    dorg2l, f64, dlarf1l
+    dorg2l,
+    f64,
+    dlarf1l
 );
 org2l_wrapper!(
     /// Complex Single Precision implementation of `ung2l`
-    cung2l, num::complex::Complex<f32>, clarf1l
+    cung2l,
+    num_core::complex::Complex<f32>,
+    clarf1l
 );
 org2l_wrapper!(
     /// Complex Double Precision implementation of `ung2l`
-    zung2l, num::complex::Complex<f64>, zlarf1l
+    zung2l,
+    num_core::complex::Complex<f64>,
+    zlarf1l
 );
 
 #[allow(

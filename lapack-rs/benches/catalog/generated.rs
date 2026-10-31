@@ -3,7 +3,7 @@
 mod ffi {
     use std::os::raw::c_char;
 
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     #[allow(dead_code)]
     unsafe extern "C" {

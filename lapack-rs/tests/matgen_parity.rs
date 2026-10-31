@@ -6,12 +6,12 @@
 use std::ffi::c_char;
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 mod ffi {
     use std::ffi::c_char;
 
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type C32 = Complex<f32>;
     type C64 = Complex<f64>;

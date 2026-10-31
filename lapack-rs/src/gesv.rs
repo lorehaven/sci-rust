@@ -21,7 +21,7 @@
 //! `Ok(0)` on success; `Ok(k)` if `U(k,k)` is exactly zero (no solution).
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::getrf::{cgetrf, dgetrf, sgetrf, zgetrf};
@@ -62,17 +62,29 @@ macro_rules! gesv_wrapper {
 
 gesv_wrapper!(
     /// Real Single Precision implementation of gesv
-    sgesv, f32, sgetrf, sgetrs
+    sgesv,
+    f32,
+    sgetrf,
+    sgetrs
 );
 gesv_wrapper!(
     /// Real Double Precision implementation of gesv
-    dgesv, f64, dgetrf, dgetrs
+    dgesv,
+    f64,
+    dgetrf,
+    dgetrs
 );
 gesv_wrapper!(
     /// Complex Single Precision implementation of gesv
-    cgesv, Complex<f32>, cgetrf, cgetrs
+    cgesv,
+    Complex<f32>,
+    cgetrf,
+    cgetrs
 );
 gesv_wrapper!(
     /// Complex Double Precision implementation of gesv
-    zgesv, Complex<f64>, zgetrf, zgetrs
+    zgesv,
+    Complex<f64>,
+    zgetrf,
+    zgetrs
 );

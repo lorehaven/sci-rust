@@ -35,7 +35,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jsv::Jsv;
@@ -85,27 +85,57 @@ macro_rules! sytrf_rook_wrapper {
 
 sytrf_rook_wrapper!(
     /// Real Single Precision implementation of `sytrf_rook`
-    ssytrf_rook, ssytrf_rook_work_size, f32, false, "SSYTRF_ROOK", slamch
+    ssytrf_rook,
+    ssytrf_rook_work_size,
+    f32,
+    false,
+    "SSYTRF_ROOK",
+    slamch
 );
 sytrf_rook_wrapper!(
     /// Real Double Precision implementation of `sytrf_rook`
-    dsytrf_rook, dsytrf_rook_work_size, f64, false, "DSYTRF_ROOK", dlamch
+    dsytrf_rook,
+    dsytrf_rook_work_size,
+    f64,
+    false,
+    "DSYTRF_ROOK",
+    dlamch
 );
 sytrf_rook_wrapper!(
     /// Complex Single Precision implementation of `sytrf_rook` (symmetric)
-    csytrf_rook, csytrf_rook_work_size, Complex<f32>, false, "CSYTRF_ROOK", slamch
+    csytrf_rook,
+    csytrf_rook_work_size,
+    Complex<f32>,
+    false,
+    "CSYTRF_ROOK",
+    slamch
 );
 sytrf_rook_wrapper!(
     /// Complex Double Precision implementation of `sytrf_rook` (symmetric)
-    zsytrf_rook, zsytrf_rook_work_size, Complex<f64>, false, "ZSYTRF_ROOK", dlamch
+    zsytrf_rook,
+    zsytrf_rook_work_size,
+    Complex<f64>,
+    false,
+    "ZSYTRF_ROOK",
+    dlamch
 );
 sytrf_rook_wrapper!(
     /// Complex Single Precision implementation of `hetrf_rook` (Hermitian)
-    chetrf_rook, chetrf_rook_work_size, Complex<f32>, true, "CHETRF_ROOK", slamch
+    chetrf_rook,
+    chetrf_rook_work_size,
+    Complex<f32>,
+    true,
+    "CHETRF_ROOK",
+    slamch
 );
 sytrf_rook_wrapper!(
     /// Complex Double Precision implementation of `hetrf_rook` (Hermitian)
-    zhetrf_rook, zhetrf_rook_work_size, Complex<f64>, true, "ZHETRF_ROOK", dlamch
+    zhetrf_rook,
+    zhetrf_rook_work_size,
+    Complex<f64>,
+    true,
+    "ZHETRF_ROOK",
+    dlamch
 );
 
 macro_rules! sytrf_rk_wrapper {
@@ -144,27 +174,57 @@ macro_rules! sytrf_rk_wrapper {
 
 sytrf_rk_wrapper!(
     /// Real Single Precision implementation of `sytrf_rk`
-    ssytrf_rk, ssytrf_rk_work_size, f32, false, "SSYTRF_RK", slamch
+    ssytrf_rk,
+    ssytrf_rk_work_size,
+    f32,
+    false,
+    "SSYTRF_RK",
+    slamch
 );
 sytrf_rk_wrapper!(
     /// Real Double Precision implementation of `sytrf_rk`
-    dsytrf_rk, dsytrf_rk_work_size, f64, false, "DSYTRF_RK", dlamch
+    dsytrf_rk,
+    dsytrf_rk_work_size,
+    f64,
+    false,
+    "DSYTRF_RK",
+    dlamch
 );
 sytrf_rk_wrapper!(
     /// Complex Single Precision implementation of `sytrf_rk` (symmetric)
-    csytrf_rk, csytrf_rk_work_size, Complex<f32>, false, "CSYTRF_RK", slamch
+    csytrf_rk,
+    csytrf_rk_work_size,
+    Complex<f32>,
+    false,
+    "CSYTRF_RK",
+    slamch
 );
 sytrf_rk_wrapper!(
     /// Complex Double Precision implementation of `sytrf_rk` (symmetric)
-    zsytrf_rk, zsytrf_rk_work_size, Complex<f64>, false, "ZSYTRF_RK", dlamch
+    zsytrf_rk,
+    zsytrf_rk_work_size,
+    Complex<f64>,
+    false,
+    "ZSYTRF_RK",
+    dlamch
 );
 sytrf_rk_wrapper!(
     /// Complex Single Precision implementation of `hetrf_rk` (Hermitian)
-    chetrf_rk, chetrf_rk_work_size, Complex<f32>, true, "CHETRF_RK", slamch
+    chetrf_rk,
+    chetrf_rk_work_size,
+    Complex<f32>,
+    true,
+    "CHETRF_RK",
+    slamch
 );
 sytrf_rk_wrapper!(
     /// Complex Double Precision implementation of `hetrf_rk` (Hermitian)
-    zhetrf_rk, zhetrf_rk_work_size, Complex<f64>, true, "ZHETRF_RK", dlamch
+    zhetrf_rk,
+    zhetrf_rk_work_size,
+    Complex<f64>,
+    true,
+    "ZHETRF_RK",
+    dlamch
 );
 
 /// The blocked driver; returns `INFO`.
@@ -183,7 +243,7 @@ pub(crate) fn sytrf_rook<T>(
 ) -> i32
 where
     T: PtElem + Jsv,
-    T::Real: num::Float,
+    T::Real: num_core::Float,
 {
     let upper = uplo == Uplo::Upper;
     let ni = n as i32;
@@ -302,6 +362,6 @@ where
             k += kb;
         }
     }
-    work[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     info
 }

@@ -30,12 +30,12 @@ use fortran_array::prelude::*;
 /// Complex Single Precision implementation of lacrt
 pub fn clacrt(
     n: i32,
-    cx: &mut FortranArray<num::complex::Complex<f32>>,
+    cx: &mut FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    cy: &mut FortranArray<num::complex::Complex<f32>>,
+    cy: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
-    c: num::complex::Complex<f32>,
-    s: num::complex::Complex<f32>,
+    c: num_core::complex::Complex<f32>,
+    s: num_core::complex::Complex<f32>,
 ) {
     lacrt(n, cx, incx, cy, incy, c, s);
 }
@@ -43,12 +43,12 @@ pub fn clacrt(
 /// Complex Double Precision implementation of lacrt
 pub fn zlacrt(
     n: i32,
-    cx: &mut FortranArray<num::complex::Complex<f64>>,
+    cx: &mut FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    cy: &mut FortranArray<num::complex::Complex<f64>>,
+    cy: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
-    c: num::complex::Complex<f64>,
-    s: num::complex::Complex<f64>,
+    c: num_core::complex::Complex<f64>,
+    s: num_core::complex::Complex<f64>,
 ) {
     lacrt(n, cx, incx, cy, incy, c, s);
 }

@@ -34,8 +34,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::{block, put_block, vector};
@@ -350,17 +350,21 @@ macro_rules! geqp3_complex_wrapper {
 
 geqp3_real_wrapper!(
     /// Real Single Precision implementation of geqp3
-    sgeqp3, f32
+    sgeqp3,
+    f32
 );
 geqp3_real_wrapper!(
     /// Real Double Precision implementation of geqp3
-    dgeqp3, f64
+    dgeqp3,
+    f64
 );
 geqp3_complex_wrapper!(
     /// Complex Single Precision implementation of geqp3
-    cgeqp3, f32
+    cgeqp3,
+    f32
 );
 geqp3_complex_wrapper!(
     /// Complex Double Precision implementation of geqp3
-    zgeqp3, f64
+    zgeqp3,
+    f64
 );

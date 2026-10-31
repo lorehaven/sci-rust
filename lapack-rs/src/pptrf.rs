@@ -36,8 +36,8 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::blas::dot::dot;
 use crate::error::{LapackError, Result};
@@ -65,7 +65,10 @@ pub(crate) fn pptrf_kernel<T: Scalar + Number>(cx: bool, uplo: Uplo, n: usize, a
 where
     T::Real: Float,
 {
-    let (zr, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zr, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let ct = ctrans(cx);
     if uplo == Uplo::Upper {
         let mut jj = 0;
@@ -160,7 +163,7 @@ pub(crate) fn pptri_kernel<T: Scalar + Number>(
     if info > 0 {
         return info;
     }
-    let one = <T::Real as num::One>::one();
+    let one = <T::Real as num_core::One>::one();
     let ct = ctrans(cx);
     if uplo == Uplo::Upper {
         let mut jj = 0;
@@ -208,7 +211,10 @@ pub(crate) fn ppequ_kernel<T: Scalar + Number>(
 where
     T::Real: Float,
 {
-    let (zr, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zr, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     if n == 0 {
         return (0, one, zr);
     }

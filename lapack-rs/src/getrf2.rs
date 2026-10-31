@@ -33,7 +33,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::vector;
@@ -57,19 +57,23 @@ macro_rules! getrf2_wrapper {
 
 getrf2_wrapper!(
     /// Real Single Precision implementation of getrf2
-    sgetrf2, f32
+    sgetrf2,
+    f32
 );
 getrf2_wrapper!(
     /// Real Double Precision implementation of getrf2
-    dgetrf2, f64
+    dgetrf2,
+    f64
 );
 getrf2_wrapper!(
     /// Complex Single Precision implementation of getrf2
-    cgetrf2, Complex<f32>
+    cgetrf2,
+    Complex<f32>
 );
 getrf2_wrapper!(
     /// Complex Double Precision implementation of getrf2
-    zgetrf2, Complex<f64>
+    zgetrf2,
+    Complex<f64>
 );
 
 fn getrf2_checked<T>(m: i32, n: i32, a: &mut [T], lda: i32, ipiv: &mut [i32]) -> Result<i32>
@@ -163,7 +167,7 @@ where
             m - n1,
             n2,
             n1,
-            one.scale_real(-<T::Real as num::One>::one()),
+            one.scale_real(-<T::Real as num_core::One>::one()),
             a,
             off + n1,
             lda,

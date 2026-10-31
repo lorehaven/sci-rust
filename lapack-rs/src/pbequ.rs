@@ -40,7 +40,7 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::Result;
 use crate::options::Uplo;
@@ -94,17 +94,25 @@ macro_rules! pbequ_wrapper {
 
 pbequ_wrapper!(
     /// Real Single Precision implementation of pbequ
-    spbequ, f32, f32
+    spbequ,
+    f32,
+    f32
 );
 pbequ_wrapper!(
     /// Real Double Precision implementation of pbequ
-    dpbequ, f64, f64
+    dpbequ,
+    f64,
+    f64
 );
 pbequ_wrapper!(
     /// Complex Single Precision implementation of pbequ
-    cpbequ, Complex<f32>, f32
+    cpbequ,
+    Complex<f32>,
+    f32
 );
 pbequ_wrapper!(
     /// Complex Double Precision implementation of pbequ
-    zpbequ, Complex<f64>, f64
+    zpbequ,
+    Complex<f64>,
+    f64
 );

@@ -39,8 +39,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jacobi::Ops;
@@ -67,24 +67,44 @@ macro_rules! gels_wrapper {
 
 gels_wrapper!(
     /// Real Single Precision implementation of gels
-    sgels, f32, 'S', "SORMQR", "SORMLQ", false
+    sgels,
+    f32,
+    'S',
+    "SORMQR",
+    "SORMLQ",
+    false
 );
 gels_wrapper!(
     /// Real Double Precision implementation of gels
-    dgels, f64, 'D', "DORMQR", "DORMLQ", false
+    dgels,
+    f64,
+    'D',
+    "DORMQR",
+    "DORMLQ",
+    false
 );
 gels_wrapper!(
     /// Complex Single Precision implementation of gels
-    cgels, Complex<f32>, 'C', "CUNMQR", "CUNMLQ", true
+    cgels,
+    Complex<f32>,
+    'C',
+    "CUNMQR",
+    "CUNMLQ",
+    true
 );
 gels_wrapper!(
     /// Complex Double Precision implementation of gels
-    zgels, Complex<f64>, 'Z', "ZUNMQR", "ZUNMLQ", true
+    zgels,
+    Complex<f64>,
+    'Z',
+    "ZUNMQR",
+    "ZUNMLQ",
+    true
 );
 
 /// `DLANGE('M', ...)` on a `m x n` block.
 pub(crate) fn lange_max<T: Scalar + Number>(m: usize, n: usize, a: &[T], lda: usize) -> T::Real {
-    let mut value = <T::Real as num::Zero>::zero();
+    let mut value = <T::Real as num_core::Zero>::zero();
     for j in 0..n {
         for i in 0..m {
             let t = a[i + j * lda].modulus();
@@ -172,7 +192,7 @@ where
         nb = nb.max(ilaenv(1, ormlq_name, o, n, nrhs, m, -1));
     }
     let wsize = 1.max(mn + mn.max(nrhs) * nb);
-    let wsize_t = T::from_real(<T::Real as num::NumCast>::from(wsize).unwrap());
+    let wsize_t = T::from_real(<T::Real as num_core::NumCast>::from(wsize).unwrap());
     if lwork < 1.max(mn + mn.max(nrhs)) {
         work[0] = wsize_t;
         return Err(LapackError::invalid_argument(10, "WORK is too short"));
@@ -185,7 +205,10 @@ where
         lda as usize,
         ldb as usize,
     );
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let (tzero, mnu) = (T::zero(), mn as usize);
     if m.min(n).min(nrhs) == 0 {
         laset('A', mu.max(nu), rh, tzero, tzero, b, 0, ldbu);

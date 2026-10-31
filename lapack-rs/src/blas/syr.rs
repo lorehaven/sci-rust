@@ -34,7 +34,7 @@
 //! This is a Level 2 BLAS routine.
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use super::start_index;
 use crate::error::{LapackError, Result};

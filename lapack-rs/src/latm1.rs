@@ -106,8 +106,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
-use num::{One, Zero};
+use num_core::complex::Complex;
+use num_core::{One, Zero};
 
 use crate::blas::lsame::lsame;
 use crate::error::{LapackError, Result};
@@ -156,7 +156,7 @@ fn fexponent<R: RealScalar>(x: R) -> i32 {
     if x == R::zero() || !x.is_finite() {
         return 0;
     }
-    let (m, e, _) = num::Float::integer_decode(x);
+    let (m, e, _) = num_core::Float::integer_decode(x);
     i32::from(e) + (64 - m.leading_zeros() as i32)
 }
 
@@ -169,7 +169,7 @@ fn csin_<R: RealScalar>(z: Complex<R>) -> Complex<R> {
 /// Fortran `INT(x)` of a real.
 #[allow(dead_code)]
 fn toi<R: RealScalar>(x: R) -> i32 {
-    num::ToPrimitive::to_i32(&x).unwrap_or(0)
+    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
 }
 
 #[allow(dead_code)]
@@ -206,8 +206,8 @@ pub fn slatm1(
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut i: i32 = 0;
     let mut alpha: f32 = zero;
@@ -412,8 +412,8 @@ pub fn dlatm1(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut i: i32 = 0;
     let mut alpha: f64 = zero;
@@ -618,8 +618,8 @@ pub fn clatm1(
     type T = Complex<f32>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut i: i32 = 0;
     let mut alpha: f32 = zero;
@@ -825,8 +825,8 @@ pub fn zlatm1(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut i: i32 = 0;
     let mut alpha: f64 = zero;

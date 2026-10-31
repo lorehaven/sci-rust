@@ -45,8 +45,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::blas::gemv::gemv;
 use crate::helpers::blocks::{block, vget, vput};
@@ -68,27 +68,39 @@ macro_rules! lasyf_wrapper {
 
 lasyf_wrapper!(
     /// Real Single Precision implementation of lasyf
-    slasyf, f32, false
+    slasyf,
+    f32,
+    false
 );
 lasyf_wrapper!(
     /// Real Double Precision implementation of lasyf
-    dlasyf, f64, false
+    dlasyf,
+    f64,
+    false
 );
 lasyf_wrapper!(
     /// Complex Single Precision implementation of lasyf (symmetric)
-    clasyf, Complex<f32>, false
+    clasyf,
+    Complex<f32>,
+    false
 );
 lasyf_wrapper!(
     /// Complex Double Precision implementation of lasyf (symmetric)
-    zlasyf, Complex<f64>, false
+    zlasyf,
+    Complex<f64>,
+    false
 );
 lasyf_wrapper!(
     /// Complex Single Precision implementation of lahef (Hermitian)
-    clahef, Complex<f32>, true
+    clahef,
+    Complex<f32>,
+    true
 );
 lasyf_wrapper!(
     /// Complex Double Precision implementation of lahef (Hermitian)
-    zlahef, Complex<f64>, true
+    zlahef,
+    Complex<f64>,
+    true
 );
 
 /// `C(1..n, ...)` triangle update `C := C - A·Bᵀ` (the `GEMMTR` call with
@@ -107,7 +119,7 @@ pub(crate) fn gemmtr_nt<T: Scalar + Number>(
     co: usize,
     ldc: usize,
 ) {
-    let mone = T::one().scale_real(-<T::Real as num::One>::one());
+    let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
     for j in 0..n {
         let (lo, hi) = if upper { (0, j + 1) } else { (j, n) };
         for l in 0..k {
@@ -135,7 +147,7 @@ pub(crate) fn gemv_sub<T: Scalar + Number>(
     if m == 0 {
         return;
     }
-    let mone = T::one().scale_real(-<T::Real as num::One>::one());
+    let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
     let am = block(a, ao, lda, m, n);
     let x = vget(w, xo, xinc, n);
     let mut y = vget(w, yo, 1, m);
@@ -172,11 +184,11 @@ where
     T::Real: Float,
 {
     type R<T> = <T as Scalar>::Real;
-    let zero = <R<T> as num::Zero>::zero();
-    let one = <R<T> as num::One>::one();
+    let zero = <R<T> as num_core::Zero>::zero();
+    let one = <R<T> as num_core::One>::one();
     let cone = T::one();
-    let eight = <R<T> as num::NumCast>::from(8.0).unwrap();
-    let sevten = <R<T> as num::NumCast>::from(17.0).unwrap();
+    let eight = <R<T> as num_core::NumCast>::from(8.0).unwrap();
+    let sevten = <R<T> as num_core::NumCast>::from(17.0).unwrap();
     let alpha = (one + sevten.sqrt()) / eight;
     let ia = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let iw = |i: usize, j: usize| (i - 1) + (j - 1) * ldw;

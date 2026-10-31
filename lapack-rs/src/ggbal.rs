@@ -43,7 +43,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jacobi::Ops;
@@ -68,19 +68,27 @@ macro_rules! ggbal_wrapper {
 
 ggbal_wrapper!(
     /// Real Single Precision implementation of ggbal
-    sggbal, f32, f32
+    sggbal,
+    f32,
+    f32
 );
 ggbal_wrapper!(
     /// Real Double Precision implementation of ggbal
-    dggbal, f64, f64
+    dggbal,
+    f64,
+    f64
 );
 ggbal_wrapper!(
     /// Complex Single Precision implementation of ggbal
-    cggbal, Complex<f32>, f32
+    cggbal,
+    Complex<f32>,
+    f32
 );
 ggbal_wrapper!(
     /// Complex Double Precision implementation of ggbal
-    zggbal, Complex<f64>, f64
+    zggbal,
+    Complex<f64>,
+    f64
 );
 
 /// Fortran `INT(x)` as x86 `cvttsd2si` computes it: truncation, with NaN and

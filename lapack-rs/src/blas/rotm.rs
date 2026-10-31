@@ -68,11 +68,13 @@ macro_rules! rotm_impl {
 }
 rotm_impl!(
     /// Real Single Precision implementation of rotm
-    srotm, f32
+    srotm,
+    f32
 );
 rotm_impl!(
     /// Real Double Precision implementation of rotm
-    drotm, f64
+    drotm,
+    f64
 );
 
 macro_rules! rotmg_impl {
@@ -206,9 +208,15 @@ macro_rules! rotmg_impl {
 }
 rotmg_impl!(
     /// Real Single Precision implementation of rotmg
-    srotmg, f32, 1.67772e7_f32, 5.96046e-8_f32
+    srotmg,
+    f32,
+    1.67772e7_f32,
+    5.96046e-8_f32
 );
 rotmg_impl!(
     /// Real Double Precision implementation of rotmg
-    drotmg, f64, 16_777_216.0_f64, 5.9604645e-8_f64
+    drotmg,
+    f64,
+    16_777_216.0_f64,
+    5.9604645e-8_f64
 );

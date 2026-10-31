@@ -17,7 +17,7 @@
 #![allow(clippy::cast_sign_loss, clippy::too_many_arguments)]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::helpers::jacobi::Ops;
 use crate::options::Uplo;
@@ -36,27 +36,39 @@ macro_rules! laqsy_wrapper {
 
 laqsy_wrapper!(
     /// Real Single Precision implementation of laqsy
-    slaqsy, f32, false
+    slaqsy,
+    f32,
+    false
 );
 laqsy_wrapper!(
     /// Real Double Precision implementation of laqsy
-    dlaqsy, f64, false
+    dlaqsy,
+    f64,
+    false
 );
 laqsy_wrapper!(
     /// Complex Single Precision implementation of laqsy
-    claqsy, Complex<f32>, false
+    claqsy,
+    Complex<f32>,
+    false
 );
 laqsy_wrapper!(
     /// Complex Double Precision implementation of laqsy
-    zlaqsy, Complex<f64>, false
+    zlaqsy,
+    Complex<f64>,
+    false
 );
 laqsy_wrapper!(
     /// Complex Single Precision implementation of laqhe
-    claqhe, Complex<f32>, true
+    claqhe,
+    Complex<f32>,
+    true
 );
 laqsy_wrapper!(
     /// Complex Double Precision implementation of laqhe
-    zlaqhe, Complex<f64>, true
+    zlaqhe,
+    Complex<f64>,
+    true
 );
 
 fn laqsy<T>(
@@ -77,8 +89,8 @@ where
         return false;
     }
     let (nu, ld) = (n as usize, lda as usize);
-    let one = <T::Real as num::One>::one();
-    let thresh = <T::Real as num::NumCast>::from(0.1).unwrap();
+    let one = <T::Real as num_core::One>::one();
+    let thresh = <T::Real as num_core::NumCast>::from(0.1).unwrap();
     let small = <T::Real as Ops>::safe_min() / (<T::Real as Ops>::eps() + <T::Real as Ops>::eps());
     let large = one / small;
     if scond >= thresh && amax >= small && amax <= large {

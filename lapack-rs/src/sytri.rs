@@ -45,7 +45,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::dot::dot;
 use crate::error::Result;
@@ -73,27 +73,39 @@ macro_rules! sytri_wrapper {
 
 sytri_wrapper!(
     /// Real Single Precision implementation of sytri
-    ssytri, f32, false
+    ssytri,
+    f32,
+    false
 );
 sytri_wrapper!(
     /// Real Double Precision implementation of sytri
-    dsytri, f64, false
+    dsytri,
+    f64,
+    false
 );
 sytri_wrapper!(
     /// Complex Single Precision implementation of sytri (symmetric)
-    csytri, Complex<f32>, false
+    csytri,
+    Complex<f32>,
+    false
 );
 sytri_wrapper!(
     /// Complex Double Precision implementation of sytri (symmetric)
-    zsytri, Complex<f64>, false
+    zsytri,
+    Complex<f64>,
+    false
 );
 sytri_wrapper!(
     /// Complex Single Precision implementation of hetri (Hermitian)
-    chetri, Complex<f32>, true
+    chetri,
+    Complex<f32>,
+    true
 );
 sytri_wrapper!(
     /// Complex Double Precision implementation of hetri (Hermitian)
-    zhetri, Complex<f64>, true
+    zhetri,
+    Complex<f64>,
+    true
 );
 
 /// The inversion kernel; returns `INFO`.
@@ -112,7 +124,7 @@ pub(crate) fn sytri<T: PtElem>(
         return 0;
     }
     let (zero, one) = (T::zero(), T::one());
-    let rone = <T::Real as num::One>::one();
+    let rone = <T::Real as num_core::One>::one();
     let real_type = std::mem::size_of::<T>() == std::mem::size_of::<T::Real>();
     let ix = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let re = |z: T| z.real_part();
@@ -415,7 +427,7 @@ fn two_by_two<T: PtElem>(
     p22: usize,
     poff: usize,
 ) {
-    let rone = <T::Real as num::One>::one();
+    let rone = <T::Real as num_core::One>::one();
     let one = T::one();
     if herm || real_type {
         let t = a[poff].modulus();

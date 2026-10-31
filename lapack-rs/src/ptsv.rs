@@ -41,7 +41,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::options::Uplo;
@@ -76,17 +76,29 @@ macro_rules! ptsv_wrapper {
 
 ptsv_wrapper!(
     /// Real Single Precision implementation of ptsv
-    sptsv, f32, f32, false
+    sptsv,
+    f32,
+    f32,
+    false
 );
 ptsv_wrapper!(
     /// Real Double Precision implementation of ptsv
-    dptsv, f64, f64, false
+    dptsv,
+    f64,
+    f64,
+    false
 );
 ptsv_wrapper!(
     /// Complex Single Precision implementation of ptsv
-    cptsv, Complex<f32>, f32, true
+    cptsv,
+    Complex<f32>,
+    f32,
+    true
 );
 ptsv_wrapper!(
     /// Complex Double Precision implementation of ptsv
-    zptsv, Complex<f64>, f64, true
+    zptsv,
+    Complex<f64>,
+    f64,
+    true
 );

@@ -11,8 +11,8 @@ mod tests {
 
     fn lcg(seed: &mut u64) -> f64 {
         *seed = seed
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         ((*seed >> 33) as f64) / f64::from(1u32 << 31) * 2.0 - 1.0
     }
 
@@ -155,8 +155,8 @@ mod tests {
     #[test]
     fn graded_matrices_use_zero_shift() {
         let n = 12;
-        let up: Vec<f64> = (0..n).map(|i| 10f64.powi(-(i as i32))).collect();
-        let ue: Vec<f64> = (0..n - 1).map(|i| 0.5 * 10f64.powi(-(i as i32))).collect();
+        let up: Vec<f64> = (0..n).map(|i| 10f64.powi(-i)).collect();
+        let ue: Vec<f64> = (0..n - 1).map(|i| 0.5 * 10f64.powi(-i)).collect();
         check(Uplo::Upper, &up, &ue);
         let rd: Vec<f64> = up.iter().rev().copied().collect();
         let re: Vec<f64> = ue.iter().rev().copied().collect();
@@ -195,12 +195,12 @@ mod tests {
         .unwrap();
         assert_eq!(info, 0);
         let want = [
-            4.105314907257255,
-            3.0807558515189504,
-            2.3627288677853504,
-            1.489470252366353,
-            0.5824898170589462,
-            0.2915976221700239,
+            4.105_314_907_257_255,
+            3.080_755_851_518_950_4,
+            2.362_728_867_785_350_4,
+            1.489_470_252_366_353,
+            0.582_489_817_058_946_2,
+            0.291_597_622_170_023_9,
         ];
         for (g, w) in dd.get_data().iter().zip(want) {
             assert!((g - w).abs() < 1e-12 * w);
@@ -336,10 +336,10 @@ mod tests {
         // the real routine's.
         let mut dz = FortranArray::new(&d, &[n]);
         let mut ez = FortranArray::new(&e, &[n - 1]);
-        let zero = num::complex::Complex::new(0.0_f64, 0.0);
+        let zero = num_core::complex::Complex::new(0.0_f64, 0.0);
         let mut v = vec![zero; n * n];
         for i in 0..n {
-            v[i * n + i] = num::complex::Complex::new(1.0, 0.0);
+            v[i * n + i] = num_core::complex::Complex::new(1.0, 0.0);
         }
         let mut vt = FortranArray::new(&v, &[n, n]);
         let mut u = FortranArray::new(&[zero], &[1, 1]);
@@ -365,7 +365,7 @@ mod tests {
         assert_eq!(info, 0);
         for i in 1..=n as i32 {
             for j in 1..=n as i32 {
-                let z: num::complex::Complex<f64> = vt[(i, j)];
+                let z: num_core::complex::Complex<f64> = vt[(i, j)];
                 let r: f64 = real.vt[(i, j)];
                 assert!((z.re - r).abs() < 1e-12 && z.im == 0.0);
             }

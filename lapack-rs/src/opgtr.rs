@@ -35,7 +35,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::{block, put_block};
@@ -71,19 +71,31 @@ macro_rules! opgtr_wrapper {
 
 opgtr_wrapper!(
     /// Real Single Precision implementation of `opgtr`
-    sopgtr, f32, sorg2l, sorg2r
+    sopgtr,
+    f32,
+    sorg2l,
+    sorg2r
 );
 opgtr_wrapper!(
     /// Real Double Precision implementation of `opgtr`
-    dopgtr, f64, dorg2l, dorg2r
+    dopgtr,
+    f64,
+    dorg2l,
+    dorg2r
 );
 opgtr_wrapper!(
     /// Complex Single Precision implementation of `upgtr`
-    cupgtr, Complex<f32>, cung2l, cung2r
+    cupgtr,
+    Complex<f32>,
+    cung2l,
+    cung2r
 );
 opgtr_wrapper!(
     /// Complex Double Precision implementation of `upgtr`
-    zupgtr, Complex<f64>, zung2l, zung2r
+    zupgtr,
+    Complex<f64>,
+    zung2l,
+    zung2r
 );
 
 #[allow(

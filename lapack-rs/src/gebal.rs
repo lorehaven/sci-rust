@@ -106,19 +106,43 @@ macro_rules! gebal_wrapper {
 
 gebal_wrapper!(
     /// Real Single Precision implementation of `gebal`
-    sgebal, f32, f32, slamch, snrm2, isamax, sscal
+    sgebal,
+    f32,
+    f32,
+    slamch,
+    snrm2,
+    isamax,
+    sscal
 );
 gebal_wrapper!(
     /// Real Double Precision implementation of `gebal`
-    dgebal, f64, f64, dlamch, dnrm2, idamax, dscal
+    dgebal,
+    f64,
+    f64,
+    dlamch,
+    dnrm2,
+    idamax,
+    dscal
 );
 gebal_wrapper!(
     /// Complex Single Precision implementation of `gebal`
-    cgebal, num::complex::Complex<f32>, f32, slamch, scnrm2, icamax, csscal
+    cgebal,
+    num_core::complex::Complex<f32>,
+    f32,
+    slamch,
+    scnrm2,
+    icamax,
+    csscal
 );
 gebal_wrapper!(
     /// Complex Double Precision implementation of `gebal`
-    zgebal, num::complex::Complex<f64>, f64, dlamch, dznrm2, izamax, zdscal
+    zgebal,
+    num_core::complex::Complex<f64>,
+    f64,
+    dlamch,
+    dznrm2,
+    izamax,
+    zdscal
 );
 
 #[allow(

@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jacobi::Ops;
@@ -79,11 +79,13 @@ macro_rules! ptrfs_real {
 
 ptrfs_real!(
     /// Real Single Precision implementation of ptrfs
-    sptrfs, f32
+    sptrfs,
+    f32
 );
 ptrfs_real!(
     /// Real Double Precision implementation of ptrfs
-    dptrfs, f64
+    dptrfs,
+    f64
 );
 
 macro_rules! ptrfs_complex {
@@ -115,11 +117,13 @@ macro_rules! ptrfs_complex {
 
 ptrfs_complex!(
     /// Complex Single Precision implementation of ptrfs
-    cptrfs, f32
+    cptrfs,
+    f32
 );
 ptrfs_complex!(
     /// Complex Double Precision implementation of ptrfs
-    zptrfs, f64
+    zptrfs,
+    f64
 );
 
 /// The refinement kernel (`pos` is the argument position of `N`).
@@ -162,8 +166,8 @@ where
             "LDX must be at least max(1, N)",
         );
     }
-    let zero = <T::Real as num::Zero>::zero();
-    let one = <T::Real as num::One>::one();
+    let zero = <T::Real as num_core::Zero>::zero();
+    let one = <T::Real as num_core::One>::one();
     let (nu, rh, ldbu, ldxu) = (n as usize, nrhs as usize, ldb as usize, ldx as usize);
     if nu == 0 || rh == 0 {
         for j in 0..rh {

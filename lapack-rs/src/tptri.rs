@@ -31,14 +31,14 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::packed::{plen, scal_t, tpmv_s, tpsv_x};
 use crate::options::{Diag, Trans, Uplo};
 
 fn neg<T: Scalar + Number>(x: T) -> T {
-    x.scale_real(-<T::Real as num::One>::one())
+    x.scale_real(-<T::Real as num_core::One>::one())
 }
 
 /// The packed triangular inverse kernel.
@@ -192,19 +192,23 @@ macro_rules! tptri_wrapper {
 
 tptri_wrapper!(
     /// Real Single Precision implementation of tptri
-    stptri, f32
+    stptri,
+    f32
 );
 tptri_wrapper!(
     /// Real Double Precision implementation of tptri
-    dtptri, f64
+    dtptri,
+    f64
 );
 tptri_wrapper!(
     /// Complex Single Precision implementation of tptri
-    ctptri, Complex<f32>
+    ctptri,
+    Complex<f32>
 );
 tptri_wrapper!(
     /// Complex Double Precision implementation of tptri
-    ztptri, Complex<f64>
+    ztptri,
+    Complex<f64>
 );
 
 macro_rules! tptrs_wrapper {
@@ -232,17 +236,21 @@ macro_rules! tptrs_wrapper {
 
 tptrs_wrapper!(
     /// Real Single Precision implementation of tptrs
-    stptrs, f32
+    stptrs,
+    f32
 );
 tptrs_wrapper!(
     /// Real Double Precision implementation of tptrs
-    dtptrs, f64
+    dtptrs,
+    f64
 );
 tptrs_wrapper!(
     /// Complex Single Precision implementation of tptrs
-    ctptrs, Complex<f32>
+    ctptrs,
+    Complex<f32>
 );
 tptrs_wrapper!(
     /// Complex Double Precision implementation of tptrs
-    ztptrs, Complex<f64>
+    ztptrs,
+    Complex<f64>
 );

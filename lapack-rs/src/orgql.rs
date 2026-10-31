@@ -105,19 +105,43 @@ macro_rules! orgql_wrapper {
 
 orgql_wrapper!(
     /// Real Single Precision implementation of `orgql`
-    sorgql, sorgql_work_size, f32, "SORGQL", sorg2l, slarft, slarfb
+    sorgql,
+    sorgql_work_size,
+    f32,
+    "SORGQL",
+    sorg2l,
+    slarft,
+    slarfb
 );
 orgql_wrapper!(
     /// Real Double Precision implementation of `orgql`
-    dorgql, dorgql_work_size, f64, "DORGQL", dorg2l, dlarft, dlarfb
+    dorgql,
+    dorgql_work_size,
+    f64,
+    "DORGQL",
+    dorg2l,
+    dlarft,
+    dlarfb
 );
 orgql_wrapper!(
     /// Complex Single Precision implementation of `ungql`
-    cungql, cungql_work_size, num::complex::Complex<f32>, "CUNGQL", cung2l, clarft, clarfb
+    cungql,
+    cungql_work_size,
+    num_core::complex::Complex<f32>,
+    "CUNGQL",
+    cung2l,
+    clarft,
+    clarfb
 );
 orgql_wrapper!(
     /// Complex Double Precision implementation of `ungql`
-    zungql, zungql_work_size, num::complex::Complex<f64>, "ZUNGQL", zung2l, zlarft, zlarfb
+    zungql,
+    zungql_work_size,
+    num_core::complex::Complex<f64>,
+    "ZUNGQL",
+    zung2l,
+    zlarft,
+    zlarfb
 );
 
 #[allow(

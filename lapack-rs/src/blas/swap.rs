@@ -37,9 +37,9 @@ pub fn dswap(n: i32, sx: &mut FortranArray<f64>, incx: i32, sy: &mut FortranArra
 /// Complex Single Precision implementation of swap
 pub fn cswap(
     n: i32,
-    cx: &mut FortranArray<num::complex::Complex<f32>>,
+    cx: &mut FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    cy: &mut FortranArray<num::complex::Complex<f32>>,
+    cy: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
 ) {
     swap(n, cx, incx, cy, incy);
@@ -48,9 +48,9 @@ pub fn cswap(
 /// Complex Double Precision implementation of swap
 pub fn zswap(
     n: i32,
-    cx: &mut FortranArray<num::complex::Complex<f64>>,
+    cx: &mut FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    cy: &mut FortranArray<num::complex::Complex<f64>>,
+    cy: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
 ) {
     swap(n, cx, incx, cy, incy);

@@ -25,7 +25,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::ilaenv2stage::ilaenv2stage;
@@ -75,23 +75,47 @@ macro_rules! sytrd_2stage_wrapper {
 
 sytrd_2stage_wrapper!(
     /// Real Single Precision implementation of `sytrd_2stage`
-    ssytrd_2stage, ssytrd_2stage_work_size, f32, f32, "SSYTRD_2STAGE", ssytrd_sy2sb, ssytrd_sb2st,
+    ssytrd_2stage,
+    ssytrd_2stage_work_size,
+    f32,
+    f32,
+    "SSYTRD_2STAGE",
+    ssytrd_sy2sb,
+    ssytrd_sb2st,
     |x| x as f32
 );
 sytrd_2stage_wrapper!(
     /// Real Double Precision implementation of `sytrd_2stage`
-    dsytrd_2stage, dsytrd_2stage_work_size, f64, f64, "DSYTRD_2STAGE", dsytrd_sy2sb, dsytrd_sb2st,
+    dsytrd_2stage,
+    dsytrd_2stage_work_size,
+    f64,
+    f64,
+    "DSYTRD_2STAGE",
+    dsytrd_sy2sb,
+    dsytrd_sb2st,
     f64::from
 );
 sytrd_2stage_wrapper!(
     /// Complex Single Precision implementation of `hetrd_2stage`
-    chetrd_2stage, chetrd_2stage_work_size, Complex<f32>, f32, "CHETRD_2STAGE", chetrd_he2hb,
-    chetrd_hb2st, sroundup_lwork
+    chetrd_2stage,
+    chetrd_2stage_work_size,
+    Complex<f32>,
+    f32,
+    "CHETRD_2STAGE",
+    chetrd_he2hb,
+    chetrd_hb2st,
+    sroundup_lwork
 );
 sytrd_2stage_wrapper!(
     /// Complex Double Precision implementation of `hetrd_2stage`
-    zhetrd_2stage, zhetrd_2stage_work_size, Complex<f64>, f64, "ZHETRD_2STAGE", zhetrd_he2hb,
-    zhetrd_hb2st, f64::from
+    zhetrd_2stage,
+    zhetrd_2stage_work_size,
+    Complex<f64>,
+    f64,
+    "ZHETRD_2STAGE",
+    zhetrd_he2hb,
+    zhetrd_hb2st,
+    f64::from
 );
 
 /// `(lhmin, lwmin, kd)`.

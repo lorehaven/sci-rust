@@ -58,7 +58,7 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gels::lange_max;
@@ -81,10 +81,10 @@ pub(crate) fn nb_of(name: &str, n: i32, n4: i32) -> i32 {
 /// Overwrites the leading `n` entries of a work slice with an integer.
 pub(crate) fn set_work<T: Scalar + Number>(w: &mut [T], v: i32)
 where
-    T::Real: num::NumCast,
+    T::Real: num_core::NumCast,
 {
     if !w.is_empty() {
-        w[0] = T::from_real(<T::Real as num::NumCast>::from(v).unwrap());
+        w[0] = T::from_real(<T::Real as num_core::NumCast>::from(v).unwrap());
     }
 }
 
@@ -139,7 +139,7 @@ macro_rules! ggev_real {
             if n == 0 {
                 return Ok(0);
             }
-            let (zero, one) = (<$t as num::Zero>::zero(), <$t as num::One>::one());
+            let (zero, one) = (<$t as num_core::Zero>::zero(), <$t as num_core::One>::one());
             let eps = $lam(MachineParam::Precision);
             let mut smlnum = $lam(MachineParam::SafeMin);
             smlnum = smlnum.sqrt() / eps;
@@ -314,11 +314,29 @@ pub(crate) fn normalise_real<R: RealScalar>(
 
 ggev_real!(
     /// Real Single Precision implementation of ggev
-    sggev, sggev_work_size, f32, "S", sggbal, sgghrd, shgeqz, stgevc, sggbak, slamch
+    sggev,
+    sggev_work_size,
+    f32,
+    "S",
+    sggbal,
+    sgghrd,
+    shgeqz,
+    stgevc,
+    sggbak,
+    slamch
 );
 ggev_real!(
     /// Real Double Precision implementation of ggev
-    dggev, dggev_work_size, f64, "D", dggbal, dgghrd, dhgeqz, dtgevc, dggbak, dlamch
+    dggev,
+    dggev_work_size,
+    f64,
+    "D",
+    dggbal,
+    dgghrd,
+    dhgeqz,
+    dtgevc,
+    dggbak,
+    dlamch
 );
 
 macro_rules! ggev_cplx {
@@ -377,7 +395,7 @@ macro_rules! ggev_cplx {
             if n == 0 {
                 return Ok(0);
             }
-            let (zero, one) = (<$r as num::Zero>::zero(), <$r as num::One>::one());
+            let (zero, one) = (<$r as num_core::Zero>::zero(), <$r as num_core::One>::one());
             let (czero, cone) = (C::new(zero, zero), C::new(one, zero));
             let eps = $lam(MachineParam::Eps) * $lam(MachineParam::Base);
             let mut smlnum = $lam(MachineParam::SafeMin);
@@ -528,9 +546,27 @@ where
 
 ggev_cplx!(
     /// Complex Single Precision implementation of ggev
-    cggev, cggev_work_size, f32, "C", cggbal, cgghrd, chgeqz, ctgevc, cggbak, slamch
+    cggev,
+    cggev_work_size,
+    f32,
+    "C",
+    cggbal,
+    cgghrd,
+    chgeqz,
+    ctgevc,
+    cggbak,
+    slamch
 );
 ggev_cplx!(
     /// Complex Double Precision implementation of ggev
-    zggev, zggev_work_size, f64, "Z", zggbal, zgghrd, zhgeqz, ztgevc, zggbak, dlamch
+    zggev,
+    zggev_work_size,
+    f64,
+    "Z",
+    zggbal,
+    zgghrd,
+    zhgeqz,
+    ztgevc,
+    zggbak,
+    dlamch
 );

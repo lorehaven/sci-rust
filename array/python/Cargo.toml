@@ -17,7 +17,7 @@ path = "src/lib.rs"
 
 [dependencies]
 base-array = { path = "../base" }
-num-traits.workspace = true
+num-core = { path = "../../num-core" }
 
 [dev-dependencies]
 rstest.workspace = true

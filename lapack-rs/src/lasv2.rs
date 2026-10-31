@@ -40,7 +40,7 @@
 
 /// Fortran `SIGN(a, b)`: `|a|` carrying the sign of `b` (with `-0.0` counting as
 /// negative, matching gfortran).
-fn fsign<T: num::traits::Float>(a: T, b: T) -> T {
+fn fsign<T: num_core::traits::Float>(a: T, b: T) -> T {
     a.abs().copysign(b)
 }
 
@@ -90,7 +90,7 @@ pub fn dlasv2(
 
 /// Returns `(ssmin, ssmax, snr, csr, snl, csl)`.
 #[allow(clippy::suboptimal_flops)]
-pub(crate) fn lasv2<T: num::traits::Float>(f: T, g: T, h: T) -> (T, T, T, T, T, T) {
+pub(crate) fn lasv2<T: num_core::traits::Float>(f: T, g: T, h: T) -> (T, T, T, T, T, T) {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

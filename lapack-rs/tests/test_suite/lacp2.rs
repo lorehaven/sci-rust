@@ -5,7 +5,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::lacp2::zlacp2;
     use lapack_rs::options::Uplo;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// `A = [[1,2],[3,4]]`. Full copy: `B` matches `A` exactly, imaginary
     /// part zero throughout.

@@ -23,8 +23,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::error::Result;
 use crate::helpers::jacobi::Ops;
@@ -88,17 +88,25 @@ macro_rules! laqp2_wrapper {
 
 laqp2_wrapper!(
     /// Real Single Precision implementation of laqp2
-    slaqp2, f32, f32
+    slaqp2,
+    f32,
+    f32
 );
 laqp2_wrapper!(
     /// Real Double Precision implementation of laqp2
-    dlaqp2, f64, f64
+    dlaqp2,
+    f64,
+    f64
 );
 laqp2_wrapper!(
     /// Complex Single Precision implementation of laqp2
-    claqp2, Complex<f32>, f32
+    claqp2,
+    Complex<f32>,
+    f32
 );
 laqp2_wrapper!(
     /// Complex Double Precision implementation of laqp2
-    zlaqp2, Complex<f64>, f64
+    zlaqp2,
+    Complex<f64>,
+    f64
 );

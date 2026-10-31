@@ -179,35 +179,71 @@ macro_rules! ormql_wrapper {
 
 orm2l_wrapper!(
     /// Real Single Precision implementation of `orm2l`
-    sorm2l, f32, Trans::ConjugateTranspose, slarf1l
+    sorm2l,
+    f32,
+    Trans::ConjugateTranspose,
+    slarf1l
 );
 orm2l_wrapper!(
     /// Real Double Precision implementation of `orm2l`
-    dorm2l, f64, Trans::ConjugateTranspose, dlarf1l
+    dorm2l,
+    f64,
+    Trans::ConjugateTranspose,
+    dlarf1l
 );
 orm2l_wrapper!(
     /// Complex Single Precision implementation of `unm2l`
-    cunm2l, num::complex::Complex<f32>, Trans::Transpose, clarf1l
+    cunm2l,
+    num_core::complex::Complex<f32>,
+    Trans::Transpose,
+    clarf1l
 );
 orm2l_wrapper!(
     /// Complex Double Precision implementation of `unm2l`
-    zunm2l, num::complex::Complex<f64>, Trans::Transpose, zlarf1l
+    zunm2l,
+    num_core::complex::Complex<f64>,
+    Trans::Transpose,
+    zlarf1l
 );
 ormql_wrapper!(
     /// Real Single Precision implementation of `ormql`
-    sormql, f32, Trans::ConjugateTranspose, "SORMQL", sorm2l, slarft, slarfb
+    sormql,
+    f32,
+    Trans::ConjugateTranspose,
+    "SORMQL",
+    sorm2l,
+    slarft,
+    slarfb
 );
 ormql_wrapper!(
     /// Real Double Precision implementation of `ormql`
-    dormql, f64, Trans::ConjugateTranspose, "DORMQL", dorm2l, dlarft, dlarfb
+    dormql,
+    f64,
+    Trans::ConjugateTranspose,
+    "DORMQL",
+    dorm2l,
+    dlarft,
+    dlarfb
 );
 ormql_wrapper!(
     /// Complex Single Precision implementation of `unmql`
-    cunmql, num::complex::Complex<f32>, Trans::Transpose, "CUNMQL", cunm2l, clarft, clarfb
+    cunmql,
+    num_core::complex::Complex<f32>,
+    Trans::Transpose,
+    "CUNMQL",
+    cunm2l,
+    clarft,
+    clarfb
 );
 ormql_wrapper!(
     /// Complex Double Precision implementation of `unmql`
-    zunmql, num::complex::Complex<f64>, Trans::Transpose, "ZUNMQL", zunm2l, zlarft, zlarfb
+    zunmql,
+    num_core::complex::Complex<f64>,
+    Trans::Transpose,
+    "ZUNMQL",
+    zunm2l,
+    zlarft,
+    zlarfb
 );
 
 fn check(side: Side, m: i32, n: i32, k: i32, lda: i32, ldc: i32) -> Result<i32> {

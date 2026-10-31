@@ -51,8 +51,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
-use num::{One, Zero};
+use num_core::complex::Complex;
+use num_core::{One, Zero};
 
 use crate::blas::axpy::{daxpy, zaxpy};
 use crate::blas::gemm::{dgemm, zgemm};
@@ -106,7 +106,7 @@ fn fsign<R: RealScalar>(a: R, b: R) -> R {
 /// Fortran `INT(x)` of a real.
 #[allow(dead_code)]
 fn toi<R: RealScalar>(x: R) -> i32 {
-    num::ToPrimitive::to_i32(&x).unwrap_or(0)
+    num_core::ToPrimitive::to_i32(&x).unwrap_or(0)
 }
 
 #[allow(dead_code)]
@@ -147,8 +147,8 @@ pub fn dsgesv(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut iter: i32 = 0;
     let mut i: i32 = 0;
@@ -641,8 +641,8 @@ pub fn dsposv(
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut iter: i32 = 0;
     let mut i: i32 = 0;
@@ -1130,8 +1130,8 @@ pub fn zcgesv(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut iter: i32 = 0;
     let mut i: i32 = 0;
@@ -1627,8 +1627,8 @@ pub fn zcposv(
     type T = Complex<f64>;
     let (zero, one) = (R::zero(), R::one());
     let (czero, cone) = (T::zero(), T::one());
-    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
-    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let fr = |v: i32| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num_core::NumCast>::from(v).unwrap_or(zero) };
     let mut info: i32 = 0;
     let mut iter: i32 = 0;
     let mut i: i32 = 0;

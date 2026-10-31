@@ -44,7 +44,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::lu::trsm_two;
@@ -76,19 +76,23 @@ macro_rules! syconv_wrapper {
 
 syconv_wrapper!(
     /// Real Single Precision implementation of syconv
-    ssyconv, f32
+    ssyconv,
+    f32
 );
 syconv_wrapper!(
     /// Real Double Precision implementation of syconv
-    dsyconv, f64
+    dsyconv,
+    f64
 );
 syconv_wrapper!(
     /// Complex Single Precision implementation of syconv
-    csyconv, Complex<f32>
+    csyconv,
+    Complex<f32>
 );
 syconv_wrapper!(
     /// Complex Double Precision implementation of syconv
-    zsyconv, Complex<f64>
+    zsyconv,
+    Complex<f64>
 );
 
 /// `convert = true` is `WAY = 'C'`, otherwise `'R'` (revert).
@@ -249,27 +253,39 @@ macro_rules! sytrs2_wrapper {
 
 sytrs2_wrapper!(
     /// Real Single Precision implementation of sytrs2
-    ssytrs2, f32, false
+    ssytrs2,
+    f32,
+    false
 );
 sytrs2_wrapper!(
     /// Real Double Precision implementation of sytrs2
-    dsytrs2, f64, false
+    dsytrs2,
+    f64,
+    false
 );
 sytrs2_wrapper!(
     /// Complex Single Precision implementation of sytrs2 (symmetric)
-    csytrs2, Complex<f32>, false
+    csytrs2,
+    Complex<f32>,
+    false
 );
 sytrs2_wrapper!(
     /// Complex Double Precision implementation of sytrs2 (symmetric)
-    zsytrs2, Complex<f64>, false
+    zsytrs2,
+    Complex<f64>,
+    false
 );
 sytrs2_wrapper!(
     /// Complex Single Precision implementation of hetrs2 (Hermitian)
-    chetrs2, Complex<f32>, true
+    chetrs2,
+    Complex<f32>,
+    true
 );
 sytrs2_wrapper!(
     /// Complex Double Precision implementation of hetrs2 (Hermitian)
-    zhetrs2, Complex<f64>, true
+    zhetrs2,
+    Complex<f64>,
+    true
 );
 
 fn swap_b<T: Copy>(b: &mut [T], r1: usize, r2: usize, nrhs: usize, ldb: usize) {
@@ -300,7 +316,7 @@ pub(crate) fn sytrs2<T: PtElem>(
     let cj = |z: T| if herm { z.conjugate() } else { z };
     let scale_row = |b: &mut [T], row: usize, d: T| {
         if herm {
-            let s = <T::Real as num::One>::one() / d.real_part();
+            let s = <T::Real as num_core::One>::one() / d.real_part();
             for c in 0..nrhs {
                 b[(row - 1) + c * ldb] = b[(row - 1) + c * ldb].scale_real(s);
             }

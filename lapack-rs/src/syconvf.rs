@@ -28,7 +28,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::options::Uplo;
@@ -60,35 +60,51 @@ macro_rules! syconvf_wrapper {
 
 syconvf_wrapper!(
     /// Real Single Precision implementation of `syconvf`
-    ssyconvf, f32, false
+    ssyconvf,
+    f32,
+    false
 );
 syconvf_wrapper!(
     /// Real Double Precision implementation of `syconvf`
-    dsyconvf, f64, false
+    dsyconvf,
+    f64,
+    false
 );
 syconvf_wrapper!(
     /// Complex Single Precision implementation of `syconvf`
-    csyconvf, Complex<f32>, false
+    csyconvf,
+    Complex<f32>,
+    false
 );
 syconvf_wrapper!(
     /// Complex Double Precision implementation of `syconvf`
-    zsyconvf, Complex<f64>, false
+    zsyconvf,
+    Complex<f64>,
+    false
 );
 syconvf_wrapper!(
     /// Real Single Precision implementation of `syconvf_rook`
-    ssyconvf_rook, f32, true
+    ssyconvf_rook,
+    f32,
+    true
 );
 syconvf_wrapper!(
     /// Real Double Precision implementation of `syconvf_rook`
-    dsyconvf_rook, f64, true
+    dsyconvf_rook,
+    f64,
+    true
 );
 syconvf_wrapper!(
     /// Complex Single Precision implementation of `syconvf_rook`
-    csyconvf_rook, Complex<f32>, true
+    csyconvf_rook,
+    Complex<f32>,
+    true
 );
 syconvf_wrapper!(
     /// Complex Double Precision implementation of `syconvf_rook`
-    zsyconvf_rook, Complex<f64>, true
+    zsyconvf_rook,
+    Complex<f64>,
+    true
 );
 
 fn syconvf<T: Number + Scalar>(

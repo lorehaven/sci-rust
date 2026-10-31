@@ -83,7 +83,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gebak::{cgebak, dgebak, sgebak, zgebak};
@@ -304,11 +304,21 @@ macro_rules! gees_real_api {
 
 gees_real_api!(
     /// Real Single Precision implementation of `gees`
-    sgees, sgees_work_size, sgeesx, sgeesx_work_size, f32, r_fns_s
+    sgees,
+    sgees_work_size,
+    sgeesx,
+    sgeesx_work_size,
+    f32,
+    r_fns_s
 );
 gees_real_api!(
     /// Real Double Precision implementation of `gees`
-    dgees, dgees_work_size, dgeesx, dgeesx_work_size, f64, r_fns_d
+    dgees,
+    dgees_work_size,
+    dgeesx,
+    dgeesx_work_size,
+    f64,
+    r_fns_d
 );
 
 /// `(maxwrk, minwrk, lwrk, liwrk)`.
@@ -939,11 +949,23 @@ macro_rules! gees_complex_api {
 
 gees_complex_api!(
     /// Complex Single Precision implementation of `gees`
-    cgees, cgees_work_size, cgeesx, cgeesx_work_size, Complex<f32>, f32, c_fns_c
+    cgees,
+    cgees_work_size,
+    cgeesx,
+    cgeesx_work_size,
+    Complex<f32>,
+    f32,
+    c_fns_c
 );
 gees_complex_api!(
     /// Complex Double Precision implementation of `gees`
-    zgees, zgees_work_size, zgeesx, zgeesx_work_size, Complex<f64>, f64, c_fns_z
+    zgees,
+    zgees_work_size,
+    zgeesx,
+    zgeesx_work_size,
+    Complex<f64>,
+    f64,
+    c_fns_z
 );
 
 /// `(maxwrk, minwrk, lwrk)`.

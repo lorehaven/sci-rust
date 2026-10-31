@@ -106,11 +106,19 @@ macro_rules! laqtr_wrapper {
 
 laqtr_wrapper!(
     /// Real Single Precision implementation of laqtr
-    slaqtr, f32, slamch, slaln2, sladiv
+    slaqtr,
+    f32,
+    slamch,
+    slaln2,
+    sladiv
 );
 laqtr_wrapper!(
     /// Real Double Precision implementation of laqtr
-    dlaqtr, f64, dlamch, dlaln2, dladiv
+    dlaqtr,
+    f64,
+    dlamch,
+    dlaln2,
+    dladiv
 );
 
 /// Largest absolute value, with the `lange('M')` NaN rule.

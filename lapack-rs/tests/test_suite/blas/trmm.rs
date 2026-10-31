@@ -6,7 +6,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::trmm::*;
     use lapack_rs::options::{Diag, Side, Trans, Uplo};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type TrmmFn<N> = fn(
         Side,
@@ -23,7 +23,7 @@ mod tests {
     ) -> lapack_rs::error::Result<()>;
 
     /// Upper triangular `[[1,2,3],[0,4,5],[0,0,6]]`, column-major.
-    fn upper_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
+    fn upper_3x3<N: Number + num_core::NumCast>() -> FortranArray<N> {
         convert(&FortranArray::new(
             &[1., 0., 0., 2., 4., 0., 3., 5., 6.],
             &[3, 3],
@@ -36,7 +36,7 @@ mod tests {
     #[case::f64_trmm(dtrmm)]
     #[case::c32_trmm(ctrmm)]
     #[case::c64_trmm(ztrmm)]
-    fn left_upper_no_transpose<N: Number + num::NumCast>(#[case] trmm_fn: TrmmFn<N>) {
+    fn left_upper_no_transpose<N: Number + num_core::NumCast>(#[case] trmm_fn: TrmmFn<N>) {
         let a = upper_3x3::<N>();
         let mut b = convert(&FortranArray::new(&[1., 2., 3.], &[3, 1]));
 
@@ -64,7 +64,7 @@ mod tests {
     #[case::f64_trmm(dtrmm)]
     #[case::c32_trmm(ctrmm)]
     #[case::c64_trmm(ztrmm)]
-    fn right_upper_no_transpose<N: Number + num::NumCast>(#[case] trmm_fn: TrmmFn<N>) {
+    fn right_upper_no_transpose<N: Number + num_core::NumCast>(#[case] trmm_fn: TrmmFn<N>) {
         let a = upper_3x3::<N>();
         let mut b = convert(&FortranArray::new(&[1., 2., 3.], &[1, 3]));
 
@@ -92,7 +92,7 @@ mod tests {
     #[case::f64_trmm(dtrmm)]
     #[case::c32_trmm(ctrmm)]
     #[case::c64_trmm(ztrmm)]
-    fn left_upper_with_alpha<N: Number + num::NumCast>(#[case] trmm_fn: TrmmFn<N>) {
+    fn left_upper_with_alpha<N: Number + num_core::NumCast>(#[case] trmm_fn: TrmmFn<N>) {
         let a = upper_3x3::<N>();
         let mut b = convert(&FortranArray::new(&[1., 2., 3.], &[3, 1]));
 
@@ -115,8 +115,8 @@ mod tests {
         assert_eq!(b, convert(&FortranArray::new(&[28., 46., 36.], &[3, 1])));
     }
 
-    fn scalar<N: Number + num::NumCast>(v: f64) -> N {
-        num::cast(v).expect("scalar conversion failed")
+    fn scalar<N: Number + num_core::NumCast>(v: f64) -> N {
+        num_core::cast(v).expect("scalar conversion failed")
     }
 
     /// A genuinely complex upper matrix separates `Aᴴ` from `Aᵀ`.

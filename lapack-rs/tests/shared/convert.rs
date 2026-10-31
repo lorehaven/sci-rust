@@ -4,13 +4,13 @@ use fortran_array::prelude::*;
 ///
 /// # Panics
 #[must_use]
-pub fn convert<M: Number + num::NumCast, N: Number + num::NumCast>(
+pub fn convert<M: Number + num_core::NumCast, N: Number + num_core::NumCast>(
     array: &FortranArray<M>,
 ) -> FortranArray<N> {
     let converted_data: Vec<N> = array
         .get_data()
         .iter()
-        .map(|&x| num::cast(x).expect("Numeric conversion failed"))
+        .map(|&x| num_core::cast(x).expect("Numeric conversion failed"))
         .collect();
 
     FortranArray::<N>::new(&converted_data, array.get_shape())

@@ -53,19 +53,19 @@ mod tests {
     fn test_conjugated_and_unconjugated_forms_differ() {
         let cx = FortranArray::new(
             &[
-                num::complex::Complex::new(3.0_f32, -4.0),
-                num::complex::Complex::new(1.0, 1.0),
+                num_core::complex::Complex::new(3.0_f32, -4.0),
+                num_core::complex::Complex::new(1.0, 1.0),
             ],
             &[2],
         );
 
         assert_eq!(
             cdotc(2, &cx, 1, &cx, 1),
-            num::complex::Complex::new(27.0, 0.0)
+            num_core::complex::Complex::new(27.0, 0.0)
         );
         assert_eq!(
             cdotu(2, &cx, 1, &cx, 1),
-            num::complex::Complex::new(-7.0, -22.0)
+            num_core::complex::Complex::new(-7.0, -22.0)
         );
     }
 
@@ -73,18 +73,18 @@ mod tests {
     fn test_double_precision_complex_forms_differ() {
         let cx = FortranArray::new(
             &[
-                num::complex::Complex::new(3.0_f64, -4.0),
-                num::complex::Complex::new(1.0, 1.0),
+                num_core::complex::Complex::new(3.0_f64, -4.0),
+                num_core::complex::Complex::new(1.0, 1.0),
             ],
             &[2],
         );
         assert_eq!(
             zdotc(2, &cx, 1, &cx, 1),
-            num::complex::Complex::new(27.0, 0.0)
+            num_core::complex::Complex::new(27.0, 0.0)
         );
         assert_eq!(
             zdotu(2, &cx, 1, &cx, 1),
-            num::complex::Complex::new(-7.0, -22.0)
+            num_core::complex::Complex::new(-7.0, -22.0)
         );
     }
 

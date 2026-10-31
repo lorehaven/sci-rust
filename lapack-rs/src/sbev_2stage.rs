@@ -36,7 +36,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::vector;
@@ -185,11 +185,11 @@ macro_rules! sbev_wrapper {
             $($rw: &mut FortranArray<$r>,)?
         ) -> Result<i32> {
             let kit = $kit;
-            let mut dummy = vector(&[<$r as num::Zero>::zero()]);
+            let mut dummy = vector(&[<$r as num_core::Zero>::zero()]);
             let rwork: &mut FortranArray<$r> = &mut dummy;
             $(let rwork: &mut FortranArray<$r> = &mut *$rw;)?
             let mut iw = FortranArray::new(&[0i32], &[1]);
-            driver(Which::V, jobz, EigRange::All, uplo, n, kd, ab, ldab, (<$r as num::Zero>::zero(), <$r as num::Zero>::zero(), 1, n, <$r as num::Zero>::zero()), ldz, w, work, rwork, &mut iw, &kit).map(|(i, _)| i)
+            driver(Which::V, jobz, EigRange::All, uplo, n, kd, ab, ldab, (<$r as num_core::Zero>::zero(), <$r as num_core::Zero>::zero(), 1, n, <$r as num_core::Zero>::zero()), ldz, w, work, rwork, &mut iw, &kit).map(|(i, _)| i)
         }
 
         /// The minimal `lwork`.
@@ -223,10 +223,10 @@ macro_rules! sbevd_wrapper {
             iwork: &mut FortranArray<i32>,
         ) -> Result<i32> {
             let kit = $kit;
-            let mut dummy = vector(&[<$r as num::Zero>::zero()]);
+            let mut dummy = vector(&[<$r as num_core::Zero>::zero()]);
             let rwork: &mut FortranArray<$r> = &mut dummy;
             $(let rwork: &mut FortranArray<$r> = &mut *$rw;)?
-            driver(Which::D, jobz, EigRange::All, uplo, n, kd, ab, ldab, (<$r as num::Zero>::zero(), <$r as num::Zero>::zero(), 1, n, <$r as num::Zero>::zero()), ldz, w, work, rwork, iwork, &kit).map(|(i, _)| i)
+            driver(Which::D, jobz, EigRange::All, uplo, n, kd, ab, ldab, (<$r as num_core::Zero>::zero(), <$r as num_core::Zero>::zero(), 1, n, <$r as num_core::Zero>::zero()), ldz, w, work, rwork, iwork, &kit).map(|(i, _)| i)
         }
 
         /// The minimal `(lwork, lrwork, liwork)`.
@@ -270,7 +270,7 @@ macro_rules! sbevx_wrapper {
             ifail: &mut FortranArray<i32>,
         ) -> Result<i32> {
             let kit = $kit;
-            let mut dummy = vector(&[<$r as num::Zero>::zero()]);
+            let mut dummy = vector(&[<$r as num_core::Zero>::zero()]);
             let rwork: &mut FortranArray<$r> = &mut dummy;
             $(let rwork: &mut FortranArray<$r> = &mut *$rw;)?
             let (info, mm) = driver(Which::X, jobz, range, uplo, n, kd, ab, ldab, (vl, vu, il, iu, abstol), ldz, w, work, rwork, iwork, &kit)?;
@@ -351,51 +351,111 @@ macro_rules! kits {
 
 sbev_wrapper!(
     /// Real Single Precision implementation of `sbev_2stage`
-    ssbev_2stage, ssbev_2stage_work_size, f32, f32, kits!(s), []
+    ssbev_2stage,
+    ssbev_2stage_work_size,
+    f32,
+    f32,
+    kits!(s),
+    []
 );
 sbev_wrapper!(
     /// Real Double Precision implementation of `sbev_2stage`
-    dsbev_2stage, dsbev_2stage_work_size, f64, f64, kits!(d), []
+    dsbev_2stage,
+    dsbev_2stage_work_size,
+    f64,
+    f64,
+    kits!(d),
+    []
 );
 sbev_wrapper!(
     /// Complex Single Precision implementation of `hbev_2stage`
-    chbev_2stage, chbev_2stage_work_size, Complex<f32>, f32, kits!(c), [rwork]
+    chbev_2stage,
+    chbev_2stage_work_size,
+    Complex<f32>,
+    f32,
+    kits!(c),
+    [rwork]
 );
 sbev_wrapper!(
     /// Complex Double Precision implementation of `hbev_2stage`
-    zhbev_2stage, zhbev_2stage_work_size, Complex<f64>, f64, kits!(z), [rwork]
+    zhbev_2stage,
+    zhbev_2stage_work_size,
+    Complex<f64>,
+    f64,
+    kits!(z),
+    [rwork]
 );
 sbevd_wrapper!(
     /// Real Single Precision implementation of `sbevd_2stage`
-    ssbevd_2stage, ssbevd_2stage_work_size, f32, f32, kits!(s), []
+    ssbevd_2stage,
+    ssbevd_2stage_work_size,
+    f32,
+    f32,
+    kits!(s),
+    []
 );
 sbevd_wrapper!(
     /// Real Double Precision implementation of `sbevd_2stage`
-    dsbevd_2stage, dsbevd_2stage_work_size, f64, f64, kits!(d), []
+    dsbevd_2stage,
+    dsbevd_2stage_work_size,
+    f64,
+    f64,
+    kits!(d),
+    []
 );
 sbevd_wrapper!(
     /// Complex Single Precision implementation of `hbevd_2stage`
-    chbevd_2stage, chbevd_2stage_work_size, Complex<f32>, f32, kits!(c), [rwork]
+    chbevd_2stage,
+    chbevd_2stage_work_size,
+    Complex<f32>,
+    f32,
+    kits!(c),
+    [rwork]
 );
 sbevd_wrapper!(
     /// Complex Double Precision implementation of `hbevd_2stage`
-    zhbevd_2stage, zhbevd_2stage_work_size, Complex<f64>, f64, kits!(z), [rwork]
+    zhbevd_2stage,
+    zhbevd_2stage_work_size,
+    Complex<f64>,
+    f64,
+    kits!(z),
+    [rwork]
 );
 sbevx_wrapper!(
     /// Real Single Precision implementation of `sbevx_2stage`
-    ssbevx_2stage, ssbevx_2stage_work_size, f32, f32, kits!(s), []
+    ssbevx_2stage,
+    ssbevx_2stage_work_size,
+    f32,
+    f32,
+    kits!(s),
+    []
 );
 sbevx_wrapper!(
     /// Real Double Precision implementation of `sbevx_2stage`
-    dsbevx_2stage, dsbevx_2stage_work_size, f64, f64, kits!(d), []
+    dsbevx_2stage,
+    dsbevx_2stage_work_size,
+    f64,
+    f64,
+    kits!(d),
+    []
 );
 sbevx_wrapper!(
     /// Complex Single Precision implementation of `hbevx_2stage`
-    chbevx_2stage, chbevx_2stage_work_size, Complex<f32>, f32, kits!(c), [rwork]
+    chbevx_2stage,
+    chbevx_2stage_work_size,
+    Complex<f32>,
+    f32,
+    kits!(c),
+    [rwork]
 );
 sbevx_wrapper!(
     /// Complex Double Precision implementation of `hbevx_2stage`
-    zhbevx_2stage, zhbevx_2stage_work_size, Complex<f64>, f64, kits!(z), [rwork]
+    zhbevx_2stage,
+    zhbevx_2stage_work_size,
+    Complex<f64>,
+    f64,
+    kits!(z),
+    [rwork]
 );
 
 /// The shared driver. `sel = (vl, vu, il, iu, abstol)`; returns `(info, m)`.

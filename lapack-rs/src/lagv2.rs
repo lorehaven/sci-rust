@@ -129,7 +129,7 @@ type Lasv2Fn<T> = fn(T, T, T, &mut T, &mut T, &mut T, &mut T, &mut T, &mut T);
     clippy::float_cmp,
     clippy::many_single_char_names
 )]
-fn lagv2<T: Number + num::traits::Float>(
+fn lagv2<T: Number + num_core::traits::Float>(
     a: &mut FortranArray<T>,
     _lda: i32,
     b: &mut FortranArray<T>,

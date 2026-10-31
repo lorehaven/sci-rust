@@ -118,7 +118,7 @@ pub fn dlaed6(
     clippy::cast_possible_truncation,
     clippy::too_many_arguments
 )]
-fn laed6<T: num::traits::Float>(
+fn laed6<T: num_core::traits::Float>(
     kniter: i32,
     orgati: bool,
     rho: T,
@@ -314,7 +314,7 @@ fn laed6<T: num::traits::Float>(
 /// form of the `+` branch). Shared between the initial-guess step and every
 /// iteration's cubic-convergent step, which both solve this exact shape.
 #[allow(clippy::float_cmp, clippy::suboptimal_flops)]
-fn quadratic_root<T: num::traits::Float>(a: T, b: T, c: T) -> T {
+fn quadratic_root<T: num_core::traits::Float>(a: T, b: T, c: T) -> T {
     let zero = T::zero();
     let two = T::one() + T::one();
     let four = two + two;

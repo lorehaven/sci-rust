@@ -17,7 +17,7 @@ path = "src/lib.rs"
 
 [dependencies]
 fortran-array = { path = "../array/fortran" }
-num.workspace = true
+num-core = { path = "../num-core" }
 
 [dev-dependencies]
 rstest.workspace = true

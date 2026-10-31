@@ -49,8 +49,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::gemv::gemv;
@@ -78,27 +78,45 @@ macro_rules! lasyf_rook_wrapper {
 
 lasyf_rook_wrapper!(
     /// Real Single Precision implementation of `lasyf_rook`
-    slasyf_rook, f32, false, slamch
+    slasyf_rook,
+    f32,
+    false,
+    slamch
 );
 lasyf_rook_wrapper!(
     /// Real Double Precision implementation of `lasyf_rook`
-    dlasyf_rook, f64, false, dlamch
+    dlasyf_rook,
+    f64,
+    false,
+    dlamch
 );
 lasyf_rook_wrapper!(
     /// Complex Single Precision implementation of `lasyf_rook` (symmetric)
-    clasyf_rook, Complex<f32>, false, slamch
+    clasyf_rook,
+    Complex<f32>,
+    false,
+    slamch
 );
 lasyf_rook_wrapper!(
     /// Complex Double Precision implementation of `lasyf_rook` (symmetric)
-    zlasyf_rook, Complex<f64>, false, dlamch
+    zlasyf_rook,
+    Complex<f64>,
+    false,
+    dlamch
 );
 lasyf_rook_wrapper!(
     /// Complex Single Precision implementation of `lahef_rook` (Hermitian)
-    clahef_rook, Complex<f32>, true, slamch
+    clahef_rook,
+    Complex<f32>,
+    true,
+    slamch
 );
 lasyf_rook_wrapper!(
     /// Complex Double Precision implementation of `lahef_rook` (Hermitian)
-    zlahef_rook, Complex<f64>, true, dlamch
+    zlahef_rook,
+    Complex<f64>,
+    true,
+    dlamch
 );
 
 macro_rules! lasyf_rk_wrapper {
@@ -120,27 +138,45 @@ macro_rules! lasyf_rk_wrapper {
 
 lasyf_rk_wrapper!(
     /// Real Single Precision implementation of `lasyf_rk`
-    slasyf_rk, f32, false, slamch
+    slasyf_rk,
+    f32,
+    false,
+    slamch
 );
 lasyf_rk_wrapper!(
     /// Real Double Precision implementation of `lasyf_rk`
-    dlasyf_rk, f64, false, dlamch
+    dlasyf_rk,
+    f64,
+    false,
+    dlamch
 );
 lasyf_rk_wrapper!(
     /// Complex Single Precision implementation of `lasyf_rk` (symmetric)
-    clasyf_rk, Complex<f32>, false, slamch
+    clasyf_rk,
+    Complex<f32>,
+    false,
+    slamch
 );
 lasyf_rk_wrapper!(
     /// Complex Double Precision implementation of `lasyf_rk` (symmetric)
-    zlasyf_rk, Complex<f64>, false, dlamch
+    zlasyf_rk,
+    Complex<f64>,
+    false,
+    dlamch
 );
 lasyf_rk_wrapper!(
     /// Complex Single Precision implementation of `lahef_rk` (Hermitian)
-    clahef_rk, Complex<f32>, true, slamch
+    clahef_rk,
+    Complex<f32>,
+    true,
+    slamch
 );
 lasyf_rk_wrapper!(
     /// Complex Double Precision implementation of `lahef_rk` (Hermitian)
-    zlahef_rk, Complex<f64>, true, dlamch
+    zlahef_rk,
+    Complex<f64>,
+    true,
+    dlamch
 );
 
 /// `y := y - A·x`, `A` (`m x n`) and the contiguous `y` both in `a` (the
@@ -159,7 +195,7 @@ fn gemv_sub_a<T: Scalar + Number>(
     if m == 0 {
         return;
     }
-    let mone = T::one().scale_real(-<T::Real as num::One>::one());
+    let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
     let am = block(a, ao, lda, m, n);
     let x = vget(w, xo, xinc, n);
     let mut y = vget(a, yo, 1, m);
@@ -192,7 +228,7 @@ fn gemm_sub_nt<T: Scalar + Number>(
     ldw: usize,
     co: usize,
 ) {
-    let mone = T::one().scale_real(-<T::Real as num::One>::one());
+    let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
     let am = block(a, ao, lda, m, k);
     let wm = block(w, wo, ldw, n, k);
     let mut cm = block(a, co, lda, m, n);
@@ -232,12 +268,12 @@ where
     T::Real: Float,
 {
     type R<T> = <T as Scalar>::Real;
-    let zero = <R<T> as num::Zero>::zero();
-    let one = <R<T> as num::One>::one();
+    let zero = <R<T> as num_core::Zero>::zero();
+    let one = <R<T> as num_core::One>::one();
     let cone = T::one();
     let czero = T::zero();
-    let eight = <R<T> as num::NumCast>::from(8.0).unwrap();
-    let sevten = <R<T> as num::NumCast>::from(17.0).unwrap();
+    let eight = <R<T> as num_core::NumCast>::from(8.0).unwrap();
+    let sevten = <R<T> as num_core::NumCast>::from(17.0).unwrap();
     let alpha = (one + sevten.sqrt()) / eight;
     let ia = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let iw = |i: usize, j: usize| (i - 1) + (j - 1) * ldw;

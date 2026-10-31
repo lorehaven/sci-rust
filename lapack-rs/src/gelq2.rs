@@ -118,10 +118,10 @@ pub fn dgelq2(
 pub fn cgelq2(
     m: i32,
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    tau: &mut FortranArray<num::complex::Complex<f32>>,
-    work: &mut FortranArray<num::complex::Complex<f32>>,
+    tau: &mut FortranArray<num_core::complex::Complex<f32>>,
+    work: &mut FortranArray<num_core::complex::Complex<f32>>,
 ) -> Result<()> {
     gelq2(m, n, a, lda, tau, work, clarfg)
 }
@@ -134,10 +134,10 @@ pub fn cgelq2(
 pub fn zgelq2(
     m: i32,
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    tau: &mut FortranArray<num::complex::Complex<f64>>,
-    work: &mut FortranArray<num::complex::Complex<f64>>,
+    tau: &mut FortranArray<num_core::complex::Complex<f64>>,
+    work: &mut FortranArray<num_core::complex::Complex<f64>>,
 ) -> Result<()> {
     gelq2(m, n, a, lda, tau, work, zlarfg)
 }

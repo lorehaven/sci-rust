@@ -80,11 +80,11 @@ pub fn clarfx(
     side: Side,
     m: i32,
     n: i32,
-    v: &FortranArray<num::complex::Complex<f32>>,
-    tau: num::complex::Complex<f32>,
-    c: &mut FortranArray<num::complex::Complex<f32>>,
+    v: &FortranArray<num_core::complex::Complex<f32>>,
+    tau: num_core::complex::Complex<f32>,
+    c: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldc: i32,
-    work: &mut FortranArray<num::complex::Complex<f32>>,
+    work: &mut FortranArray<num_core::complex::Complex<f32>>,
 ) {
     larfx(side, m, n, v, tau, c, ldc, work, clarf);
 }
@@ -95,11 +95,11 @@ pub fn zlarfx(
     side: Side,
     m: i32,
     n: i32,
-    v: &FortranArray<num::complex::Complex<f64>>,
-    tau: num::complex::Complex<f64>,
-    c: &mut FortranArray<num::complex::Complex<f64>>,
+    v: &FortranArray<num_core::complex::Complex<f64>>,
+    tau: num_core::complex::Complex<f64>,
+    c: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldc: i32,
-    work: &mut FortranArray<num::complex::Complex<f64>>,
+    work: &mut FortranArray<num_core::complex::Complex<f64>>,
 ) {
     larfx(side, m, n, v, tau, c, ldc, work, zlarf);
 }

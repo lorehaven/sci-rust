@@ -100,11 +100,17 @@ macro_rules! laed2_wrapper {
 
 laed2_wrapper!(
     /// Real Single Precision implementation of laed2
-    slaed2, f32, slamch, slapy2
+    slaed2,
+    f32,
+    slamch,
+    slapy2
 );
 laed2_wrapper!(
     /// Real Double Precision implementation of laed2
-    dlaed2, f64, dlamch, dlapy2
+    dlaed2,
+    f64,
+    dlamch,
+    dlapy2
 );
 
 fn idamax<R: RealScalar>(x: &[R]) -> usize {

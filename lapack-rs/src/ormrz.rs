@@ -40,7 +40,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::{block, put_block};
@@ -122,19 +122,39 @@ macro_rules! ormrz_wrapper {
 
 ormrz_wrapper!(
     /// Real Single Precision implementation of ormrz
-    sormrz, sormr3, sormrz_work_size, f32, Trans::ConjugateTranspose, "SORMRQ"
+    sormrz,
+    sormr3,
+    sormrz_work_size,
+    f32,
+    Trans::ConjugateTranspose,
+    "SORMRQ"
 );
 ormrz_wrapper!(
     /// Real Double Precision implementation of ormrz
-    dormrz, dormr3, dormrz_work_size, f64, Trans::ConjugateTranspose, "DORMRQ"
+    dormrz,
+    dormr3,
+    dormrz_work_size,
+    f64,
+    Trans::ConjugateTranspose,
+    "DORMRQ"
 );
 ormrz_wrapper!(
     /// Complex Single Precision implementation of unmrz
-    cunmrz, cunmr3, cunmrz_work_size, Complex<f32>, Trans::Transpose, "CUNMRQ"
+    cunmrz,
+    cunmr3,
+    cunmrz_work_size,
+    Complex<f32>,
+    Trans::Transpose,
+    "CUNMRQ"
 );
 ormrz_wrapper!(
     /// Complex Double Precision implementation of unmrz
-    zunmrz, zunmr3, zunmrz_work_size, Complex<f64>, Trans::Transpose, "ZUNMRQ"
+    zunmrz,
+    zunmr3,
+    zunmrz_work_size,
+    Complex<f64>,
+    Trans::Transpose,
+    "ZUNMRQ"
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -306,6 +326,6 @@ fn ormrz<T: Scalar + Number>(
         }
     }
     let _ = (block::<T>, put_block::<T>);
-    work.get_data_mut()[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work.get_data_mut()[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     Ok(())
 }

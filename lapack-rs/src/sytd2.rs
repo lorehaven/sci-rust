@@ -69,19 +69,35 @@ macro_rules! sytd2_wrapper {
 
 sytd2_wrapper!(
     /// Real Single Precision implementation of `sytd2`
-    ssytd2, f32, f32, false, slarfg
+    ssytd2,
+    f32,
+    f32,
+    false,
+    slarfg
 );
 sytd2_wrapper!(
     /// Real Double Precision implementation of `sytd2`
-    dsytd2, f64, f64, false, dlarfg
+    dsytd2,
+    f64,
+    f64,
+    false,
+    dlarfg
 );
 sytd2_wrapper!(
     /// Complex Single Precision implementation of `hetd2`
-    chetd2, num::complex::Complex<f32>, f32, true, clarfg
+    chetd2,
+    num_core::complex::Complex<f32>,
+    f32,
+    true,
+    clarfg
 );
 sytd2_wrapper!(
     /// Complex Double Precision implementation of `hetd2`
-    zhetd2, num::complex::Complex<f64>, f64, true, zlarfg
+    zhetd2,
+    num_core::complex::Complex<f64>,
+    f64,
+    true,
+    zlarfg
 );
 
 /// `sum conj(x_k) * y_k` accumulated left to right, as the reference `DOT`.

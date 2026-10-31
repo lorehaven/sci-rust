@@ -93,11 +93,15 @@ macro_rules! lagtf_wrapper {
 
 lagtf_wrapper!(
     /// Real Single Precision implementation of lagtf
-    slagtf, f32, slamch
+    slagtf,
+    f32,
+    slamch
 );
 lagtf_wrapper!(
     /// Real Double Precision implementation of lagtf
-    dlagtf, f64, dlamch
+    dlagtf,
+    f64,
+    dlamch
 );
 
 #[allow(

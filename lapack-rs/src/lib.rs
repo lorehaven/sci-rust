@@ -385,7 +385,6 @@ pub mod geequ;
 /// gerfs (iterative refinement for general systems)
 pub mod gerfs;
 
-/// porfs (iterative refinement for positive definite systems)
 pub mod porfs;
 
 /// trrfs (error bounds for triangular systems)
@@ -969,7 +968,6 @@ pub mod lasr;
 /// bdsqr implementation
 pub mod bdsqr;
 
-/// lahr2 implementation
 pub mod lahr2;
 
 /// trexc implementation

@@ -48,7 +48,7 @@ mod tests {
     #[case::f64(dtbsv, dtbmv)]
     #[case::c32(ctbsv, ctbmv)]
     #[case::c64(ztbsv, ztbmv)]
-    fn solve_inverts_multiply<N: Number + num::NumCast>(
+    fn solve_inverts_multiply<N: Number + num_core::NumCast>(
         #[case] tbsv_fn: TbsvFn<N>,
         #[case] tbmv_fn: TbmvFn<N>,
     ) {

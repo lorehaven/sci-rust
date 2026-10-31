@@ -46,7 +46,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gels::lange_max;
@@ -121,19 +121,51 @@ macro_rules! getsls_wrapper {
 
 getsls_wrapper!(
     /// Real Single Precision implementation of getsls
-    sgetsls, sgetsls_work_size, f32, 'S', false, sgeqr, sgemqr, sgelq, sgemlq
+    sgetsls,
+    sgetsls_work_size,
+    f32,
+    'S',
+    false,
+    sgeqr,
+    sgemqr,
+    sgelq,
+    sgemlq
 );
 getsls_wrapper!(
     /// Real Double Precision implementation of getsls
-    dgetsls, dgetsls_work_size, f64, 'D', false, dgeqr, dgemqr, dgelq, dgemlq
+    dgetsls,
+    dgetsls_work_size,
+    f64,
+    'D',
+    false,
+    dgeqr,
+    dgemqr,
+    dgelq,
+    dgemlq
 );
 getsls_wrapper!(
     /// Complex Single Precision implementation of getsls
-    cgetsls, cgetsls_work_size, Complex<f32>, 'C', true, cgeqr, cgemqr, cgelq, cgemlq
+    cgetsls,
+    cgetsls_work_size,
+    Complex<f32>,
+    'C',
+    true,
+    cgeqr,
+    cgemqr,
+    cgelq,
+    cgemlq
 );
 getsls_wrapper!(
     /// Complex Double Precision implementation of getsls
-    zgetsls, zgetsls_work_size, Complex<f64>, 'Z', true, zgeqr, zgemqr, zgelq, zgemlq
+    zgetsls,
+    zgetsls_work_size,
+    Complex<f64>,
+    'Z',
+    true,
+    zgeqr,
+    zgemqr,
+    zgelq,
+    zgemlq
 );
 
 /// Optimal and minimal workspace sizes (`LWORK = -1` / `-2`):
@@ -208,7 +240,7 @@ where
     } else {
         wsizes(k, m, n, nrhs)
     };
-    let r = |v: i32| T::from_real(<T::Real as num::NumCast>::from(v).unwrap());
+    let r = |v: i32| T::from_real(<T::Real as num_core::NumCast>::from(v).unwrap());
     if lwork < wsizem {
         return bad(10, "WORK is too short");
     }
@@ -235,7 +267,10 @@ where
         laset('A', mu.max(nu), rh, tzero, tzero, b.get_data_mut(), 0, ldbu);
         return Ok(0);
     }
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let smlnum = <T::Real as Ops>::safe_min() / (<T::Real as Ops>::eps() * (one + one));
     let bignum = one / smlnum;
     let anrm = lange_max(mu, nu, a.get_data(), ld);

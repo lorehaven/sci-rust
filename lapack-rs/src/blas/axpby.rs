@@ -63,11 +63,11 @@ pub fn daxpby(
 /// Complex Single Precision implementation of axpby
 pub fn caxpby(
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    beta: num::complex::Complex<f32>,
-    y: &mut FortranArray<num::complex::Complex<f32>>,
+    beta: num_core::complex::Complex<f32>,
+    y: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
 ) {
     axpby(n, alpha, x, incx, beta, y, incy, super::scal::cscal);
@@ -76,11 +76,11 @@ pub fn caxpby(
 /// Complex Double Precision implementation of axpby
 pub fn zaxpby(
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    beta: num::complex::Complex<f64>,
-    y: &mut FortranArray<num::complex::Complex<f64>>,
+    beta: num_core::complex::Complex<f64>,
+    y: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
 ) {
     axpby(n, alpha, x, incx, beta, y, incy, super::scal::zscal);

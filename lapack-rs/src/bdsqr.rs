@@ -117,7 +117,9 @@ macro_rules! bdsqr_wrapper {
 
 bdsqr_wrapper!(
     /// Real Single Precision implementation of bdsqr
-    sbdsqr, f32, f32,
+    sbdsqr,
+    f32,
+    f32,
     Ops {
         eps: slamch(MachineParam::Eps),
         unfl: slamch(MachineParam::SafeMin),
@@ -129,7 +131,9 @@ bdsqr_wrapper!(
 );
 bdsqr_wrapper!(
     /// Real Double Precision implementation of bdsqr
-    dbdsqr, f64, f64,
+    dbdsqr,
+    f64,
+    f64,
     Ops {
         eps: dlamch(MachineParam::Eps),
         unfl: dlamch(MachineParam::SafeMin),
@@ -141,7 +145,9 @@ bdsqr_wrapper!(
 );
 bdsqr_wrapper!(
     /// Complex Single Precision implementation of bdsqr
-    cbdsqr, num::complex::Complex<f32>, f32,
+    cbdsqr,
+    num_core::complex::Complex<f32>,
+    f32,
     Ops {
         eps: slamch(MachineParam::Eps),
         unfl: slamch(MachineParam::SafeMin),
@@ -153,7 +159,9 @@ bdsqr_wrapper!(
 );
 bdsqr_wrapper!(
     /// Complex Double Precision implementation of bdsqr
-    zbdsqr, num::complex::Complex<f64>, f64,
+    zbdsqr,
+    num_core::complex::Complex<f64>,
+    f64,
     Ops {
         eps: dlamch(MachineParam::Eps),
         unfl: dlamch(MachineParam::SafeMin),

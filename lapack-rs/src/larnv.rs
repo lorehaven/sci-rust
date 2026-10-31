@@ -28,7 +28,7 @@
 //! The complex forms' `idist ∈ {3, 4, 5}` branches all compute
 //! `EXP(DCMPLX(ZERO, TWOPI*θ))` in the reference — a complex exponential of a
 //! purely imaginary argument — reproduced here as `(θ.cos(), θ.sin())`
-//! directly rather than through `num::complex::Complex::exp`: mathematically
+//! directly rather than through `num_core::complex::Complex::exp`: mathematically
 //! `e^(0+iθ) = e^0·(cos θ + i·sin θ) = cos θ + i·sin θ` exactly (multiplying
 //! by `e^0 = 1.0` changes no bits), so this sidesteps needing to prove
 //! `num-complex`'s `Complex::exp` implementation takes the identical path a
@@ -36,7 +36,7 @@
 //! sweep either way. This function is part of the LAPACK library.
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 /// A precision-specific `laruv`.
 type Laruv<T> = fn(&mut [i32; 4], i32, &mut FortranArray<T>);

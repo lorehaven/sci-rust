@@ -145,11 +145,21 @@ macro_rules! lasd1_wrapper {
 
 lasd1_wrapper!(
     /// Real Single Precision implementation of `lasd1`
-    slasd1, f32, slamch, slasd2, slasd3, slamrg
+    slasd1,
+    f32,
+    slamch,
+    slasd2,
+    slasd3,
+    slamrg
 );
 lasd1_wrapper!(
     /// Real Double Precision implementation of `lasd1`
-    dlasd1, f64, dlamch, dlasd2, dlasd3, dlamrg
+    dlasd1,
+    f64,
+    dlamch,
+    dlasd2,
+    dlasd3,
+    dlamrg
 );
 
 /// Copy of `rows x cols` entries of `x` from 0-based `start` as a matrix.

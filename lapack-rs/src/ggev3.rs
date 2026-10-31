@@ -57,7 +57,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gels::lange_max;
@@ -143,7 +143,7 @@ macro_rules! ggev3_real {
             if n == 0 {
                 return Ok(0);
             }
-            let (zero, one) = (<$t as num::Zero>::zero(), <$t as num::One>::one());
+            let (zero, one) = (<$t as num_core::Zero>::zero(), <$t as num_core::One>::one());
             let eps = $lam(MachineParam::Precision);
             let mut smlnum = $lam(MachineParam::SafeMin);
             smlnum = smlnum.sqrt() / eps;
@@ -344,7 +344,7 @@ macro_rules! ggev3_cplx {
             if n == 0 {
                 return Ok(0);
             }
-            let (zero, one) = (<$r as num::Zero>::zero(), <$r as num::One>::one());
+            let (zero, one) = (<$r as num_core::Zero>::zero(), <$r as num_core::One>::one());
             let (czero, cone) = (C::new(zero, zero), C::new(one, zero));
             let eps = $lam(MachineParam::Eps) * $lam(MachineParam::Base);
             let mut smlnum = $lam(MachineParam::SafeMin);
@@ -478,21 +478,69 @@ macro_rules! ggev3_cplx {
 
 ggev3_real!(
     /// Real Single Precision implementation of ggev3
-    sggev3, sggev3_work_size, f32, "S", sggbal, sgghd3, sgghd3_work_size, slaqz0, slaqz0_work_size, stgevc, sggbak, slamch,
-    sgeqrf_work_size, sorgqr_work_size
+    sggev3,
+    sggev3_work_size,
+    f32,
+    "S",
+    sggbal,
+    sgghd3,
+    sgghd3_work_size,
+    slaqz0,
+    slaqz0_work_size,
+    stgevc,
+    sggbak,
+    slamch,
+    sgeqrf_work_size,
+    sorgqr_work_size
 );
 ggev3_real!(
     /// Real Double Precision implementation of ggev3
-    dggev3, dggev3_work_size, f64, "D", dggbal, dgghd3, dgghd3_work_size, dlaqz0, dlaqz0_work_size, dtgevc, dggbak, dlamch,
-    dgeqrf_work_size, dorgqr_work_size
+    dggev3,
+    dggev3_work_size,
+    f64,
+    "D",
+    dggbal,
+    dgghd3,
+    dgghd3_work_size,
+    dlaqz0,
+    dlaqz0_work_size,
+    dtgevc,
+    dggbak,
+    dlamch,
+    dgeqrf_work_size,
+    dorgqr_work_size
 );
 ggev3_cplx!(
     /// Complex Single Precision implementation of ggev3
-    cggev3, cggev3_work_size, f32, "C", cggbal, cgghd3, cgghd3_work_size, claqz0, claqz0_work_size, ctgevc, cggbak, slamch,
-    cgeqrf_work_size, cungqr_work_size
+    cggev3,
+    cggev3_work_size,
+    f32,
+    "C",
+    cggbal,
+    cgghd3,
+    cgghd3_work_size,
+    claqz0,
+    claqz0_work_size,
+    ctgevc,
+    cggbak,
+    slamch,
+    cgeqrf_work_size,
+    cungqr_work_size
 );
 ggev3_cplx!(
     /// Complex Double Precision implementation of ggev3
-    zggev3, zggev3_work_size, f64, "Z", zggbal, zgghd3, zgghd3_work_size, zlaqz0, zlaqz0_work_size, ztgevc, zggbak, dlamch,
-    zgeqrf_work_size, zungqr_work_size
+    zggev3,
+    zggev3_work_size,
+    f64,
+    "Z",
+    zggbal,
+    zgghd3,
+    zgghd3_work_size,
+    zlaqz0,
+    zlaqz0_work_size,
+    ztgevc,
+    zggbak,
+    dlamch,
+    zgeqrf_work_size,
+    zungqr_work_size
 );

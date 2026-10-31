@@ -29,7 +29,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::getrf2::getrf2;
@@ -54,19 +54,27 @@ macro_rules! getrf_wrapper {
 
 getrf_wrapper!(
     /// Real Single Precision implementation of getrf
-    sgetrf, f32, "SGETRF"
+    sgetrf,
+    f32,
+    "SGETRF"
 );
 getrf_wrapper!(
     /// Real Double Precision implementation of getrf
-    dgetrf, f64, "DGETRF"
+    dgetrf,
+    f64,
+    "DGETRF"
 );
 getrf_wrapper!(
     /// Complex Single Precision implementation of getrf
-    cgetrf, Complex<f32>, "CGETRF"
+    cgetrf,
+    Complex<f32>,
+    "CGETRF"
 );
 getrf_wrapper!(
     /// Complex Double Precision implementation of getrf
-    zgetrf, Complex<f64>, "ZGETRF"
+    zgetrf,
+    Complex<f64>,
+    "ZGETRF"
 );
 
 pub(crate) fn getrf<T>(
@@ -103,7 +111,10 @@ where
         return Ok(getrf2(mu, nu, a, 0, ld, ipiv));
     }
     let nb = nb as usize;
-    let (one, minus_one) = (T::one(), T::one().scale_real(-<T::Real as num::One>::one()));
+    let (one, minus_one) = (
+        T::one(),
+        T::one().scale_real(-<T::Real as num_core::One>::one()),
+    );
     let mut info = 0;
     let mut j = 1;
     while j <= mn {

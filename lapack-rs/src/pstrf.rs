@@ -50,7 +50,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemv::gemv;
 use crate::blas::herk::herk;
@@ -109,35 +109,75 @@ macro_rules! pstrf_wrapper {
 
 pstrf_wrapper!(
     /// Real Single Precision implementation of `pstf2`
-    spstf2, f32, f32, false, "SPOTRF", false
+    spstf2,
+    f32,
+    f32,
+    false,
+    "SPOTRF",
+    false
 );
 pstrf_wrapper!(
     /// Real Double Precision implementation of `pstf2`
-    dpstf2, f64, f64, false, "DPOTRF", false
+    dpstf2,
+    f64,
+    f64,
+    false,
+    "DPOTRF",
+    false
 );
 pstrf_wrapper!(
     /// Complex Single Precision implementation of `pstf2`
-    cpstf2, Complex<f32>, f32, true, "CPOTRF", false
+    cpstf2,
+    Complex<f32>,
+    f32,
+    true,
+    "CPOTRF",
+    false
 );
 pstrf_wrapper!(
     /// Complex Double Precision implementation of `pstf2`
-    zpstf2, Complex<f64>, f64, true, "ZPOTRF", false
+    zpstf2,
+    Complex<f64>,
+    f64,
+    true,
+    "ZPOTRF",
+    false
 );
 pstrf_wrapper!(
     /// Real Single Precision implementation of `pstrf`
-    spstrf, f32, f32, false, "SPOTRF", true
+    spstrf,
+    f32,
+    f32,
+    false,
+    "SPOTRF",
+    true
 );
 pstrf_wrapper!(
     /// Real Double Precision implementation of `pstrf`
-    dpstrf, f64, f64, false, "DPOTRF", true
+    dpstrf,
+    f64,
+    f64,
+    false,
+    "DPOTRF",
+    true
 );
 pstrf_wrapper!(
     /// Complex Single Precision implementation of `pstrf`
-    cpstrf, Complex<f32>, f32, true, "CPOTRF", true
+    cpstrf,
+    Complex<f32>,
+    f32,
+    true,
+    "CPOTRF",
+    true
 );
 pstrf_wrapper!(
     /// Complex Double Precision implementation of `pstrf`
-    zpstrf, Complex<f64>, f64, true, "ZPOTRF", true
+    zpstrf,
+    Complex<f64>,
+    f64,
+    true,
+    "ZPOTRF",
+    true
 );
 
 /// Shared body of `pstf2` and `pstrf`; returns `(rank, info)`.

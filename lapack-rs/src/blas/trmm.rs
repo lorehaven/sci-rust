@@ -94,10 +94,10 @@ pub fn ctrmm(
     diag: Diag,
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &mut FortranArray<num::complex::Complex<f32>>,
+    b: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldb: i32,
 ) -> Result<()> {
     trmm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
@@ -115,10 +115,10 @@ pub fn ztrmm(
     diag: Diag,
     m: i32,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &mut FortranArray<num::complex::Complex<f64>>,
+    b: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldb: i32,
 ) -> Result<()> {
     trmm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
@@ -148,11 +148,13 @@ pub(crate) fn trmm<N: Number + Scalar>(
     m: i32,
     n: i32,
     alpha: N,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
-    b: &mut FortranArray<N>,
+    b: &mut impl AsMatMut<N>,
     ldb: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &mut b.as_mat_mut();
     let lside = side == Side::Left;
     let upper = uplo == Uplo::Upper;
     let nounit = diag == Diag::NonUnit;

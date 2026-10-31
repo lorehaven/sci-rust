@@ -34,7 +34,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::axpy::axpy_loop;
 use crate::blas::spmv::spmv;
@@ -65,19 +65,35 @@ macro_rules! sptrd_wrapper {
 
 sptrd_wrapper!(
     /// Real Single Precision implementation of `sptrd`
-    ssptrd, f32, f32, false, slarfg
+    ssptrd,
+    f32,
+    f32,
+    false,
+    slarfg
 );
 sptrd_wrapper!(
     /// Real Double Precision implementation of `sptrd`
-    dsptrd, f64, f64, false, dlarfg
+    dsptrd,
+    f64,
+    f64,
+    false,
+    dlarfg
 );
 sptrd_wrapper!(
     /// Complex Single Precision implementation of `hptrd`
-    chptrd, Complex<f32>, f32, true, clarfg
+    chptrd,
+    Complex<f32>,
+    f32,
+    true,
+    clarfg
 );
 sptrd_wrapper!(
     /// Complex Double Precision implementation of `hptrd`
-    zhptrd, Complex<f64>, f64, true, zlarfg
+    zhptrd,
+    Complex<f64>,
+    f64,
+    true,
+    zlarfg
 );
 
 fn sptrd<T: Scalar<Real = R> + Number, R: RealScalar>(

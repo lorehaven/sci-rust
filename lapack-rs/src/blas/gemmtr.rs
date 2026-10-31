@@ -31,7 +31,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::options::{Trans, Uplo};
@@ -65,19 +65,23 @@ macro_rules! gemmtr_wrapper {
 
 gemmtr_wrapper!(
     /// Real Single Precision implementation of gemmtr
-    sgemmtr, f32
+    sgemmtr,
+    f32
 );
 gemmtr_wrapper!(
     /// Real Double Precision implementation of gemmtr
-    dgemmtr, f64
+    dgemmtr,
+    f64
 );
 gemmtr_wrapper!(
     /// Complex Single Precision implementation of gemmtr
-    cgemmtr, Complex<f32>
+    cgemmtr,
+    Complex<f32>
 );
 gemmtr_wrapper!(
     /// Complex Double Precision implementation of gemmtr
-    zgemmtr, Complex<f64>
+    zgemmtr,
+    Complex<f64>
 );
 
 fn gemmtr<T: Scalar + Number>(

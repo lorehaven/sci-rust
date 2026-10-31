@@ -69,7 +69,7 @@ use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::laqr1::{claqr1, dlaqr1, slaqr1, zlaqr1};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
 use crate::options::Trans;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 type Laqr1<R> = fn(i32, &FortranArray<R>, i32, R, R, R, R, &mut FortranArray<R>);
 type Larfg<R> = fn(i32, &mut R, &mut FortranArray<R>, i32, &mut R);
@@ -134,11 +134,21 @@ macro_rules! laqr5_wrapper {
 
 laqr5_wrapper!(
     /// Real Single Precision implementation of `laqr5`
-    slaqr5, f32, slamch, slaqr1, slarfg, sgemm
+    slaqr5,
+    f32,
+    slamch,
+    slaqr1,
+    slarfg,
+    sgemm
 );
 laqr5_wrapper!(
     /// Real Double Precision implementation of `laqr5`
-    dlaqr5, f64, dlamch, dlaqr1, dlarfg, dgemm
+    dlaqr5,
+    f64,
+    dlamch,
+    dlaqr1,
+    dlarfg,
+    dgemm
 );
 
 #[allow(
@@ -826,11 +836,23 @@ macro_rules! claqr5_wrapper {
 
 claqr5_wrapper!(
     /// Complex Single Precision implementation of `laqr5`
-    claqr5, Complex<f32>, f32, slamch, claqr1, clarfg, cgemm
+    claqr5,
+    Complex<f32>,
+    f32,
+    slamch,
+    claqr1,
+    clarfg,
+    cgemm
 );
 claqr5_wrapper!(
     /// Complex Double Precision implementation of `laqr5`
-    zlaqr5, Complex<f64>, f64, dlamch, zlaqr1, zlarfg, zgemm
+    zlaqr5,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zlaqr1,
+    zlarfg,
+    zgemm
 );
 
 #[allow(

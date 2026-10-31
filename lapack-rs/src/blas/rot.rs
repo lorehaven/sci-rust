@@ -73,12 +73,12 @@ pub fn drot(
 /// `c` is real; `s` is complex and is conjugated in the `y` update.
 pub fn crot(
     n: i32,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    y: &mut FortranArray<num::complex::Complex<f32>>,
+    y: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
     c: f32,
-    s: num::complex::Complex<f32>,
+    s: num_core::complex::Complex<f32>,
 ) {
     rot(n, x, incx, y, incy, c, s);
 }
@@ -88,12 +88,12 @@ pub fn crot(
 /// See [`crot`].
 pub fn zrot(
     n: i32,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    y: &mut FortranArray<num::complex::Complex<f64>>,
+    y: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
     c: f64,
-    s: num::complex::Complex<f64>,
+    s: num_core::complex::Complex<f64>,
 ) {
     rot(n, x, incx, y, incy, c, s);
 }
@@ -107,14 +107,22 @@ pub fn zrot(
 /// `s' = Complex::new(s, 0.0)`, reused here rather than duplicated.
 pub fn csrot(
     n: i32,
-    x: &mut FortranArray<num::complex::Complex<f32>>,
+    x: &mut FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    y: &mut FortranArray<num::complex::Complex<f32>>,
+    y: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
     c: f32,
     s: f32,
 ) {
-    rot(n, x, incx, y, incy, c, num::complex::Complex::new(s, 0.0));
+    rot(
+        n,
+        x,
+        incx,
+        y,
+        incy,
+        c,
+        num_core::complex::Complex::new(s, 0.0),
+    );
 }
 
 /// BLAS extension `ZDROT`: applies a plane rotation with real `c` and `s`
@@ -123,14 +131,22 @@ pub fn csrot(
 /// See [`csrot`].
 pub fn zdrot(
     n: i32,
-    x: &mut FortranArray<num::complex::Complex<f64>>,
+    x: &mut FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    y: &mut FortranArray<num::complex::Complex<f64>>,
+    y: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
     c: f64,
     s: f64,
 ) {
-    rot(n, x, incx, y, incy, c, num::complex::Complex::new(s, 0.0));
+    rot(
+        n,
+        x,
+        incx,
+        y,
+        incy,
+        c,
+        num_core::complex::Complex::new(s, 0.0),
+    );
 }
 
 /// [`rot`] on in-place views (`helpers::cells`), for callers that would otherwise

@@ -87,12 +87,12 @@ pub fn dlarfy(
 pub fn clarfy(
     uplo: Uplo,
     n: i32,
-    v: &FortranArray<num::complex::Complex<f32>>,
+    v: &FortranArray<num_core::complex::Complex<f32>>,
     incv: i32,
-    tau: num::complex::Complex<f32>,
-    c: &mut FortranArray<num::complex::Complex<f32>>,
+    tau: num_core::complex::Complex<f32>,
+    c: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldc: i32,
-    work: &mut FortranArray<num::complex::Complex<f32>>,
+    work: &mut FortranArray<num_core::complex::Complex<f32>>,
 ) {
     larfy(
         uplo, n, v, incv, tau, c, ldc, work, chemv, cdotc, caxpy, cher2,
@@ -104,12 +104,12 @@ pub fn clarfy(
 pub fn zlarfy(
     uplo: Uplo,
     n: i32,
-    v: &FortranArray<num::complex::Complex<f64>>,
+    v: &FortranArray<num_core::complex::Complex<f64>>,
     incv: i32,
-    tau: num::complex::Complex<f64>,
-    c: &mut FortranArray<num::complex::Complex<f64>>,
+    tau: num_core::complex::Complex<f64>,
+    c: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldc: i32,
-    work: &mut FortranArray<num::complex::Complex<f64>>,
+    work: &mut FortranArray<num_core::complex::Complex<f64>>,
 ) {
     larfy(
         uplo, n, v, incv, tau, c, ldc, work, zhemv, zdotc, zaxpy, zher2,
@@ -162,7 +162,7 @@ fn larfy<N: Number + Scalar + std::ops::Neg<Output = N>>(
     }
     let one = N::one();
     let zero = N::zero();
-    let real_one = <N::Real as num::traits::One>::one();
+    let real_one = <N::Real as num_core::traits::One>::one();
     let half = N::from_real(real_one / (real_one + real_one));
 
     // w := C*v.

@@ -43,7 +43,7 @@ pub fn dlas2(f: f64, g: f64, h: f64, ssmin: &mut f64, ssmax: &mut f64) {
 }
 
 /// Returns `(ssmin, ssmax)`, the smaller and larger singular values.
-fn las2<T: num::traits::Float>(f: T, g: T, h: T) -> (T, T) {
+fn las2<T: num_core::traits::Float>(f: T, g: T, h: T) -> (T, T) {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

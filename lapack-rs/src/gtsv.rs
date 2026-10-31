@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 
@@ -73,19 +73,27 @@ macro_rules! gtsv_wrapper {
 
 gtsv_wrapper!(
     /// Real Single Precision implementation of gtsv
-    sgtsv, f32, gtsv_real
+    sgtsv,
+    f32,
+    gtsv_real
 );
 gtsv_wrapper!(
     /// Real Double Precision implementation of gtsv
-    dgtsv, f64, gtsv_real
+    dgtsv,
+    f64,
+    gtsv_real
 );
 gtsv_wrapper!(
     /// Complex Single Precision implementation of gtsv
-    cgtsv, Complex<f32>, gtsv_complex
+    cgtsv,
+    Complex<f32>,
+    gtsv_complex
 );
 gtsv_wrapper!(
     /// Complex Double Precision implementation of gtsv
-    zgtsv, Complex<f64>, gtsv_complex
+    zgtsv,
+    Complex<f64>,
+    gtsv_complex
 );
 
 /// Back substitution shared by both forms (`DL` holds the second
@@ -123,8 +131,8 @@ pub(crate) fn gtsv_real<T: Scalar + Number>(
     if n == 0 {
         return 0;
     }
-    let zero = <T::Real as num::Zero>::zero();
-    let m1 = |z: T| z.scale_real(-<T::Real as num::One>::one());
+    let zero = <T::Real as num_core::Zero>::zero();
+    let m1 = |z: T| z.scale_real(-<T::Real as num_core::One>::one());
     // Rows 1..n-2 (0-based 0..n-2), then the last pivot row n-2.
     for i in 0..n.saturating_sub(1) {
         let tail = i + 1 >= n - 1; // the final elimination step has no DL/DU(i+1) updates
@@ -178,7 +186,7 @@ pub(crate) fn gtsv_complex<T: Scalar + Number>(
         return 0;
     }
     let zero = T::zero();
-    let m1 = |z: T| z.scale_real(-<T::Real as num::One>::one());
+    let m1 = |z: T| z.scale_real(-<T::Real as num_core::One>::one());
     for k in 0..n - 1 {
         if dl[k] == zero {
             if d[k] == zero {

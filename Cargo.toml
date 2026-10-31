@@ -4,6 +4,7 @@ members = [
     "array/fortran",
     "array/python",
     "lapack-rs",
+    "num-core",
     "num-rs"
 ]
 
@@ -22,6 +23,4 @@ license = "MIT"
 readme = "README.md"
 
 [workspace.dependencies]
-num = "0.4"
-num-traits = "0.2"
 rstest = "0.25"

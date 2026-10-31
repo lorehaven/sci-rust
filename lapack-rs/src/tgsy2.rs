@@ -57,7 +57,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::{dgemm, sgemm};
 use crate::error::{LapackError, Result};
@@ -127,11 +127,21 @@ macro_rules! tgsy2_real_wrapper {
 
 tgsy2_real_wrapper!(
     /// Real Single Precision implementation of tgsy2
-    stgsy2, f32, sgetc2, sgesc2, slatdf, sgemm
+    stgsy2,
+    f32,
+    sgetc2,
+    sgesc2,
+    slatdf,
+    sgemm
 );
 tgsy2_real_wrapper!(
     /// Real Double Precision implementation of tgsy2
-    dtgsy2, f64, dgetc2, dgesc2, dlatdf, dgemm
+    dtgsy2,
+    f64,
+    dgetc2,
+    dgesc2,
+    dlatdf,
+    dgemm
 );
 
 /// `DAXPY(n, alpha, x(xo..), incx, y(yo..), incy)` (returns early for `alpha == 0`).
@@ -1187,11 +1197,19 @@ macro_rules! tgsy2_cplx_wrapper {
 
 tgsy2_cplx_wrapper!(
     /// Complex Single Precision implementation of tgsy2
-    ctgsy2, f32, cgetc2, cgesc2, clatdf
+    ctgsy2,
+    f32,
+    cgetc2,
+    cgesc2,
+    clatdf
 );
 tgsy2_cplx_wrapper!(
     /// Complex Double Precision implementation of tgsy2
-    ztgsy2, f64, zgetc2, zgesc2, zlatdf
+    ztgsy2,
+    f64,
+    zgetc2,
+    zgesc2,
+    zlatdf
 );
 
 #[allow(clippy::too_many_arguments)]

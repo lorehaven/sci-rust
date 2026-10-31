@@ -37,7 +37,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::gemv::gemv;
@@ -70,19 +70,23 @@ macro_rules! larz_wrapper {
 
 larz_wrapper!(
     /// Real Single Precision implementation of larz
-    slarz, f32
+    slarz,
+    f32
 );
 larz_wrapper!(
     /// Real Double Precision implementation of larz
-    dlarz, f64
+    dlarz,
+    f64
 );
 larz_wrapper!(
     /// Complex Single Precision implementation of larz
-    clarz, Complex<f32>
+    clarz,
+    Complex<f32>
 );
 larz_wrapper!(
     /// Complex Double Precision implementation of larz
-    zlarz, Complex<f64>
+    zlarz,
+    Complex<f64>
 );
 
 /// `H·C` or `C·H` for one reflector (`C` is `m`-by-`n`).
@@ -103,7 +107,7 @@ pub(crate) fn larz<T: Scalar + Number>(
     if tau == zero {
         return;
     }
-    let mtau = tau.scale_real(-<T::Real as num::One>::one());
+    let mtau = tau.scale_real(-<T::Real as num_core::One>::one());
     let ct = conj_trans::<T>();
     let vv = vget(v, 0, incv, l);
     if side == Side::Left {
@@ -135,7 +139,7 @@ pub(crate) fn larz<T: Scalar + Number>(
             *w = w.conjugate();
         }
         // C(1,:) += -tau * work
-        if mtau.abs1() != <T::Real as num::Zero>::zero() {
+        if mtau.abs1() != <T::Real as num_core::Zero>::zero() {
             for j in 0..n {
                 c[j * ldc] = c[j * ldc] + mtau * work[j];
             }
@@ -177,7 +181,7 @@ pub(crate) fn larz<T: Scalar + Number>(
             );
             vput(work, 0, 1, m, &y);
         }
-        if mtau.abs1() != <T::Real as num::Zero>::zero() {
+        if mtau.abs1() != <T::Real as num_core::Zero>::zero() {
             for i in 0..m {
                 c[i] = c[i] + mtau * work[i];
             }
@@ -224,19 +228,23 @@ macro_rules! larzt_wrapper {
 
 larzt_wrapper!(
     /// Real Single Precision implementation of larzt
-    slarzt, f32
+    slarzt,
+    f32
 );
 larzt_wrapper!(
     /// Real Double Precision implementation of larzt
-    dlarzt, f64
+    dlarzt,
+    f64
 );
 larzt_wrapper!(
     /// Complex Single Precision implementation of larzt
-    clarzt, Complex<f32>
+    clarzt,
+    Complex<f32>
 );
 larzt_wrapper!(
     /// Complex Double Precision implementation of larzt
-    zlarzt, Complex<f64>
+    zlarzt,
+    Complex<f64>
 );
 
 pub(crate) fn larzt<T: Scalar + Number>(
@@ -261,7 +269,7 @@ pub(crate) fn larzt<T: Scalar + Number>(
                     let p = (i - 1) + j * ldv;
                     v[p] = v[p].conjugate();
                 }
-                let mtau = tau[i - 1].scale_real(-<T::Real as num::One>::one());
+                let mtau = tau[i - 1].scale_real(-<T::Real as num_core::One>::one());
                 let vc = v.to_vec();
                 crate::tpqrt::gemv_w(
                     Trans::NoTranspose,
@@ -331,19 +339,27 @@ macro_rules! larzb_wrapper {
 
 larzb_wrapper!(
     /// Real Single Precision implementation of larzb
-    slarzb, f32, Trans::ConjugateTranspose
+    slarzb,
+    f32,
+    Trans::ConjugateTranspose
 );
 larzb_wrapper!(
     /// Real Double Precision implementation of larzb
-    dlarzb, f64, Trans::ConjugateTranspose
+    dlarzb,
+    f64,
+    Trans::ConjugateTranspose
 );
 larzb_wrapper!(
     /// Complex Single Precision implementation of larzb
-    clarzb, Complex<f32>, Trans::Transpose
+    clarzb,
+    Complex<f32>,
+    Trans::Transpose
 );
 larzb_wrapper!(
     /// Complex Double Precision implementation of larzb
-    zlarzb, Complex<f64>, Trans::Transpose
+    zlarzb,
+    Complex<f64>,
+    Trans::Transpose
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -364,7 +380,7 @@ pub(crate) fn larzb<T: Scalar + Number>(
     ldw: usize,
 ) {
     let one = T::one();
-    let mone = one.scale_real(-<T::Real as num::One>::one());
+    let mone = one.scale_real(-<T::Real as num_core::One>::one());
     let ct = conj_trans::<T>();
     let transt = if trans == Trans::NoTranspose {
         ct

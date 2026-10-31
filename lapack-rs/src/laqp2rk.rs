@@ -43,7 +43,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::iamax::{idamax, isamax};
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
@@ -199,17 +199,49 @@ macro_rules! laqp2rk_wrapper {
 
 laqp2rk_wrapper!(
     /// Real Single Precision implementation of `laqp2rk`
-    slaqp2rk, f32, f32, slamch, slarfg, slarf1f, snrm2, isamax, false
+    slaqp2rk,
+    f32,
+    f32,
+    slamch,
+    slarfg,
+    slarf1f,
+    snrm2,
+    isamax,
+    false
 );
 laqp2rk_wrapper!(
     /// Real Double Precision implementation of `laqp2rk`
-    dlaqp2rk, f64, f64, dlamch, dlarfg, dlarf1f, dnrm2, idamax, false
+    dlaqp2rk,
+    f64,
+    f64,
+    dlamch,
+    dlarfg,
+    dlarf1f,
+    dnrm2,
+    idamax,
+    false
 );
 laqp2rk_wrapper!(
     /// Complex Single Precision implementation of `laqp2rk`
-    claqp2rk, Complex<f32>, f32, slamch, clarfg, clarf1f, scnrm2, isamax, true
+    claqp2rk,
+    Complex<f32>,
+    f32,
+    slamch,
+    clarfg,
+    clarf1f,
+    scnrm2,
+    isamax,
+    true
 );
 laqp2rk_wrapper!(
     /// Complex Double Precision implementation of `laqp2rk`
-    zlaqp2rk, Complex<f64>, f64, dlamch, zlarfg, zlarf1f, dznrm2, idamax, true
+    zlaqp2rk,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zlarfg,
+    zlarf1f,
+    dznrm2,
+    idamax,
+    true
 );

@@ -27,7 +27,7 @@
 //! This function is part of the LAPACK library.
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::options::Uplo;
 
@@ -57,7 +57,7 @@ pub fn zlacp2(
     lacp2(uplo, m, n, a, lda, b, ldb);
 }
 
-fn lacp2<R: num::traits::Float + Number>(
+fn lacp2<R: num_core::traits::Float + Number>(
     uplo: Option<Uplo>,
     m: i32,
     n: i32,

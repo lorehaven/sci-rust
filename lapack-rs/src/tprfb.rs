@@ -47,7 +47,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::trmm::trmm;
@@ -88,19 +88,27 @@ macro_rules! tprfb_wrapper {
 
 tprfb_wrapper!(
     /// Real Single Precision implementation of tprfb
-    stprfb, f32, Trans::ConjugateTranspose
+    stprfb,
+    f32,
+    Trans::ConjugateTranspose
 );
 tprfb_wrapper!(
     /// Real Double Precision implementation of tprfb
-    dtprfb, f64, Trans::ConjugateTranspose
+    dtprfb,
+    f64,
+    Trans::ConjugateTranspose
 );
 tprfb_wrapper!(
     /// Complex Single Precision implementation of tprfb
-    ctprfb, Complex<f32>, Trans::Transpose
+    ctprfb,
+    Complex<f32>,
+    Trans::Transpose
 );
 tprfb_wrapper!(
     /// Complex Double Precision implementation of tprfb
-    ztprfb, Complex<f64>, Trans::Transpose
+    ztprfb,
+    Complex<f64>,
+    Trans::Transpose
 );
 
 pub(crate) fn conj_trans<T: Scalar>() -> Trans {
@@ -217,7 +225,7 @@ pub(crate) fn tprfb<T: Scalar + Number>(
 ) {
     let one = T::one();
     let zero = T::zero();
-    let mone = one.scale_real(-<T::Real as num::One>::one());
+    let mone = one.scale_real(-<T::Real as num_core::One>::one());
     let ct = conj_trans::<T>();
     let nt = Trans::NoTranspose;
     let iv = |i: usize, j: usize| (i - 1) + (j - 1) * ldv;

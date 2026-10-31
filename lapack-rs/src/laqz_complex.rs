@@ -61,7 +61,7 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::rot::rot;
 use crate::error::{LapackError, Result};
@@ -1350,8 +1350,10 @@ macro_rules! laqz_cplx {
                     let mut k = istop;
                     while k >= istart2 {
                         if b[ib(k, k)].modulus() < btol {
-                            b[ib(k, k)] =
-                                Complex::new(<$r as num::Zero>::zero(), <$r as num::Zero>::zero());
+                            b[ib(k, k)] = Complex::new(
+                                <$r as num_core::Zero>::zero(),
+                                <$r as num_core::Zero>::zero(),
+                            );
                             let mut k2 = k;
                             while k2 >= istart2 + 1 {
                                 $lartg(

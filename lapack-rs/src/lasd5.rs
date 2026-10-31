@@ -66,7 +66,7 @@ pub fn dlasd5(
 /// See [`crate::laed5`]'s equivalent note: the discriminant terms below are
 /// the standard quadratic formula, not a `four*b` typo.
 #[allow(clippy::too_many_arguments, clippy::suspicious_operation_groupings)]
-fn lasd5<T: num::traits::Float>(
+fn lasd5<T: num_core::traits::Float>(
     i: i32,
     d: &[T; 2],
     z: &[T; 2],

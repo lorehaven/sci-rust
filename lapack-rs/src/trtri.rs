@@ -27,7 +27,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::lu::{trmm_buf, trsm_buf};
@@ -50,19 +50,27 @@ macro_rules! trtri_wrapper {
 
 trtri_wrapper!(
     /// Real Single Precision implementation of trtri
-    strtri, f32, "STRTRI"
+    strtri,
+    f32,
+    "STRTRI"
 );
 trtri_wrapper!(
     /// Real Double Precision implementation of trtri
-    dtrtri, f64, "DTRTRI"
+    dtrtri,
+    f64,
+    "DTRTRI"
 );
 trtri_wrapper!(
     /// Complex Single Precision implementation of trtri
-    ctrtri, Complex<f32>, "CTRTRI"
+    ctrtri,
+    Complex<f32>,
+    "CTRTRI"
 );
 trtri_wrapper!(
     /// Complex Double Precision implementation of trtri
-    ztrtri, Complex<f64>, "ZTRTRI"
+    ztrtri,
+    Complex<f64>,
+    "ZTRTRI"
 );
 
 pub(crate) fn trtri<T: Scalar + Number>(
@@ -97,7 +105,10 @@ pub(crate) fn trtri<T: Scalar + Number>(
     }
     let opts = format!("{}{}", uplo.to_char(), diag.to_char());
     let nb = ilaenv(1, name, &opts, n, -1, -1, -1);
-    let (one, mone) = (T::one(), T::one().scale_real(-<T::Real as num::One>::one()));
+    let (one, mone) = (
+        T::one(),
+        T::one().scale_real(-<T::Real as num_core::One>::one()),
+    );
     if nb <= 1 || nb >= n {
         trti2(uplo, diag, nu, a, 0, ld);
     } else {

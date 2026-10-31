@@ -34,8 +34,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::symv_blk;
@@ -95,11 +95,15 @@ macro_rules! porfs_real {
 
 porfs_real!(
     /// Real Single Precision implementation of porfs
-    sporfs, f32, slacn2
+    sporfs,
+    f32,
+    slacn2
 );
 porfs_real!(
     /// Real Double Precision implementation of porfs
-    dporfs, f64, dlacn2
+    dporfs,
+    f64,
+    dlacn2
 );
 
 macro_rules! porfs_complex {
@@ -147,11 +151,15 @@ macro_rules! porfs_complex {
 
 porfs_complex!(
     /// Complex Single Precision implementation of porfs
-    cporfs, f32, clacn2
+    cporfs,
+    f32,
+    clacn2
 );
 porfs_complex!(
     /// Complex Double Precision implementation of porfs
-    zporfs, f64, zlacn2
+    zporfs,
+    f64,
+    zlacn2
 );
 
 pub(crate) fn porfs<T, L>(
@@ -195,7 +203,10 @@ where
     } else if ldx < 1.max(n) {
         return bad(11, "LDX must be at least max(1, N)");
     }
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let (nu, rh, ld, ldfu, ldbu, ldxu) = (
         n as usize,
         nrhs as usize,

@@ -8,7 +8,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::lansy::{clansy, dlansy};
     use lapack_rs::options::{Norm, Uplo};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Symmetric 3x3 matrix, stored upper: diag `[1,-5,3]`, off-diag `A(1,2)=2`,
     /// `A(1,3)=0`, `A(2,3)=4`:

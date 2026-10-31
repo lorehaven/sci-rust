@@ -58,7 +58,7 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::rot::{crot, zrot};
 use crate::error::{LapackError, Result};
@@ -105,11 +105,19 @@ macro_rules! hgeqz_wrapper {
 
 hgeqz_wrapper!(
     /// Real Single Precision implementation of hgeqz
-    shgeqz, f32, slanhs, slarfg, slamch
+    shgeqz,
+    f32,
+    slanhs,
+    slarfg,
+    slamch
 );
 hgeqz_wrapper!(
     /// Real Double Precision implementation of hgeqz
-    dhgeqz, f64, dlanhs, dlarfg, dlamch
+    dhgeqz,
+    f64,
+    dlanhs,
+    dlarfg,
+    dlamch
 );
 
 /// `DROT` on two strided vectors of one array.
@@ -1173,11 +1181,23 @@ macro_rules! hgeqz_complex_wrapper {
 
 hgeqz_complex_wrapper!(
     /// Complex Single Precision implementation of hgeqz
-    chgeqz, f32, clanhs, clartg, crot, cladiv, slamch
+    chgeqz,
+    f32,
+    clanhs,
+    clartg,
+    crot,
+    cladiv,
+    slamch
 );
 hgeqz_complex_wrapper!(
     /// Complex Double Precision implementation of hgeqz
-    zhgeqz, f64, zlanhs, zlartg, zrot, zladiv, dlamch
+    zhgeqz,
+    f64,
+    zlanhs,
+    zlartg,
+    zrot,
+    zladiv,
+    dlamch
 );
 
 /// `ZSCAL(n, a, x, 1)` on a contiguous window.

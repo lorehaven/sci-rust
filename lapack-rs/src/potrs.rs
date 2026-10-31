@@ -24,7 +24,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::lu::trsm_two;
@@ -61,19 +61,27 @@ macro_rules! potrs_wrapper {
 
 potrs_wrapper!(
     /// Real Single Precision implementation of potrs
-    spotrs, f32, Trans::Transpose
+    spotrs,
+    f32,
+    Trans::Transpose
 );
 potrs_wrapper!(
     /// Real Double Precision implementation of potrs
-    dpotrs, f64, Trans::Transpose
+    dpotrs,
+    f64,
+    Trans::Transpose
 );
 potrs_wrapper!(
     /// Complex Single Precision implementation of potrs
-    cpotrs, Complex<f32>, Trans::ConjugateTranspose
+    cpotrs,
+    Complex<f32>,
+    Trans::ConjugateTranspose
 );
 potrs_wrapper!(
     /// Complex Double Precision implementation of potrs
-    zpotrs, Complex<f64>, Trans::ConjugateTranspose
+    zpotrs,
+    Complex<f64>,
+    Trans::ConjugateTranspose
 );
 
 /// The solve on slices with `tr` = `Transpose` (real) / `ConjugateTranspose`.

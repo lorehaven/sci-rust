@@ -6,7 +6,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::gemm::*;
     use lapack_rs::options::Trans;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type GemmFn<N> = fn(
         Trans,
@@ -24,12 +24,12 @@ mod tests {
         i32,
     ) -> lapack_rs::error::Result<()>;
 
-    fn scalar<N: Number + num::NumCast>(v: f64) -> N {
-        num::cast(v).expect("scalar conversion failed")
+    fn scalar<N: Number + num_core::NumCast>(v: f64) -> N {
+        num_core::cast(v).expect("scalar conversion failed")
     }
 
     /// The 3x3 matrix `[[1,2,3],[4,5,6],[7,8,9]]`, column-major.
-    fn matrix_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
+    fn matrix_3x3<N: Number + num_core::NumCast>() -> FortranArray<N> {
         convert(&FortranArray::new(
             &[1., 4., 7., 2., 5., 8., 3., 6., 9.],
             &[3, 3],
@@ -37,7 +37,7 @@ mod tests {
     }
 
     /// The 3x3 identity, column-major.
-    fn identity_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
+    fn identity_3x3<N: Number + num_core::NumCast>() -> FortranArray<N> {
         convert(&FortranArray::new(
             &[1., 0., 0., 0., 1., 0., 0., 0., 1.],
             &[3, 3],
@@ -50,7 +50,7 @@ mod tests {
     #[case::f64_gemm(dgemm)]
     #[case::c32_gemm(cgemm)]
     #[case::c64_gemm(zgemm)]
-    fn a_times_identity<N: Number + num::NumCast>(#[case] gemm_fn: GemmFn<N>) {
+    fn a_times_identity<N: Number + num_core::NumCast>(#[case] gemm_fn: GemmFn<N>) {
         let a = matrix_3x3::<N>();
         let id = identity_3x3::<N>();
         let mut c = convert(&FortranArray::new(&[0.; 9], &[3, 3]));
@@ -81,7 +81,7 @@ mod tests {
     #[case::f64_gemm(dgemm)]
     #[case::c32_gemm(cgemm)]
     #[case::c64_gemm(zgemm)]
-    fn a_transpose_times_identity<N: Number + num::NumCast>(#[case] gemm_fn: GemmFn<N>) {
+    fn a_transpose_times_identity<N: Number + num_core::NumCast>(#[case] gemm_fn: GemmFn<N>) {
         let a = matrix_3x3::<N>();
         let id = identity_3x3::<N>();
         let mut c = convert(&FortranArray::new(&[0.; 9], &[3, 3]));
@@ -119,7 +119,7 @@ mod tests {
     #[case::f64_gemm(dgemm)]
     #[case::c32_gemm(cgemm)]
     #[case::c64_gemm(zgemm)]
-    fn alpha_beta_blend<N: Number + num::NumCast>(#[case] gemm_fn: GemmFn<N>) {
+    fn alpha_beta_blend<N: Number + num_core::NumCast>(#[case] gemm_fn: GemmFn<N>) {
         let a = matrix_3x3::<N>();
         let id = identity_3x3::<N>();
         let mut c = convert(&FortranArray::new(&[1.; 9], &[3, 3]));

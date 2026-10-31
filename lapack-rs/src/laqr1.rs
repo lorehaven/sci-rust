@@ -40,7 +40,7 @@
 //! This function is part of the LAPACK library.
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 /// Real Single Precision implementation of `laqr1`
 #[allow(clippy::too_many_arguments)]
@@ -101,7 +101,7 @@ pub fn zlaqr1(
 }
 
 #[allow(clippy::float_cmp, clippy::too_many_arguments)]
-fn laqr1_real<T: Number + num::traits::Float>(
+fn laqr1_real<T: Number + num_core::traits::Float>(
     n: i32,
     h: &FortranArray<T>,
     sr1: T,

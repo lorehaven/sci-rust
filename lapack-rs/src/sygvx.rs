@@ -54,7 +54,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::trmm::trmm;
 use crate::blas::trsm::trsm;
@@ -134,31 +134,107 @@ macro_rules! sygvx_wrapper {
 
 sygvx_wrapper!(
     /// Real Single Precision implementation of `sygvx`
-    ssygvx, ssygvx_work_size, f32, f32, false, "SSYTRD", spotrf, ssygst,
+    ssygvx,
+    ssygvx_work_size,
+    f32,
+    f32,
+    false,
+    "SSYTRD",
+    spotrf,
+    ssygst,
     |j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, work, _rw, iw, ifail| {
-        ssyevx(j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, work, iw, ifail)
-    }, ()
+        ssyevx(
+            j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, work, iw, ifail,
+        )
+    },
+    ()
 );
 sygvx_wrapper!(
     /// Real Double Precision implementation of `sygvx`
-    dsygvx, dsygvx_work_size, f64, f64, false, "DSYTRD", dpotrf, dsygst,
+    dsygvx,
+    dsygvx_work_size,
+    f64,
+    f64,
+    false,
+    "DSYTRD",
+    dpotrf,
+    dsygst,
     |j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, work, _rw, iw, ifail| {
-        dsyevx(j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, work, iw, ifail)
-    }, ()
+        dsyevx(
+            j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, work, iw, ifail,
+        )
+    },
+    ()
 );
 sygvx_wrapper!(
     /// Complex Single Precision implementation of `hegvx`
-    chegvx, chegvx_work_size, Complex<f32>, f32, true, "CHETRD", cpotrf, chegst,
+    chegvx,
+    chegvx_work_size,
+    Complex<f32>,
+    f32,
+    true,
+    "CHETRD",
+    cpotrf,
+    chegst,
     |j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, work, rw, iw, ifail| {
-        cheevx(j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, work, rw.expect("rwork"), iw, ifail)
-    }, (rwork)
+        cheevx(
+            j,
+            r,
+            u,
+            n,
+            a,
+            lda,
+            vl,
+            vu,
+            il,
+            iu,
+            at,
+            m,
+            w,
+            z,
+            ldz,
+            work,
+            rw.expect("rwork"),
+            iw,
+            ifail,
+        )
+    },
+    (rwork)
 );
 sygvx_wrapper!(
     /// Complex Double Precision implementation of `hegvx`
-    zhegvx, zhegvx_work_size, Complex<f64>, f64, true, "ZHETRD", zpotrf, zhegst,
+    zhegvx,
+    zhegvx_work_size,
+    Complex<f64>,
+    f64,
+    true,
+    "ZHETRD",
+    zpotrf,
+    zhegst,
     |j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, work, rw, iw, ifail| {
-        zheevx(j, r, u, n, a, lda, vl, vu, il, iu, at, m, w, z, ldz, work, rw.expect("rwork"), iw, ifail)
-    }, (rwork)
+        zheevx(
+            j,
+            r,
+            u,
+            n,
+            a,
+            lda,
+            vl,
+            vu,
+            il,
+            iu,
+            at,
+            m,
+            w,
+            z,
+            ldz,
+            work,
+            rw.expect("rwork"),
+            iw,
+            ifail,
+        )
+    },
+    (rwork)
 );
 
 fn sygvx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(

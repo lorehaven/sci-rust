@@ -5,7 +5,7 @@
 mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::la_wwaddw::{cla_wwaddw, dla_wwaddw, sla_wwaddw, zla_wwaddw};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Every value below is exactly representable, so `S = (S+S)-S` is a
     /// true no-op (no rounding ever occurred in `X(I)+W(I)`, so `S` already

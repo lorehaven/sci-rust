@@ -19,7 +19,7 @@
 //! positive definite.
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::options::Uplo;
@@ -57,17 +57,29 @@ macro_rules! posv_wrapper {
 
 posv_wrapper!(
     /// Real Single Precision implementation of posv
-    sposv, f32, spotrf, spotrs
+    sposv,
+    f32,
+    spotrf,
+    spotrs
 );
 posv_wrapper!(
     /// Real Double Precision implementation of posv
-    dposv, f64, dpotrf, dpotrs
+    dposv,
+    f64,
+    dpotrf,
+    dpotrs
 );
 posv_wrapper!(
     /// Complex Single Precision implementation of posv
-    cposv, Complex<f32>, cpotrf, cpotrs
+    cposv,
+    Complex<f32>,
+    cpotrf,
+    cpotrs
 );
 posv_wrapper!(
     /// Complex Double Precision implementation of posv
-    zposv, Complex<f64>, zpotrf, zpotrs
+    zposv,
+    Complex<f64>,
+    zpotrf,
+    zpotrs
 );

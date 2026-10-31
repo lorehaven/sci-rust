@@ -36,7 +36,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gttrs::{gtts2, itrans};
@@ -98,11 +98,15 @@ macro_rules! gtrfs_real {
 
 gtrfs_real!(
     /// Real Single Precision implementation of gtrfs
-    sgtrfs, f32, slacn2
+    sgtrfs,
+    f32,
+    slacn2
 );
 gtrfs_real!(
     /// Real Double Precision implementation of gtrfs
-    dgtrfs, f64, dlacn2
+    dgtrfs,
+    f64,
+    dlacn2
 );
 
 macro_rules! gtrfs_complex {
@@ -152,11 +156,15 @@ macro_rules! gtrfs_complex {
 
 gtrfs_complex!(
     /// Complex Single Precision implementation of gtrfs
-    cgtrfs, f32, clacn2
+    cgtrfs,
+    f32,
+    clacn2
 );
 gtrfs_complex!(
     /// Complex Double Precision implementation of gtrfs
-    zgtrfs, f64, zlacn2
+    zgtrfs,
+    f64,
+    zlacn2
 );
 
 /// `res := res - op(A)·x` for the tridiagonal `A = (dl, d, du)` (the
@@ -215,8 +223,8 @@ where
     } else if ldx < 1.max(n) {
         return bad(15, "LDX must be at least max(1, N)");
     }
-    let zero = <T::Real as num::Zero>::zero();
-    let one = <T::Real as num::One>::one();
+    let zero = <T::Real as num_core::Zero>::zero();
+    let one = <T::Real as num_core::One>::one();
     let (nu, rh, ldbu, ldxu) = (n as usize, nrhs as usize, ldb as usize, ldx as usize);
     if nu == 0 || rh == 0 {
         for j in 0..rh {

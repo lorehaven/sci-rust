@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jsv::Jsv;
@@ -59,7 +59,7 @@ use crate::sytri::sytri;
 use crate::sytrs::sytrs;
 
 /// Expands a packed triangle into a zero-filled `n`-by-`n` array.
-pub(crate) fn unpack<T: Copy + num::Zero>(uplo: Uplo, n: usize, ap: &[T]) -> Vec<T> {
+pub(crate) fn unpack<T: Copy + num_core::Zero>(uplo: Uplo, n: usize, ap: &[T]) -> Vec<T> {
     let mut a = vec![T::zero(); (n * n).max(1)];
     let mut k = 0;
     for j in 0..n {
@@ -126,7 +126,7 @@ pub(crate) fn sptrf_kernel<T: PtElem + Jsv>(
     ipiv: &mut [i32],
 ) -> i32
 where
-    T::Real: num::Float,
+    T::Real: num_core::Float,
 {
     let mut a = unpack(uplo, n, ap);
     let info = sytf2::<T>(herm, uplo, n, &mut a, n.max(1), ipiv);

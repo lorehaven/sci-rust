@@ -21,9 +21,9 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
-use num::ToPrimitive;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::ToPrimitive;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::gemv::gemv;
@@ -158,7 +158,7 @@ macro_rules! impl_qp3 {
                 }
             }
             fn from_int(i: i32) -> Self {
-                Self::from_real(<$r as num::NumCast>::from(i).unwrap())
+                Self::from_real(<$r as num_core::NumCast>::from(i).unwrap())
             }
         }
     };
@@ -274,7 +274,10 @@ pub(crate) fn laqp2<T: Qp3>(
 ) where
     T::Real: Ops,
 {
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let (mu, nu, ld) = (m as usize, n as usize, lda as usize);
     let at = |r: usize, c: usize| (r - 1) + (c - 1) * ld;
     let mn = (m - offset).min(n);
@@ -357,7 +360,10 @@ pub(crate) fn laqps<T: Qp3>(
 where
     T::Real: Ops,
 {
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let (tzero, tone) = (T::zero(), T::one());
     let (mu, nu, ld, ldfu) = (m as usize, n as usize, lda as usize, ldf as usize);
     let at = |r: usize, c: usize| (r - 1) + (c - 1) * ld;
@@ -536,7 +542,7 @@ where
                     let r = vn1[j - 1] / vn2[j - 1];
                     let temp2 = temp * (r * r);
                     if temp2 <= tol3z {
-                        vn2[j - 1] = <T::Real as num::NumCast>::from(lsticc).unwrap();
+                        vn2[j - 1] = <T::Real as num_core::NumCast>::from(lsticc).unwrap();
                         lsticc = j;
                     } else {
                         vn1[j - 1] = vn1[j - 1] * temp.sqrt();

@@ -63,9 +63,9 @@ pub fn clacpy(
     uplo: Option<Uplo>,
     m: i32,
     n: i32,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &mut FortranArray<num::complex::Complex<f32>>,
+    b: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldb: i32,
 ) {
     lacpy(uplo, m, n, a, lda, b, ldb);
@@ -76,9 +76,9 @@ pub fn zlacpy(
     uplo: Option<Uplo>,
     m: i32,
     n: i32,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &mut FortranArray<num::complex::Complex<f64>>,
+    b: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldb: i32,
 ) {
     lacpy(uplo, m, n, a, lda, b, ldb);

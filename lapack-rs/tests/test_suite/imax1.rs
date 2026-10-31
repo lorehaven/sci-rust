@@ -5,7 +5,7 @@
 mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::imax1::{icmax1, izmax1};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// The index of the element with the largest true modulus, 1-based.
     #[test]

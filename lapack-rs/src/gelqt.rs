@@ -39,7 +39,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::geqrt::{Larfg, conj_trans, gemm_into, trmm_ab};
@@ -79,7 +79,7 @@ pub(crate) fn gelqt3<T: Scalar + Number>(
     larfg: Larfg<T>,
 ) {
     let one = T::one();
-    let mone = one.scale_real(-<T::Real as num::One>::one());
+    let mone = one.scale_real(-<T::Real as num_core::One>::one());
     let ct = conj_trans::<T>();
     let ia = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let it = |i: usize, j: usize| (i - 1) + (j - 1) * ldt;
@@ -305,19 +305,35 @@ macro_rules! gelqt_wrapper {
 
 gelqt_wrapper!(
     /// Real Single Precision implementation of gelqt
-    sgelqt, sgelqt3, f32, slarfg, slarfb
+    sgelqt,
+    sgelqt3,
+    f32,
+    slarfg,
+    slarfb
 );
 gelqt_wrapper!(
     /// Real Double Precision implementation of gelqt
-    dgelqt, dgelqt3, f64, dlarfg, dlarfb
+    dgelqt,
+    dgelqt3,
+    f64,
+    dlarfg,
+    dlarfb
 );
 gelqt_wrapper!(
     /// Complex Single Precision implementation of gelqt
-    cgelqt, cgelqt3, Complex<f32>, clarfg, clarfb
+    cgelqt,
+    cgelqt3,
+    Complex<f32>,
+    clarfg,
+    clarfb
 );
 gelqt_wrapper!(
     /// Complex Double Precision implementation of gelqt
-    zgelqt, zgelqt3, Complex<f64>, zlarfg, zlarfb
+    zgelqt,
+    zgelqt3,
+    Complex<f64>,
+    zlarfg,
+    zlarfb
 );
 
 #[allow(clippy::too_many_arguments)]

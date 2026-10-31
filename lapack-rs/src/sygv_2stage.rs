@@ -29,7 +29,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::vector;
@@ -63,7 +63,7 @@ macro_rules! sygv_2stage_fn {
             work: &mut FortranArray<$t>,
             $($rwp: &mut FortranArray<$r>,)?
         ) -> Result<i32> {
-            let mut dummy = vector(&[<$r as num::Zero>::zero()]);
+            let mut dummy = vector(&[<$r as num_core::Zero>::zero()]);
             let rwork: &mut FortranArray<$r> = &mut dummy;
             $(let rwork: &mut FortranArray<$r> = &mut *$rwp;)?
             let lwork = work.get_data().len() as i32;
@@ -115,21 +115,57 @@ macro_rules! sygv_2stage_fn {
 
 sygv_2stage_fn!(
     /// Real Single Precision implementation of `sygv_2stage`
-    ssygv_2stage, ssygv_2stage_work_size, f32, f32, false, "SSYTRD_2STAGE", spotrf, ssygst,
-    sroundup_lwork, |j, u, n, a, lda, w, wk, _rw| ssyev_2stage(j, u, n, a, lda, w, wk), []
+    ssygv_2stage,
+    ssygv_2stage_work_size,
+    f32,
+    f32,
+    false,
+    "SSYTRD_2STAGE",
+    spotrf,
+    ssygst,
+    sroundup_lwork,
+    |j, u, n, a, lda, w, wk, _rw| ssyev_2stage(j, u, n, a, lda, w, wk),
+    []
 );
 sygv_2stage_fn!(
     /// Real Double Precision implementation of `sygv_2stage`
-    dsygv_2stage, dsygv_2stage_work_size, f64, f64, false, "DSYTRD_2STAGE", dpotrf, dsygst,
-    f64::from, |j, u, n, a, lda, w, wk, _rw| dsyev_2stage(j, u, n, a, lda, w, wk), []
+    dsygv_2stage,
+    dsygv_2stage_work_size,
+    f64,
+    f64,
+    false,
+    "DSYTRD_2STAGE",
+    dpotrf,
+    dsygst,
+    f64::from,
+    |j, u, n, a, lda, w, wk, _rw| dsyev_2stage(j, u, n, a, lda, w, wk),
+    []
 );
 sygv_2stage_fn!(
     /// Complex Single Precision implementation of `hegv_2stage`
-    chegv_2stage, chegv_2stage_work_size, Complex<f32>, f32, true, "CHETRD_2STAGE", cpotrf, chegst,
-    sroundup_lwork, |j, u, n, a, lda, w, wk, rw| cheev_2stage(j, u, n, a, lda, w, wk, rw), [rwork]
+    chegv_2stage,
+    chegv_2stage_work_size,
+    Complex<f32>,
+    f32,
+    true,
+    "CHETRD_2STAGE",
+    cpotrf,
+    chegst,
+    sroundup_lwork,
+    |j, u, n, a, lda, w, wk, rw| cheev_2stage(j, u, n, a, lda, w, wk, rw),
+    [rwork]
 );
 sygv_2stage_fn!(
     /// Complex Double Precision implementation of `hegv_2stage`
-    zhegv_2stage, zhegv_2stage_work_size, Complex<f64>, f64, true, "ZHETRD_2STAGE", zpotrf, zhegst,
-    f64::from, |j, u, n, a, lda, w, wk, rw| zheev_2stage(j, u, n, a, lda, w, wk, rw), [rwork]
+    zhegv_2stage,
+    zhegv_2stage_work_size,
+    Complex<f64>,
+    f64,
+    true,
+    "ZHETRD_2STAGE",
+    zpotrf,
+    zhegst,
+    f64::from,
+    |j, u, n, a, lda, w, wk, rw| zheev_2stage(j, u, n, a, lda, w, wk, rw),
+    [rwork]
 );

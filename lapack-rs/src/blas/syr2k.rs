@@ -113,13 +113,13 @@ pub fn csyr2k(
     trans: Trans,
     n: i32,
     k: i32,
-    alpha: num::complex::Complex<f32>,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &FortranArray<num::complex::Complex<f32>>,
+    b: &FortranArray<num_core::complex::Complex<f32>>,
     ldb: i32,
-    beta: num::complex::Complex<f32>,
-    c: &mut FortranArray<num::complex::Complex<f32>>,
+    beta: num_core::complex::Complex<f32>,
+    c: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
@@ -155,13 +155,13 @@ pub fn zsyr2k(
     trans: Trans,
     n: i32,
     k: i32,
-    alpha: num::complex::Complex<f64>,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &FortranArray<num::complex::Complex<f64>>,
+    b: &FortranArray<num_core::complex::Complex<f64>>,
     ldb: i32,
-    beta: num::complex::Complex<f64>,
-    c: &mut FortranArray<num::complex::Complex<f64>>,
+    beta: num_core::complex::Complex<f64>,
+    c: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
     if trans == Trans::ConjugateTranspose {
@@ -196,13 +196,13 @@ pub fn cher2k(
     trans: Trans,
     n: i32,
     k: i32,
-    alpha: num::complex::Complex<f32>,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &FortranArray<num::complex::Complex<f32>>,
+    b: &FortranArray<num_core::complex::Complex<f32>>,
     ldb: i32,
     beta: f32,
-    c: &mut FortranArray<num::complex::Complex<f32>>,
+    c: &mut FortranArray<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
     if trans == Trans::Transpose {
@@ -237,13 +237,13 @@ pub fn zher2k(
     trans: Trans,
     n: i32,
     k: i32,
-    alpha: num::complex::Complex<f64>,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &FortranArray<num::complex::Complex<f64>>,
+    b: &FortranArray<num_core::complex::Complex<f64>>,
     ldb: i32,
     beta: f64,
-    c: &mut FortranArray<num::complex::Complex<f64>>,
+    c: &mut FortranArray<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
     if trans == Trans::Transpose {
@@ -416,8 +416,8 @@ pub(crate) fn her2k<N: Number + Scalar>(
 ) -> Result<()> {
     validate(nota, n, k, lda, ldb, ldc)?;
 
-    let zero_r = <N::Real as num::Zero>::zero();
-    let one_r = <N::Real as num::One>::one();
+    let zero_r = <N::Real as num_core::Zero>::zero();
+    let one_r = <N::Real as num_core::One>::one();
     let beta_c = N::from_real(beta);
     let rdiag = |v: N| N::from_real(v.real_part());
 

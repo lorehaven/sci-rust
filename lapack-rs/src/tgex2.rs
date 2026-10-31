@@ -60,7 +60,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::{dgemm, sgemm};
 use crate::blas::rot::{crot, zrot};
@@ -213,11 +213,35 @@ macro_rules! tgex2_real_wrapper {
 
 tgex2_real_wrapper!(
     /// Real Single Precision implementation of tgex2
-    stgex2, f32, slamch, sgemm, slassq, sgeqr2, sgerq2, sorg2r, sorgr2, sorm2r, sormr2, slagv2, stgsy2
+    stgex2,
+    f32,
+    slamch,
+    sgemm,
+    slassq,
+    sgeqr2,
+    sgerq2,
+    sorg2r,
+    sorgr2,
+    sorm2r,
+    sormr2,
+    slagv2,
+    stgsy2
 );
 tgex2_real_wrapper!(
     /// Real Double Precision implementation of tgex2
-    dtgex2, f64, dlamch, dgemm, dlassq, dgeqr2, dgerq2, dorg2r, dorgr2, dorm2r, dormr2, dlagv2, dtgsy2
+    dtgex2,
+    f64,
+    dlamch,
+    dgemm,
+    dlassq,
+    dgeqr2,
+    dgerq2,
+    dorg2r,
+    dorgr2,
+    dorm2r,
+    dormr2,
+    dlagv2,
+    dtgsy2
 );
 
 /// `DROT` on two strided vectors of one slice.
@@ -1185,11 +1209,21 @@ macro_rules! tgex2_cplx_wrapper {
 
 tgex2_cplx_wrapper!(
     /// Complex Single Precision implementation of tgex2
-    ctgex2, f32, slamch, crot, clartg, classq
+    ctgex2,
+    f32,
+    slamch,
+    crot,
+    clartg,
+    classq
 );
 tgex2_cplx_wrapper!(
     /// Complex Double Precision implementation of tgex2
-    ztgex2, f64, dlamch, zrot, zlartg, zlassq
+    ztgex2,
+    f64,
+    dlamch,
+    zrot,
+    zlartg,
+    zlassq
 );
 
 /// `ZROT` on two strided vectors of one slice.

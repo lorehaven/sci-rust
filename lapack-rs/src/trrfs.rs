@@ -32,7 +32,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::trmv::trmv;
 use crate::blas::trsv::trsv;
@@ -92,11 +92,15 @@ macro_rules! trrfs_real {
 
 trrfs_real!(
     /// Real Single Precision implementation of trrfs
-    strrfs, f32, slacn2
+    strrfs,
+    f32,
+    slacn2
 );
 trrfs_real!(
     /// Real Double Precision implementation of trrfs
-    dtrrfs, f64, dlacn2
+    dtrrfs,
+    f64,
+    dlacn2
 );
 
 macro_rules! trrfs_complex {
@@ -143,11 +147,15 @@ macro_rules! trrfs_complex {
 
 trrfs_complex!(
     /// Complex Single Precision implementation of trrfs
-    ctrrfs, f32, clacn2
+    ctrrfs,
+    f32,
+    clacn2
 );
 trrfs_complex!(
     /// Complex Double Precision implementation of trrfs
-    ztrrfs, f64, zlacn2
+    ztrrfs,
+    f64,
+    zlacn2
 );
 
 fn trrfs<T, L>(
@@ -188,7 +196,10 @@ where
     } else if ldx < 1.max(n) {
         return bad(11, "LDX must be at least max(1, N)");
     }
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let (nu, rh, ld, ldbu, ldxu) = (
         n as usize,
         nrhs as usize,

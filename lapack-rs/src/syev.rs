@@ -186,19 +186,67 @@ pub fn dsyev(
 
 syev_wrapper!(
     /// Real Single Precision (private entry point)
-    ssyev_impl, ssyev_work_size, f32, f32, false, "SSYTRD", slamch, ssytrd, sorgtr, ssterf, ssteqr, slansy, slascl
+    ssyev_impl,
+    ssyev_work_size,
+    f32,
+    f32,
+    false,
+    "SSYTRD",
+    slamch,
+    ssytrd,
+    sorgtr,
+    ssterf,
+    ssteqr,
+    slansy,
+    slascl
 );
 syev_wrapper!(
     /// Real Double Precision (private entry point)
-    dsyev_impl, dsyev_work_size, f64, f64, false, "DSYTRD", dlamch, dsytrd, dorgtr, dsterf, dsteqr, dlansy, dlascl
+    dsyev_impl,
+    dsyev_work_size,
+    f64,
+    f64,
+    false,
+    "DSYTRD",
+    dlamch,
+    dsytrd,
+    dorgtr,
+    dsterf,
+    dsteqr,
+    dlansy,
+    dlascl
 );
 syev_wrapper!(
     /// Complex Single Precision implementation of `heev`
-    cheev, cheev_work_size, num::complex::Complex<f32>, f32, true, "CHETRD", slamch, chetrd, cungtr, ssterf, csteqr, clanhe, clascl
+    cheev,
+    cheev_work_size,
+    num_core::complex::Complex<f32>,
+    f32,
+    true,
+    "CHETRD",
+    slamch,
+    chetrd,
+    cungtr,
+    ssterf,
+    csteqr,
+    clanhe,
+    clascl
 );
 syev_wrapper!(
     /// Complex Double Precision implementation of `heev`
-    zheev, zheev_work_size, num::complex::Complex<f64>, f64, true, "ZHETRD", dlamch, zhetrd, zungtr, dsterf, zsteqr, zlanhe, zlascl
+    zheev,
+    zheev_work_size,
+    num_core::complex::Complex<f64>,
+    f64,
+    true,
+    "ZHETRD",
+    dlamch,
+    zhetrd,
+    zungtr,
+    dsterf,
+    zsteqr,
+    zlanhe,
+    zlascl
 );
 
 #[allow(

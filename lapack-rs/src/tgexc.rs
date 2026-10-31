@@ -56,7 +56,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::tgex2::{ctgex2, dtgex2, stgex2, ztgex2};
@@ -257,11 +257,15 @@ macro_rules! tgexc_real {
 
 tgexc_real!(
     /// Real Single Precision implementation of tgexc
-    stgexc, f32, stgex2
+    stgexc,
+    f32,
+    stgex2
 );
 tgexc_real!(
     /// Real Double Precision implementation of tgexc
-    dtgexc, f64, dtgex2
+    dtgexc,
+    f64,
+    dtgex2
 );
 
 macro_rules! tgexc_cplx {
@@ -331,9 +335,13 @@ macro_rules! tgexc_cplx {
 
 tgexc_cplx!(
     /// Complex Single Precision implementation of tgexc
-    ctgexc, f32, ctgex2
+    ctgexc,
+    f32,
+    ctgex2
 );
 tgexc_cplx!(
     /// Complex Double Precision implementation of tgexc
-    ztgexc, f64, ztgex2
+    ztgexc,
+    f64,
+    ztgex2
 );

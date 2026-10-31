@@ -43,7 +43,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::asum::{dasum, dzasum, sasum, scasum};
 use crate::blas::iamax::{icamax, idamax, isamax, izamax};
@@ -379,11 +379,27 @@ macro_rules! laein_real {
 
 laein_real!(
     /// Real Single Precision implementation of `laein`
-    slaein, f32, snrm2, sasum, isamax, sscal, slapy2, sladiv, slatrs
+    slaein,
+    f32,
+    snrm2,
+    sasum,
+    isamax,
+    sscal,
+    slapy2,
+    sladiv,
+    slatrs
 );
 laein_real!(
     /// Real Double Precision implementation of `laein`
-    dlaein, f64, dnrm2, dasum, idamax, dscal, dlapy2, dladiv, dlatrs
+    dlaein,
+    f64,
+    dnrm2,
+    dasum,
+    idamax,
+    dscal,
+    dlapy2,
+    dladiv,
+    dlatrs
 );
 
 macro_rules! laein_complex {
@@ -518,9 +534,23 @@ macro_rules! laein_complex {
 
 laein_complex!(
     /// Complex Single Precision implementation of `laein`
-    claein, f32, scnrm2, scasum, icamax, csscal, cladiv, clatrs
+    claein,
+    f32,
+    scnrm2,
+    scasum,
+    icamax,
+    csscal,
+    cladiv,
+    clatrs
 );
 laein_complex!(
     /// Complex Double Precision implementation of `laein`
-    zlaein, f64, dznrm2, dzasum, izamax, zdscal, zladiv, zlatrs
+    zlaein,
+    f64,
+    dznrm2,
+    dzasum,
+    izamax,
+    zdscal,
+    zladiv,
+    zlatrs
 );

@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::Result;
 use crate::gbtrf::gbtrf;
@@ -72,17 +72,29 @@ macro_rules! gbsv_wrapper {
 
 gbsv_wrapper!(
     /// Real Single Precision implementation of gbsv
-    sgbsv, f32, "SGBTRF", false
+    sgbsv,
+    f32,
+    "SGBTRF",
+    false
 );
 gbsv_wrapper!(
     /// Real Double Precision implementation of gbsv
-    dgbsv, f64, "DGBTRF", false
+    dgbsv,
+    f64,
+    "DGBTRF",
+    false
 );
 gbsv_wrapper!(
     /// Complex Single Precision implementation of gbsv
-    cgbsv, Complex<f32>, "CGBTRF", true
+    cgbsv,
+    Complex<f32>,
+    "CGBTRF",
+    true
 );
 gbsv_wrapper!(
     /// Complex Double Precision implementation of gbsv
-    zgbsv, Complex<f64>, "ZGBTRF", true
+    zgbsv,
+    Complex<f64>,
+    "ZGBTRF",
+    true
 );

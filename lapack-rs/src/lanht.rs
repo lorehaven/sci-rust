@@ -32,7 +32,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::lassq::{classq, dlassq, slassq, zlassq};
 use crate::options::Norm;
@@ -96,9 +96,15 @@ macro_rules! lanht_impl {
 
 lanht_impl!(
     /// Complex Single Precision implementation of lanht
-    clanht, f32, classq, slassq
+    clanht,
+    f32,
+    classq,
+    slassq
 );
 lanht_impl!(
     /// Complex Double Precision implementation of lanht
-    zlanht, f64, zlassq, dlassq
+    zlanht,
+    f64,
+    zlassq,
+    dlassq
 );

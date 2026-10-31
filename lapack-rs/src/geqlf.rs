@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::geql2::{Larf1l, Larfg, geql2};
@@ -115,35 +115,107 @@ macro_rules! geqlf_wrapper {
 
 geqlf_wrapper!(
     /// Real Single Precision implementation of geqlf
-    sgeqlf, sgeqlf_work_size, f32, false, "SGEQLF", Trans::Transpose, slarfg, slarf1l, slarft, slarfb
+    sgeqlf,
+    sgeqlf_work_size,
+    f32,
+    false,
+    "SGEQLF",
+    Trans::Transpose,
+    slarfg,
+    slarf1l,
+    slarft,
+    slarfb
 );
 geqlf_wrapper!(
     /// Real Double Precision implementation of geqlf
-    dgeqlf, dgeqlf_work_size, f64, false, "DGEQLF", Trans::Transpose, dlarfg, dlarf1l, dlarft, dlarfb
+    dgeqlf,
+    dgeqlf_work_size,
+    f64,
+    false,
+    "DGEQLF",
+    Trans::Transpose,
+    dlarfg,
+    dlarf1l,
+    dlarft,
+    dlarfb
 );
 geqlf_wrapper!(
     /// Complex Single Precision implementation of geqlf
-    cgeqlf, cgeqlf_work_size, Complex<f32>, false, "CGEQLF", Trans::ConjugateTranspose, clarfg, clarf1l, clarft, clarfb
+    cgeqlf,
+    cgeqlf_work_size,
+    Complex<f32>,
+    false,
+    "CGEQLF",
+    Trans::ConjugateTranspose,
+    clarfg,
+    clarf1l,
+    clarft,
+    clarfb
 );
 geqlf_wrapper!(
     /// Complex Double Precision implementation of geqlf
-    zgeqlf, zgeqlf_work_size, Complex<f64>, false, "ZGEQLF", Trans::ConjugateTranspose, zlarfg, zlarf1l, zlarft, zlarfb
+    zgeqlf,
+    zgeqlf_work_size,
+    Complex<f64>,
+    false,
+    "ZGEQLF",
+    Trans::ConjugateTranspose,
+    zlarfg,
+    zlarf1l,
+    zlarft,
+    zlarfb
 );
 geqlf_wrapper!(
     /// Real Single Precision implementation of gerqf
-    sgerqf, sgerqf_work_size, f32, true, "SGERQF", Trans::NoTranspose, slarfg, slarf1l, slarft, slarfb
+    sgerqf,
+    sgerqf_work_size,
+    f32,
+    true,
+    "SGERQF",
+    Trans::NoTranspose,
+    slarfg,
+    slarf1l,
+    slarft,
+    slarfb
 );
 geqlf_wrapper!(
     /// Real Double Precision implementation of gerqf
-    dgerqf, dgerqf_work_size, f64, true, "DGERQF", Trans::NoTranspose, dlarfg, dlarf1l, dlarft, dlarfb
+    dgerqf,
+    dgerqf_work_size,
+    f64,
+    true,
+    "DGERQF",
+    Trans::NoTranspose,
+    dlarfg,
+    dlarf1l,
+    dlarft,
+    dlarfb
 );
 geqlf_wrapper!(
     /// Complex Single Precision implementation of gerqf
-    cgerqf, cgerqf_work_size, Complex<f32>, true, "CGERQF", Trans::NoTranspose, clarfg, clarf1l, clarft, clarfb
+    cgerqf,
+    cgerqf_work_size,
+    Complex<f32>,
+    true,
+    "CGERQF",
+    Trans::NoTranspose,
+    clarfg,
+    clarf1l,
+    clarft,
+    clarfb
 );
 geqlf_wrapper!(
     /// Complex Double Precision implementation of gerqf
-    zgerqf, zgerqf_work_size, Complex<f64>, true, "ZGERQF", Trans::NoTranspose, zlarfg, zlarf1l, zlarft, zlarfb
+    zgerqf,
+    zgerqf_work_size,
+    Complex<f64>,
+    true,
+    "ZGERQF",
+    Trans::NoTranspose,
+    zlarfg,
+    zlarf1l,
+    zlarft,
+    zlarfb
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -187,7 +259,7 @@ fn geqlf<T: Scalar + Number>(
     if lwork <= 0 || (need_dim && lwork < 1.max(dim)) {
         return Err(LapackError::invalid_argument(7, "LWORK is too small"));
     }
-    work.get_data_mut()[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work.get_data_mut()[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     if k == 0 {
         return Ok(());
     }
@@ -337,6 +409,6 @@ fn geqlf<T: Scalar + Number>(
             )?;
         }
     }
-    work.get_data_mut()[0] = T::from_real(<T::Real as num::NumCast>::from(iws).unwrap());
+    work.get_data_mut()[0] = T::from_real(<T::Real as num_core::NumCast>::from(iws).unwrap());
     Ok(())
 }

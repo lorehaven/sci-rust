@@ -94,7 +94,7 @@ pub fn dlasq5(
 }
 
 #[allow(clippy::too_many_arguments, clippy::float_cmp)]
-fn lasq5<T: Number + num::traits::Float>(
+fn lasq5<T: Number + num_core::traits::Float>(
     i0: i32,
     n0: i32,
     z: &mut FortranArray<T>,

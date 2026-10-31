@@ -42,7 +42,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gbmv::gbmv;
 use crate::error::{LapackError, Result};
@@ -97,11 +97,15 @@ macro_rules! gbrfs_real {
 
 gbrfs_real!(
     /// Real Single Precision implementation of gbrfs
-    sgbrfs, f32, slacn2
+    sgbrfs,
+    f32,
+    slacn2
 );
 gbrfs_real!(
     /// Real Double Precision implementation of gbrfs
-    dgbrfs, f64, dlacn2
+    dgbrfs,
+    f64,
+    dlacn2
 );
 
 macro_rules! gbrfs_complex {
@@ -143,11 +147,15 @@ macro_rules! gbrfs_complex {
 
 gbrfs_complex!(
     /// Complex Single Precision implementation of gbrfs
-    cgbrfs, f32, clacn2
+    cgbrfs,
+    f32,
+    clacn2
 );
 gbrfs_complex!(
     /// Complex Double Precision implementation of gbrfs
-    zgbrfs, f64, zlacn2
+    zgbrfs,
+    f64,
+    zlacn2
 );
 
 fn gbrfs<T, L>(
@@ -197,8 +205,8 @@ where
     } else if ldx < 1.max(n) {
         return bad(14, "LDX must be at least max(1, N)");
     }
-    let zero = <T::Real as num::Zero>::zero();
-    let one = <T::Real as num::One>::one();
+    let zero = <T::Real as num_core::Zero>::zero();
+    let one = <T::Real as num_core::One>::one();
     let (nu, rh, ldbu, ldxu, ldabu) = (
         n as usize,
         nrhs as usize,

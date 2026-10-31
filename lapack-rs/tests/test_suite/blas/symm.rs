@@ -6,7 +6,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::symm::*;
     use lapack_rs::options::{Side, Uplo};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type SymmFn<N> = fn(
         Side,
@@ -23,8 +23,8 @@ mod tests {
         i32,
     ) -> lapack_rs::error::Result<()>;
 
-    fn scalar<N: Number + num::NumCast>(v: f64) -> N {
-        num::cast(v).expect("cast")
+    fn scalar<N: Number + num_core::NumCast>(v: f64) -> N {
+        num_core::cast(v).expect("cast")
     }
 
     /// Left product with symmetric `[[1,2],[2,3]]` (upper) and `B = [1,1]ᵀ`:
@@ -34,7 +34,7 @@ mod tests {
     #[case::f64(dsymm)]
     #[case::c32(csymm)]
     #[case::c64(zsymm)]
-    fn left_symmetric_product<N: Number + num::NumCast>(#[case] symm_fn: SymmFn<N>) {
+    fn left_symmetric_product<N: Number + num_core::NumCast>(#[case] symm_fn: SymmFn<N>) {
         let a = convert(&FortranArray::new(&[1., 0., 2., 3.], &[2, 2]));
         let b = convert(&FortranArray::new(&[1., 1.], &[2, 1]));
         let mut c = convert(&FortranArray::new(&[0., 0.], &[2, 1]));

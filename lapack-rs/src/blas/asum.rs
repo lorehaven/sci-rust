@@ -27,7 +27,7 @@
 
 use fortran_array::prelude::*;
 
-use num::traits::Zero;
+use num_core::traits::Zero;
 
 /// Real Single Precision implementation of asum
 #[must_use]
@@ -45,7 +45,7 @@ pub fn dasum(n: i32, sx: &FortranArray<f64>, incx: i32) -> f64 {
 ///
 /// Returns a real value: `sum( |Re| + |Im| )`.
 #[must_use]
-pub fn scasum(n: i32, cx: &FortranArray<num::complex::Complex<f32>>, incx: i32) -> f32 {
+pub fn scasum(n: i32, cx: &FortranArray<num_core::complex::Complex<f32>>, incx: i32) -> f32 {
     asum(n, cx, incx)
 }
 
@@ -53,7 +53,7 @@ pub fn scasum(n: i32, cx: &FortranArray<num::complex::Complex<f32>>, incx: i32) 
 ///
 /// Returns a real value: `sum( |Re| + |Im| )`.
 #[must_use]
-pub fn dzasum(n: i32, cx: &FortranArray<num::complex::Complex<f64>>, incx: i32) -> f64 {
+pub fn dzasum(n: i32, cx: &FortranArray<num_core::complex::Complex<f64>>, incx: i32) -> f64 {
     asum(n, cx, incx)
 }
 
@@ -86,14 +86,14 @@ impl AsumTerm for f64 {
     }
 }
 
-impl AsumTerm for num::complex::Complex<f32> {
+impl AsumTerm for num_core::complex::Complex<f32> {
     /// `SCASUM` inlines the magnitude as two additions.
     fn accumulate(self, acc: Self::Real) -> Self::Real {
         acc + self.re.abs() + self.im.abs()
     }
 }
 
-impl AsumTerm for num::complex::Complex<f64> {
+impl AsumTerm for num_core::complex::Complex<f64> {
     /// `DZASUM` goes through `DCABS1`, which sums the components first.
     fn accumulate(self, acc: Self::Real) -> Self::Real {
         acc + crate::blas::cabs1::dcabs1(self)

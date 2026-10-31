@@ -29,7 +29,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
 use crate::larfx::{clarfx, dlarfx, slarfx, zlarfx};
@@ -79,19 +79,39 @@ macro_rules! sb2st_wrapper {
 
 sb2st_wrapper!(
     /// Real Single Precision implementation of `sb2st_kernels`
-    ssb2st_kernels, f32, slarfg, slarfx, slarfy, |x: f32| x
+    ssb2st_kernels,
+    f32,
+    slarfg,
+    slarfx,
+    slarfy,
+    |x: f32| x
 );
 sb2st_wrapper!(
     /// Real Double Precision implementation of `sb2st_kernels`
-    dsb2st_kernels, f64, dlarfg, dlarfx, dlarfy, |x: f64| x
+    dsb2st_kernels,
+    f64,
+    dlarfg,
+    dlarfx,
+    dlarfy,
+    |x: f64| x
 );
 sb2st_wrapper!(
     /// Complex Single Precision implementation of `hb2st_kernels`
-    chb2st_kernels, Complex<f32>, clarfg, clarfx, clarfy, |x: Complex<f32>| x.conj()
+    chb2st_kernels,
+    Complex<f32>,
+    clarfg,
+    clarfx,
+    clarfy,
+    |x: Complex<f32>| x.conj()
 );
 sb2st_wrapper!(
     /// Complex Double Precision implementation of `hb2st_kernels`
-    zhb2st_kernels, Complex<f64>, zlarfg, zlarfx, zlarfy, |x: Complex<f64>| x.conj()
+    zhb2st_kernels,
+    Complex<f64>,
+    zlarfg,
+    zlarfx,
+    zlarfy,
+    |x: Complex<f64>| x.conj()
 );
 
 pub(crate) fn sb2st_kernels<T: Number + Scalar>(

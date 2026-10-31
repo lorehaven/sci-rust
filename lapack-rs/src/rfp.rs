@@ -47,7 +47,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::options::{Trans, Uplo};
@@ -320,19 +320,39 @@ macro_rules! rfp_wrapper {
 
 rfp_wrapper!(
     /// Real Single Precision implementation of `trttf` (full to RFP storage)
-    strttf, stfttr, stpttf, stfttp, f32, false
+    strttf,
+    stfttr,
+    stpttf,
+    stfttp,
+    f32,
+    false
 );
 rfp_wrapper!(
     /// Real Double Precision implementation of `trttf` (full to RFP storage)
-    dtrttf, dtfttr, dtpttf, dtfttp, f64, false
+    dtrttf,
+    dtfttr,
+    dtpttf,
+    dtfttp,
+    f64,
+    false
 );
 rfp_wrapper!(
     /// Complex Single Precision implementation of `trttf` (full to RFP storage)
-    ctrttf, ctfttr, ctpttf, ctfttp, Complex<f32>, true
+    ctrttf,
+    ctfttr,
+    ctpttf,
+    ctfttp,
+    Complex<f32>,
+    true
 );
 rfp_wrapper!(
     /// Complex Double Precision implementation of `trttf` (full to RFP storage)
-    ztrttf, ztfttr, ztpttf, ztfttp, Complex<f64>, true
+    ztrttf,
+    ztfttr,
+    ztpttf,
+    ztfttp,
+    Complex<f64>,
+    true
 );
 
 macro_rules! trttp_wrapper {
@@ -389,17 +409,25 @@ macro_rules! trttp_wrapper {
 
 trttp_wrapper!(
     /// Real Single Precision implementation of `trttp`
-    strttp, stpttr, f32
+    strttp,
+    stpttr,
+    f32
 );
 trttp_wrapper!(
     /// Real Double Precision implementation of `trttp`
-    dtrttp, dtpttr, f64
+    dtrttp,
+    dtpttr,
+    f64
 );
 trttp_wrapper!(
     /// Complex Single Precision implementation of `trttp`
-    ctrttp, ctpttr, Complex<f32>
+    ctrttp,
+    ctpttr,
+    Complex<f32>
 );
 trttp_wrapper!(
     /// Complex Double Precision implementation of `trttp`
-    ztrttp, ztpttr, Complex<f64>
+    ztrttp,
+    ztpttr,
+    Complex<f64>
 );

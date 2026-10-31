@@ -41,7 +41,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::axpy::axpy_loop;
 use crate::blas::dot::dot;
@@ -130,11 +130,17 @@ macro_rules! gbcon_real {
 
 gbcon_real!(
     /// Real Single Precision implementation of gbcon
-    sgbcon, f32, slacn2, srscl
+    sgbcon,
+    f32,
+    slacn2,
+    srscl
 );
 gbcon_real!(
     /// Real Double Precision implementation of gbcon
-    dgbcon, f64, dlacn2, drscl
+    dgbcon,
+    f64,
+    dlacn2,
+    drscl
 );
 
 macro_rules! gbcon_complex {
@@ -182,11 +188,19 @@ macro_rules! gbcon_complex {
 
 gbcon_complex!(
     /// Complex Single Precision implementation of gbcon
-    cgbcon, f32, clacn2, csrscl, cladiv
+    cgbcon,
+    f32,
+    clacn2,
+    csrscl,
+    cladiv
 );
 gbcon_complex!(
     /// Complex Double Precision implementation of gbcon
-    zgbcon, f64, zlacn2, zdrscl, zladiv
+    zgbcon,
+    f64,
+    zlacn2,
+    zdrscl,
+    zladiv
 );
 
 fn gbcon<T, L, S>(
@@ -212,7 +226,10 @@ where
     L: FnMut(&mut [T], &mut [T], &mut T::Real, &mut i32, &mut [i32; 3]),
     S: Fn(i32, T::Real, &mut FortranArray<T>, i32),
 {
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let smlnum = <T::Real as Ops>::safe_min();
     let nu = n as usize;
     let (klu, kuu, ldabu) = (kl as usize, ku as usize, ldab as usize);

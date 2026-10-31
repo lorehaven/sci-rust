@@ -20,7 +20,7 @@
 #![allow(clippy::too_many_arguments)]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::Result;
 use crate::options::{EigJob, EigRange};
@@ -72,17 +72,37 @@ macro_rules! stegr_wrapper {
 
 stegr_wrapper!(
     /// Real Single Precision implementation of stegr
-    sstegr, sstegr_work_size, f32, f32, sstemr, sstemr_work_size
+    sstegr,
+    sstegr_work_size,
+    f32,
+    f32,
+    sstemr,
+    sstemr_work_size
 );
 stegr_wrapper!(
     /// Real Double Precision implementation of stegr
-    dstegr, dstegr_work_size, f64, f64, dstemr, dstemr_work_size
+    dstegr,
+    dstegr_work_size,
+    f64,
+    f64,
+    dstemr,
+    dstemr_work_size
 );
 stegr_wrapper!(
     /// Complex Single Precision implementation of stegr
-    cstegr, cstegr_work_size, Complex<f32>, f32, cstemr, cstemr_work_size
+    cstegr,
+    cstegr_work_size,
+    Complex<f32>,
+    f32,
+    cstemr,
+    cstemr_work_size
 );
 stegr_wrapper!(
     /// Complex Double Precision implementation of stegr
-    zstegr, zstegr_work_size, Complex<f64>, f64, zstemr, zstemr_work_size
+    zstegr,
+    zstegr_work_size,
+    Complex<f64>,
+    f64,
+    zstemr,
+    zstemr_work_size
 );

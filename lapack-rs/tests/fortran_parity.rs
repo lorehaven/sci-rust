@@ -20,10 +20,22 @@
     clippy::too_many_arguments,
     clippy::type_complexity
 )]
+// The cases are expanded from macros, so a binding one expansion leaves unused
+// another needs, and the index loops mirror the reference's DO loops.
+#![allow(
+    clippy::collapsible_match,
+    clippy::manual_clamp,
+    clippy::needless_range_loop,
+    clippy::useless_vec,
+    dead_code,
+    unused_assignments,
+    unused_mut,
+    unused_variables
+)]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
-use num::traits::Zero;
+use num_core::complex::Complex;
+use num_core::traits::Zero;
 
 /// Raw bindings to the reference Fortran routines.
 ///
@@ -32,7 +44,7 @@ use num::traits::Zero;
 /// length argument (`usize`) appended after all the visible ones.
 #[allow(non_snake_case)]
 mod ffi {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
     use std::os::raw::c_char;
 
     unsafe extern "C" {
@@ -3670,7 +3682,7 @@ impl BitExact for i32 {
     }
 }
 
-impl<T: BitExact + num::traits::Num> BitExact for Complex<T> {
+impl<T: BitExact + num_core::traits::Num> BitExact for Complex<T> {
     fn bit_exact(self, other: Self) -> bool {
         self.re.bit_exact(other.re) && self.im.bit_exact(other.im)
     }
@@ -10030,7 +10042,7 @@ fn parity_ilazlr() {
 /// Sweeps `(f, g)` across every branch: a zero component, both components in
 /// the safe range, and values below `rtmin` or above `rtmax` that force the
 /// rescaling branch. Sign combinations exercise the `sign(d, f)` handling.
-fn check_lartg<T: Elem + num::traits::Float>(
+fn check_lartg<T: Elem + num_core::traits::Float>(
     rust: fn(T, T, &mut T, &mut T, &mut T),
     fortran: unsafe extern "C" fn(*const T, *const T, *mut T, *mut T, *mut T),
     vals: &[T],
@@ -10272,7 +10284,7 @@ fn parity_izmax1() {
 /// Shared harness for the `(x, y, z) -> (out1, out2)` real kernels. Both `lae2`
 /// (eigenvalues of `[[a,b],[b,c]]`) and `las2` (singular values of
 /// `[[f,g],[0,h]]`) have this shape.
-fn check_3in2out<T: Elem + num::traits::Float>(
+fn check_3in2out<T: Elem + num_core::traits::Float>(
     rust: fn(T, T, T, &mut T, &mut T),
     fortran: unsafe extern "C" fn(*const T, *const T, *const T, *mut T, *mut T),
     vals: &[T],
@@ -10341,7 +10353,7 @@ fn parity_dlas2() {
 // ---------------------------------------------------------------------------
 
 #[allow(clippy::type_complexity)]
-fn check_lasv2<T: Elem + num::traits::Float>(
+fn check_lasv2<T: Elem + num_core::traits::Float>(
     rust: fn(T, T, T, &mut T, &mut T, &mut T, &mut T, &mut T, &mut T),
     fortran: unsafe extern "C" fn(
         *const T,
@@ -10406,7 +10418,7 @@ fn parity_dlasv2() {
 // lartgp (sign-controlled Givens generator): 2 inputs, 3 outputs
 // ---------------------------------------------------------------------------
 
-fn check_lartgp<T: Elem + num::traits::Float>(
+fn check_lartgp<T: Elem + num_core::traits::Float>(
     rust: fn(T, T, &mut T, &mut T, &mut T),
     fortran: unsafe extern "C" fn(*const T, *const T, *mut T, *mut T, *mut T),
     vals: &[T],
@@ -10448,7 +10460,7 @@ fn parity_dlartgp() {
 // lartgs (bidiagonal-SVD bulge rotation): 3 inputs, 2 outputs
 // ---------------------------------------------------------------------------
 
-fn check_lartgs<T: Elem + num::traits::Float>(
+fn check_lartgs<T: Elem + num_core::traits::Float>(
     rust: fn(T, T, T, &mut T, &mut T),
     fortran: unsafe extern "C" fn(*const T, *const T, *const T, *mut T, *mut T),
     vals: &[T],
@@ -10496,7 +10508,7 @@ fn parity_dlartgs() {
 // laev2 (2x2 eigendecomposition with rotation)
 // ---------------------------------------------------------------------------
 
-fn check_laev2_real<T: Elem + num::traits::Float>(
+fn check_laev2_real<T: Elem + num_core::traits::Float>(
     rust: fn(T, T, T, &mut T, &mut T, &mut T, &mut T),
     fortran: unsafe extern "C" fn(*const T, *const T, *const T, *mut T, *mut T, *mut T, *mut T),
     vals: &[T],
@@ -13651,7 +13663,7 @@ fn parity_zunmlq() {
 
 #[allow(non_snake_case)]
 mod ffi_bd {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
     use std::os::raw::c_char;
 
     macro_rules! decl {
@@ -15600,7 +15612,7 @@ fn parity_zunmbr() {
 
 #[allow(non_snake_case)]
 mod ffi_aux {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
     use std::os::raw::c_char;
 
     macro_rules! decl {
@@ -16309,7 +16321,7 @@ fn parity_zla_lin_berr() {
 
 #[allow(non_snake_case)]
 mod ffi_k {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
     use std::os::raw::c_char;
 
     macro_rules! decl {
@@ -17336,11 +17348,7 @@ fn check_laln2<R: Elem + RealScalar>(rust: RLaln2<R>, fortran: FLaln2<R>, smin_b
             for ltrans in [false, true] {
                 for trial in 0..80 {
                     let mut rng = Rng::new(seed + (na * 100 + nw * 10) as u64 + trial as u64);
-                    let (lda, ldb, ldx) = (
-                        2 + (trial % 2) as i32,
-                        2 + (trial % 3) as i32,
-                        2 + (trial % 2) as i32,
-                    );
+                    let (lda, ldb, ldx) = (2 + (trial % 2), 2 + (trial % 3), 2 + (trial % 2));
                     let mut a = rand_mat::<R>(&mut rng, lda as usize, 2);
                     match trial % 6 {
                         1 => {
@@ -17489,10 +17497,10 @@ fn check_lasy2<R: Elem + RealScalar>(rust: RLasy2<R>, fortran: FLasy2<R>, seed: 
                                 seed + (n1 * 100 + n2 * 10 + isgn + 1) as u64 + trial as u64,
                             );
                             let (ldtl, ldtr, ldb, ldx) = (
-                                2 + (trial % 2) as i32,
-                                2 + (trial % 3) as i32,
-                                2 + (trial % 2) as i32,
-                                2 + (trial % 3) as i32,
+                                2 + (trial % 2),
+                                2 + (trial % 3),
+                                2 + (trial % 2),
+                                2 + (trial % 3),
                             );
                             let mut tl = rand_mat::<R>(&mut rng, ldtl as usize, 2);
                             let mut tr = rand_mat::<R>(&mut rng, ldtr as usize, 2);
@@ -17614,7 +17622,7 @@ fn check_laqr1_real<R: Elem + RealScalar>(
     for n in [2i32, 3] {
         for trial in 0..120 {
             let mut rng = Rng::new(seed + (n * 100) as u64 + trial as u64);
-            let ldh = n + (trial % 3) as i32;
+            let ldh = n + (trial % 3);
             let mut h = rand_mat::<R>(&mut rng, ldh as usize, n as usize);
             if trial % 6 == 1 {
                 for v in h.iter_mut() {
@@ -17688,7 +17696,7 @@ fn check_laqr1_complex<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
     for n in [2i32, 3] {
         for trial in 0..120 {
             let mut rng = Rng::new(seed + (n * 100) as u64 + trial as u64);
-            let ldh = n + (trial % 3) as i32;
+            let ldh = n + (trial % 3);
             let mut h = rand_mat::<T>(&mut rng, ldh as usize, n as usize);
             if trial % 6 == 1 {
                 for v in h.iter_mut() {
@@ -17800,7 +17808,7 @@ fn parity_dlasdt() {
 
 #[allow(non_snake_case)]
 mod ffi_svd {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
     use std::os::raw::c_char;
 
     unsafe extern "C" {
@@ -17975,18 +17983,7 @@ fn check_gesvd_big<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
         (J::Leading, J::Leading),
         (J::Leading, J::Overwrite),
     ];
-    check_gesvd_on(
-        &rust,
-        &fortran,
-        ws,
-        1.0,
-        1.0,
-        seed,
-        big,
-        Some(&pairs),
-        1,
-        50,
-    );
+    check_gesvd_on(rust, fortran, ws, 1.0, 1.0, seed, big, Some(&pairs), 1, 50);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -18051,7 +18048,7 @@ fn check_gesvd_on<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                         _ => 1.0,
                     };
                     for x in a0.iter_mut() {
-                        *x = *x * T::from_f64(scale);
+                        *x *= T::from_f64(scale);
                     }
                     match kind {
                         3 => {
@@ -18331,7 +18328,7 @@ fn parity_zgesvd() {
 
 #[allow(non_snake_case)]
 mod ffi_eig {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
     use std::os::raw::c_char;
 
     unsafe extern "C" {
@@ -19746,7 +19743,7 @@ fn ql_reflectors<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
 ) -> (Vec<T>, Vec<T>) {
     let mut a = rand_mat::<T>(rng, lda as usize, n.max(1) as usize);
     for x in a.iter_mut() {
-        *x = *x * T::from_f64(0.3);
+        *x *= T::from_f64(0.3);
     }
     let mut tau = vec![zero::<T>(); k.max(1) as usize];
     for i in 1..=k {
@@ -19970,7 +19967,7 @@ fn check_orgtr<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
             let lda = n.max(1) + 2;
             let mut a0 = rand_mat::<T>(&mut rng, lda as usize, n.max(1) as usize);
             for x in a0.iter_mut() {
-                *x = *x * T::from_f64(0.3);
+                *x *= T::from_f64(0.3);
             }
             // Reflector i of a sytrd result: Upper stores v(1:i-1) in A(1:i-1,i+1);
             // Lower stores v(i+2:n) in A(i+2:n,i).
@@ -20214,7 +20211,7 @@ fn check_syev<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                             continue;
                         }
                         let mut rng = Rng::new(seed + (n * 13 + kind) as u64);
-                        let lda = n.max(1) + (kind as i32 % 2) * 2;
+                        let lda = n.max(1) + (kind % 2) * 2;
                         let mut a0 = rand_mat::<T>(&mut rng, lda as usize, n.max(1) as usize);
                         let scale = match kind {
                             1 => tiny,
@@ -20222,7 +20219,7 @@ fn check_syev<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                             _ => 1.0,
                         };
                         for x in a0.iter_mut() {
-                            *x = *x * T::from_f64(scale);
+                            *x *= T::from_f64(scale);
                         }
                         if kind == 3 {
                             // diagonal matrix
@@ -20280,8 +20277,7 @@ fn check_syev<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
 
 #[test]
 fn parity_ssyev() {
-    let rust: RSyev<f32, f32> =
-        Box::new(|j, u, n, a, lda, w, work| lapack_rs::syev::ssyev(j, u, n, a, lda, w, work));
+    let rust: RSyev<f32, f32> = Box::new(lapack_rs::syev::ssyev);
     let fortran: FSyev<f32, f32> = Box::new(|j, u, n, a, lda, w, work, lw| {
         let mut info = 0;
         unsafe {
@@ -20313,8 +20309,7 @@ fn parity_ssyev() {
 }
 #[test]
 fn parity_dsyev() {
-    let rust: RSyev<f64, f64> =
-        Box::new(|j, u, n, a, lda, w, work| lapack_rs::syev::dsyev(j, u, n, a, lda, w, work));
+    let rust: RSyev<f64, f64> = Box::new(lapack_rs::syev::dsyev);
     let fortran: FSyev<f64, f64> = Box::new(|j, u, n, a, lda, w, work, lw| {
         let mut info = 0;
         unsafe {
@@ -20593,7 +20588,7 @@ fn check_lasd8<R: Elem + RealScalar>(rust: RLasd8<R>, fortran: FLasd8<R>, seed: 
                 let z0: Vec<f64> = (0..kk).map(|_| rng.nonzero()).collect();
                 let vf0: Vec<f64> = (0..kk).map(|_| rng.unit()).collect();
                 let vl0: Vec<f64> = (0..kk).map(|_| rng.unit()).collect();
-                let lddifr = k + (trial % 3) as i32;
+                let lddifr = k + (trial % 3);
                 let mkr = |v: &[f64]| -> Vec<R> { v.iter().map(|&x| c(x)).collect() };
                 let (z0, vf0, vl0, ds0) = (mkr(&z0), mkr(&vf0), mkr(&vl0), mkr(&dsig));
                 let init = |len: usize| vec![c(-7.0); len];
@@ -22520,7 +22515,7 @@ fn parity_zlarcm() {
 
 #[allow(non_snake_case)]
 mod ffi_sdd {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
     use std::os::raw::c_char;
 
     unsafe extern "C" {
@@ -22670,7 +22665,7 @@ fn check_gesdd_on<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                     _ => 1.0,
                 };
                 for x in a0.iter_mut() {
-                    *x = *x * T::from_f64(scale);
+                    *x *= T::from_f64(scale);
                 }
                 match kind {
                     3 => {
@@ -22998,7 +22993,7 @@ fn gesdd_argument_errors() {
 
 #[allow(non_snake_case)]
 mod ffi_hess {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
     use std::os::raw::c_char;
 
     unsafe extern "C" {
@@ -26150,7 +26145,7 @@ fn check_laqr2<R: Elem + RealScalar>(
                             _ => 1e-6,
                         };
                         let idx = (kwtop_ as usize - 2) * ldh as usize + (kwtop_ as usize - 1);
-                        h0[idx] = h0[idx] * R::from_f64(scale);
+                        h0[idx] *= R::from_f64(scale);
                     }
                     let ldz = n + 2;
                     let z0 = rand_mat::<R>(&mut rng, ldz as usize, nu);
@@ -26566,7 +26561,7 @@ fn check_claqr2<T: Elem>(
                             _ => 1e-6,
                         };
                         let idx = (kwtop_ as usize - 2) * ldh as usize + (kwtop_ as usize - 1);
-                        h0[idx] = h0[idx] * T::from_f64(scale);
+                        h0[idx] *= T::from_f64(scale);
                     }
                     let ldz = n + 2;
                     let z0 = rand_mat::<T>(&mut rng, ldz as usize, nu);
@@ -27469,7 +27464,7 @@ fn check_latrs<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                                 4 => {
                                     // Huge matrix entries: column norms above BIGNUM/2.
                                     for x in a0.iter_mut() {
-                                        *x = *x * T::from_f64(big * big);
+                                        *x *= T::from_f64(big * big);
                                     }
                                 }
                                 7 => {
@@ -27496,7 +27491,7 @@ fn check_latrs<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                             let mut x0 = rand_mat::<T>(&mut rng, n, 1);
                             if kind == 5 {
                                 for x in x0.iter_mut() {
-                                    *x = *x * T::from_f64(big);
+                                    *x *= T::from_f64(big);
                                 }
                             }
                             // CNORM: when `normin` the caller supplies the true column norms.
@@ -27796,12 +27791,12 @@ fn geev_matrix<T: Elem>(
     match kind {
         1 => {
             for x in a.iter_mut() {
-                *x = *x * T::from_f64(tiny);
+                *x *= T::from_f64(tiny);
             }
         }
         2 => {
             for x in a.iter_mut() {
-                *x = *x * T::from_f64(huge);
+                *x *= T::from_f64(huge);
             }
         }
         3 => {
@@ -28161,7 +28156,7 @@ fn parity_zgeev() {
 // ===========================================================================
 #[allow(non_snake_case)]
 mod ffi_gen {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
     use std::os::raw::c_char;
 
     unsafe extern "C" {
@@ -53047,10 +53042,10 @@ fn check_trsyl<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                             let mut c = rand_mat::<T>(&mut rng, ldc, n);
                             if kind == 1 {
                                 for x in a.iter_mut().chain(b.iter_mut()) {
-                                    *x = *x * T::from_f64(tiny);
+                                    *x *= T::from_f64(tiny);
                                 }
                                 for x in c.iter_mut() {
-                                    *x = *x * T::from_f64(huge);
+                                    *x *= T::from_f64(huge);
                                 }
                             }
                             if kind == 2 {
@@ -53237,16 +53232,16 @@ fn check_laqtr<R: Elem + RealScalar>(
                             1 => {
                                 for j in 0..n {
                                     for i in 0..=j {
-                                        t[j * ldt + i] = t[j * ldt + i] * R::from_f64(tiny);
+                                        t[j * ldt + i] *= R::from_f64(tiny);
                                     }
                                 }
                                 for v in x.iter_mut() {
-                                    *v = *v * R::from_f64(mid);
+                                    *v *= R::from_f64(mid);
                                 }
                             }
                             2 => {
                                 for v in x.iter_mut() {
-                                    *v = *v * R::from_f64(huge);
+                                    *v *= R::from_f64(huge);
                                 }
                             }
                             3 => {
@@ -55771,7 +55766,7 @@ fn check_apply<T: Elem + Scalar>(
                             let mut tau = rand_mat::<T>(&mut rng, nq.max(1) as usize, 1);
                             // Keep the (non-unitary) products finite.
                             for x in tau.iter_mut() {
-                                *x = *x * T::from_f64(1.0 / f64::from(nq.max(1)));
+                                *x *= T::from_f64(1.0 / f64::from(nq.max(1)));
                             }
                             let c0 = rand_mat::<T>(&mut rng, ldc as usize, n.max(1) as usize);
                             let w0: Vec<T> = (0..lwork as usize)
@@ -56077,14 +56072,14 @@ fn check_lagt<R: Elem + RealScalar>(
                     }
                     3 => {
                         for x in a.iter_mut() {
-                            *x = *x * R::from_f64(1e-30);
+                            *x *= R::from_f64(1e-30);
                         }
                         lambda = R::zero();
                     }
                     4 => {
                         // small multipliers: no row interchanges
                         for x in c.iter_mut() {
-                            *x = *x * R::from_f64(1e-3);
+                            *x *= R::from_f64(1e-3);
                         }
                     }
                     5 => {
@@ -56163,7 +56158,7 @@ fn check_lagt<R: Elem + RealScalar>(
                         nonzero_info += 1;
                     }
                 }
-                tol = tol * R::one();
+                tol *= R::one();
                 let _ = tol;
             }
         }
@@ -56216,7 +56211,7 @@ fn tridiag<R: Elem + RealScalar>(rng: &mut Rng, n: usize, kind: usize) -> (Vec<R
                 *x = R::from_f64(0.5);
             }
             for x in e.iter_mut() {
-                *x = *x * R::from_f64(1e-4);
+                *x *= R::from_f64(1e-4);
             }
         }
         3 => {
@@ -56446,7 +56441,7 @@ fn parity_laebz_for<R: Elem + RealScalar>(rust: RLaebz<R>, fortran: FLaebz<R>, s
                 for x in &e2[..n - 1] {
                     pivmin = pivmin.max(*x);
                 }
-                pivmin = pivmin * R::from_f64(f64::MIN_POSITIVE.max(1e-30));
+                pivmin *= R::from_f64(f64::MIN_POSITIVE.max(1e-30));
                 let minp = 3usize;
                 let mmax = 24usize;
                 // initial intervals
@@ -56899,8 +56894,8 @@ fn check_syevx<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                                 let mut rng = Rng::new(seed + (n * 13 + kind as i32) as u64);
                                 let mut a0 = rand_mat::<T>(&mut rng, ld, k1);
                                 match kind {
-                                    1 => a0.iter_mut().for_each(|x| *x = *x * T::from_f64(tiny)),
-                                    2 => a0.iter_mut().for_each(|x| *x = *x * T::from_f64(huge)),
+                                    1 => a0.iter_mut().for_each(|x| *x *= T::from_f64(tiny)),
+                                    2 => a0.iter_mut().for_each(|x| *x *= T::from_f64(huge)),
                                     3 => {
                                         for j in 0..nu {
                                             for i in 0..nu {
@@ -57186,9 +57181,9 @@ fn check_laed4<R: Elem + RealScalar>(
                         1 => 1e-3,
                         2 => 1e-6,
                         3 => 5.0,
-                        _ => 0.05 + (rng.unit().abs() as f64) * 2.0,
+                        _ => 0.05 + rng.unit().abs() * 2.0,
                     };
-                    cur = cur + R::from_f64(gap);
+                    cur += R::from_f64(gap);
                     d.push(cur);
                 }
                 let mut z: Vec<R> = (0..n).map(|_| R::sample(&mut rng)).collect();
@@ -57196,24 +57191,24 @@ fn check_laed4<R: Elem + RealScalar>(
                     4 => {
                         for (i, x) in z.iter_mut().enumerate() {
                             if i % 2 == 1 {
-                                *x = *x * R::from_f64(1e-4);
+                                *x *= R::from_f64(1e-4);
                             }
                         }
                     }
                     5 => {
                         for x in z.iter_mut() {
-                            *x = *x * R::from_f64(1e-3);
+                            *x *= R::from_f64(1e-3);
                         }
                     }
                     6 => {
-                        z[n / 2] = z[n / 2] * R::from_f64(100.0);
+                        z[n / 2] *= R::from_f64(100.0);
                     }
                     _ => {}
                 }
                 let norm = z.iter().fold(R::zero(), |s, &x| s + x * x).sqrt();
                 if norm > R::zero() {
                     for x in z.iter_mut() {
-                        *x = *x / norm;
+                        *x /= norm;
                     }
                 }
                 let rho = R::from_f64([0.05, 0.5, 1.0, 3.0, 20.0, 1e-3][rep]);
@@ -57346,7 +57341,7 @@ fn check_laed2<R: Elem + RealScalar>(
     let mut deflated = 0;
     let mut cases = 0;
     for &n in &[2usize, 3, 4, 5, 8, 11, 20] {
-        for n1 in [1.min(n / 2).max(1), n / 2] {
+        for n1 in [1, n / 2] {
             for kind in 0..3usize {
                 for zk in 0..4usize {
                     for rho_sign in [1.0, -1.0, 1e-12] {
@@ -57363,7 +57358,7 @@ fn check_laed2<R: Elem + RealScalar>(
                                     }
                                 }
                             }
-                            2 => z0.iter_mut().for_each(|x| *x = *x * R::from_f64(1e-12)),
+                            2 => z0.iter_mut().for_each(|x| *x *= R::from_f64(1e-12)),
                             3 => z0[0] = R::zero(),
                             _ => {}
                         }
@@ -57510,9 +57505,7 @@ fn laed1_input<R: Elem + RealScalar>(
         let vals: Vec<R> = (0..len)
             .map(|k| p.d[lo + (p.indxq[lo + k] as usize - 1)])
             .collect();
-        for k in 0..len {
-            d[lo + k] = vals[k];
-        }
+        d[lo..lo + len].copy_from_slice(&vals[..len]);
     }
     // Make INDXQ the identity (D already sorted per half).
     let indxq: Vec<i32> = (0..n)
@@ -57530,7 +57523,7 @@ fn laed1_input<R: Elem + RealScalar>(
 fn check_laed1<R: Elem + RealScalar>(name: &str, rust: RLaed1<R>, fortran: FLaed1<R>, seed: u64) {
     let mut cases = 0;
     for &n in &[2usize, 3, 4, 5, 8, 11, 20] {
-        for cut in [1usize.min(n / 2).max(1), n / 2] {
+        for cut in [1, n / 2] {
             for kind in 0..3usize {
                 for rho_s in [0.6, -0.6, 1e-14] {
                     let mut rng = Rng::new(seed + (n * 29 + cut * 3 + kind) as u64);
@@ -57951,8 +57944,8 @@ fn check_syevd<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                         let ld = k1 + (kind % 2);
                         let mut a0 = rand_mat::<T>(&mut rng, ld, k1);
                         match kind {
-                            1 => a0.iter_mut().for_each(|x| *x = *x * T::from_f64(tiny)),
-                            2 => a0.iter_mut().for_each(|x| *x = *x * T::from_f64(huge)),
+                            1 => a0.iter_mut().for_each(|x| *x *= T::from_f64(tiny)),
+                            2 => a0.iter_mut().for_each(|x| *x *= T::from_f64(huge)),
                             3 => {
                                 for j in 0..nu {
                                     for i in 0..nu {
@@ -58522,8 +58515,8 @@ fn check_stevx<R: Elem + RealScalar>(
                         let (mut d0, mut e0) = tridiag::<R>(&mut rng, nu, kind.min(4));
                         let sc = match kind {
                             5 => {
-                                d0.iter_mut().for_each(|x| *x = *x * R::from_f64(tiny));
-                                e0.iter_mut().for_each(|x| *x = *x * R::from_f64(tiny));
+                                d0.iter_mut().for_each(|x| *x *= R::from_f64(tiny));
+                                e0.iter_mut().for_each(|x| *x *= R::from_f64(tiny));
                                 tiny
                             }
                             _ => 1.0,
@@ -58719,11 +58712,9 @@ fn check_bdsvdx<R: Elem + RealScalar>(
                             5 => {
                                 e0.iter_mut().for_each(|x| *x = R::zero());
                             }
-                            6 => {
-                                if nu > 3 {
-                                    d0[1] = R::zero();
-                                    d0[2] = R::zero();
-                                }
+                            6 if nu > 3 => {
+                                d0[1] = R::zero();
+                                d0[2] = R::zero();
                             }
                             _ => {}
                         }
@@ -58925,7 +58916,7 @@ fn check_gesvdx<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                                 2 => huge,
                                 _ => 1.0,
                             };
-                            a0.iter_mut().for_each(|x| *x = *x * T::from_f64(scale));
+                            a0.iter_mut().for_each(|x| *x *= T::from_f64(scale));
                             if kind == 3 {
                                 for i in 0..mu {
                                     a0[i] = T::zero();
@@ -60405,7 +60396,7 @@ fn check_gesvj_c<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                         let v0: Vec<T> = (0..ldv * vcols).map(|_| T::sample(&mut rng)).collect();
                         let lwork = m + n + 3;
                         let lrwork = 6.max(n) + 3;
-                        let mut wk0 = vec![T::from_f64(0.25); lwork];
+                        let wk0 = vec![T::from_f64(0.25); lwork];
                         let mut rw0 = vec![R::from_f64(0.25); lrwork];
                         if jobu == JacobiU::Control {
                             rw0[0] = R::from_f64(4.0);
@@ -60621,7 +60612,7 @@ fn qp3_matrix<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                 }
             }
         }
-        5 | 6 | 7 => {
+        5..=7 => {
             // nearly dependent columns
             let single = std::mem::size_of::<R>() == 4;
             let eps = match (kind, single) {
@@ -61039,7 +61030,7 @@ fn parity_geqp3() {
     check_geqp3::<Complex<f32>, f32>(
         "cgeqp3",
         true,
-        Box::new(|m, n, a, lda, jp, t, w, rw| g::cgeqp3(m, n, a, lda, jp, t, w, rw)),
+        Box::new(g::cgeqp3),
         Box::new(|m, n, a, lda, jp, t, w, lw, rw, info| unsafe {
             ffi_gen::cgeqp3_(
                 &m,
@@ -61060,7 +61051,7 @@ fn parity_geqp3() {
     check_geqp3::<Complex<f64>, f64>(
         "zgeqp3",
         true,
-        Box::new(|m, n, a, lda, jp, t, w, rw| g::zgeqp3(m, n, a, lda, jp, t, w, rw)),
+        Box::new(g::zgeqp3),
         Box::new(|m, n, a, lda, jp, t, w, lw, rw, info| unsafe {
             ffi_gen::zgeqp3_(
                 &m,
@@ -61158,7 +61149,7 @@ fn tri_matrix<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
             let mut z = a[i + j * lda].scale_real(R::from_f64(s));
             if i == j && kind != 4 && kind != 7 {
                 // keep the diagonal comfortably nonzero
-                z = z + T::from_f64(1.5);
+                z += T::from_f64(1.5);
             }
             a[i + j * lda] = z;
         }
@@ -61536,7 +61527,7 @@ fn check_gejsv<R: Elem + RealScalar>(
         i32,
         i32,
     ) -> (usize, usize),
-    big: f64,
+    _big: f64,
     seed: u64,
 ) {
     use lapack_rs::options::{JsvAccuracy, JsvLeft, JsvRange, JsvRight};
@@ -61577,10 +61568,8 @@ fn check_gejsv<R: Elem + RealScalar>(
                                     if transpose && m != n {
                                         continue;
                                     }
-                                    let mut rng = Rng::new(
-                                        seed + (m * 31 + n * 7 + kind * 3) as u64
-                                            + cases as u64 * 0,
-                                    );
+                                    let mut rng =
+                                        Rng::new(seed + (m * 31 + n * 7 + kind * 3) as u64);
                                     let lda = m + 1;
                                     let a0: Vec<R> = qp3_matrix(&mut rng, m, n, lda, kind);
                                     let (lwmin, iwlen) =
@@ -62177,7 +62166,7 @@ fn lu_matrix<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
         4 => {
             // diagonally dominant: no pivoting needed
             for j in 0..n.min(m) {
-                a[j + j * lda] = a[j + j * lda] + T::from_f64(10.0);
+                a[j + j * lda] += T::from_f64(10.0);
             }
         }
         _ => {}
@@ -62445,7 +62434,7 @@ fn tri_input<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
 ) -> Vec<T> {
     let mut a: Vec<T> = (0..lda * n).map(|_| T::sample(rng)).collect();
     for j in 0..n {
-        a[j + j * lda] = a[j + j * lda] + T::from_f64(if kind == 3 { 0.2 } else { 2.0 });
+        a[j + j * lda] += T::from_f64(if kind == 3 { 0.2 } else { 2.0 });
     }
     if kind == 1 && n > 2 {
         a[(n / 2) + (n / 2) * lda] = T::zero();
@@ -62524,14 +62513,14 @@ fn check_tri<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
         &FortranArray<i32>,
         &mut FortranArray<T>,
     ) -> lapack_rs::error::Result<i32>,
-    r_getrf: fn(
+    _r_getrf: fn(
         i32,
         i32,
         &mut FortranArray<T>,
         i32,
         &mut FortranArray<i32>,
     ) -> lapack_rs::error::Result<i32>,
-    r_potrf: fn(
+    _r_potrf: fn(
         lapack_rs::options::Uplo,
         i32,
         &mut FortranArray<T>,
@@ -62715,11 +62704,11 @@ fn check_tri<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                     for i in 0..n {
                         let mut acc = T::zero();
                         for k in 0..n.min(6) {
-                            acc = acc + a0[i + k * lda].conjugate() * a0[j + k * lda];
+                            acc += a0[i + k * lda].conjugate() * a0[j + k * lda];
                         }
                         spd[i + j * lda] = acc;
                     }
-                    spd[j + j * lda] = spd[j + j * lda] + T::from_f64(3.0);
+                    spd[j + j * lda] += T::from_f64(3.0);
                 }
                 let mut fac = spd.clone();
                 let mut info_fac = 0;
@@ -63016,7 +63005,7 @@ fn check_con<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
             match kind {
                 1 => {
                     for j in 0..n {
-                        a0[j + j * lda] = a0[j + j * lda] + T::from_f64(10.0);
+                        a0[j + j * lda] += T::from_f64(10.0);
                     }
                 }
                 2 => {
@@ -64059,8 +64048,7 @@ fn check_rfs<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                 let (ni, nr, ldai) = (n as i32, nrhs as i32, lda as i32);
                 let mut a0: Vec<T> = (0..lda * n.max(1)).map(|_| T::sample(&mut rng)).collect();
                 for j in 0..n {
-                    a0[j + j * lda] =
-                        a0[j + j * lda] + T::from_f64(if kind == 3 { 0.3 } else { 4.0 });
+                    a0[j + j * lda] += T::from_f64(if kind == 3 { 0.3 } else { 4.0 });
                 }
                 if kind == 2 {
                     for x in &mut a0 {
@@ -64115,7 +64103,7 @@ fn check_rfs<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                             };
                         }
                         for v in &mut x0 {
-                            *v = *v + T::from_f64(1e-3).scale_real(R::from_f64(1.0));
+                            *v += T::from_f64(1e-3).scale_real(R::from_f64(1.0));
                         }
                         let case = format!("gerfs n={n} nrhs={nrhs} kind={kind} {trans:?}");
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
@@ -64210,11 +64198,11 @@ fn check_rfs<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                     for i in 0..n {
                         let mut acc = T::zero();
                         for k in 0..n.min(6) {
-                            acc = acc + a0[i + k * lda].conjugate() * a0[j + k * lda];
+                            acc += a0[i + k * lda].conjugate() * a0[j + k * lda];
                         }
                         spd[i + j * lda] = acc;
                     }
-                    spd[j + j * lda] = spd[j + j * lda] + T::from_f64(3.0);
+                    spd[j + j * lda] += T::from_f64(3.0);
                 }
                 for uplo in [Uplo::Upper, Uplo::Lower] {
                     let uc = uplo.to_char() as i8;
@@ -64899,7 +64887,7 @@ fn check_svx<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                 let lda = n + 1;
                 let mut a0: Vec<T> = (0..lda * n.max(1)).map(|_| T::sample(&mut rng)).collect();
                 for j in 0..n {
-                    a0[j + j * lda] = a0[j + j * lda] + T::from_f64(3.0);
+                    a0[j + j * lda] += T::from_f64(3.0);
                 }
                 match kind {
                     1 => {
@@ -65110,12 +65098,11 @@ fn check_svx<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                     for i in 0..n {
                         let mut acc = T::zero();
                         for k in 0..n.min(6) {
-                            acc = acc + a0[i + k * lda].conjugate() * a0[j + k * lda];
+                            acc += a0[i + k * lda].conjugate() * a0[j + k * lda];
                         }
                         spd[i + j * lda] = acc;
                     }
-                    spd[j + j * lda] =
-                        spd[j + j * lda] + T::from_f64(if kind == 3 { 1e-9 } else { 2.0 });
+                    spd[j + j * lda] += T::from_f64(if kind == 3 { 1e-9 } else { 2.0 });
                 }
                 if kind == 1 {
                     for j in 0..n {
@@ -65824,7 +65811,7 @@ fn check_gt<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
             let mut rng = Rng::new(seed + (n * 13 + kind) as u64);
             let mut dl0: Vec<T> = (0..n).map(|_| T::sample(&mut rng)).collect();
             let mut d0: Vec<T> = (0..n).map(|_| T::sample(&mut rng)).collect();
-            let mut du0: Vec<T> = (0..n).map(|_| T::sample(&mut rng)).collect();
+            let du0: Vec<T> = (0..n).map(|_| T::sample(&mut rng)).collect();
             match kind {
                 // diagonally dominant: no pivoting
                 1 => d0
@@ -66147,7 +66134,7 @@ fn check_gt_expert_s(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -66485,7 +66472,7 @@ fn check_gt_expert_d(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -66821,7 +66808,7 @@ fn check_gt_expert_c(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -67157,7 +67144,7 @@ fn check_gt_expert_z(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -67377,7 +67364,7 @@ fn parity_tridiagonal_expert() {
 
 #[allow(clippy::too_many_lines)]
 fn check_pt_s(seed: u64) -> usize {
-    use lapack_rs::options::{Fact, Norm, Uplo};
+    use lapack_rs::options::{Fact, Norm};
     type T = f32;
     type R = f32;
     let fr = |v: &Vec<R>| FortranArray::new(v, &[v.len().max(1)]);
@@ -67391,9 +67378,9 @@ fn check_pt_s(seed: u64) -> usize {
                 .collect();
             let e0: Vec<T> = (0..n).map(|_| T::sample(&mut rng)).collect();
             match kind {
-                1 => d0.iter_mut().for_each(|x| *x = *x * R::from_f64(30.0)),
+                1 => d0.iter_mut().for_each(|x| *x *= R::from_f64(30.0)),
                 2 => d0[n / 2] = R::from_f64(-1.0),
-                3 => d0.iter_mut().for_each(|x| *x = *x * R::from_f64(0.3)),
+                3 => d0.iter_mut().for_each(|x| *x *= R::from_f64(0.3)),
                 4 => d0[n - 1] = R::from_f64(0.0),
                 5 => d0[0] = R::from_f64(0.0),
                 _ => {}
@@ -67477,7 +67464,7 @@ fn check_pt_s(seed: u64) -> usize {
                         )
                     };
                     for v in x0.iter_mut() {
-                        *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                        *v += T::from_f64(1e-4) * T::sample(&mut rng);
                     }
                     let w0: Vec<R> = (0..2 * wlen)
                         .map(|i| R::from_f64(0.75 + i as f64))
@@ -67649,7 +67636,7 @@ fn check_pt_s(seed: u64) -> usize {
 
 #[allow(clippy::too_many_lines)]
 fn check_pt_d(seed: u64) -> usize {
-    use lapack_rs::options::{Fact, Norm, Uplo};
+    use lapack_rs::options::{Fact, Norm};
     type T = f64;
     type R = f64;
     let fr = |v: &Vec<R>| FortranArray::new(v, &[v.len().max(1)]);
@@ -67663,9 +67650,9 @@ fn check_pt_d(seed: u64) -> usize {
                 .collect();
             let e0: Vec<T> = (0..n).map(|_| T::sample(&mut rng)).collect();
             match kind {
-                1 => d0.iter_mut().for_each(|x| *x = *x * R::from_f64(30.0)),
+                1 => d0.iter_mut().for_each(|x| *x *= R::from_f64(30.0)),
                 2 => d0[n / 2] = R::from_f64(-1.0),
-                3 => d0.iter_mut().for_each(|x| *x = *x * R::from_f64(0.3)),
+                3 => d0.iter_mut().for_each(|x| *x *= R::from_f64(0.3)),
                 4 => d0[n - 1] = R::from_f64(0.0),
                 5 => d0[0] = R::from_f64(0.0),
                 _ => {}
@@ -67749,7 +67736,7 @@ fn check_pt_d(seed: u64) -> usize {
                         )
                     };
                     for v in x0.iter_mut() {
-                        *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                        *v += T::from_f64(1e-4) * T::sample(&mut rng);
                     }
                     let w0: Vec<R> = (0..2 * wlen)
                         .map(|i| R::from_f64(0.75 + i as f64))
@@ -67935,9 +67922,9 @@ fn check_pt_c(seed: u64) -> usize {
                 .collect();
             let e0: Vec<T> = (0..n).map(|_| T::sample(&mut rng)).collect();
             match kind {
-                1 => d0.iter_mut().for_each(|x| *x = *x * R::from_f64(30.0)),
+                1 => d0.iter_mut().for_each(|x| *x *= R::from_f64(30.0)),
                 2 => d0[n / 2] = R::from_f64(-1.0),
-                3 => d0.iter_mut().for_each(|x| *x = *x * R::from_f64(0.3)),
+                3 => d0.iter_mut().for_each(|x| *x *= R::from_f64(0.3)),
                 4 => d0[n - 1] = R::from_f64(0.0),
                 5 => d0[0] = R::from_f64(0.0),
                 _ => {}
@@ -68028,7 +68015,7 @@ fn check_pt_c(seed: u64) -> usize {
                         )
                     };
                     for v in x0.iter_mut() {
-                        *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                        *v += T::from_f64(1e-4) * T::sample(&mut rng);
                     }
                     let w0: Vec<T> = (0..wlen).map(|i| T::from_f64(0.5 + i as f64)).collect();
                     let r0: Vec<R> = (0..wlen).map(|i| R::from_f64(0.75 + i as f64)).collect();
@@ -68223,9 +68210,9 @@ fn check_pt_z(seed: u64) -> usize {
                 .collect();
             let e0: Vec<T> = (0..n).map(|_| T::sample(&mut rng)).collect();
             match kind {
-                1 => d0.iter_mut().for_each(|x| *x = *x * R::from_f64(30.0)),
+                1 => d0.iter_mut().for_each(|x| *x *= R::from_f64(30.0)),
                 2 => d0[n / 2] = R::from_f64(-1.0),
-                3 => d0.iter_mut().for_each(|x| *x = *x * R::from_f64(0.3)),
+                3 => d0.iter_mut().for_each(|x| *x *= R::from_f64(0.3)),
                 4 => d0[n - 1] = R::from_f64(0.0),
                 5 => d0[0] = R::from_f64(0.0),
                 _ => {}
@@ -68316,7 +68303,7 @@ fn check_pt_z(seed: u64) -> usize {
                         )
                     };
                     for v in x0.iter_mut() {
-                        *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                        *v += T::from_f64(1e-4) * T::sample(&mut rng);
                     }
                     let w0: Vec<T> = (0..wlen).map(|i| T::from_f64(0.5 + i as f64)).collect();
                     let r0: Vec<R> = (0..wlen).map(|i| R::from_f64(0.75 + i as f64)).collect();
@@ -68550,7 +68537,7 @@ fn check_gb_s(seed: u64) -> usize {
             if kind == 4 {
                 // pivots below the safe minimum, where 1/pivot would overflow
                 for v in &mut ab0 {
-                    *v = *v * T::from_f64(1e-39);
+                    *v *= T::from_f64(1e-39);
                 }
             }
             let mn = m.min(n);
@@ -68753,7 +68740,7 @@ fn check_gb_d(seed: u64) -> usize {
             if kind == 4 {
                 // pivots below the safe minimum, where 1/pivot would overflow
                 for v in &mut ab0 {
-                    *v = *v * T::from_f64(1e-310);
+                    *v *= T::from_f64(1e-310);
                 }
             }
             let mn = m.min(n);
@@ -68956,7 +68943,7 @@ fn check_gb_c(seed: u64) -> usize {
             if kind == 4 {
                 // pivots below the safe minimum, where 1/pivot would overflow
                 for v in &mut ab0 {
-                    *v = *v * T::from_f64(1e-39);
+                    *v *= T::from_f64(1e-39);
                 }
             }
             let mn = m.min(n);
@@ -69159,7 +69146,7 @@ fn check_gb_z(seed: u64) -> usize {
             if kind == 4 {
                 // pivots below the safe minimum, where 1/pivot would overflow
                 for v in &mut ab0 {
-                    *v = *v * T::from_f64(1e-310);
+                    *v *= T::from_f64(1e-310);
                 }
             }
             let mn = m.min(n);
@@ -69512,7 +69499,7 @@ fn check_gb_expert_s(seed: u64) -> usize {
     type T = f32;
     type R = f32;
     let fr = |v: &Vec<R>| FortranArray::new(v, &[v.len().max(1)]);
-    let ft = |v: &Vec<T>| FortranArray::new(v, &[v.len().max(1)]);
+    let _ft = |v: &Vec<T>| FortranArray::new(v, &[v.len().max(1)]);
     let mut cases = 0;
     let shapes: [(usize, usize, usize); 10] = [
         (1, 0, 0),
@@ -69869,7 +69856,7 @@ fn check_gb_expert_s(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -70087,7 +70074,7 @@ fn check_gb_expert_d(seed: u64) -> usize {
     type T = f64;
     type R = f64;
     let fr = |v: &Vec<R>| FortranArray::new(v, &[v.len().max(1)]);
-    let ft = |v: &Vec<T>| FortranArray::new(v, &[v.len().max(1)]);
+    let _ft = |v: &Vec<T>| FortranArray::new(v, &[v.len().max(1)]);
     let mut cases = 0;
     let shapes: [(usize, usize, usize); 10] = [
         (1, 0, 0),
@@ -70444,7 +70431,7 @@ fn check_gb_expert_d(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -70662,7 +70649,7 @@ fn check_gb_expert_c(seed: u64) -> usize {
     type T = Complex<f32>;
     type R = f32;
     let fr = |v: &Vec<R>| FortranArray::new(v, &[v.len().max(1)]);
-    let ft = |v: &Vec<T>| FortranArray::new(v, &[v.len().max(1)]);
+    let _ft = |v: &Vec<T>| FortranArray::new(v, &[v.len().max(1)]);
     let mut cases = 0;
     let shapes: [(usize, usize, usize); 10] = [
         (1, 0, 0),
@@ -71019,7 +71006,7 @@ fn check_gb_expert_c(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -71237,7 +71224,7 @@ fn check_gb_expert_z(seed: u64) -> usize {
     type T = Complex<f64>;
     type R = f64;
     let fr = |v: &Vec<R>| FortranArray::new(v, &[v.len().max(1)]);
-    let ft = |v: &Vec<T>| FortranArray::new(v, &[v.len().max(1)]);
+    let _ft = |v: &Vec<T>| FortranArray::new(v, &[v.len().max(1)]);
     let mut cases = 0;
     let shapes: [(usize, usize, usize); 10] = [
         (1, 0, 0),
@@ -71594,7 +71581,7 @@ fn check_gb_expert_z(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -71854,7 +71841,7 @@ fn pb_matrix<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
         // an imaginary part on the diagonal, which the Hermitian routines ignore
         let z = T::sample(rng);
         let im = z - T::from_real(z.real_part());
-        ab[drow + j * ldab] = ab[drow + j * ldab] + im.scale_real(R::from_f64(0.01));
+        ab[drow + j * ldab] += im.scale_real(R::from_f64(0.01));
     }
     ab
 }
@@ -72280,7 +72267,7 @@ fn check_pb_expert_s(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -72683,7 +72670,7 @@ fn check_pb_expert_d(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -73086,7 +73073,7 @@ fn check_pb_expert_c(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -73489,7 +73476,7 @@ fn check_pb_expert_z(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -74399,7 +74386,7 @@ fn check_sy_expert_s(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -74821,7 +74808,7 @@ fn check_sy_expert_d(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -75238,7 +75225,7 @@ fn check_sy_expert_csy(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -75655,7 +75642,7 @@ fn check_sy_expert_zsy(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -76072,7 +76059,7 @@ fn check_sy_expert_che(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -76489,7 +76476,7 @@ fn check_sy_expert_zhe(seed: u64) -> usize {
                             )
                         };
                         for v in x0.iter_mut() {
-                            *v = *v + T::from_f64(1e-4) * T::sample(&mut rng);
+                            *v += T::from_f64(1e-4) * T::sample(&mut rng);
                         }
                         let mut x_r = fa(&x0, &[ldb, nrhs]);
                         let mut ferr_r = FortranArray::new(&vec![R::from_f64(-1.0); nrhs], &[nrhs]);
@@ -79166,8 +79153,9 @@ macro_rules! check_geqr {
      $gelq:path, $fgelq:path, $gemlq:path, $fgemlq:path, $qws:path, $lws:path, $seed:expr) => {{
         use lapack_rs::options::{Side, Trans};
         let name: &str = $name;
-        let fi =
-            |x: $t| -> usize { num::ToPrimitive::to_usize(&<$t as Scalar>::real_part(x)).unwrap() };
+        let fi = |x: $t| -> usize {
+            num_core::ToPrimitive::to_usize(&<$t as Scalar>::real_part(x)).unwrap()
+        };
         for lq in [false, true] {
             // plain, short-wide/tall-skinny kernel and degenerate shapes
             for &(m, n) in &[
@@ -79751,8 +79739,9 @@ macro_rules! check_getsls {
     ($name:expr, $t:ty, $complex:expr, $rust:path, $ws:path, $fort:path, $tiny:expr, $huge:expr, $seed:expr) => {{
         use lapack_rs::options::Trans;
         let name: &str = $name;
-        let fi =
-            |x: $t| -> usize { num::ToPrimitive::to_usize(&<$t as Scalar>::real_part(x)).unwrap() };
+        let fi = |x: $t| -> usize {
+            num_core::ToPrimitive::to_usize(&<$t as Scalar>::real_part(x)).unwrap()
+        };
         // mode: 0 plain, 1 tiny A, 2 huge A, 3 tiny B, 4 huge B, 5 zero A, 6 zero column,
         // 7 tiny A and B, 8 huge A and B
         for &(m, n, nrhs, mode) in &[
@@ -79791,7 +79780,7 @@ macro_rules! check_getsls {
                 .collect();
             let sc = |v: &mut Vec<$t>, f: f64| {
                 for x in v.iter_mut() {
-                    *x = *x * <$t as Elem>::from_f64(f);
+                    *x *= <$t as Elem>::from_f64(f);
                 }
             };
             match mode {
@@ -79964,8 +79953,7 @@ macro_rules! check_ggbal {
                                     for i in 0..n {
                                         let e =
                                             (rng.unit() * f64::from($emax) / 2.0).round() as i32;
-                                        m[j * ld + i] =
-                                            m[j * ld + i] * <$t as Elem>::from_f64(10f64.powi(e));
+                                        m[j * ld + i] *= <$t as Elem>::from_f64(10f64.powi(e));
                                     }
                                 }
                             }
@@ -80309,7 +80297,7 @@ macro_rules! check_hgeqz_real {
                             4 if n > 3 => a[at(n / 2 + 1, n / 2)] = <$t as Elem>::from_f64(1e-30),
                             5 => {
                                 for x in b.iter_mut() {
-                                    *x = *x * <$t as Elem>::from_f64(1e-3);
+                                    *x *= <$t as Elem>::from_f64(1e-3);
                                 }
                             }
                             _ => {}
@@ -80481,7 +80469,7 @@ macro_rules! check_hgeqz_cplx {
                             4 if n > 3 => a[at(n / 2 + 1, n / 2)] = <$t as Elem>::from_f64(1e-30),
                             5 => {
                                 for x in b.iter_mut() {
-                                    *x = *x * <$t as Elem>::from_f64(1e-3);
+                                    *x *= <$t as Elem>::from_f64(1e-3);
                                 }
                             }
                             _ => {}
@@ -80605,12 +80593,12 @@ macro_rules! check_tgevc_real {
                     // huge A (kind 4) or huge B (kind 5) to reach the scaling guards
                     let target = if kind == 4 { &mut a } else { &mut b };
                     for x in target.iter_mut() {
-                        *x = *x * <$t as Elem>::from_f64($big);
+                        *x *= <$t as Elem>::from_f64($big);
                     }
                 }
                 if kind == 3 {
                     for x in b.iter_mut() {
-                        *x = *x * <$t as Elem>::from_f64(1e-4);
+                        *x *= <$t as Elem>::from_f64(1e-4);
                     }
                 }
                 let (mut q, mut z) = (vec![zero; ld * n], vec![zero; ld * n]);
@@ -80800,12 +80788,12 @@ macro_rules! check_tgevc_cplx {
                 if kind == 4 || kind == 5 {
                     let target = if kind == 4 { &mut a } else { &mut b };
                     for x in target.iter_mut() {
-                        *x = *x * <$t as Elem>::from_f64($big);
+                        *x *= <$t as Elem>::from_f64($big);
                     }
                 }
                 if kind == 3 {
                     for x in b.iter_mut() {
-                        *x = *x * <$t as Elem>::from_f64(1e-4);
+                        *x *= <$t as Elem>::from_f64(1e-4);
                     }
                 }
                 let (mut q, mut z) = (vec![zero; ld * n], vec![zero; ld * n]);
@@ -81024,17 +81012,17 @@ macro_rules! check_ggev {
                             }
                             3 => {
                                 for x in a.iter_mut() {
-                                    *x = *x * <$t as Elem>::from_f64($big);
+                                    *x *= <$t as Elem>::from_f64($big);
                                 }
                             }
                             4 => {
                                 for x in b.iter_mut() {
-                                    *x = *x * <$t as Elem>::from_f64(1.0 / $big);
+                                    *x *= <$t as Elem>::from_f64(1.0 / $big);
                                 }
                             }
                             5 => {
                                 for x in a.iter_mut() {
-                                    *x = *x * <$t as Elem>::from_f64(1.0 / $big);
+                                    *x *= <$t as Elem>::from_f64(1.0 / $big);
                                 }
                             }
                             _ => {}
@@ -83023,9 +83011,9 @@ fn gen_pair_kind<T: Elem>(
                 b[at(n / 2, j)] = zero;
             }
         }
-        3 => a.iter_mut().for_each(|x| *x = *x * T::from_f64(big)),
-        4 => b.iter_mut().for_each(|x| *x = *x * T::from_f64(1.0 / big)),
-        5 => a.iter_mut().for_each(|x| *x = *x * T::from_f64(1.0 / big)),
+        3 => a.iter_mut().for_each(|x| *x *= T::from_f64(big)),
+        4 => b.iter_mut().for_each(|x| *x *= T::from_f64(1.0 / big)),
+        5 => a.iter_mut().for_each(|x| *x *= T::from_f64(1.0 / big)),
         _ => {}
     }
     (a, b)
@@ -84195,9 +84183,9 @@ fn ggevx_pair<T: Elem + std::ops::Mul<Output = T>>(
                 b[at(0, j)] = zero;
             }
         }
-        3 => a.iter_mut().for_each(|x| *x = *x * T::from_f64(big)),
-        4 => b.iter_mut().for_each(|x| *x = *x * T::from_f64(1.0 / big)),
-        5 => a.iter_mut().for_each(|x| *x = *x * T::from_f64(1.0 / big)),
+        3 => a.iter_mut().for_each(|x| *x *= T::from_f64(big)),
+        4 => b.iter_mut().for_each(|x| *x *= T::from_f64(1.0 / big)),
+        5 => a.iter_mut().for_each(|x| *x *= T::from_f64(1.0 / big)),
         _ => {}
     }
     (a, b)
@@ -84882,7 +84870,6 @@ macro_rules! check_orm22 {
 
 #[test]
 fn parity_orm22() {
-    use lapack_rs::options::Trans;
     use lapack_rs::orm22 as g;
     check_orm22!(
         "s",
@@ -85111,7 +85098,7 @@ macro_rules! check_laqz0_real {
                             for i in j + 1..n {
                                 b0[i + j * ld] = zero;
                             }
-                            b0[j + j * ld] = b0[j + j * ld] + <$t as Elem>::from_f64(2.0);
+                            b0[j + j * ld] += <$t as Elem>::from_f64(2.0);
                         }
                         // reduce to Hessenberg-triangular form on the window
                         {
@@ -85321,7 +85308,7 @@ macro_rules! check_laqz0_cplx {
                             for i in j + 1..n {
                                 b0[i + j * ld] = zero;
                             }
-                            b0[j + j * ld] = b0[j + j * ld] + <$t as Elem>::from_f64(2.0);
+                            b0[j + j * ld] += <$t as Elem>::from_f64(2.0);
                         }
                         {
                             let mut a_h = fa(&a0, &[ld, n]);
@@ -85553,17 +85540,17 @@ macro_rules! check_ggev3 {
                             }
                             3 => {
                                 for x in a.iter_mut() {
-                                    *x = *x * <$t as Elem>::from_f64($big);
+                                    *x *= <$t as Elem>::from_f64($big);
                                 }
                             }
                             4 => {
                                 for x in b.iter_mut() {
-                                    *x = *x * <$t as Elem>::from_f64(1.0 / $big);
+                                    *x *= <$t as Elem>::from_f64(1.0 / $big);
                                 }
                             }
                             5 => {
                                 for x in a.iter_mut() {
-                                    *x = *x * <$t as Elem>::from_f64(1.0 / $big);
+                                    *x *= <$t as Elem>::from_f64(1.0 / $big);
                                 }
                             }
                             _ => {}
@@ -86318,7 +86305,7 @@ fn indef_matrix<T: Elem + Scalar>(n: usize, seed: u64, herm: bool, kind: usize) 
         }
         let d = T::sample(&mut rng);
         a[i + i * n] = if herm {
-            T::from_f64(num::ToPrimitive::to_f64(&d.real_part()).unwrap())
+            T::from_f64(num_core::ToPrimitive::to_f64(&d.real_part()).unwrap())
         } else {
             d
         };
@@ -86335,8 +86322,8 @@ fn indef_matrix<T: Elem + Scalar>(n: usize, seed: u64, herm: bool, kind: usize) 
         // a nearly null row and column: rcond below machine precision
         let k = n / 2;
         for t in 0..n {
-            a[k + t * n] = a[k + t * n] * T::from_f64(1e-18);
-            a[t + k * n] = a[t + k * n] * T::from_f64(1e-18);
+            a[k + t * n] *= T::from_f64(1e-18);
+            a[t + k * n] *= T::from_f64(1e-18);
         }
     }
     if kind == 2 {
@@ -86784,7 +86771,7 @@ fn scaled_spd<T: Elem + Scalar>(n: usize, seed: u64, bad: bool) -> Vec<T> {
         let d: Vec<f64> = (0..n).map(|i| 10f64.powi((i as i32 % 5) * 3 - 6)).collect();
         for j in 0..n {
             for i in 0..n {
-                a[i + j * n] = a[i + j * n] * T::from_f64(d[i] * d[j]);
+                a[i + j * n] *= T::from_f64(d[i] * d[j]);
             }
         }
     }
@@ -86844,12 +86831,12 @@ macro_rules! check_pp2 {
                             1e292
                         };
                         for v in ap0.iter_mut() {
-                            *v = *v * <$t as Elem>::from_f64(big);
+                            *v *= <$t as Elem>::from_f64(big);
                         }
                     }
                     if kind == 2 {
                         for v in ap0.iter_mut() {
-                            *v = *v * <$t as Elem>::from_f64(1e-3);
+                            *v *= <$t as Elem>::from_f64(1e-3);
                         }
                     }
                     let mut rng = Rng::new($seed + 77 + n as u64);
@@ -86961,7 +86948,7 @@ macro_rules! check_pp2 {
                             let ferr0 = vec![<$r as Elem>::from_f64(0.5); nrhs];
                             let apr = FortranArray::new(&ap0, &[ap0.len()]);
                             let b_in = FortranArray::new(&b0, &[n + 1, nrhs]);
-                            let mut x_r = FortranArray::new(&xs, &[n + 1, nrhs]);
+                            let x_r = FortranArray::new(&xs, &[n + 1, nrhs]);
                             let (mut fe_r, mut be_r) = (
                                 FortranArray::new(&ferr0, &[nrhs]),
                                 FortranArray::new(&ferr0, &[nrhs]),
@@ -86974,7 +86961,7 @@ macro_rules! check_pp2 {
                                 )
                                 .unwrap();
                             }
-                            let (mut x_f, mut fe_f, mut be_f) =
+                            let (x_f, mut fe_f, mut be_f) =
                                 (xs.clone(), ferr0.clone(), ferr0.clone());
                             let (mut wf, mut iwf, mut rwf) = (
                                 vec![zero; 3 * n.max(1)],
@@ -87366,12 +87353,12 @@ macro_rules! check_largv {
                         }
                         2 => {
                             for v in x0.iter_mut().chain(y0.iter_mut()) {
-                                *v = *v * <$t as Elem>::from_f64($extreme);
+                                *v *= <$t as Elem>::from_f64($extreme);
                             }
                         }
                         3 => {
                             for v in x0.iter_mut().chain(y0.iter_mut()) {
-                                *v = *v * <$t as Elem>::from_f64(1.0 / $extreme);
+                                *v *= <$t as Elem>::from_f64(1.0 / $extreme);
                             }
                         }
                         _ => {}
@@ -87977,20 +87964,20 @@ macro_rules! check_rotg_cplx {
             let sc: $r = $big;
             match k % 7 {
                 1 => {
-                    f = f * <$t>::new(sc, z);
-                    g = g * <$t>::new(sc, z);
+                    f *= <$t>::new(sc, z);
+                    g *= <$t>::new(sc, z);
                 }
                 2 => {
-                    f = f * <$t>::new(1.0 / sc, z);
-                    g = g * <$t>::new(1.0 / sc, z);
+                    f *= <$t>::new(1.0 / sc, z);
+                    g *= <$t>::new(1.0 / sc, z);
                 }
                 3 => {
-                    f = f * <$t>::new(sc, z);
-                    g = g * <$t>::new(1.0 / sc, z);
+                    f *= <$t>::new(sc, z);
+                    g *= <$t>::new(1.0 / sc, z);
                 }
                 4 => {
-                    f = f * <$t>::new(1.0 / sc, z);
-                    g = g * <$t>::new(sc, z);
+                    f *= <$t>::new(1.0 / sc, z);
+                    g *= <$t>::new(sc, z);
                 }
                 5 => {
                     f = <$t>::new(f.re, z);
@@ -89063,7 +89050,7 @@ fn parity_larrd_for<R: Elem + RealScalar>(
                         pivmin = e2[i];
                     }
                 }
-                pivmin = pivmin * safmin;
+                pivmin *= safmin;
                 let mut ranges: Vec<(EigRange, f64, f64, i32, i32)> =
                     vec![(EigRange::All, 0.0, 0.0, 1, ni)];
                 ranges.push((EigRange::Value, -0.3, 0.6, 1, ni));
@@ -89798,7 +89785,7 @@ fn parity_stemr_for<R: Elem + RealScalar, Z: Elem + Scalar<Real = R>>(
                             d0[i] = R::from_f64(1.0 + (i % 2) as f64 * 1e-6);
                         }
                         for v in e0.iter_mut() {
-                            *v = *v * R::from_f64(1e-3);
+                            *v *= R::from_f64(1e-3);
                         }
                     }
                     7 => {
@@ -90241,8 +90228,8 @@ fn check_syevr<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                                 let mut rng = Rng::new(seed + (n * 13 + kind as i32) as u64);
                                 let mut a0 = rand_mat::<T>(&mut rng, ld, k1);
                                 match kind {
-                                    1 => a0.iter_mut().for_each(|x| *x = *x * T::from_f64(tiny)),
-                                    2 => a0.iter_mut().for_each(|x| *x = *x * T::from_f64(huge)),
+                                    1 => a0.iter_mut().for_each(|x| *x *= T::from_f64(tiny)),
+                                    2 => a0.iter_mut().for_each(|x| *x *= T::from_f64(huge)),
                                     3 => {
                                         for j in 0..nu {
                                             for i in 0..nu {
@@ -91237,7 +91224,7 @@ fn check_ev2<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                                 _ => 1.0,
                             };
                             match kind {
-                                1 | 2 => a0.iter_mut().for_each(|x| *x = *x * T::from_f64(sc)),
+                                1 | 2 => a0.iter_mut().for_each(|x| *x *= T::from_f64(sc)),
                                 3 => {
                                     for j in 0..nu {
                                         for i in 0..nu {
@@ -91378,7 +91365,7 @@ fn parity_ev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -91438,7 +91425,7 @@ fn parity_ev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -91674,7 +91661,7 @@ fn parity_ev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -91734,7 +91721,7 @@ fn parity_ev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -91970,7 +91957,7 @@ fn parity_ev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -92031,7 +92018,7 @@ fn parity_ev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -92274,7 +92261,7 @@ fn parity_ev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -92335,7 +92322,7 @@ fn parity_ev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -92609,10 +92596,10 @@ fn check_gv2<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                             for i in 0..nu {
                                 let mut acc = T::zero();
                                 for k in 0..nu {
-                                    acc = acc + m0[k + i * ld].conjugate() * m0[k + j * ld];
+                                    acc += m0[k + i * ld].conjugate() * m0[k + j * ld];
                                 }
                                 if i == j {
-                                    acc = acc + T::from_f64(nu as f64);
+                                    acc += T::from_f64(nu as f64);
                                 }
                                 b0[i + j * ld] = acc;
                             }
@@ -92935,7 +92922,7 @@ fn check_bev2<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                                     _ => 1.0,
                                 };
                                 if kind == 1 || kind == 2 {
-                                    ab0.iter_mut().for_each(|x| *x = *x * T::from_f64(sc));
+                                    ab0.iter_mut().for_each(|x| *x *= T::from_f64(sc));
                                 }
                                 let w0 = vec![R::from_f64(-1.0); k1];
                                 let wk0: Vec<T> = (0..lwork.max(1) as usize)
@@ -93072,7 +93059,7 @@ fn parity_bev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -93139,7 +93126,7 @@ fn parity_bev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -93292,7 +93279,7 @@ fn parity_bev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -93359,7 +93346,7 @@ fn parity_bev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -93512,7 +93499,7 @@ fn parity_bev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -93580,7 +93567,7 @@ fn parity_bev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -93736,7 +93723,7 @@ fn parity_bev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -93804,7 +93791,7 @@ fn parity_bev_2stage() {
           il,
           iu,
           at,
-          m,
+          _m,
           w,
           wk,
           lwork,
@@ -95484,7 +95471,7 @@ fn check_syconvf<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
                 let (ni, ldai) = (n as i32, lda as i32);
                 let uc = uplo.to_char() as i8;
                 let c = format!("{name} n={n} {uplo:?} kind={kind}");
-                for way in [b'C', b'R'] {
+                for way in *b"CR" {
                     // 'C' converts sytrf-format factors, 'R' reverts sytrf_rk-format ones.
                     let mut fac = a0.clone();
                     let mut ip = vec![0i32; n];
@@ -96617,7 +96604,7 @@ macro_rules! check_lacon {
                             } else {
                                 a[k + i * n]
                             };
-                            acc = acc + aik * x0[k];
+                            acc += aik * x0[k];
                         }
                         y[i] = acc;
                     }
@@ -101526,8 +101513,7 @@ fn check_tb_s(
                     let drow = if uc == b'U' { kd } else { 0 };
                     for j in 0..n {
                         if variant != 3 {
-                            ab[drow + j * ldab] =
-                                ab[drow + j * ldab] + <f32 as Elem>::from_f64(3.0);
+                            ab[drow + j * ldab] += <f32 as Elem>::from_f64(3.0);
                         } else if j == n / 2 {
                             ab[drow + j * ldab] = zero;
                         }
@@ -101586,7 +101572,7 @@ fn check_tb_s(
                         }
                         {
                             let w = 3 * n.max(1);
-                            let ferr0 = vec![-1.0 as f32; nrhs];
+                            let ferr0 = vec![-1.0_f32; nrhs];
                             let (mut fe_r, mut be_r) = (
                                 FortranArray::new(&ferr0, &[nrhs]),
                                 FortranArray::new(&ferr0, &[nrhs]),
@@ -101655,7 +101641,7 @@ fn check_tb_s(
                         let mut wf = vec![zero; w];
                         let mut aux = FortranArray::new(&vec![0i32; w], &[w]);
                         let mut auxf = vec![0i32; w];
-                        let mut rc_f = -1.0 as f32;
+                        let mut rc_f = -1.0_f32;
                         let mut info_f = 0i32;
                         let rc_r = fcon(norm, uplo, diag, ni, kdi, &abr, ldabi, &mut wk, &mut aux)
                             .unwrap();
@@ -101815,8 +101801,7 @@ fn check_tb_d(
                     let drow = if uc == b'U' { kd } else { 0 };
                     for j in 0..n {
                         if variant != 3 {
-                            ab[drow + j * ldab] =
-                                ab[drow + j * ldab] + <f64 as Elem>::from_f64(3.0);
+                            ab[drow + j * ldab] += <f64 as Elem>::from_f64(3.0);
                         } else if j == n / 2 {
                             ab[drow + j * ldab] = zero;
                         }
@@ -101875,7 +101860,7 @@ fn check_tb_d(
                         }
                         {
                             let w = 3 * n.max(1);
-                            let ferr0 = vec![-1.0 as f64; nrhs];
+                            let ferr0 = vec![-1.0_f64; nrhs];
                             let (mut fe_r, mut be_r) = (
                                 FortranArray::new(&ferr0, &[nrhs]),
                                 FortranArray::new(&ferr0, &[nrhs]),
@@ -101944,7 +101929,7 @@ fn check_tb_d(
                         let mut wf = vec![zero; w];
                         let mut aux = FortranArray::new(&vec![0i32; w], &[w]);
                         let mut auxf = vec![0i32; w];
-                        let mut rc_f = -1.0 as f64;
+                        let mut rc_f = -1.0_f64;
                         let mut info_f = 0i32;
                         let rc_r = fcon(norm, uplo, diag, ni, kdi, &abr, ldabi, &mut wk, &mut aux)
                             .unwrap();
@@ -102104,8 +102089,7 @@ fn check_tb_c(
                     let drow = if uc == b'U' { kd } else { 0 };
                     for j in 0..n {
                         if variant != 3 {
-                            ab[drow + j * ldab] =
-                                ab[drow + j * ldab] + <Complex<f32> as Elem>::from_f64(3.0);
+                            ab[drow + j * ldab] += <Complex<f32> as Elem>::from_f64(3.0);
                         } else if j == n / 2 {
                             ab[drow + j * ldab] = zero;
                         }
@@ -102164,7 +102148,7 @@ fn check_tb_c(
                         }
                         {
                             let w = 3 * n.max(1);
-                            let ferr0 = vec![-1.0 as f32; nrhs];
+                            let ferr0 = vec![-1.0_f32; nrhs];
                             let (mut fe_r, mut be_r) = (
                                 FortranArray::new(&ferr0, &[nrhs]),
                                 FortranArray::new(&ferr0, &[nrhs]),
@@ -102233,7 +102217,7 @@ fn check_tb_c(
                         let mut wf = vec![zero; w];
                         let mut aux = FortranArray::new(&vec![0.0f32; w], &[w]);
                         let mut auxf = vec![0.0f32; w];
-                        let mut rc_f = -1.0 as f32;
+                        let mut rc_f = -1.0_f32;
                         let mut info_f = 0i32;
                         let rc_r = fcon(norm, uplo, diag, ni, kdi, &abr, ldabi, &mut wk, &mut aux)
                             .unwrap();
@@ -102393,8 +102377,7 @@ fn check_tb_z(
                     let drow = if uc == b'U' { kd } else { 0 };
                     for j in 0..n {
                         if variant != 3 {
-                            ab[drow + j * ldab] =
-                                ab[drow + j * ldab] + <Complex<f64> as Elem>::from_f64(3.0);
+                            ab[drow + j * ldab] += <Complex<f64> as Elem>::from_f64(3.0);
                         } else if j == n / 2 {
                             ab[drow + j * ldab] = zero;
                         }
@@ -102453,7 +102436,7 @@ fn check_tb_z(
                         }
                         {
                             let w = 3 * n.max(1);
-                            let ferr0 = vec![-1.0 as f64; nrhs];
+                            let ferr0 = vec![-1.0_f64; nrhs];
                             let (mut fe_r, mut be_r) = (
                                 FortranArray::new(&ferr0, &[nrhs]),
                                 FortranArray::new(&ferr0, &[nrhs]),
@@ -102522,7 +102505,7 @@ fn check_tb_z(
                         let mut wf = vec![zero; w];
                         let mut aux = FortranArray::new(&vec![0.0f64; w], &[w]);
                         let mut auxf = vec![0.0f64; w];
-                        let mut rc_f = -1.0 as f64;
+                        let mut rc_f = -1.0_f64;
                         let mut info_f = 0i32;
                         let rc_r = fcon(norm, uplo, diag, ni, kdi, &abr, ldabi, &mut wk, &mut aux)
                             .unwrap();
@@ -102627,7 +102610,7 @@ fn parity_pstf2_pstrf() {
                                         let mut s = <$t as Elem>::from_f64(0.0);
                                         for k in 0..rk {
                                             let bj = bm[j + k * lda];
-                                            s = s + bm[i + k * lda]
+                                            s += bm[i + k * lda]
                                                 * (if $cx { bj.conjugate() } else { bj });
                                         }
                                         a0[i + j * lda] = s;
@@ -103853,7 +103836,7 @@ fn check_rfpdrv_s(name: &str, seed: u64) {
                         for i in 0..n {
                             let mut sm = zero;
                             for k in 0..n {
-                                sm = sm + full[i + k * lda] * full[j + k * lda].conjugate();
+                                sm += full[i + k * lda] * full[j + k * lda].conjugate();
                             }
                             spd[i + j * lda] = sm;
                         }
@@ -103863,10 +103846,9 @@ fn check_rfpdrv_s(name: &str, seed: u64) {
                     }
                     let mut tri = full.clone();
                     for j in 0..n {
-                        tri[j + j * lda] =
-                            tri[j + j * lda] + <T as Elem>::from_f64(2.0 + variant as f64);
+                        tri[j + j * lda] += <T as Elem>::from_f64(2.0 + variant as f64);
                     }
-                    let mut to_rfp = |src: &Vec<T>| -> Vec<T> {
+                    let to_rfp = |src: &Vec<T>| -> Vec<T> {
                         let mut out = vec![zero; nt];
                         cv::strttf(
                             transr,
@@ -104073,7 +104055,7 @@ fn check_rfpdrv_d(name: &str, seed: u64) {
                         for i in 0..n {
                             let mut sm = zero;
                             for k in 0..n {
-                                sm = sm + full[i + k * lda] * full[j + k * lda].conjugate();
+                                sm += full[i + k * lda] * full[j + k * lda].conjugate();
                             }
                             spd[i + j * lda] = sm;
                         }
@@ -104083,10 +104065,9 @@ fn check_rfpdrv_d(name: &str, seed: u64) {
                     }
                     let mut tri = full.clone();
                     for j in 0..n {
-                        tri[j + j * lda] =
-                            tri[j + j * lda] + <T as Elem>::from_f64(2.0 + variant as f64);
+                        tri[j + j * lda] += <T as Elem>::from_f64(2.0 + variant as f64);
                     }
-                    let mut to_rfp = |src: &Vec<T>| -> Vec<T> {
+                    let to_rfp = |src: &Vec<T>| -> Vec<T> {
                         let mut out = vec![zero; nt];
                         cv::dtrttf(
                             transr,
@@ -104296,7 +104277,7 @@ fn check_rfpdrv_c(name: &str, seed: u64) {
                         for i in 0..n {
                             let mut sm = zero;
                             for k in 0..n {
-                                sm = sm + full[i + k * lda] * full[j + k * lda].conjugate();
+                                sm += full[i + k * lda] * full[j + k * lda].conjugate();
                             }
                             spd[i + j * lda] = sm;
                         }
@@ -104306,10 +104287,9 @@ fn check_rfpdrv_c(name: &str, seed: u64) {
                     }
                     let mut tri = full.clone();
                     for j in 0..n {
-                        tri[j + j * lda] =
-                            tri[j + j * lda] + <T as Elem>::from_f64(2.0 + variant as f64);
+                        tri[j + j * lda] += <T as Elem>::from_f64(2.0 + variant as f64);
                     }
-                    let mut to_rfp = |src: &Vec<T>| -> Vec<T> {
+                    let to_rfp = |src: &Vec<T>| -> Vec<T> {
                         let mut out = vec![zero; nt];
                         cv::ctrttf(
                             transr,
@@ -104519,7 +104499,7 @@ fn check_rfpdrv_z(name: &str, seed: u64) {
                         for i in 0..n {
                             let mut sm = zero;
                             for k in 0..n {
-                                sm = sm + full[i + k * lda] * full[j + k * lda].conjugate();
+                                sm += full[i + k * lda] * full[j + k * lda].conjugate();
                             }
                             spd[i + j * lda] = sm;
                         }
@@ -104529,10 +104509,9 @@ fn check_rfpdrv_z(name: &str, seed: u64) {
                     }
                     let mut tri = full.clone();
                     for j in 0..n {
-                        tri[j + j * lda] =
-                            tri[j + j * lda] + <T as Elem>::from_f64(2.0 + variant as f64);
+                        tri[j + j * lda] += <T as Elem>::from_f64(2.0 + variant as f64);
                     }
-                    let mut to_rfp = |src: &Vec<T>| -> Vec<T> {
+                    let to_rfp = |src: &Vec<T>| -> Vec<T> {
                         let mut out = vec![zero; nt];
                         cv::ztrttf(
                             transr,
@@ -105922,7 +105901,7 @@ fn check_rcond_s(name: &str, seed: u64) {
                 .collect();
             let bump = |v: &mut Vec<T>, add: f64| {
                 for j in 0..n {
-                    v[j + j * lda] = v[j + j * lda] + <T as Elem>::from_f64(add);
+                    v[j + j * lda] += <T as Elem>::from_f64(add);
                 }
             };
             // general
@@ -105938,7 +105917,7 @@ fn check_rcond_s(name: &str, seed: u64) {
                     he[i + j * lda] = m[i + j * lda] + m[j + i * lda].conjugate();
                     let mut s = zt;
                     for k in 0..n {
-                        s = s + m[i + k * lda] * m[j + k * lda].conjugate();
+                        s += m[i + k * lda] * m[j + k * lda].conjugate();
                     }
                     po[i + j * lda] = s;
                 }
@@ -105947,17 +105926,17 @@ fn check_rcond_s(name: &str, seed: u64) {
                 he[j + j * lda] = <T as Elem>::from_f64(he[j + j * lda].real_part() as f64);
                 po[j + j * lda] =
                     <T as Elem>::from_f64(po[j + j * lda].real_part() as f64 + n as f64 + 1.0);
-                sy[j + j * lda] = sy[j + j * lda] + <T as Elem>::from_f64(variant as f64);
+                sy[j + j * lda] += <T as Elem>::from_f64(variant as f64);
             }
             let cvec: Vec<R> = (0..n.max(1))
                 .map(|_| 0.5 + <R as Elem>::sample(&mut rng).abs())
                 .collect();
-            let xvec: Vec<T> = (0..n.max(1))
+            let _xvec: Vec<T> = (0..n.max(1))
                 .map(|_| <T as Elem>::from_f64(1.5) + <T as Elem>::sample(&mut rng))
                 .collect();
             let cmode = variant as i32 - 1;
             let capply = variant != 1;
-            let capply_i = i32::from(capply);
+            let _capply_i = i32::from(capply);
             let cs0 = format!("{name} n={n} var={variant}");
             let ipiv0 = vec![0i32; n.max(1)];
             let mut info = 0i32;
@@ -106214,7 +106193,7 @@ fn check_rcond_d(name: &str, seed: u64) {
                 .collect();
             let bump = |v: &mut Vec<T>, add: f64| {
                 for j in 0..n {
-                    v[j + j * lda] = v[j + j * lda] + <T as Elem>::from_f64(add);
+                    v[j + j * lda] += <T as Elem>::from_f64(add);
                 }
             };
             // general
@@ -106230,7 +106209,7 @@ fn check_rcond_d(name: &str, seed: u64) {
                     he[i + j * lda] = m[i + j * lda] + m[j + i * lda].conjugate();
                     let mut s = zt;
                     for k in 0..n {
-                        s = s + m[i + k * lda] * m[j + k * lda].conjugate();
+                        s += m[i + k * lda] * m[j + k * lda].conjugate();
                     }
                     po[i + j * lda] = s;
                 }
@@ -106239,17 +106218,17 @@ fn check_rcond_d(name: &str, seed: u64) {
                 he[j + j * lda] = <T as Elem>::from_f64(he[j + j * lda].real_part() as f64);
                 po[j + j * lda] =
                     <T as Elem>::from_f64(po[j + j * lda].real_part() as f64 + n as f64 + 1.0);
-                sy[j + j * lda] = sy[j + j * lda] + <T as Elem>::from_f64(variant as f64);
+                sy[j + j * lda] += <T as Elem>::from_f64(variant as f64);
             }
             let cvec: Vec<R> = (0..n.max(1))
                 .map(|_| 0.5 + <R as Elem>::sample(&mut rng).abs())
                 .collect();
-            let xvec: Vec<T> = (0..n.max(1))
+            let _xvec: Vec<T> = (0..n.max(1))
                 .map(|_| <T as Elem>::from_f64(1.5) + <T as Elem>::sample(&mut rng))
                 .collect();
             let cmode = variant as i32 - 1;
             let capply = variant != 1;
-            let capply_i = i32::from(capply);
+            let _capply_i = i32::from(capply);
             let cs0 = format!("{name} n={n} var={variant}");
             let ipiv0 = vec![0i32; n.max(1)];
             let mut info = 0i32;
@@ -106506,7 +106485,7 @@ fn check_rcond_c(name: &str, seed: u64) {
                 .collect();
             let bump = |v: &mut Vec<T>, add: f64| {
                 for j in 0..n {
-                    v[j + j * lda] = v[j + j * lda] + <T as Elem>::from_f64(add);
+                    v[j + j * lda] += <T as Elem>::from_f64(add);
                 }
             };
             // general
@@ -106522,7 +106501,7 @@ fn check_rcond_c(name: &str, seed: u64) {
                     he[i + j * lda] = m[i + j * lda] + m[j + i * lda].conjugate();
                     let mut s = zt;
                     for k in 0..n {
-                        s = s + m[i + k * lda] * m[j + k * lda].conjugate();
+                        s += m[i + k * lda] * m[j + k * lda].conjugate();
                     }
                     po[i + j * lda] = s;
                 }
@@ -106531,7 +106510,7 @@ fn check_rcond_c(name: &str, seed: u64) {
                 he[j + j * lda] = <T as Elem>::from_f64(he[j + j * lda].real_part() as f64);
                 po[j + j * lda] =
                     <T as Elem>::from_f64(po[j + j * lda].real_part() as f64 + n as f64 + 1.0);
-                sy[j + j * lda] = sy[j + j * lda] + <T as Elem>::from_f64(variant as f64);
+                sy[j + j * lda] += <T as Elem>::from_f64(variant as f64);
             }
             let cvec: Vec<R> = (0..n.max(1))
                 .map(|_| 0.5 + <R as Elem>::sample(&mut rng).abs())
@@ -106539,7 +106518,7 @@ fn check_rcond_c(name: &str, seed: u64) {
             let xvec: Vec<T> = (0..n.max(1))
                 .map(|_| <T as Elem>::from_f64(1.5) + <T as Elem>::sample(&mut rng))
                 .collect();
-            let cmode = variant as i32 - 1;
+            let _cmode = variant as i32 - 1;
             let capply = variant != 1;
             let capply_i = i32::from(capply);
             let cs0 = format!("{name} n={n} var={variant}");
@@ -106964,7 +106943,7 @@ fn check_rcond_z(name: &str, seed: u64) {
                 .collect();
             let bump = |v: &mut Vec<T>, add: f64| {
                 for j in 0..n {
-                    v[j + j * lda] = v[j + j * lda] + <T as Elem>::from_f64(add);
+                    v[j + j * lda] += <T as Elem>::from_f64(add);
                 }
             };
             // general
@@ -106980,7 +106959,7 @@ fn check_rcond_z(name: &str, seed: u64) {
                     he[i + j * lda] = m[i + j * lda] + m[j + i * lda].conjugate();
                     let mut s = zt;
                     for k in 0..n {
-                        s = s + m[i + k * lda] * m[j + k * lda].conjugate();
+                        s += m[i + k * lda] * m[j + k * lda].conjugate();
                     }
                     po[i + j * lda] = s;
                 }
@@ -106989,7 +106968,7 @@ fn check_rcond_z(name: &str, seed: u64) {
                 he[j + j * lda] = <T as Elem>::from_f64(he[j + j * lda].real_part() as f64);
                 po[j + j * lda] =
                     <T as Elem>::from_f64(po[j + j * lda].real_part() as f64 + n as f64 + 1.0);
-                sy[j + j * lda] = sy[j + j * lda] + <T as Elem>::from_f64(variant as f64);
+                sy[j + j * lda] += <T as Elem>::from_f64(variant as f64);
             }
             let cvec: Vec<R> = (0..n.max(1))
                 .map(|_| 0.5 + <R as Elem>::sample(&mut rng).abs())
@@ -106997,7 +106976,7 @@ fn check_rcond_z(name: &str, seed: u64) {
             let xvec: Vec<T> = (0..n.max(1))
                 .map(|_| <T as Elem>::from_f64(1.5) + <T as Elem>::sample(&mut rng))
                 .collect();
-            let cmode = variant as i32 - 1;
+            let _cmode = variant as i32 - 1;
             let capply = variant != 1;
             let capply_i = i32::from(capply);
             let cs0 = format!("{name} n={n} var={variant}");
@@ -107467,7 +107446,7 @@ fn check_gelsy_s(name: &str, seed: u64) {
                 (m as i32, n as i32, nrhs as i32, lda as i32, ldb as i32);
             let rcond: R = if variant == 4 { -1.0 } else { 1e-3 };
             let mn = m.min(n);
-            let lwmin = if mn == 0 {
+            let _lwmin = if mn == 0 {
                 1
             } else {
                 mn + (2 * mn).max(n + 1).max(mn + nrhs)
@@ -107497,7 +107476,8 @@ fn check_gelsy_s(name: &str, seed: u64) {
                 )
             };
             let lwopt = q_w[0].real_part() as usize;
-            for lw in [lwopt] {
+            {
+                let lw = lwopt;
                 let lwi = lw as i32;
                 let jp0: Vec<i32> = (0..n.max(1))
                     .map(|i| {
@@ -107613,7 +107593,7 @@ fn check_gelsy_d(name: &str, seed: u64) {
                 (m as i32, n as i32, nrhs as i32, lda as i32, ldb as i32);
             let rcond: R = if variant == 4 { -1.0 } else { 1e-3 };
             let mn = m.min(n);
-            let lwmin = if mn == 0 {
+            let _lwmin = if mn == 0 {
                 1
             } else {
                 mn + (2 * mn).max(n + 1).max(mn + nrhs)
@@ -107643,7 +107623,8 @@ fn check_gelsy_d(name: &str, seed: u64) {
                 )
             };
             let lwopt = q_w[0].real_part() as usize;
-            for lw in [lwopt] {
+            {
+                let lw = lwopt;
                 let lwi = lw as i32;
                 let jp0: Vec<i32> = (0..n.max(1))
                     .map(|i| {
@@ -107759,7 +107740,7 @@ fn check_gelsy_c(name: &str, seed: u64) {
                 (m as i32, n as i32, nrhs as i32, lda as i32, ldb as i32);
             let rcond: R = if variant == 4 { -1.0 } else { 1e-3 };
             let mn = m.min(n);
-            let lwmin = if mn == 0 {
+            let _lwmin = if mn == 0 {
                 1
             } else {
                 mn + (2 * mn).max(n + 1).max(mn + nrhs)
@@ -107791,7 +107772,8 @@ fn check_gelsy_c(name: &str, seed: u64) {
                 )
             };
             let lwopt = q_w[0].real_part() as usize;
-            for lw in [lwopt] {
+            {
+                let lw = lwopt;
                 let lwi = lw as i32;
                 let jp0: Vec<i32> = (0..n.max(1))
                     .map(|i| {
@@ -107911,7 +107893,7 @@ fn check_gelsy_z(name: &str, seed: u64) {
                 (m as i32, n as i32, nrhs as i32, lda as i32, ldb as i32);
             let rcond: R = if variant == 4 { -1.0 } else { 1e-3 };
             let mn = m.min(n);
-            let lwmin = if mn == 0 {
+            let _lwmin = if mn == 0 {
                 1
             } else {
                 mn + (2 * mn).max(n + 1).max(mn + nrhs)
@@ -107943,7 +107925,8 @@ fn check_gelsy_z(name: &str, seed: u64) {
                 )
             };
             let lwopt = q_w[0].real_part() as usize;
-            for lw in [lwopt] {
+            {
+                let lw = lwopt;
                 let lwi = lw as i32;
                 let jp0: Vec<i32> = (0..n.max(1))
                     .map(|i| {
@@ -108097,7 +108080,8 @@ fn check_gelss_s(name: &str, seed: u64) {
                 )
             };
             let lwopt = q_w[0].real_part() as usize;
-            for lw in [lwopt] {
+            {
+                let lw = lwopt;
                 let lwi = lw as i32;
                 let (mut a_r, mut b_r) = (
                     FortranArray::new(&a0, &[lda, n.max(1)]),
@@ -108231,7 +108215,8 @@ fn check_gelss_d(name: &str, seed: u64) {
                 )
             };
             let lwopt = q_w[0].real_part() as usize;
-            for lw in [lwopt] {
+            {
+                let lw = lwopt;
                 let lwi = lw as i32;
                 let (mut a_r, mut b_r) = (
                     FortranArray::new(&a0, &[lda, n.max(1)]),
@@ -108367,7 +108352,8 @@ fn check_gelss_c(name: &str, seed: u64) {
                 )
             };
             let lwopt = q_w[0].real_part() as usize;
-            for lw in [lwopt] {
+            {
+                let lw = lwopt;
                 let lwi = lw as i32;
                 let (mut a_r, mut b_r) = (
                     FortranArray::new(&a0, &[lda, n.max(1)]),
@@ -108507,7 +108493,8 @@ fn check_gelss_z(name: &str, seed: u64) {
                 )
             };
             let lwopt = q_w[0].real_part() as usize;
-            for lw in [lwopt] {
+            {
+                let lw = lwopt;
                 let lwi = lw as i32;
                 let (mut a_r, mut b_r) = (
                     FortranArray::new(&a0, &[lda, n.max(1)]),
@@ -110270,16 +110257,16 @@ where
         for k in 0..j {
             let mut r = T::zero();
             for i in 0..m {
-                r = r + a[i + k * m].conjugate() * a[i + j * m];
+                r += a[i + k * m].conjugate() * a[i + j * m];
             }
             for i in 0..m {
                 let t = a[i + k * m] * r;
-                a[i + j * m] = a[i + j * m] - t;
+                a[i + j * m] -= t;
             }
         }
         let mut nrm = R::zero();
         for i in 0..m {
-            nrm = nrm + (a[i + j * m].conjugate() * a[i + j * m]).real_part();
+            nrm += (a[i + j * m].conjugate() * a[i + j * m]).real_part();
         }
         let s = R::one() / nrm.sqrt();
         for i in 0..m {
@@ -112069,15 +112056,14 @@ fn check_mixed_d(name: &str, seed: u64) {
                 }
             }
             for j in 0..n {
-                a0[j + j * lda] =
-                    a0[j + j * lda] + <T as Elem>::from_f64(n as f64 + 2.0 * (variant % 3) as f64);
+                a0[j + j * lda] += <T as Elem>::from_f64(n as f64 + 2.0 * (variant % 3) as f64);
             }
             let (ni, nrhsi, ldai, ldbi) = (n as i32, nrhs as i32, lda as i32, ldb as i32);
-            let mut rwk_f = vec![0.0 as R; n.max(1)];
-            let mut rwk_r = FortranArray::new(&vec![0.0 as R; n.max(1)], &[n.max(1)]);
+            let _rwk_f = vec![0.0 as R; n.max(1)];
+            let _rwk_r = FortranArray::new(&vec![0.0 as R; n.max(1)], &[n.max(1)]);
             // general
             {
-                let (mut a_r, mut b_r, mut x_r, mut ip_r, mut w_r, mut sw_r) = (
+                let (mut a_r, b_r, mut x_r, mut ip_r, mut w_r, mut sw_r) = (
                     FortranArray::new(&a0, &[lda, n.max(1)]),
                     FortranArray::new(&b0, &[ldb, nrhs]),
                     FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]),
@@ -112089,7 +112075,7 @@ fn check_mixed_d(name: &str, seed: u64) {
                     ),
                 );
                 let (iter_r, info_r) = q::dsgesv(
-                    ni, nrhsi, &mut a_r, ldai, &mut ip_r, &mut b_r, ldbi, &mut x_r, ldbi, &mut w_r,
+                    ni, nrhsi, &mut a_r, ldai, &mut ip_r, &b_r, ldbi, &mut x_r, ldbi, &mut w_r,
                     &mut sw_r,
                 )
                 .unwrap();
@@ -112134,7 +112120,7 @@ fn check_mixed_d(name: &str, seed: u64) {
                     for i in 0..n {
                         let mut s = zt;
                         for k in 0..n {
-                            s = s + a0[i + k * lda] * a0[j + k * lda].conjugate();
+                            s += a0[i + k * lda] * a0[j + k * lda].conjugate();
                         }
                         pd[i + j * lda] = s;
                     }
@@ -112144,7 +112130,7 @@ fn check_mixed_d(name: &str, seed: u64) {
                         <T as Elem>::from_f64(pd[j + j * lda].real_part() as f64 + 1.0);
                 }
                 let uch = uc as std::os::raw::c_char;
-                let (mut a_r, mut b_r, mut x_r, mut w_r, mut sw_r) = (
+                let (mut a_r, b_r, mut x_r, mut w_r, mut sw_r) = (
                     FortranArray::new(&pd, &[lda, n.max(1)]),
                     FortranArray::new(&b0, &[ldb, nrhs]),
                     FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]),
@@ -112155,7 +112141,7 @@ fn check_mixed_d(name: &str, seed: u64) {
                     ),
                 );
                 let (iter_r, info_r) = q::dsposv(
-                    uplo, ni, nrhsi, &mut a_r, ldai, &mut b_r, ldbi, &mut x_r, ldbi, &mut w_r,
+                    uplo, ni, nrhsi, &mut a_r, ldai, &b_r, ldbi, &mut x_r, ldbi, &mut w_r,
                     &mut sw_r,
                 )
                 .unwrap();
@@ -112222,15 +112208,14 @@ fn check_mixed_z(name: &str, seed: u64) {
                 }
             }
             for j in 0..n {
-                a0[j + j * lda] =
-                    a0[j + j * lda] + <T as Elem>::from_f64(n as f64 + 2.0 * (variant % 3) as f64);
+                a0[j + j * lda] += <T as Elem>::from_f64(n as f64 + 2.0 * (variant % 3) as f64);
             }
             let (ni, nrhsi, ldai, ldbi) = (n as i32, nrhs as i32, lda as i32, ldb as i32);
             let mut rwk_f = vec![0.0 as R; n.max(1)];
             let mut rwk_r = FortranArray::new(&vec![0.0 as R; n.max(1)], &[n.max(1)]);
             // general
             {
-                let (mut a_r, mut b_r, mut x_r, mut ip_r, mut w_r, mut sw_r) = (
+                let (mut a_r, b_r, mut x_r, mut ip_r, mut w_r, mut sw_r) = (
                     FortranArray::new(&a0, &[lda, n.max(1)]),
                     FortranArray::new(&b0, &[ldb, nrhs]),
                     FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]),
@@ -112242,7 +112227,7 @@ fn check_mixed_z(name: &str, seed: u64) {
                     ),
                 );
                 let (iter_r, info_r) = q::zcgesv(
-                    ni, nrhsi, &mut a_r, ldai, &mut ip_r, &mut b_r, ldbi, &mut x_r, ldbi, &mut w_r,
+                    ni, nrhsi, &mut a_r, ldai, &mut ip_r, &b_r, ldbi, &mut x_r, ldbi, &mut w_r,
                     &mut sw_r, &mut rwk_r,
                 )
                 .unwrap();
@@ -112288,7 +112273,7 @@ fn check_mixed_z(name: &str, seed: u64) {
                     for i in 0..n {
                         let mut s = zt;
                         for k in 0..n {
-                            s = s + a0[i + k * lda] * a0[j + k * lda].conjugate();
+                            s += a0[i + k * lda] * a0[j + k * lda].conjugate();
                         }
                         pd[i + j * lda] = s;
                     }
@@ -112298,7 +112283,7 @@ fn check_mixed_z(name: &str, seed: u64) {
                         <T as Elem>::from_f64(pd[j + j * lda].real_part() as f64 + 1.0);
                 }
                 let uch = uc as std::os::raw::c_char;
-                let (mut a_r, mut b_r, mut x_r, mut w_r, mut sw_r) = (
+                let (mut a_r, b_r, mut x_r, mut w_r, mut sw_r) = (
                     FortranArray::new(&pd, &[lda, n.max(1)]),
                     FortranArray::new(&b0, &[ldb, nrhs]),
                     FortranArray::new(&vec![zt; ldb * nrhs], &[ldb, nrhs]),
@@ -112309,7 +112294,7 @@ fn check_mixed_z(name: &str, seed: u64) {
                     ),
                 );
                 let (iter_r, info_r) = q::zcposv(
-                    uplo, ni, nrhsi, &mut a_r, ldai, &mut b_r, ldbi, &mut x_r, ldbi, &mut w_r,
+                    uplo, ni, nrhsi, &mut a_r, ldai, &b_r, ldbi, &mut x_r, ldbi, &mut w_r,
                     &mut sw_r, &mut rwk_r,
                 )
                 .unwrap();
@@ -112525,8 +112510,8 @@ fn check_trsyl3_s(name: &str, seed: u64) {
                                 .map(|_| <T as Elem>::sample(&mut rng))
                                 .collect();
                             for j in 0..n {
-                                a0[j + j * lda] = a0[j + j * lda]
-                                    + <T as Elem>::from_f64(0.5 + (variant as f64) * 0.1);
+                                a0[j + j * lda] +=
+                                    <T as Elem>::from_f64(0.5 + (variant as f64) * 0.1);
                             }
                             if variant == 2 {
                                 for j in 0..n {
@@ -112818,8 +112803,8 @@ fn check_trsyl3_d(name: &str, seed: u64) {
                                 .map(|_| <T as Elem>::sample(&mut rng))
                                 .collect();
                             for j in 0..n {
-                                a0[j + j * lda] = a0[j + j * lda]
-                                    + <T as Elem>::from_f64(0.5 + (variant as f64) * 0.1);
+                                a0[j + j * lda] +=
+                                    <T as Elem>::from_f64(0.5 + (variant as f64) * 0.1);
                             }
                             if variant == 2 {
                                 for j in 0..n {
@@ -113092,8 +113077,8 @@ fn check_trsyl3_c(name: &str, seed: u64) {
                                 .map(|_| <T as Elem>::sample(&mut rng))
                                 .collect();
                             for j in 0..n {
-                                a0[j + j * lda] = a0[j + j * lda]
-                                    + <T as Elem>::from_f64(0.5 + (variant as f64) * 0.1);
+                                a0[j + j * lda] +=
+                                    <T as Elem>::from_f64(0.5 + (variant as f64) * 0.1);
                             }
                             if variant == 2 {
                                 for j in 0..n {
@@ -113366,8 +113351,8 @@ fn check_trsyl3_z(name: &str, seed: u64) {
                                 .map(|_| <T as Elem>::sample(&mut rng))
                                 .collect();
                             for j in 0..n {
-                                a0[j + j * lda] = a0[j + j * lda]
-                                    + <T as Elem>::from_f64(0.5 + (variant as f64) * 0.1);
+                                a0[j + j * lda] +=
+                                    <T as Elem>::from_f64(0.5 + (variant as f64) * 0.1);
                             }
                             if variant == 2 {
                                 for j in 0..n {
@@ -113532,7 +113517,9 @@ fn check_trevc_s(name: &str, seed: u64) {
                     (Howmny::Backtransform, b'B'),
                     (Howmny::Selected, b'S'),
                 ] {
-                    let sel0: Vec<bool> = (0..n).map(|i| (i + variant as usize) % 2 == 0).collect();
+                    let sel0: Vec<bool> = (0..n)
+                        .map(|i| (i + variant as usize).is_multiple_of(2))
+                        .collect();
                     let mm = n.max(1);
                     let (vl0, vr0) = if hc == b'B' {
                         (
@@ -113558,7 +113545,7 @@ fn check_trevc_s(name: &str, seed: u64) {
                     )
                     .unwrap();
                     let mut sel_f: Vec<i32> = sel0.iter().map(|&b| i32::from(b)).collect();
-                    let (mut vl_f, mut vr_f, mut t_f, mut w_f) = (
+                    let (mut vl_f, mut vr_f, t_f, mut w_f) = (
                         vl0.clone(),
                         vr0.clone(),
                         t0.clone(),
@@ -113642,7 +113629,9 @@ fn check_trevc_d(name: &str, seed: u64) {
                     (Howmny::Backtransform, b'B'),
                     (Howmny::Selected, b'S'),
                 ] {
-                    let sel0: Vec<bool> = (0..n).map(|i| (i + variant as usize) % 2 == 0).collect();
+                    let sel0: Vec<bool> = (0..n)
+                        .map(|i| (i + variant as usize).is_multiple_of(2))
+                        .collect();
                     let mm = n.max(1);
                     let (vl0, vr0) = if hc == b'B' {
                         (
@@ -113668,7 +113657,7 @@ fn check_trevc_d(name: &str, seed: u64) {
                     )
                     .unwrap();
                     let mut sel_f: Vec<i32> = sel0.iter().map(|&b| i32::from(b)).collect();
-                    let (mut vl_f, mut vr_f, mut t_f, mut w_f) = (
+                    let (mut vl_f, mut vr_f, t_f, mut w_f) = (
                         vl0.clone(),
                         vr0.clone(),
                         t0.clone(),
@@ -113746,7 +113735,9 @@ fn check_trevc_c(name: &str, seed: u64) {
                     (Howmny::Backtransform, b'B'),
                     (Howmny::Selected, b'S'),
                 ] {
-                    let sel0: Vec<bool> = (0..n).map(|i| (i + variant as usize) % 2 == 0).collect();
+                    let sel0: Vec<bool> = (0..n)
+                        .map(|i| (i + variant as usize).is_multiple_of(2))
+                        .collect();
                     let mm = n.max(1);
                     let (vl0, vr0) = if hc == b'B' {
                         (
@@ -113758,7 +113749,7 @@ fn check_trevc_c(name: &str, seed: u64) {
                     };
                     let (ni, ldi, mmi) = (n as i32, ld as i32, mm as i32);
                     let (sch, hch) = (sc as std::os::raw::c_char, hc as std::os::raw::c_char);
-                    let mut sel_r = sel0.clone();
+                    let sel_r = sel0.clone();
                     let (mut vl_r, mut vr_r) = (
                         FortranArray::new(&vl0, &[ld, mm]),
                         FortranArray::new(&vr0, &[ld, mm]),
@@ -113854,7 +113845,9 @@ fn check_trevc_z(name: &str, seed: u64) {
                     (Howmny::Backtransform, b'B'),
                     (Howmny::Selected, b'S'),
                 ] {
-                    let sel0: Vec<bool> = (0..n).map(|i| (i + variant as usize) % 2 == 0).collect();
+                    let sel0: Vec<bool> = (0..n)
+                        .map(|i| (i + variant as usize).is_multiple_of(2))
+                        .collect();
                     let mm = n.max(1);
                     let (vl0, vr0) = if hc == b'B' {
                         (
@@ -113866,7 +113859,7 @@ fn check_trevc_z(name: &str, seed: u64) {
                     };
                     let (ni, ldi, mmi) = (n as i32, ld as i32, mm as i32);
                     let (sch, hch) = (sc as std::os::raw::c_char, hc as std::os::raw::c_char);
-                    let mut sel_r = sel0.clone();
+                    let sel_r = sel0.clone();
                     let (mut vl_r, mut vr_r) = (
                         FortranArray::new(&vl0, &[ld, mm]),
                         FortranArray::new(&vr0, &[ld, mm]),
@@ -113973,8 +113966,9 @@ fn check_hsein_s(name: &str, seed: u64) {
             ] {
                 for (eigsrc, ec) in [(false, b'N'), (true, b'Q')] {
                     for (initv, ic) in [(false, b'N'), (true, b'U')] {
-                        let sel0: Vec<bool> =
-                            (0..n).map(|i| (i + variant as usize) % 2 == 0).collect();
+                        let sel0: Vec<bool> = (0..n)
+                            .map(|i| (i + variant as usize).is_multiple_of(2))
+                            .collect();
                         let mm = n.max(1);
                         let vinit: Vec<T> = if initv {
                             (0..ld * mm)
@@ -114114,8 +114108,9 @@ fn check_hsein_d(name: &str, seed: u64) {
             ] {
                 for (eigsrc, ec) in [(false, b'N'), (true, b'Q')] {
                     for (initv, ic) in [(false, b'N'), (true, b'U')] {
-                        let sel0: Vec<bool> =
-                            (0..n).map(|i| (i + variant as usize) % 2 == 0).collect();
+                        let sel0: Vec<bool> = (0..n)
+                            .map(|i| (i + variant as usize).is_multiple_of(2))
+                            .collect();
                         let mm = n.max(1);
                         let vinit: Vec<T> = if initv {
                             (0..ld * mm)
@@ -114255,8 +114250,9 @@ fn check_hsein_c(name: &str, seed: u64) {
             ] {
                 for (eigsrc, ec) in [(false, b'N'), (true, b'Q')] {
                     for (initv, ic) in [(false, b'N'), (true, b'U')] {
-                        let sel0: Vec<bool> =
-                            (0..n).map(|i| (i + variant as usize) % 2 == 0).collect();
+                        let sel0: Vec<bool> = (0..n)
+                            .map(|i| (i + variant as usize).is_multiple_of(2))
+                            .collect();
                         let mm = n.max(1);
                         let vinit: Vec<T> = if initv {
                             (0..ld * mm)
@@ -114271,7 +114267,7 @@ fn check_hsein_c(name: &str, seed: u64) {
                             ec as std::os::raw::c_char,
                             ic as std::os::raw::c_char,
                         );
-                        let mut sel_r = sel0.clone();
+                        let sel_r = sel0.clone();
                         let (mut vl_r, mut vr_r) = (
                             FortranArray::new(&vinit, &[ld, mm]),
                             FortranArray::new(&vinit, &[ld, mm]),
@@ -114394,8 +114390,9 @@ fn check_hsein_z(name: &str, seed: u64) {
             ] {
                 for (eigsrc, ec) in [(false, b'N'), (true, b'Q')] {
                     for (initv, ic) in [(false, b'N'), (true, b'U')] {
-                        let sel0: Vec<bool> =
-                            (0..n).map(|i| (i + variant as usize) % 2 == 0).collect();
+                        let sel0: Vec<bool> = (0..n)
+                            .map(|i| (i + variant as usize).is_multiple_of(2))
+                            .collect();
                         let mm = n.max(1);
                         let vinit: Vec<T> = if initv {
                             (0..ld * mm)
@@ -114410,7 +114407,7 @@ fn check_hsein_z(name: &str, seed: u64) {
                             ec as std::os::raw::c_char,
                             ic as std::os::raw::c_char,
                         );
-                        let mut sel_r = sel0.clone();
+                        let sel_r = sel0.clone();
                         let (mut vl_r, mut vr_r) = (
                             FortranArray::new(&vinit, &[ld, mm]),
                             FortranArray::new(&vinit, &[ld, mm]),
@@ -116021,7 +116018,7 @@ macro_rules! check_laqz_real {
                 for i in j + 1..n {
                     b[i + j * ld] = zero;
                 }
-                b[j + j * ld] = b[j + j * ld] + two;
+                b[j + j * ld] += two;
             }
             if !hess {
                 return (a, b);
@@ -116471,7 +116468,7 @@ macro_rules! check_laqz_cplx {
                 for i in j + 1..n {
                     b[i + j * ld] = zero;
                 }
-                b[j + j * ld] = b[j + j * ld] + two;
+                b[j + j * ld] += two;
             }
             if !hess {
                 return (a, b);
@@ -116935,7 +116932,7 @@ fn check_gedmd_s(name: &str, seed: u64) {
                     assert_eq!((wq.0, wq.1, wq.2), (qiw[0], qw[0], qw[1]), "workspace {cs}");
                     let liw = (qiw[0] as usize).max(1);
                     let (lw, lrw) = ((qw[1] as usize).max(qw[0] as usize).max(1), 0);
-                    let (liwi, lwi, lrwi) = (liw as i32, lw as i32, lrw as i32);
+                    let (liwi, lwi, _lrwi) = (liw as i32, lw as i32, lrw);
                     let mk = |len: usize| vec![zt; len.max(1)];
                     let (mut x_r, mut y_r) = (
                         FortranArray::new(&x0, &[m, n]),
@@ -117123,7 +117120,7 @@ fn check_gedmd_d(name: &str, seed: u64) {
                     assert_eq!((wq.0, wq.1, wq.2), (qiw[0], qw[0], qw[1]), "workspace {cs}");
                     let liw = (qiw[0] as usize).max(1);
                     let (lw, lrw) = ((qw[1] as usize).max(qw[0] as usize).max(1), 0);
-                    let (liwi, lwi, lrwi) = (liw as i32, lw as i32, lrw as i32);
+                    let (liwi, lwi, _lrwi) = (liw as i32, lw as i32, lrw);
                     let mk = |len: usize| vec![zt; len.max(1)];
                     let (mut x_r, mut y_r) = (
                         FortranArray::new(&x0, &[m, n]),
@@ -117734,7 +117731,7 @@ fn check_gedmdq_s(name: &str, seed: u64) {
                     assert_eq!(qinfo, 0, "query info {cs}");
                     let liw = (qiw[0] as usize).max(1);
                     let (lw, lrw) = ((qw[1] as usize).max(qw[0] as usize).max(1), 0);
-                    let (liwi, lwi, lrwi) = (liw as i32, lw as i32, lrw as i32);
+                    let (liwi, lwi, _lrwi) = (liw as i32, lw as i32, lrw);
                     let (mut f_r, mut x_r, mut y_r) = (
                         FortranArray::new(&f0, &[m, n]),
                         FortranArray::new(&mk(mn * n), &[mn, n]),
@@ -117943,7 +117940,7 @@ fn check_gedmdq_d(name: &str, seed: u64) {
                     assert_eq!(qinfo, 0, "query info {cs}");
                     let liw = (qiw[0] as usize).max(1);
                     let (lw, lrw) = ((qw[1] as usize).max(qw[0] as usize).max(1), 0);
-                    let (liwi, lwi, lrwi) = (liw as i32, lw as i32, lrw as i32);
+                    let (liwi, lwi, _lrwi) = (liw as i32, lw as i32, lrw);
                     let (mut f_r, mut x_r, mut y_r) = (
                         FortranArray::new(&f0, &[m, n]),
                         FortranArray::new(&mk(mn * n), &[mn, n]),
@@ -118550,7 +118547,7 @@ fn parity_ladiv1_ladiv2() {
 
 #[allow(non_snake_case)]
 mod ffi_xb {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
     unsafe extern "C" {
         pub fn blas_sgemv_x_(
             t: *const i32,
@@ -120198,7 +120195,7 @@ fn check_gbrfsx_s(name: &str, seed: u64) {
                         let lda = n + 1;
                         let ldb = n + pv % 2;
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
-                        let (ni0, nrhs0, ldai0, ldbi0) =
+                        let (ni0, nrhs0, _ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
                         let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
                             .min((n.max(1) - 1, n.max(1) - 1));
@@ -120277,7 +120274,7 @@ fn check_gbrfsx_s(name: &str, seed: u64) {
                                 vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
                             ),
                         };
-                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                        let (ni, nrhsi, _ldai, ldbi, nebi) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
                         let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
                         let (mut work_r, mut iw_r) = (
@@ -120407,7 +120404,7 @@ fn check_gbrfsx_d(name: &str, seed: u64) {
                         let lda = n + 1;
                         let ldb = n + pv % 2;
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
-                        let (ni0, nrhs0, ldai0, ldbi0) =
+                        let (ni0, nrhs0, _ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
                         let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
                             .min((n.max(1) - 1, n.max(1) - 1));
@@ -120486,7 +120483,7 @@ fn check_gbrfsx_d(name: &str, seed: u64) {
                                 vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
                             ),
                         };
-                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                        let (ni, nrhsi, _ldai, ldbi, nebi) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
                         let (mut work_f, mut iw_f) = (vec![zt; 4 * n], vec![0i32; n]);
                         let (mut work_r, mut iw_r) = (
@@ -120616,7 +120613,7 @@ fn check_gbrfsx_c(name: &str, seed: u64) {
                         let lda = n + 1;
                         let ldb = n + pv % 2;
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
-                        let (ni0, nrhs0, ldai0, ldbi0) =
+                        let (ni0, nrhs0, _ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
                         let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
                             .min((n.max(1) - 1, n.max(1) - 1));
@@ -120695,7 +120692,7 @@ fn check_gbrfsx_c(name: &str, seed: u64) {
                                 vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
                             ),
                         };
-                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                        let (ni, nrhsi, _ldai, ldbi, nebi) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
                         let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
                         let (mut work_r, mut rw_r) = (
@@ -120825,7 +120822,7 @@ fn check_gbrfsx_z(name: &str, seed: u64) {
                         let lda = n + 1;
                         let ldb = n + pv % 2;
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
-                        let (ni0, nrhs0, ldai0, ldbi0) =
+                        let (ni0, nrhs0, _ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
                         let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
                             .min((n.max(1) - 1, n.max(1) - 1));
@@ -120904,7 +120901,7 @@ fn check_gbrfsx_z(name: &str, seed: u64) {
                                 vec![zr, <R as Elem>::from_f64(10.0), <R as Elem>::from_f64(1.0)],
                             ),
                         };
-                        let (ni, nrhsi, ldai, ldbi, nebi) =
+                        let (ni, nrhsi, _ldai, ldbi, nebi) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32, neb as i32);
                         let (mut work_f, mut rw_f) = (vec![zt; 2 * n], vec![zr; 3 * n]);
                         let (mut work_r, mut rw_r) = (
@@ -121004,7 +121001,7 @@ fn check_porfsx_s(name: &str, seed: u64) {
     use lapack_rs::options::Uplo;
     use lapack_rs::rfsx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f32;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -121029,7 +121026,7 @@ fn check_porfsx_s(name: &str, seed: u64) {
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
                         let (ni0, nrhs0, ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
-                        let mut m0: Vec<T> =
+                        let m0: Vec<T> =
                             (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
                         let mut a0: Vec<T> = vec![zt; lda * n];
                         for j in 0..n {
@@ -121037,7 +121034,7 @@ fn check_porfsx_s(name: &str, seed: u64) {
                                 a0[i + j * lda] = {
                                     let mut s_ = zt;
                                     for k in 0..n {
-                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                        s_ += m0[k + i * n].conj() * m0[k + j * n];
                                     }
                                     s_
                                 };
@@ -121180,7 +121177,7 @@ fn check_porfsx_d(name: &str, seed: u64) {
     use lapack_rs::options::Uplo;
     use lapack_rs::rfsx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f64;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -121205,7 +121202,7 @@ fn check_porfsx_d(name: &str, seed: u64) {
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
                         let (ni0, nrhs0, ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
-                        let mut m0: Vec<T> =
+                        let m0: Vec<T> =
                             (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
                         let mut a0: Vec<T> = vec![zt; lda * n];
                         for j in 0..n {
@@ -121213,7 +121210,7 @@ fn check_porfsx_d(name: &str, seed: u64) {
                                 a0[i + j * lda] = {
                                     let mut s_ = zt;
                                     for k in 0..n {
-                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                        s_ += m0[k + i * n].conj() * m0[k + j * n];
                                     }
                                     s_
                                 };
@@ -121356,7 +121353,7 @@ fn check_porfsx_c(name: &str, seed: u64) {
     use lapack_rs::options::Uplo;
     use lapack_rs::rfsx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f32>;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -121381,7 +121378,7 @@ fn check_porfsx_c(name: &str, seed: u64) {
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
                         let (ni0, nrhs0, ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
-                        let mut m0: Vec<T> =
+                        let m0: Vec<T> =
                             (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
                         let mut a0: Vec<T> = vec![zt; lda * n];
                         for j in 0..n {
@@ -121389,7 +121386,7 @@ fn check_porfsx_c(name: &str, seed: u64) {
                                 a0[i + j * lda] = {
                                     let mut s_ = zt;
                                     for k in 0..n {
-                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                        s_ += m0[k + i * n].conj() * m0[k + j * n];
                                     }
                                     s_
                                 };
@@ -121532,7 +121529,7 @@ fn check_porfsx_z(name: &str, seed: u64) {
     use lapack_rs::options::Uplo;
     use lapack_rs::rfsx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f64>;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -121557,7 +121554,7 @@ fn check_porfsx_z(name: &str, seed: u64) {
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
                         let (ni0, nrhs0, ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
-                        let mut m0: Vec<T> =
+                        let m0: Vec<T> =
                             (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
                         let mut a0: Vec<T> = vec![zt; lda * n];
                         for j in 0..n {
@@ -121565,7 +121562,7 @@ fn check_porfsx_z(name: &str, seed: u64) {
                                 a0[i + j * lda] = {
                                     let mut s_ = zt;
                                     for k in 0..n {
-                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                        s_ += m0[k + i * n].conj() * m0[k + j * n];
                                     }
                                     s_
                                 };
@@ -121708,7 +121705,7 @@ fn check_syrfsx_s(name: &str, seed: u64) {
     use lapack_rs::options::Uplo;
     use lapack_rs::rfsx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f32;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -121733,7 +121730,7 @@ fn check_syrfsx_s(name: &str, seed: u64) {
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
                         let (ni0, nrhs0, ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
-                        let mut m0: Vec<T> =
+                        let m0: Vec<T> =
                             (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
                         let mut a0: Vec<T> = vec![zt; lda * n];
                         for j in 0..n {
@@ -121895,7 +121892,7 @@ fn check_syrfsx_d(name: &str, seed: u64) {
     use lapack_rs::options::Uplo;
     use lapack_rs::rfsx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f64;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -121920,7 +121917,7 @@ fn check_syrfsx_d(name: &str, seed: u64) {
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
                         let (ni0, nrhs0, ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
-                        let mut m0: Vec<T> =
+                        let m0: Vec<T> =
                             (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
                         let mut a0: Vec<T> = vec![zt; lda * n];
                         for j in 0..n {
@@ -122082,7 +122079,7 @@ fn check_syrfsx_c(name: &str, seed: u64) {
     use lapack_rs::options::Uplo;
     use lapack_rs::rfsx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f32>;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -122107,7 +122104,7 @@ fn check_syrfsx_c(name: &str, seed: u64) {
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
                         let (ni0, nrhs0, ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
-                        let mut m0: Vec<T> =
+                        let m0: Vec<T> =
                             (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
                         let mut a0: Vec<T> = vec![zt; lda * n];
                         for j in 0..n {
@@ -122269,7 +122266,7 @@ fn check_syrfsx_z(name: &str, seed: u64) {
     use lapack_rs::options::Uplo;
     use lapack_rs::rfsx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f64>;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -122294,7 +122291,7 @@ fn check_syrfsx_z(name: &str, seed: u64) {
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
                         let (ni0, nrhs0, ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
-                        let mut m0: Vec<T> =
+                        let m0: Vec<T> =
                             (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
                         let mut a0: Vec<T> = vec![zt; lda * n];
                         for j in 0..n {
@@ -122456,7 +122453,7 @@ fn check_herfsx_c(name: &str, seed: u64) {
     use lapack_rs::options::Uplo;
     use lapack_rs::rfsx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f32>;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -122481,7 +122478,7 @@ fn check_herfsx_c(name: &str, seed: u64) {
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
                         let (ni0, nrhs0, ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
-                        let mut m0: Vec<T> =
+                        let m0: Vec<T> =
                             (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
                         let mut a0: Vec<T> = vec![zt; lda * n];
                         for j in 0..n {
@@ -122646,7 +122643,7 @@ fn check_herfsx_z(name: &str, seed: u64) {
     use lapack_rs::options::Uplo;
     use lapack_rs::rfsx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f64>;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -122671,7 +122668,7 @@ fn check_herfsx_z(name: &str, seed: u64) {
                         let dom = if ill { 0.0 } else { n as f64 + 1.0 };
                         let (ni0, nrhs0, ldai0, ldbi0) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
-                        let mut m0: Vec<T> =
+                        let m0: Vec<T> =
                             (0..n * n).map(|_| <T as Elem>::sample(&mut rng)).collect();
                         let mut a0: Vec<T> = vec![zt; lda * n];
                         for j in 0..n {
@@ -122855,10 +122852,10 @@ fn parity_rfsx() {
 }
 
 fn check_gesvxx_s(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Equed, Fact, Trans};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f32;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -122922,7 +122919,7 @@ fn check_gesvxx_s(name: &str, seed: u64) {
                             vec![<R as Elem>::from_f64(1.0); n],
                             vec![<R as Elem>::from_f64(1.0); n],
                         );
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -122986,7 +122983,7 @@ fn check_gesvxx_s(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldai,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 r_f.as_mut_ptr(),
                                 c_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
@@ -123051,7 +123048,7 @@ fn check_gesvxx_s(name: &str, seed: u64) {
                         );
                         assert_eq!(info_r, info_f, "info {cs}");
                         assert_eq!(
-                            [b'N', b'R', b'C', b'B'][match equed_r {
+                            b"NRCB"[match equed_r {
                                 Equed::None => 0,
                                 Equed::Row => 1,
                                 Equed::Column => 2,
@@ -123083,10 +123080,10 @@ fn check_gesvxx_s(name: &str, seed: u64) {
 }
 
 fn check_gesvxx_d(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Equed, Fact, Trans};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f64;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -123150,7 +123147,7 @@ fn check_gesvxx_d(name: &str, seed: u64) {
                             vec![<R as Elem>::from_f64(1.0); n],
                             vec![<R as Elem>::from_f64(1.0); n],
                         );
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -123214,7 +123211,7 @@ fn check_gesvxx_d(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldai,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 r_f.as_mut_ptr(),
                                 c_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
@@ -123279,7 +123276,7 @@ fn check_gesvxx_d(name: &str, seed: u64) {
                         );
                         assert_eq!(info_r, info_f, "info {cs}");
                         assert_eq!(
-                            [b'N', b'R', b'C', b'B'][match equed_r {
+                            b"NRCB"[match equed_r {
                                 Equed::None => 0,
                                 Equed::Row => 1,
                                 Equed::Column => 2,
@@ -123311,10 +123308,10 @@ fn check_gesvxx_d(name: &str, seed: u64) {
 }
 
 fn check_gesvxx_c(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Equed, Fact, Trans};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f32>;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -123378,7 +123375,7 @@ fn check_gesvxx_c(name: &str, seed: u64) {
                             vec![<R as Elem>::from_f64(1.0); n],
                             vec![<R as Elem>::from_f64(1.0); n],
                         );
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -123442,7 +123439,7 @@ fn check_gesvxx_c(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldai,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 r_f.as_mut_ptr(),
                                 c_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
@@ -123507,7 +123504,7 @@ fn check_gesvxx_c(name: &str, seed: u64) {
                         );
                         assert_eq!(info_r, info_f, "info {cs}");
                         assert_eq!(
-                            [b'N', b'R', b'C', b'B'][match equed_r {
+                            b"NRCB"[match equed_r {
                                 Equed::None => 0,
                                 Equed::Row => 1,
                                 Equed::Column => 2,
@@ -123539,10 +123536,10 @@ fn check_gesvxx_c(name: &str, seed: u64) {
 }
 
 fn check_gesvxx_z(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Equed, Fact, Trans};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f64>;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -123606,7 +123603,7 @@ fn check_gesvxx_z(name: &str, seed: u64) {
                             vec![<R as Elem>::from_f64(1.0); n],
                             vec![<R as Elem>::from_f64(1.0); n],
                         );
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -123670,7 +123667,7 @@ fn check_gesvxx_z(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldai,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 r_f.as_mut_ptr(),
                                 c_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
@@ -123735,7 +123732,7 @@ fn check_gesvxx_z(name: &str, seed: u64) {
                         );
                         assert_eq!(info_r, info_f, "info {cs}");
                         assert_eq!(
-                            [b'N', b'R', b'C', b'B'][match equed_r {
+                            b"NRCB"[match equed_r {
                                 Equed::None => 0,
                                 Equed::Row => 1,
                                 Equed::Column => 2,
@@ -123767,10 +123764,10 @@ fn check_gesvxx_z(name: &str, seed: u64) {
 }
 
 fn check_gbsvxx_s(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Equed, Fact, Trans};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f32;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -123802,7 +123799,7 @@ fn check_gbsvxx_s(name: &str, seed: u64) {
                         let lda = n + 1;
                         let ldb = n + pv % 2;
                         let dom = n as f64 + 1.0;
-                        let (ni, nrhsi, ldai, ldbi) =
+                        let (ni, nrhsi, _ldai, ldbi) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
                         let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
                             .min((n.max(1) - 1, n.max(1) - 1));
@@ -123846,7 +123843,7 @@ fn check_gbsvxx_s(name: &str, seed: u64) {
                             vec![<R as Elem>::from_f64(1.0); n],
                             vec![<R as Elem>::from_f64(1.0); n],
                         );
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -123914,7 +123911,7 @@ fn check_gbsvxx_s(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldafbi,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 r_f.as_mut_ptr(),
                                 c_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
@@ -123981,7 +123978,7 @@ fn check_gbsvxx_s(name: &str, seed: u64) {
                         );
                         assert_eq!(info_r, info_f, "info {cs}");
                         assert_eq!(
-                            [b'N', b'R', b'C', b'B'][match equed_r {
+                            b"NRCB"[match equed_r {
                                 Equed::None => 0,
                                 Equed::Row => 1,
                                 Equed::Column => 2,
@@ -124013,10 +124010,10 @@ fn check_gbsvxx_s(name: &str, seed: u64) {
 }
 
 fn check_gbsvxx_d(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Equed, Fact, Trans};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f64;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -124048,7 +124045,7 @@ fn check_gbsvxx_d(name: &str, seed: u64) {
                         let lda = n + 1;
                         let ldb = n + pv % 2;
                         let dom = n as f64 + 1.0;
-                        let (ni, nrhsi, ldai, ldbi) =
+                        let (ni, nrhsi, _ldai, ldbi) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
                         let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
                             .min((n.max(1) - 1, n.max(1) - 1));
@@ -124092,7 +124089,7 @@ fn check_gbsvxx_d(name: &str, seed: u64) {
                             vec![<R as Elem>::from_f64(1.0); n],
                             vec![<R as Elem>::from_f64(1.0); n],
                         );
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -124160,7 +124157,7 @@ fn check_gbsvxx_d(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldafbi,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 r_f.as_mut_ptr(),
                                 c_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
@@ -124227,7 +124224,7 @@ fn check_gbsvxx_d(name: &str, seed: u64) {
                         );
                         assert_eq!(info_r, info_f, "info {cs}");
                         assert_eq!(
-                            [b'N', b'R', b'C', b'B'][match equed_r {
+                            b"NRCB"[match equed_r {
                                 Equed::None => 0,
                                 Equed::Row => 1,
                                 Equed::Column => 2,
@@ -124259,10 +124256,10 @@ fn check_gbsvxx_d(name: &str, seed: u64) {
 }
 
 fn check_gbsvxx_c(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Equed, Fact, Trans};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f32>;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -124294,7 +124291,7 @@ fn check_gbsvxx_c(name: &str, seed: u64) {
                         let lda = n + 1;
                         let ldb = n + pv % 2;
                         let dom = n as f64 + 1.0;
-                        let (ni, nrhsi, ldai, ldbi) =
+                        let (ni, nrhsi, _ldai, ldbi) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
                         let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
                             .min((n.max(1) - 1, n.max(1) - 1));
@@ -124338,7 +124335,7 @@ fn check_gbsvxx_c(name: &str, seed: u64) {
                             vec![<R as Elem>::from_f64(1.0); n],
                             vec![<R as Elem>::from_f64(1.0); n],
                         );
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -124406,7 +124403,7 @@ fn check_gbsvxx_c(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldafbi,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 r_f.as_mut_ptr(),
                                 c_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
@@ -124473,7 +124470,7 @@ fn check_gbsvxx_c(name: &str, seed: u64) {
                         );
                         assert_eq!(info_r, info_f, "info {cs}");
                         assert_eq!(
-                            [b'N', b'R', b'C', b'B'][match equed_r {
+                            b"NRCB"[match equed_r {
                                 Equed::None => 0,
                                 Equed::Row => 1,
                                 Equed::Column => 2,
@@ -124505,10 +124502,10 @@ fn check_gbsvxx_c(name: &str, seed: u64) {
 }
 
 fn check_gbsvxx_z(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Equed, Fact, Trans};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f64>;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -124540,7 +124537,7 @@ fn check_gbsvxx_z(name: &str, seed: u64) {
                         let lda = n + 1;
                         let ldb = n + pv % 2;
                         let dom = n as f64 + 1.0;
-                        let (ni, nrhsi, ldai, ldbi) =
+                        let (ni, nrhsi, _ldai, ldbi) =
                             (n as i32, nrhs as i32, lda as i32, ldb as i32);
                         let (kl, ku) = [(1usize, 1usize), (2, 1), (0, 2)][pv % 3]
                             .min((n.max(1) - 1, n.max(1) - 1));
@@ -124584,7 +124581,7 @@ fn check_gbsvxx_z(name: &str, seed: u64) {
                             vec![<R as Elem>::from_f64(1.0); n],
                             vec![<R as Elem>::from_f64(1.0); n],
                         );
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -124652,7 +124649,7 @@ fn check_gbsvxx_z(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldafbi,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 r_f.as_mut_ptr(),
                                 c_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
@@ -124719,7 +124716,7 @@ fn check_gbsvxx_z(name: &str, seed: u64) {
                         );
                         assert_eq!(info_r, info_f, "info {cs}");
                         assert_eq!(
-                            [b'N', b'R', b'C', b'B'][match equed_r {
+                            b"NRCB"[match equed_r {
                                 Equed::None => 0,
                                 Equed::Row => 1,
                                 Equed::Column => 2,
@@ -124751,10 +124748,10 @@ fn check_gbsvxx_z(name: &str, seed: u64) {
 }
 
 fn check_posvxx_s(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Fact, Uplo};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f32;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -124792,7 +124789,7 @@ fn check_posvxx_s(name: &str, seed: u64) {
                                 a0[i + j * lda] = {
                                     let mut s_ = zt;
                                     for k in 0..n {
-                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                        s_ += m0[k + i * n].conj() * m0[k + j * n];
                                     }
                                     s_
                                 };
@@ -124818,9 +124815,9 @@ fn check_posvxx_s(name: &str, seed: u64) {
                         } else {
                             vec![zt; lda * n]
                         };
-                        let mut ipiv_f = vec![0i32; n];
+                        let ipiv_f = vec![0i32; n];
                         let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -124830,7 +124827,7 @@ fn check_posvxx_s(name: &str, seed: u64) {
                                 continue;
                             }
                         }
-                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut equed_r, ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
                         let mut s_r = FortranArray::new(&s_f, &[n]);
 
                         let b0: Vec<T> = (0..ldb * nrhs)
@@ -124875,7 +124872,7 @@ fn check_posvxx_s(name: &str, seed: u64) {
                                 &ldai,
                                 af_f.as_mut_ptr(),
                                 &ldai,
-                                &mut ec,
+                                &ec,
                                 s_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
                                 &ldbi,
@@ -124959,10 +124956,10 @@ fn check_posvxx_s(name: &str, seed: u64) {
 }
 
 fn check_posvxx_d(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Fact, Uplo};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f64;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -125000,7 +124997,7 @@ fn check_posvxx_d(name: &str, seed: u64) {
                                 a0[i + j * lda] = {
                                     let mut s_ = zt;
                                     for k in 0..n {
-                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                        s_ += m0[k + i * n].conj() * m0[k + j * n];
                                     }
                                     s_
                                 };
@@ -125026,9 +125023,9 @@ fn check_posvxx_d(name: &str, seed: u64) {
                         } else {
                             vec![zt; lda * n]
                         };
-                        let mut ipiv_f = vec![0i32; n];
+                        let ipiv_f = vec![0i32; n];
                         let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -125038,7 +125035,7 @@ fn check_posvxx_d(name: &str, seed: u64) {
                                 continue;
                             }
                         }
-                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut equed_r, ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
                         let mut s_r = FortranArray::new(&s_f, &[n]);
 
                         let b0: Vec<T> = (0..ldb * nrhs)
@@ -125083,7 +125080,7 @@ fn check_posvxx_d(name: &str, seed: u64) {
                                 &ldai,
                                 af_f.as_mut_ptr(),
                                 &ldai,
-                                &mut ec,
+                                &ec,
                                 s_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
                                 &ldbi,
@@ -125167,10 +125164,10 @@ fn check_posvxx_d(name: &str, seed: u64) {
 }
 
 fn check_posvxx_c(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Fact, Uplo};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f32>;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -125208,7 +125205,7 @@ fn check_posvxx_c(name: &str, seed: u64) {
                                 a0[i + j * lda] = {
                                     let mut s_ = zt;
                                     for k in 0..n {
-                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                        s_ += m0[k + i * n].conj() * m0[k + j * n];
                                     }
                                     s_
                                 };
@@ -125234,9 +125231,9 @@ fn check_posvxx_c(name: &str, seed: u64) {
                         } else {
                             vec![zt; lda * n]
                         };
-                        let mut ipiv_f = vec![0i32; n];
+                        let ipiv_f = vec![0i32; n];
                         let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -125246,7 +125243,7 @@ fn check_posvxx_c(name: &str, seed: u64) {
                                 continue;
                             }
                         }
-                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut equed_r, ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
                         let mut s_r = FortranArray::new(&s_f, &[n]);
 
                         let b0: Vec<T> = (0..ldb * nrhs)
@@ -125291,7 +125288,7 @@ fn check_posvxx_c(name: &str, seed: u64) {
                                 &ldai,
                                 af_f.as_mut_ptr(),
                                 &ldai,
-                                &mut ec,
+                                &ec,
                                 s_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
                                 &ldbi,
@@ -125375,10 +125372,10 @@ fn check_posvxx_c(name: &str, seed: u64) {
 }
 
 fn check_posvxx_z(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Fact, Uplo};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f64>;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -125416,7 +125413,7 @@ fn check_posvxx_z(name: &str, seed: u64) {
                                 a0[i + j * lda] = {
                                     let mut s_ = zt;
                                     for k in 0..n {
-                                        s_ = s_ + m0[k + i * n].conj() * m0[k + j * n];
+                                        s_ += m0[k + i * n].conj() * m0[k + j * n];
                                     }
                                     s_
                                 };
@@ -125442,9 +125439,9 @@ fn check_posvxx_z(name: &str, seed: u64) {
                         } else {
                             vec![zt; lda * n]
                         };
-                        let mut ipiv_f = vec![0i32; n];
+                        let ipiv_f = vec![0i32; n];
                         let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             unsafe {
@@ -125454,7 +125451,7 @@ fn check_posvxx_z(name: &str, seed: u64) {
                                 continue;
                             }
                         }
-                        let (mut equed_r, mut ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
+                        let (mut equed_r, ipiv_r) = (false, FortranArray::new(&ipiv_f, &[n]));
                         let mut s_r = FortranArray::new(&s_f, &[n]);
 
                         let b0: Vec<T> = (0..ldb * nrhs)
@@ -125499,7 +125496,7 @@ fn check_posvxx_z(name: &str, seed: u64) {
                                 &ldai,
                                 af_f.as_mut_ptr(),
                                 &ldai,
-                                &mut ec,
+                                &ec,
                                 s_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
                                 &ldbi,
@@ -125583,10 +125580,10 @@ fn check_posvxx_z(name: &str, seed: u64) {
 }
 
 fn check_sysvxx_s(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Fact, Uplo};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f32;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -125647,7 +125644,7 @@ fn check_sysvxx_s(name: &str, seed: u64) {
                         };
                         let mut ipiv_f = vec![0i32; n];
                         let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             let lw = (64 * n).max(1);
@@ -125715,7 +125712,7 @@ fn check_sysvxx_s(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldai,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 s_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
                                 &ldbi,
@@ -125800,10 +125797,10 @@ fn check_sysvxx_s(name: &str, seed: u64) {
 }
 
 fn check_sysvxx_d(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Fact, Uplo};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = f64;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -125864,7 +125861,7 @@ fn check_sysvxx_d(name: &str, seed: u64) {
                         };
                         let mut ipiv_f = vec![0i32; n];
                         let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             let lw = (64 * n).max(1);
@@ -125932,7 +125929,7 @@ fn check_sysvxx_d(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldai,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 s_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
                                 &ldbi,
@@ -126017,10 +126014,10 @@ fn check_sysvxx_d(name: &str, seed: u64) {
 }
 
 fn check_sysvxx_c(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Fact, Uplo};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f32>;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -126081,7 +126078,7 @@ fn check_sysvxx_c(name: &str, seed: u64) {
                         };
                         let mut ipiv_f = vec![0i32; n];
                         let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             let lw = (64 * n).max(1);
@@ -126149,7 +126146,7 @@ fn check_sysvxx_c(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldai,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 s_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
                                 &ldbi,
@@ -126234,10 +126231,10 @@ fn check_sysvxx_c(name: &str, seed: u64) {
 }
 
 fn check_sysvxx_z(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Fact, Uplo};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f64>;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -126298,7 +126295,7 @@ fn check_sysvxx_z(name: &str, seed: u64) {
                         };
                         let mut ipiv_f = vec![0i32; n];
                         let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             let lw = (64 * n).max(1);
@@ -126366,7 +126363,7 @@ fn check_sysvxx_z(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldai,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 s_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
                                 &ldbi,
@@ -126451,10 +126448,10 @@ fn check_sysvxx_z(name: &str, seed: u64) {
 }
 
 fn check_hesvxx_c(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Fact, Uplo};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f32>;
     type R = f32;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -126518,7 +126515,7 @@ fn check_hesvxx_c(name: &str, seed: u64) {
                         };
                         let mut ipiv_f = vec![0i32; n];
                         let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             let lw = (64 * n).max(1);
@@ -126586,7 +126583,7 @@ fn check_hesvxx_c(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldai,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 s_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
                                 &ldbi,
@@ -126671,10 +126668,10 @@ fn check_hesvxx_c(name: &str, seed: u64) {
 }
 
 fn check_hesvxx_z(name: &str, seed: u64) {
-    use lapack_rs::options::{Equed, Fact, Trans, Uplo};
+    use lapack_rs::options::{Fact, Uplo};
     use lapack_rs::svxx as q;
     #[allow(unused_imports)]
-    use num::complex::ComplexFloat;
+    use num_core::complex::ComplexFloat;
     type T = Complex<f64>;
     type R = f64;
     let (zt, zr) = (<T as Elem>::from_f64(0.0), <R as Elem>::from_f64(0.0));
@@ -126738,7 +126735,7 @@ fn check_hesvxx_z(name: &str, seed: u64) {
                         };
                         let mut ipiv_f = vec![0i32; n];
                         let mut s_f = vec![<R as Elem>::from_f64(1.0); n];
-                        let mut ec: i8 = b'N' as i8;
+                        let ec: i8 = b'N' as i8;
                         if fi == 2 {
                             let mut inf0 = 0i32;
                             let lw = (64 * n).max(1);
@@ -126806,7 +126803,7 @@ fn check_hesvxx_z(name: &str, seed: u64) {
                                 af_f.as_mut_ptr(),
                                 &ldai,
                                 ipiv_f.as_mut_ptr(),
-                                &mut ec,
+                                &ec,
                                 s_f.as_mut_ptr(),
                                 b_f.as_mut_ptr(),
                                 &ldbi,
@@ -127104,7 +127101,7 @@ fn stebr_matrix<R: Elem>(rng: &mut Rng, n: usize, kind: usize) -> (Vec<R>, Vec<R
         3 => {
             // wide dynamic range
             for (i, v) in d.iter_mut().enumerate() {
-                *v = *v * R::from_f64(10f64.powi((i % 5) as i32 - 2));
+                *v *= R::from_f64(10f64.powi((i % 5) as i32 - 2));
             }
         }
         _ => {}
@@ -127260,10 +127257,10 @@ fn bdsvd_matrix<R: Elem>(rng: &mut Rng, n: usize, kind: usize) -> (Vec<R>, Vec<R
         1 => {
             // graded
             for (i, v) in d.iter_mut().enumerate() {
-                *v = *v * R::from_f64(10f64.powi(-(i as i32 % 6)));
+                *v *= R::from_f64(10f64.powi(-(i as i32 % 6)));
             }
             for (i, v) in e.iter_mut().enumerate() {
-                *v = *v * R::from_f64(10f64.powi(-(i as i32 % 5)));
+                *v *= R::from_f64(10f64.powi(-(i as i32 % 5)));
             }
         }
         2 => {
@@ -127801,7 +127798,7 @@ fn check_gesvdmr3_s(name: &str, seed: u64) {
                         ju, jv, range, mi, ni, ldai, vl, vu, il, iu, ldu, ldvt,
                     )
                     .unwrap();
-                    assert_eq!(rw_size.to_bits_eq(wq[0]), true, "work query {case}");
+                    assert!(rw_size.to_bits_eq(wq[0]), "work query {case}");
                     let lw = (wq[0] as usize).max(1);
                     let w0 = vec![<T as Elem>::from_f64(0.25); lw];
                     let iw0 = vec![-3i32; 24 * mn.max(1) + 64];
@@ -127975,7 +127972,7 @@ fn check_gesvdmr3_d(name: &str, seed: u64) {
                         ju, jv, range, mi, ni, ldai, vl, vu, il, iu, ldu, ldvt,
                     )
                     .unwrap();
-                    assert_eq!(rw_size.to_bits_eq(wq[0]), true, "work query {case}");
+                    assert!(rw_size.to_bits_eq(wq[0]), "work query {case}");
                     let lw = (wq[0] as usize).max(1);
                     let w0 = vec![<T as Elem>::from_f64(0.25); lw];
                     let iw0 = vec![-3i32; 24 * mn.max(1) + 64];
@@ -128151,7 +128148,7 @@ fn check_gesvdmr3_c(name: &str, seed: u64) {
                         ju, jv, range, mi, ni, ldai, vl, vu, il, iu, ldu, ldvt,
                     )
                     .unwrap();
-                    assert_eq!(rw_size.to_bits_eq(wq[0].re), true, "work query {case}");
+                    assert!(rw_size.to_bits_eq(wq[0].re), "work query {case}");
                     let lw = (wq[0].re as usize).max(1);
                     let w0 = vec![<T as Elem>::from_f64(0.25); lw];
                     let iw0 = vec![-3i32; 24 * mn.max(1) + 64];
@@ -128331,7 +128328,7 @@ fn check_gesvdmr3_z(name: &str, seed: u64) {
                         ju, jv, range, mi, ni, ldai, vl, vu, il, iu, ldu, ldvt,
                     )
                     .unwrap();
-                    assert_eq!(rw_size.to_bits_eq(wq[0].re), true, "work query {case}");
+                    assert!(rw_size.to_bits_eq(wq[0].re), "work query {case}");
                     let lw = (wq[0].re as usize).max(1);
                     let w0 = vec![<T as Elem>::from_f64(0.25); lw];
                     let iw0 = vec![-3i32; 24 * mn.max(1) + 64];
@@ -128481,7 +128478,7 @@ fn laed1_short_work_is_an_error() {
 }
 
 mod ffi_rot_real_sine {
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     unsafe extern "C" {
         pub fn csrot_(
@@ -128621,9 +128618,9 @@ fn parity_blas_non_finite() {
         state ^= state << 17;
         state
     };
-    let mut val = |next: &mut dyn FnMut() -> u64, special: bool| -> f64 {
+    let val = |next: &mut dyn FnMut() -> u64, special: bool| -> f64 {
         let r = next();
-        if special && r % 3 == 0 {
+        if special && r.is_multiple_of(3) {
             [
                 f64::NAN,
                 f64::INFINITY,
@@ -128925,10 +128922,7 @@ fn parity_blas_non_finite() {
                             lda,
                         )
                         .unwrap();
-                        let (sc, dc) = (
-                            [b'L', b'R'][si],
-                            if diag == Diag::Unit { b'U' } else { b'N' },
-                        );
+                        let (sc, dc) = (b"LR"[si], if diag == Diag::Unit { b'U' } else { b'N' });
                         unsafe {
                             ffi::dtrsm_(
                                 &(sc as c_char),

@@ -12,7 +12,7 @@ mod tests {
     use lapack_rs::larfg::dlarfg;
     use lapack_rs::larfx::{dlarfx, zlarfx};
     use lapack_rs::options::Side;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     #[test]
     fn tau_zero_is_a_no_op() {

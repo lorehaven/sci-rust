@@ -5,15 +5,15 @@
 mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::gebd2::{dgebd2, sgebd2, zgebd2};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type C = Complex<f64>;
     type Mat = Vec<Vec<C>>;
 
     fn lcg(seed: &mut u64) -> f64 {
         *seed = seed
-            .wrapping_mul(6364136223846793005)
-            .wrapping_add(1442695040888963407);
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         ((*seed >> 33) as f64) / f64::from(1u32 << 31) * 2.0 - 1.0
     }
 

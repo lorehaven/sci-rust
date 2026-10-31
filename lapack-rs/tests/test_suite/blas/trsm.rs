@@ -6,7 +6,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::trsm::*;
     use lapack_rs::options::{Diag, Side, Trans, Uplo};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type TrsmFn<N> = fn(
         Side,
@@ -22,12 +22,12 @@ mod tests {
         i32,
     ) -> lapack_rs::error::Result<()>;
 
-    fn scalar<N: Number + num::NumCast>(v: f64) -> N {
-        num::cast(v).expect("scalar conversion failed")
+    fn scalar<N: Number + num_core::NumCast>(v: f64) -> N {
+        num_core::cast(v).expect("scalar conversion failed")
     }
 
     /// Upper triangular `[[1,2,3],[0,4,5],[0,0,6]]`, column-major.
-    fn upper_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
+    fn upper_3x3<N: Number + num_core::NumCast>() -> FortranArray<N> {
         convert(&FortranArray::new(
             &[1., 0., 0., 2., 4., 0., 3., 5., 6.],
             &[3, 3],
@@ -40,7 +40,7 @@ mod tests {
     #[case::f64_trsm(dtrsm)]
     #[case::c32_trsm(ctrsm)]
     #[case::c64_trsm(ztrsm)]
-    fn left_upper_solve<N: Number + num::NumCast>(#[case] trsm_fn: TrsmFn<N>) {
+    fn left_upper_solve<N: Number + num_core::NumCast>(#[case] trsm_fn: TrsmFn<N>) {
         let a = upper_3x3::<N>();
         let mut b = convert(&FortranArray::new(&[14., 23., 18.], &[3, 1]));
 
@@ -68,7 +68,7 @@ mod tests {
     #[case::f64_trsm(dtrsm)]
     #[case::c32_trsm(ctrsm)]
     #[case::c64_trsm(ztrsm)]
-    fn right_upper_solve<N: Number + num::NumCast>(#[case] trsm_fn: TrsmFn<N>) {
+    fn right_upper_solve<N: Number + num_core::NumCast>(#[case] trsm_fn: TrsmFn<N>) {
         let a = upper_3x3::<N>();
         let mut b = convert(&FortranArray::new(&[1., 10., 31.], &[1, 3]));
 
@@ -96,7 +96,7 @@ mod tests {
     #[case::f64_trsm(dtrsm)]
     #[case::c32_trsm(ctrsm)]
     #[case::c64_trsm(ztrsm)]
-    fn left_upper_solve_with_alpha<N: Number + num::NumCast>(#[case] trsm_fn: TrsmFn<N>) {
+    fn left_upper_solve_with_alpha<N: Number + num_core::NumCast>(#[case] trsm_fn: TrsmFn<N>) {
         let a = upper_3x3::<N>();
         let mut b = convert(&FortranArray::new(&[14., 23., 18.], &[3, 1]));
 

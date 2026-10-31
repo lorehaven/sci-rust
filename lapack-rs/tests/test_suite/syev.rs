@@ -39,14 +39,14 @@ mod tests {
         let a = hermitian(n, (n * 5 + 1) as u64, cplx);
         // Only the requested triangle is passed in; the other is left as garbage.
         let mut stored = a.clone();
-        for i in 0..n {
-            for j in 0..n {
+        for (i, row) in stored.iter_mut().enumerate() {
+            for (j, x) in row.iter_mut().enumerate() {
                 let drop = match uplo {
                     Uplo::Upper => i > j,
                     Uplo::Lower => i < j,
                 };
                 if drop {
-                    stored[i][j] = C::new(99.0, 99.0);
+                    *x = C::new(99.0, 99.0);
                 }
             }
         }

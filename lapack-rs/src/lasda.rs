@@ -161,11 +161,19 @@ macro_rules! lasda_wrapper {
 
 lasda_wrapper!(
     /// Real Single Precision implementation of `lasda`
-    slasda, f32, slasdq, slasd6, slasdt
+    slasda,
+    f32,
+    slasdq,
+    slasd6,
+    slasdt
 );
 lasda_wrapper!(
     /// Real Double Precision implementation of `lasda`
-    dlasda, f64, dlasdq, dlasd6, dlasdt
+    dlasda,
+    f64,
+    dlasdq,
+    dlasd6,
+    dlasdt
 );
 
 /// Copy of `len` entries of `x` from 0-based `start` as a vector, clipped to

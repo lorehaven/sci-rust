@@ -78,7 +78,7 @@ mod tests {
     /// A non-square matrix: the diagonal runs only to `min(m, n)`.
     #[test]
     fn complex_rectangular() {
-        use num::complex::Complex;
+        use num_core::complex::Complex;
         let alpha = Complex::new(1.0_f32, -1.0);
         let beta = Complex::new(2.0_f32, 3.0);
         // 2 rows, 3 columns, full.

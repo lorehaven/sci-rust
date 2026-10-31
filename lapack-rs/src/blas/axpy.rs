@@ -60,10 +60,10 @@ pub fn daxpy(
 /// Complex Single Precision implementation of axpy
 pub fn caxpy(
     n: i32,
-    ca: num::complex::Complex<f32>,
-    cx: &FortranArray<num::complex::Complex<f32>>,
+    ca: num_core::complex::Complex<f32>,
+    cx: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    cy: &mut FortranArray<num::complex::Complex<f32>>,
+    cy: &mut FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
 ) {
     if super::cabs1::scabs1(ca) == 0.0 {
@@ -75,10 +75,10 @@ pub fn caxpy(
 /// Complex Double Precision implementation of axpy
 pub fn zaxpy(
     n: i32,
-    ca: num::complex::Complex<f64>,
-    cx: &FortranArray<num::complex::Complex<f64>>,
+    ca: num_core::complex::Complex<f64>,
+    cx: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    cy: &mut FortranArray<num::complex::Complex<f64>>,
+    cy: &mut FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
 ) {
     if super::cabs1::dcabs1(ca) == 0.0 {
@@ -124,7 +124,7 @@ pub(crate) fn axpy<N: Number>(
 /// `y := y + alpha*x` over dense slices, with the reference's early return
 /// for a zero `alpha` (`DAXPY` tests `DA == 0`, `ZAXPY` tests `CABS1(ZA) == 0`).
 pub(crate) fn axpy_loop<N: Number + Scalar>(alpha: N, x: &[N], y: &mut [N]) {
-    if alpha.abs1() == <N::Real as num::Zero>::zero() {
+    if alpha.abs1() == <N::Real as num_core::Zero>::zero() {
         return;
     }
     for (yi, xi) in y.iter_mut().zip(x) {

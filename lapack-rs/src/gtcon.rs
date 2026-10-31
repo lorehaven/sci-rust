@@ -32,7 +32,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gttrs::gtts2;
@@ -107,11 +107,15 @@ macro_rules! gtcon_real {
 
 gtcon_real!(
     /// Real Single Precision implementation of gtcon
-    sgtcon, f32, slacn2
+    sgtcon,
+    f32,
+    slacn2
 );
 gtcon_real!(
     /// Real Double Precision implementation of gtcon
-    dgtcon, f64, dlacn2
+    dgtcon,
+    f64,
+    dlacn2
 );
 
 macro_rules! gtcon_complex {
@@ -160,11 +164,15 @@ macro_rules! gtcon_complex {
 
 gtcon_complex!(
     /// Complex Single Precision implementation of gtcon
-    cgtcon, f32, clacn2
+    cgtcon,
+    f32,
+    clacn2
 );
 gtcon_complex!(
     /// Complex Double Precision implementation of gtcon
-    zgtcon, f64, zlacn2
+    zgtcon,
+    f64,
+    zlacn2
 );
 
 /// The estimation loop; `x` and `v` are the reference's `WORK(1..n)` and
@@ -187,7 +195,10 @@ where
     T: Scalar + Number,
     L: FnMut(&mut [T], &mut [T], &mut T::Real, &mut i32, &mut [i32; 3]),
 {
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let mut ainvnm = zero;
     let kase1 = if onenrm { 1 } else { 2 };
     let (it_n, it_t) = if complex { (0, 2) } else { (0, 1) };

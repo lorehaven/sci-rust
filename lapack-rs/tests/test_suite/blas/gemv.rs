@@ -6,7 +6,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::gemv::*;
     use lapack_rs::options::Trans;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type GemvFn<N> = fn(
         Trans,
@@ -23,8 +23,8 @@ mod tests {
     ) -> lapack_rs::error::Result<()>;
 
     /// Builds a scalar of the test's element type from an `f64`.
-    fn scalar<N: Number + num::NumCast>(v: f64) -> N {
-        num::cast(v).expect("scalar conversion failed")
+    fn scalar<N: Number + num_core::NumCast>(v: f64) -> N {
+        num_core::cast(v).expect("scalar conversion failed")
     }
 
     /// The 3x3 matrix
@@ -34,7 +34,7 @@ mod tests {
     /// 7 8 9
     /// ```
     /// stored column-major, as real values convertible to any element type.
-    fn matrix_3x3<N: Number + num::NumCast>() -> FortranArray<N> {
+    fn matrix_3x3<N: Number + num_core::NumCast>() -> FortranArray<N> {
         convert(&FortranArray::new(
             &[1., 4., 7., 2., 5., 8., 3., 6., 9.],
             &[3, 3],
@@ -48,7 +48,7 @@ mod tests {
     #[case::f64_gemv(dgemv)]
     #[case::c32_gemv(cgemv)]
     #[case::c64_gemv(zgemv)]
-    fn no_transpose<N: Number + num::NumCast>(#[case] gemv_fn: GemvFn<N>) {
+    fn no_transpose<N: Number + num_core::NumCast>(#[case] gemv_fn: GemvFn<N>) {
         let a = matrix_3x3::<N>();
         let x = convert(&FortranArray::new(&[1., 1., 1.], &[3]));
         let mut y = convert(&FortranArray::new(&[0., 0., 0.], &[3]));
@@ -78,7 +78,7 @@ mod tests {
     #[case::f64_gemv(dgemv)]
     #[case::c32_gemv(cgemv)]
     #[case::c64_gemv(zgemv)]
-    fn no_transpose_alpha_beta<N: Number + num::NumCast>(#[case] gemv_fn: GemvFn<N>) {
+    fn no_transpose_alpha_beta<N: Number + num_core::NumCast>(#[case] gemv_fn: GemvFn<N>) {
         let a = matrix_3x3::<N>();
         let x = convert(&FortranArray::new(&[1., 1., 1.], &[3]));
         let mut y = convert(&FortranArray::new(&[1., 1., 1.], &[3]));
@@ -108,7 +108,7 @@ mod tests {
     #[case::f64_gemv(dgemv)]
     #[case::c32_gemv(cgemv)]
     #[case::c64_gemv(zgemv)]
-    fn transpose<N: Number + num::NumCast>(#[case] gemv_fn: GemvFn<N>) {
+    fn transpose<N: Number + num_core::NumCast>(#[case] gemv_fn: GemvFn<N>) {
         let a = matrix_3x3::<N>();
         let x = convert(&FortranArray::new(&[1., 1., 1.], &[3]));
         let mut y = convert(&FortranArray::new(&[0., 0., 0.], &[3]));
@@ -139,7 +139,7 @@ mod tests {
     #[case::f64_gemv(dgemv)]
     #[case::c32_gemv(cgemv)]
     #[case::c64_gemv(zgemv)]
-    fn no_transpose_negative_increments<N: Number + num::NumCast>(#[case] gemv_fn: GemvFn<N>) {
+    fn no_transpose_negative_increments<N: Number + num_core::NumCast>(#[case] gemv_fn: GemvFn<N>) {
         let a = matrix_3x3::<N>();
         let x = convert(&FortranArray::new(&[3., 2., 1.], &[3]));
         let mut y = convert(&FortranArray::new(&[0., 0., 0.], &[3]));

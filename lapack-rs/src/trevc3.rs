@@ -90,7 +90,7 @@ use crate::laln2::{dlaln2, slaln2};
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::latrs::{clatrs, zlatrs};
 use crate::options::{Diag, EigSide, Howmny, Trans, Uplo};
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 type Fa<R> = FortranArray<R>;
 type Laln2<R> = fn(
@@ -174,11 +174,29 @@ macro_rules! trevc3_api {
 
 trevc3_api!(
     /// Real Single Precision implementation of `trevc3`
-    strevc3, strevc3_work_size, f32, "STREVC", slamch, slaln2, sdot, sgemv, sgemm, isamax
+    strevc3,
+    strevc3_work_size,
+    f32,
+    "STREVC",
+    slamch,
+    slaln2,
+    sdot,
+    sgemv,
+    sgemm,
+    isamax
 );
 trevc3_api!(
     /// Real Double Precision implementation of `trevc3`
-    dtrevc3, dtrevc3_work_size, f64, "DTREVC", dlamch, dlaln2, ddot, dgemv, dgemm, idamax
+    dtrevc3,
+    dtrevc3_work_size,
+    f64,
+    "DTREVC",
+    dlamch,
+    dlaln2,
+    ddot,
+    dgemv,
+    dgemm,
+    idamax
 );
 
 const NBMIN: i32 = 8;
@@ -1597,13 +1615,33 @@ macro_rules! ctrevc3_api {
 
 ctrevc3_api!(
     /// Complex Single Precision implementation of `trevc3`
-    ctrevc3, ctrevc3_work_size, Complex<f32>, f32, "CTREVC", slamch, cgemv, cgemm, icamax, scasum,
-    csscal, clatrs
+    ctrevc3,
+    ctrevc3_work_size,
+    Complex<f32>,
+    f32,
+    "CTREVC",
+    slamch,
+    cgemv,
+    cgemm,
+    icamax,
+    scasum,
+    csscal,
+    clatrs
 );
 ctrevc3_api!(
     /// Complex Double Precision implementation of `trevc3`
-    ztrevc3, ztrevc3_work_size, Complex<f64>, f64, "ZTREVC", dlamch, zgemv, zgemm, izamax, dzasum,
-    zdscal, zlatrs
+    ztrevc3,
+    ztrevc3_work_size,
+    Complex<f64>,
+    f64,
+    "ZTREVC",
+    dlamch,
+    zgemv,
+    zgemm,
+    izamax,
+    dzasum,
+    zdscal,
+    zlatrs
 );
 
 #[allow(

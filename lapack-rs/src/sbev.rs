@@ -46,7 +46,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::gemv::gemv;
@@ -251,19 +251,59 @@ macro_rules! sbev_wrapper {
 
 sbev_wrapper!(
     /// Real Single Precision implementation of `sbev`
-    ssbev, f32, f32, slamch, ssbtrd, ssterf, ssteqr, slansb, slascl, sstebz, sstein
+    ssbev,
+    f32,
+    f32,
+    slamch,
+    ssbtrd,
+    ssterf,
+    ssteqr,
+    slansb,
+    slascl,
+    sstebz,
+    sstein
 );
 sbev_wrapper!(
     /// Real Double Precision implementation of `sbev`
-    dsbev, f64, f64, dlamch, dsbtrd, dsterf, dsteqr, dlansb, dlascl, dstebz, dstein
+    dsbev,
+    f64,
+    f64,
+    dlamch,
+    dsbtrd,
+    dsterf,
+    dsteqr,
+    dlansb,
+    dlascl,
+    dstebz,
+    dstein
 );
 sbev_wrapper!(
     /// Complex Single Precision implementation of `hbev`
-    chbev, Complex<f32>, f32, slamch, chbtrd, ssterf, csteqr, clanhb, clascl, sstebz, cstein
+    chbev,
+    Complex<f32>,
+    f32,
+    slamch,
+    chbtrd,
+    ssterf,
+    csteqr,
+    clanhb,
+    clascl,
+    sstebz,
+    cstein
 );
 sbev_wrapper!(
     /// Complex Double Precision implementation of `hbev`
-    zhbev, Complex<f64>, f64, dlamch, zhbtrd, dsterf, zsteqr, zlanhb, zlascl, dstebz, zstein
+    zhbev,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zhbtrd,
+    dsterf,
+    zsteqr,
+    zlanhb,
+    zlascl,
+    dstebz,
+    zstein
 );
 
 fn sbev<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
@@ -372,12 +412,32 @@ macro_rules! sbevd_real {
 
 sbevd_real!(
     /// Real Single Precision implementation of `sbevd`
-    ssbevd, ssbevd_work_size, f32, slamch, ssbtrd, ssterf, ssteqr, slansb, slascl, sstebz, sstein,
+    ssbevd,
+    ssbevd_work_size,
+    f32,
+    slamch,
+    ssbtrd,
+    ssterf,
+    ssteqr,
+    slansb,
+    slascl,
+    sstebz,
+    sstein,
     sstedc
 );
 sbevd_real!(
     /// Real Double Precision implementation of `sbevd`
-    dsbevd, dsbevd_work_size, f64, dlamch, dsbtrd, dsterf, dsteqr, dlansb, dlascl, dstebz, dstein,
+    dsbevd,
+    dsbevd_work_size,
+    f64,
+    dlamch,
+    dsbtrd,
+    dsterf,
+    dsteqr,
+    dlansb,
+    dlascl,
+    dstebz,
+    dstein,
     dstedc
 );
 
@@ -531,13 +591,35 @@ macro_rules! sbevd_complex {
 
 sbevd_complex!(
     /// Complex Single Precision implementation of `hbevd`
-    chbevd, chbevd_work_size, Complex<f32>, f32, slamch, chbtrd, ssterf, csteqr, clanhb, clascl,
-    sstebz, cstein, cstedc
+    chbevd,
+    chbevd_work_size,
+    Complex<f32>,
+    f32,
+    slamch,
+    chbtrd,
+    ssterf,
+    csteqr,
+    clanhb,
+    clascl,
+    sstebz,
+    cstein,
+    cstedc
 );
 sbevd_complex!(
     /// Complex Double Precision implementation of `hbevd`
-    zhbevd, zhbevd_work_size, Complex<f64>, f64, dlamch, zhbtrd, dsterf, zsteqr, zlanhb, zlascl,
-    dstebz, zstein, zstedc
+    zhbevd,
+    zhbevd_work_size,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zhbtrd,
+    dsterf,
+    zsteqr,
+    zlanhb,
+    zlascl,
+    dstebz,
+    zstein,
+    zstedc
 );
 
 fn hbevd<R: RealScalar + Number, T: Scalar<Real = R> + Number>(
@@ -668,19 +750,59 @@ macro_rules! sbevx_wrapper {
 
 sbevx_wrapper!(
     /// Real Single Precision implementation of `sbevx`
-    ssbevx, f32, f32, slamch, ssbtrd, ssterf, ssteqr, slansb, slascl, sstebz, sstein
+    ssbevx,
+    f32,
+    f32,
+    slamch,
+    ssbtrd,
+    ssterf,
+    ssteqr,
+    slansb,
+    slascl,
+    sstebz,
+    sstein
 );
 sbevx_wrapper!(
     /// Real Double Precision implementation of `sbevx`
-    dsbevx, f64, f64, dlamch, dsbtrd, dsterf, dsteqr, dlansb, dlascl, dstebz, dstein
+    dsbevx,
+    f64,
+    f64,
+    dlamch,
+    dsbtrd,
+    dsterf,
+    dsteqr,
+    dlansb,
+    dlascl,
+    dstebz,
+    dstein
 );
 sbevx_wrapper!(
     /// Complex Single Precision implementation of `hbevx`
-    chbevx, Complex<f32>, f32, slamch, chbtrd, ssterf, csteqr, clanhb, clascl, sstebz, cstein
+    chbevx,
+    Complex<f32>,
+    f32,
+    slamch,
+    chbtrd,
+    ssterf,
+    csteqr,
+    clanhb,
+    clascl,
+    sstebz,
+    cstein
 );
 sbevx_wrapper!(
     /// Complex Double Precision implementation of `hbevx`
-    zhbevx, Complex<f64>, f64, dlamch, zhbtrd, dsterf, zsteqr, zlanhb, zlascl, dstebz, zstein
+    zhbevx,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zhbtrd,
+    dsterf,
+    zsteqr,
+    zlanhb,
+    zlascl,
+    dstebz,
+    zstein
 );
 
 fn sbevx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(

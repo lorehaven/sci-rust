@@ -34,7 +34,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
 use crate::blas::scal::{cscal, csscal, dscal, sscal, zdscal, zscal};
@@ -120,11 +120,21 @@ macro_rules! larfgp_real {
 
 larfgp_real!(
     /// Real Single Precision implementation of larfgp
-    slarfgp, f32, slamch, snrm2, slapy2, sscal
+    slarfgp,
+    f32,
+    slamch,
+    snrm2,
+    slapy2,
+    sscal
 );
 larfgp_real!(
     /// Real Double Precision implementation of larfgp
-    dlarfgp, f64, dlamch, dnrm2, dlapy2, dscal
+    dlarfgp,
+    f64,
+    dlamch,
+    dnrm2,
+    dlapy2,
+    dscal
 );
 
 macro_rules! larfgp_complex {
@@ -220,9 +230,25 @@ macro_rules! larfgp_complex {
 
 larfgp_complex!(
     /// Complex Single Precision implementation of larfgp
-    clarfgp, f32, slamch, scnrm2, slapy2, slapy3, csscal, cscal, cladiv
+    clarfgp,
+    f32,
+    slamch,
+    scnrm2,
+    slapy2,
+    slapy3,
+    csscal,
+    cscal,
+    cladiv
 );
 larfgp_complex!(
     /// Complex Double Precision implementation of larfgp
-    zlarfgp, f64, dlamch, dznrm2, dlapy2, dlapy3, zdscal, zscal, zladiv
+    zlarfgp,
+    f64,
+    dlamch,
+    dznrm2,
+    dlapy2,
+    dlapy3,
+    zdscal,
+    zscal,
+    zladiv
 );

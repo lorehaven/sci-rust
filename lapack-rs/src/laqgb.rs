@@ -37,7 +37,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::helpers::jacobi::Ops;
 use crate::options::Equed;
@@ -58,19 +58,23 @@ macro_rules! laqgb_wrapper {
 
 laqgb_wrapper!(
     /// Real Single Precision implementation of laqgb
-    slaqgb, f32
+    slaqgb,
+    f32
 );
 laqgb_wrapper!(
     /// Real Double Precision implementation of laqgb
-    dlaqgb, f64
+    dlaqgb,
+    f64
 );
 laqgb_wrapper!(
     /// Complex Single Precision implementation of laqgb
-    claqgb, Complex<f32>
+    claqgb,
+    Complex<f32>
 );
 laqgb_wrapper!(
     /// Complex Double Precision implementation of laqgb
-    zlaqgb, Complex<f64>
+    zlaqgb,
+    Complex<f64>
 );
 
 fn laqgb<T>(
@@ -100,8 +104,8 @@ where
         kl as usize,
         ku as usize,
     );
-    let one = <T::Real as num::One>::one();
-    let thresh = <T::Real as num::NumCast>::from(0.1).unwrap();
+    let one = <T::Real as num_core::One>::one();
+    let thresh = <T::Real as num_core::NumCast>::from(0.1).unwrap();
     let small = <T::Real as Ops>::safe_min() / (<T::Real as Ops>::eps() + <T::Real as Ops>::eps());
     let large = one / small;
     let idx = |i: usize, j: usize| (kuu + i - j) + (j - 1) * ld;

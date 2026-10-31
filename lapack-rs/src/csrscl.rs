@@ -39,7 +39,7 @@ use crate::blas::scal::{csscal, zdscal};
 use crate::lamch::{MachineParam, dlamch, slamch};
 
 /// Complex Single Precision implementation of csrscl
-pub fn csrscl(n: i32, sa: f32, sx: &mut FortranArray<num::complex::Complex<f32>>, incx: i32) {
+pub fn csrscl(n: i32, sa: f32, sx: &mut FortranArray<num_core::complex::Complex<f32>>, incx: i32) {
     if n <= 0 {
         return;
     }
@@ -53,7 +53,7 @@ pub fn csrscl(n: i32, sa: f32, sx: &mut FortranArray<num::complex::Complex<f32>>
 }
 
 /// Complex Double Precision implementation of zdrscl
-pub fn zdrscl(n: i32, sa: f64, sx: &mut FortranArray<num::complex::Complex<f64>>, incx: i32) {
+pub fn zdrscl(n: i32, sa: f64, sx: &mut FortranArray<num_core::complex::Complex<f64>>, incx: i32) {
     if n <= 0 {
         return;
     }

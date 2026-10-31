@@ -61,7 +61,7 @@ pub fn dlanhs(
 pub fn clanhs(
     norm: Norm,
     n: i32,
-    a: &FortranArray<num::complex::Complex<f32>>,
+    a: &FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
     work: &mut FortranArray<f32>,
 ) -> f32 {
@@ -73,7 +73,7 @@ pub fn clanhs(
 pub fn zlanhs(
     norm: Norm,
     n: i32,
-    a: &FortranArray<num::complex::Complex<f64>>,
+    a: &FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
     work: &mut FortranArray<f64>,
 ) -> f64 {

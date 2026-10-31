@@ -53,7 +53,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
 use crate::error::{LapackError, Result};
@@ -114,7 +114,7 @@ macro_rules! tgsna_real {
             } else if wants && ldvr < n {
                 return bad(12, "LDVR must be at least N");
             }
-            let (zero, one) = (<$t as num::Zero>::zero(), <$t as num::One>::one());
+            let (zero, one) = (<$t as num_core::Zero>::zero(), <$t as num_core::One>::one());
             let (nu, lda_u, ldb_u, ldvl_u, ldvr_u) = (n as usize, lda as usize, ldb as usize, ldvl as usize, ldvr as usize);
             let (ad, bd, vld, vrd) = (a.get_data(), b.get_data(), vl.get_data(), vr.get_data());
             let ia = |i: usize, j: usize| (i - 1) + (j - 1) * lda_u;
@@ -326,11 +326,21 @@ macro_rules! tgsna_real {
 
 tgsna_real!(
     /// Real Single Precision implementation of `tgsna`
-    stgsna, f32, slamch, snrm2, stgexc, stgsyl
+    stgsna,
+    f32,
+    slamch,
+    snrm2,
+    stgexc,
+    stgsyl
 );
 tgsna_real!(
     /// Real Double Precision implementation of `tgsna`
-    dtgsna, f64, dlamch, dnrm2, dtgexc, dtgsyl
+    dtgsna,
+    f64,
+    dlamch,
+    dnrm2,
+    dtgexc,
+    dtgsyl
 );
 
 macro_rules! tgsna_cplx {
@@ -367,7 +377,7 @@ macro_rules! tgsna_cplx {
             } else if wants && ldvr < n {
                 return bad(12, "LDVR must be at least N");
             }
-            let (zero, one) = (<$r as num::Zero>::zero(), <$r as num::One>::one());
+            let (zero, one) = (<$r as num_core::Zero>::zero(), <$r as num_core::One>::one());
             let (czero, cone) = (C::new(zero, zero), C::new(one, zero));
             let (nu, lda_u, ldb_u, ldvl_u, ldvr_u) = (n as usize, lda as usize, ldb as usize, ldvl as usize, ldvr as usize);
             let (ad, bd, vld, vrd) = (a.get_data(), b.get_data(), vl.get_data(), vr.get_data());
@@ -472,9 +482,17 @@ macro_rules! tgsna_cplx {
 
 tgsna_cplx!(
     /// Complex Single Precision implementation of `tgsna`
-    ctgsna, f32, scnrm2, ctgexc, ctgsyl
+    ctgsna,
+    f32,
+    scnrm2,
+    ctgexc,
+    ctgsyl
 );
 tgsna_cplx!(
     /// Complex Double Precision implementation of `tgsna`
-    ztgsna, f64, dznrm2, ztgexc, ztgsyl
+    ztgsna,
+    f64,
+    dznrm2,
+    ztgexc,
+    ztgsyl
 );

@@ -52,7 +52,7 @@ pub fn dlassq(n: i32, x: &FortranArray<f64>, incx: i32, scale: &mut f64, sumsq: 
 /// terms, so `scale` and `sumsq` stay real.
 pub fn classq(
     n: i32,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
     scale: &mut f32,
     sumsq: &mut f32,
@@ -65,7 +65,7 @@ pub fn classq(
 /// See [`classq`].
 pub fn zlassq(
     n: i32,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
     scale: &mut f64,
     sumsq: &mut f64,

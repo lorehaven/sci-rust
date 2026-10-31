@@ -8,7 +8,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::larf1l::{dlarf1l, zlarf1l};
     use lapack_rs::options::Side;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     #[test]
     fn tau_zero_is_a_no_op() {

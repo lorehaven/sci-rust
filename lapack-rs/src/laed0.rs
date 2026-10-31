@@ -149,11 +149,15 @@ macro_rules! laed0_wrapper {
 
 laed0_wrapper!(
     /// Real Single Precision implementation of laed0
-    slaed0, f32, kit_s
+    slaed0,
+    f32,
+    kit_s
 );
 laed0_wrapper!(
     /// Real Double Precision implementation of laed0
-    dlaed0, f64, kit_d
+    dlaed0,
+    f64,
+    kit_d
 );
 
 /// `steqr('I', ...)` on a window of flat slices.
@@ -514,7 +518,7 @@ pub(crate) fn laed0<R: RealScalar + Number>(
 
 // --------------------------------------------------------------- complex ---
 
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::rot::{csrot, zdrot};
 use crate::lacrm::{clacrm, zlacrm};
@@ -591,11 +595,17 @@ macro_rules! claed0_wrapper {
 
 claed0_wrapper!(
     /// Complex Single Precision implementation of laed0
-    claed0, Complex<f32>, f32, ckit_c
+    claed0,
+    Complex<f32>,
+    f32,
+    ckit_c
 );
 claed0_wrapper!(
     /// Complex Double Precision implementation of laed0
-    zlaed0, Complex<f64>, f64, ckit_z
+    zlaed0,
+    Complex<f64>,
+    f64,
+    ckit_z
 );
 
 pub(crate) fn laed0_complex<R: RealScalar + Number, T: Scalar<Real = R> + Number>(

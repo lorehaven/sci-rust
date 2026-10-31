@@ -76,12 +76,12 @@ pub fn dspr2(
 pub fn chpr2(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f32>,
-    x: &FortranArray<num::complex::Complex<f32>>,
+    alpha: num_core::complex::Complex<f32>,
+    x: &FortranArray<num_core::complex::Complex<f32>>,
     incx: i32,
-    y: &FortranArray<num::complex::Complex<f32>>,
+    y: &FortranArray<num_core::complex::Complex<f32>>,
     incy: i32,
-    ap: &mut FortranArray<num::complex::Complex<f32>>,
+    ap: &mut FortranArray<num_core::complex::Complex<f32>>,
 ) -> Result<()> {
     spr2(true, uplo, n, alpha, x, incx, y, incy, ap)
 }
@@ -94,12 +94,12 @@ pub fn chpr2(
 pub fn zhpr2(
     uplo: Uplo,
     n: i32,
-    alpha: num::complex::Complex<f64>,
-    x: &FortranArray<num::complex::Complex<f64>>,
+    alpha: num_core::complex::Complex<f64>,
+    x: &FortranArray<num_core::complex::Complex<f64>>,
     incx: i32,
-    y: &FortranArray<num::complex::Complex<f64>>,
+    y: &FortranArray<num_core::complex::Complex<f64>>,
     incy: i32,
-    ap: &mut FortranArray<num::complex::Complex<f64>>,
+    ap: &mut FortranArray<num_core::complex::Complex<f64>>,
 ) -> Result<()> {
     spr2(true, uplo, n, alpha, x, incx, y, incy, ap)
 }

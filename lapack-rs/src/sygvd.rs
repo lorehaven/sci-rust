@@ -55,7 +55,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::trmm::trmm;
 use crate::blas::trsm::trsm;
@@ -129,23 +129,51 @@ macro_rules! sygvd_wrapper {
 
 sygvd_wrapper!(
     /// Real Single Precision implementation of `sygvd`
-    ssygvd, ssygvd_work_size, f32, f32, false, spotrf, ssygst,
-    |j, u, n, a, lda, w, work, _rw, iw| ssyevd(j, u, n, a, lda, w, work, iw), ()
+    ssygvd,
+    ssygvd_work_size,
+    f32,
+    f32,
+    false,
+    spotrf,
+    ssygst,
+    |j, u, n, a, lda, w, work, _rw, iw| ssyevd(j, u, n, a, lda, w, work, iw),
+    ()
 );
 sygvd_wrapper!(
     /// Real Double Precision implementation of `sygvd`
-    dsygvd, dsygvd_work_size, f64, f64, false, dpotrf, dsygst,
-    |j, u, n, a, lda, w, work, _rw, iw| dsyevd(j, u, n, a, lda, w, work, iw), ()
+    dsygvd,
+    dsygvd_work_size,
+    f64,
+    f64,
+    false,
+    dpotrf,
+    dsygst,
+    |j, u, n, a, lda, w, work, _rw, iw| dsyevd(j, u, n, a, lda, w, work, iw),
+    ()
 );
 sygvd_wrapper!(
     /// Complex Single Precision implementation of `hegvd`
-    chegvd, chegvd_work_size, Complex<f32>, f32, true, cpotrf, chegst,
-    |j, u, n, a, lda, w, work, rw, iw| cheevd(j, u, n, a, lda, w, work, rw.expect("rwork"), iw), (rwork)
+    chegvd,
+    chegvd_work_size,
+    Complex<f32>,
+    f32,
+    true,
+    cpotrf,
+    chegst,
+    |j, u, n, a, lda, w, work, rw, iw| cheevd(j, u, n, a, lda, w, work, rw.expect("rwork"), iw),
+    (rwork)
 );
 sygvd_wrapper!(
     /// Complex Double Precision implementation of `hegvd`
-    zhegvd, zhegvd_work_size, Complex<f64>, f64, true, zpotrf, zhegst,
-    |j, u, n, a, lda, w, work, rw, iw| zheevd(j, u, n, a, lda, w, work, rw.expect("rwork"), iw), (rwork)
+    zhegvd,
+    zhegvd_work_size,
+    Complex<f64>,
+    f64,
+    true,
+    zpotrf,
+    zhegst,
+    |j, u, n, a, lda, w, work, rw, iw| zheevd(j, u, n, a, lda, w, work, rw.expect("rwork"), iw),
+    (rwork)
 );
 
 fn sygvd<T: Scalar<Real = R> + Number, R: RealScalar + Number>(

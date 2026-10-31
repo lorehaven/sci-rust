@@ -36,7 +36,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemv::gemv;
 use crate::blas::ger::ger;
@@ -105,19 +105,27 @@ macro_rules! gbtrs_wrapper {
 
 gbtrs_wrapper!(
     /// Real Single Precision implementation of gbtrs
-    sgbtrs, f32, false
+    sgbtrs,
+    f32,
+    false
 );
 gbtrs_wrapper!(
     /// Real Double Precision implementation of gbtrs
-    dgbtrs, f64, false
+    dgbtrs,
+    f64,
+    false
 );
 gbtrs_wrapper!(
     /// Complex Single Precision implementation of gbtrs
-    cgbtrs, Complex<f32>, true
+    cgbtrs,
+    Complex<f32>,
+    true
 );
 gbtrs_wrapper!(
     /// Complex Double Precision implementation of gbtrs
-    zgbtrs, Complex<f64>, true
+    zgbtrs,
+    Complex<f64>,
+    true
 );
 
 /// The solve (kernel shared with the drivers).
@@ -146,7 +154,7 @@ pub(crate) fn gbtrs<T: Scalar + Number>(
     );
     let kd = (ku + kl + 1) as usize;
     let lnoti = kl > 0;
-    let mone = T::one().scale_real(-<T::Real as num::One>::one());
+    let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
     let am = FortranArray::new(ab, &[ldabu, (ab.len() / ldabu).max(1)]);
     let solve = |tr: Trans, b: &mut [T]| {
         for i in 0..rh {

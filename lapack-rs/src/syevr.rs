@@ -44,7 +44,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::vector;
@@ -275,24 +275,70 @@ macro_rules! syevr_complex {
 
 syevr_real!(
     /// Real Single Precision implementation of `syevr`
-    ssyevr, ssyevr_work_size, f32, slamch, ("SSYTRD", "SORMTR"), single_roundup, ssytrd, sormtr,
-    ssterf, sstemr, sstebz, sstein, slansy
+    ssyevr,
+    ssyevr_work_size,
+    f32,
+    slamch,
+    ("SSYTRD", "SORMTR"),
+    single_roundup,
+    ssytrd,
+    sormtr,
+    ssterf,
+    sstemr,
+    sstebz,
+    sstein,
+    slansy
 );
 syevr_real!(
     /// Real Double Precision implementation of `syevr`
-    dsyevr, dsyevr_work_size, f64, dlamch, ("DSYTRD", "DORMTR"), double_roundup, dsytrd, dormtr,
-    dsterf, dstemr, dstebz, dstein, dlansy
+    dsyevr,
+    dsyevr_work_size,
+    f64,
+    dlamch,
+    ("DSYTRD", "DORMTR"),
+    double_roundup,
+    dsytrd,
+    dormtr,
+    dsterf,
+    dstemr,
+    dstebz,
+    dstein,
+    dlansy
 );
 // The reference calls `CLANSY`/`ZLANSY` (not the Hermitian norm) here.
 syevr_complex!(
     /// Complex Single Precision implementation of `heevr`
-    cheevr, cheevr_work_size, Complex<f32>, f32, slamch, ("CHETRD", "CUNMTR"), single_roundup,
-    chetrd, cunmtr, ssterf, cstemr, sstebz, cstein, clansy
+    cheevr,
+    cheevr_work_size,
+    Complex<f32>,
+    f32,
+    slamch,
+    ("CHETRD", "CUNMTR"),
+    single_roundup,
+    chetrd,
+    cunmtr,
+    ssterf,
+    cstemr,
+    sstebz,
+    cstein,
+    clansy
 );
 syevr_complex!(
     /// Complex Double Precision implementation of `heevr`
-    zheevr, zheevr_work_size, Complex<f64>, f64, dlamch, ("ZHETRD", "ZUNMTR"), double_roundup,
-    zhetrd, zunmtr, dsterf, zstemr, dstebz, zstein, zlansy
+    zheevr,
+    zheevr_work_size,
+    Complex<f64>,
+    f64,
+    dlamch,
+    ("ZHETRD", "ZUNMTR"),
+    double_roundup,
+    zhetrd,
+    zunmtr,
+    dsterf,
+    zstemr,
+    dstebz,
+    zstein,
+    zlansy
 );
 
 /// `(lwkopt, lrwmin, liwmin)`.

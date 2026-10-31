@@ -9,17 +9,17 @@ mod tests {
 
     // Helper function to check if eigenvalues/eigenvectors are correct
     fn verify_eigendecomposition<T>(
-        a: num::complex::Complex<T>,
-        b: num::complex::Complex<T>,
-        c: num::complex::Complex<T>,
-        rt1: num::complex::Complex<T>,
-        rt2: num::complex::Complex<T>,
-        evscal: num::complex::Complex<T>,
-        cs1: num::complex::Complex<T>,
-        sn1: num::complex::Complex<T>,
+        a: num_core::complex::Complex<T>,
+        b: num_core::complex::Complex<T>,
+        c: num_core::complex::Complex<T>,
+        rt1: num_core::complex::Complex<T>,
+        rt2: num_core::complex::Complex<T>,
+        evscal: num_core::complex::Complex<T>,
+        cs1: num_core::complex::Complex<T>,
+        sn1: num_core::complex::Complex<T>,
         tolerance: T,
     ) where
-        T: num::traits::Float + Debug,
+        T: num_core::traits::Float + Debug,
     {
         // Check eigenvalues are ordered by magnitude
         assert!(rt1.norm() >= rt2.norm() - tolerance);
@@ -32,7 +32,7 @@ mod tests {
             // complex arithmetic -- no conjugation.
             let norm_sq = cs1 * cs1 + sn1 * sn1;
             assert!(
-                (norm_sq - num::complex::Complex::new(T::one(), T::zero())).norm() < tolerance,
+                (norm_sq - num_core::complex::Complex::new(T::one(), T::zero())).norm() < tolerance,
                 "cs1**2 + sn1**2 = {norm_sq:?} differs from 1 by more than tolerance {tolerance:?}",
             );
 
@@ -58,56 +58,82 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_diagonal_matrix<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_diagonal_matrix<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
-        let a = num::complex::Complex::new(num::cast(3.0).unwrap(), num::cast(0.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(0.0).unwrap(), num::cast(0.0).unwrap());
-        let c = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(0.0).unwrap());
+        let a = num_core::complex::Complex::new(
+            num_core::cast(3.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let b = num_core::complex::Complex::new(
+            num_core::cast(0.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let c = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
         // For diagonal matrix, eigenvalues should be a and c
-        assert!(rt1 == a); // rt1 should be 3 (larger)
-        assert!(rt2 == c); // rt2 should be 1 (smaller)
+        assert_eq!(rt1, a); // rt1 should be 3 (larger)
+        assert_eq!(rt2, c); // rt2 should be 1 (smaller)
 
         // Eigenvectors: cs1 = 1, sn1 = 0 for first eigenvector
-        assert!((cs1.re - num::cast::<f32, T>(1.0).unwrap()).abs() < num::cast(1e-5).unwrap());
-        assert!((sn1.re - num::cast::<f32, T>(0.0).unwrap()).abs() < num::cast(1e-5).unwrap());
+        assert!(
+            (cs1.re - num_core::cast::<f32, T>(1.0).unwrap()).abs() < num_core::cast(1e-5).unwrap()
+        );
+        assert!(
+            (sn1.re - num_core::cast::<f32, T>(0.0).unwrap()).abs() < num_core::cast(1e-5).unwrap()
+        );
     }
 
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_diagonal_matrix_swapped<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_diagonal_matrix_swapped<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
         // Test case where c > a (should swap)
-        let a = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(0.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(0.0).unwrap(), num::cast(0.0).unwrap());
-        let c = num::complex::Complex::new(num::cast(3.0).unwrap(), num::cast(0.0).unwrap());
+        let a = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let b = num_core::complex::Complex::new(
+            num_core::cast(0.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let c = num_core::complex::Complex::new(
+            num_core::cast(3.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
         // rt1 should be 3 (larger), rt2 should be 1 (smaller)
-        assert!(rt1 == c);
-        assert!(rt2 == a);
+        assert_eq!(rt1, c);
+        assert_eq!(rt2, a);
 
         // Eigenvectors should be swapped: cs1 = 0, sn1 = 1
-        assert!((cs1.re - num::cast::<f32, T>(0.0).unwrap()).abs() < num::cast(1e-5).unwrap());
-        assert!((sn1.re - num::cast::<f32, T>(1.0).unwrap()).abs() < num::cast(1e-5).unwrap());
+        assert!(
+            (cs1.re - num_core::cast::<f32, T>(0.0).unwrap()).abs() < num_core::cast(1e-5).unwrap()
+        );
+        assert!(
+            (sn1.re - num_core::cast::<f32, T>(1.0).unwrap()).abs() < num_core::cast(1e-5).unwrap()
+        );
     }
 
     // ========== Test: Simple Non-Diagonal Matrix ==========
@@ -115,28 +141,37 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_simple_matrix<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_simple_matrix<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
         // Matrix: [2, 1]
         //         [1, 2]
         // Eigenvalues: 3, 1
-        let a = num::complex::Complex::new(num::cast(2.0).unwrap(), num::cast(0.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(0.0).unwrap());
-        let c = num::complex::Complex::new(num::cast(2.0).unwrap(), num::cast(0.0).unwrap());
+        let a = num_core::complex::Complex::new(
+            num_core::cast(2.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let b = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let c = num_core::complex::Complex::new(
+            num_core::cast(2.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
         // Check eigenvalues
-        let tolerance = num::cast(1e-5).unwrap();
-        assert!((rt1.re - num::cast::<f32, T>(3.0).unwrap()).abs() < tolerance);
-        assert!((rt2.re - num::cast::<f32, T>(1.0).unwrap()).abs() < tolerance);
+        let tolerance = num_core::cast(1e-5).unwrap();
+        assert!((rt1.re - num_core::cast::<f32, T>(3.0).unwrap()).abs() < tolerance);
+        assert!((rt2.re - num_core::cast::<f32, T>(1.0).unwrap()).abs() < tolerance);
 
         // Eigenvectors should be computed (evscal != 0)
         assert!(evscal.norm() > T::zero());
@@ -150,26 +185,35 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_identity_matrix<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_identity_matrix<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
         // Matrix: [1, 0]
         //         [0, 1]
-        let a = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(0.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(0.0).unwrap(), num::cast(0.0).unwrap());
-        let c = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(0.0).unwrap());
+        let a = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let b = num_core::complex::Complex::new(
+            num_core::cast(0.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let c = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
         // Both eigenvalues should be 1
-        assert!(rt1 == a);
-        assert!(rt2 == c);
+        assert_eq!(rt1, a);
+        assert_eq!(rt2, c);
     }
 
     // ========== Test: Matrix with Negative Eigenvalues ==========
@@ -177,28 +221,37 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_negative_eigenvalues<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_negative_eigenvalues<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
         // Matrix: [-2, 1]
         //         [ 1, -2]
         // Eigenvalues: -1, -3
-        let a = num::complex::Complex::new(num::cast(-2.0).unwrap(), num::cast(0.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(0.0).unwrap());
-        let c = num::complex::Complex::new(num::cast(-2.0).unwrap(), num::cast(0.0).unwrap());
+        let a = num_core::complex::Complex::new(
+            num_core::cast(-2.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let b = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let c = num_core::complex::Complex::new(
+            num_core::cast(-2.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
-        let tolerance = num::cast(1e-5).unwrap();
+        let tolerance = num_core::cast(1e-5).unwrap();
         // rt1 should have larger magnitude (-3)
-        assert!((rt1.re - num::cast::<f32, T>(-3.0).unwrap()).abs() < tolerance);
-        assert!((rt2.re - num::cast::<f32, T>(-1.0).unwrap()).abs() < tolerance);
+        assert!((rt1.re - num_core::cast::<f32, T>(-3.0).unwrap()).abs() < tolerance);
+        assert!((rt2.re - num_core::cast::<f32, T>(-1.0).unwrap()).abs() < tolerance);
 
         verify_eigendecomposition(a, b, c, rt1, rt2, evscal, cs1, sn1, tolerance);
     }
@@ -208,24 +261,33 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_complex_matrix<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_complex_matrix<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
         // Matrix with complex entries
-        let a = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(1.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(0.5).unwrap(), num::cast(0.5).unwrap());
-        let c = num::complex::Complex::new(num::cast(2.0).unwrap(), num::cast(1.0).unwrap());
+        let a = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(1.0).unwrap(),
+        );
+        let b = num_core::complex::Complex::new(
+            num_core::cast(0.5).unwrap(),
+            num_core::cast(0.5).unwrap(),
+        );
+        let c = num_core::complex::Complex::new(
+            num_core::cast(2.0).unwrap(),
+            num_core::cast(1.0).unwrap(),
+        );
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
         // Use larger tolerance for complex matrices
-        let tolerance = num::cast(1e-4).unwrap();
+        let tolerance = num_core::cast(1e-4).unwrap();
 
         // Verify ordering by magnitude
         assert!(rt1.norm() >= rt2.norm() - tolerance);
@@ -243,26 +305,35 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_matches_reference_lapack<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_matches_reference_lapack<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
-        let a = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(2.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(0.5).unwrap(), num::cast(-0.3).unwrap());
-        let c = num::complex::Complex::new(num::cast(-1.0).unwrap(), num::cast(1.0).unwrap());
+        let a = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(2.0).unwrap(),
+        );
+        let b = num_core::complex::Complex::new(
+            num_core::cast(0.5).unwrap(),
+            num_core::cast(-0.3).unwrap(),
+        );
+        let c = num_core::complex::Complex::new(
+            num_core::cast(-1.0).unwrap(),
+            num_core::cast(1.0).unwrap(),
+        );
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
-        let tolerance: T = num::cast(1e-5).unwrap();
+        let tolerance: T = num_core::cast(1e-5).unwrap();
         let expect = |re: f64, im: f64| {
-            num::complex::Complex::new(
-                num::cast::<f64, T>(re).unwrap(),
-                num::cast::<f64, T>(im).unwrap(),
+            num_core::complex::Complex::new(
+                num_core::cast::<f64, T>(re).unwrap(),
+                num_core::cast::<f64, T>(im).unwrap(),
             )
         };
 
@@ -295,27 +366,36 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_large_off_diagonal<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_large_off_diagonal<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
         // Matrix: [1,  10]
         //         [10,  1]
         // Eigenvalues: 11, -9
-        let a = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(0.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(10.0).unwrap(), num::cast(0.0).unwrap());
-        let c = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(0.0).unwrap());
+        let a = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let b = num_core::complex::Complex::new(
+            num_core::cast(10.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let c = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
-        let tolerance = num::cast(1e-5).unwrap();
-        assert!((rt1.re - num::cast::<f32, T>(11.0).unwrap()).abs() < tolerance);
-        assert!((rt2.re - num::cast::<f32, T>(-9.0).unwrap()).abs() < tolerance);
+        let tolerance = num_core::cast(1e-5).unwrap();
+        assert!((rt1.re - num_core::cast::<f32, T>(11.0).unwrap()).abs() < tolerance);
+        assert!((rt2.re - num_core::cast::<f32, T>(-9.0).unwrap()).abs() < tolerance);
 
         verify_eigendecomposition(a, b, c, rt1, rt2, evscal, cs1, sn1, tolerance);
     }
@@ -325,28 +405,37 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_small_off_diagonal<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_small_off_diagonal<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
         // Matrix: [5,    0.01]
         //         [0.01, 3   ]
-        let a = num::complex::Complex::new(num::cast(5.0).unwrap(), num::cast(0.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(0.01).unwrap(), num::cast(0.0).unwrap());
-        let c = num::complex::Complex::new(num::cast(3.0).unwrap(), num::cast(0.0).unwrap());
+        let a = num_core::complex::Complex::new(
+            num_core::cast(5.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let b = num_core::complex::Complex::new(
+            num_core::cast(0.01).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let c = num_core::complex::Complex::new(
+            num_core::cast(3.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
-        let tolerance = num::cast(1e-4).unwrap();
+        let tolerance = num_core::cast(1e-4).unwrap();
 
         // Eigenvalues should be close to diagonal elements
-        assert!((rt1.re - num::cast::<f32, T>(5.0).unwrap()).abs() < tolerance);
-        assert!((rt2.re - num::cast::<f32, T>(3.0).unwrap()).abs() < tolerance);
+        assert!((rt1.re - num_core::cast::<f32, T>(5.0).unwrap()).abs() < tolerance);
+        assert!((rt2.re - num_core::cast::<f32, T>(3.0).unwrap()).abs() < tolerance);
 
         verify_eigendecomposition(a, b, c, rt1, rt2, evscal, cs1, sn1, tolerance);
     }
@@ -356,24 +445,24 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_zero_matrix<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_zero_matrix<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
-        let a = num::complex::Complex::new(T::zero(), T::zero());
-        let b = num::complex::Complex::new(T::zero(), T::zero());
-        let c = num::complex::Complex::new(T::zero(), T::zero());
+        let a = num_core::complex::Complex::new(T::zero(), T::zero());
+        let b = num_core::complex::Complex::new(T::zero(), T::zero());
+        let c = num_core::complex::Complex::new(T::zero(), T::zero());
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
         // All eigenvalues should be zero
-        assert!(rt1.re == T::zero());
-        assert!(rt2.re == T::zero());
+        assert_eq!(rt1.re, T::zero());
+        assert_eq!(rt2.re, T::zero());
     }
 
     // ========== Test: Large SN1 Case ==========
@@ -381,25 +470,34 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_large_sn1<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_large_sn1<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
         // Create a matrix where SN1 will be large (|SN1| > 1)
         // Matrix: [1,  0.1]
         //         [0.1, 5]
-        let a = num::complex::Complex::new(num::cast(1.0).unwrap(), num::cast(0.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(0.1).unwrap(), num::cast(0.0).unwrap());
-        let c = num::complex::Complex::new(num::cast(5.0).unwrap(), num::cast(0.0).unwrap());
+        let a = num_core::complex::Complex::new(
+            num_core::cast(1.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let b = num_core::complex::Complex::new(
+            num_core::cast(0.1).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
+        let c = num_core::complex::Complex::new(
+            num_core::cast(5.0).unwrap(),
+            num_core::cast(0.0).unwrap(),
+        );
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
-        let tolerance = num::cast(1e-5).unwrap();
+        let tolerance = num_core::cast(1e-5).unwrap();
 
         // Verify eigendecomposition
         if evscal.norm() > T::zero() {
@@ -412,22 +510,22 @@ mod tests {
     #[rstest]
     #[case::c32_laesy(claesy)]
     #[case::c64_laesy(zlaesy)]
-    fn test_pure_imaginary_diagonal<T: num::traits::Float + num::NumCast + Debug>(
-        #[case] laesy_fn: LaesyFn<num::complex::Complex<T>>,
+    fn test_pure_imaginary_diagonal<T: num_core::traits::Float + num_core::NumCast + Debug>(
+        #[case] laesy_fn: LaesyFn<num_core::complex::Complex<T>>,
     ) {
-        let a = num::complex::Complex::new(T::zero(), num::cast(2.0).unwrap());
-        let b = num::complex::Complex::new(num::cast(1.0).unwrap(), T::zero());
-        let c = num::complex::Complex::new(T::zero(), num::cast(1.0).unwrap());
+        let a = num_core::complex::Complex::new(T::zero(), num_core::cast(2.0).unwrap());
+        let b = num_core::complex::Complex::new(num_core::cast(1.0).unwrap(), T::zero());
+        let c = num_core::complex::Complex::new(T::zero(), num_core::cast(1.0).unwrap());
 
-        let mut rt1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut rt2 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut evscal = num::complex::Complex::new(T::zero(), T::zero());
-        let mut cs1 = num::complex::Complex::new(T::zero(), T::zero());
-        let mut sn1 = num::complex::Complex::new(T::zero(), T::zero());
+        let mut rt1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut rt2 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut evscal = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut cs1 = num_core::complex::Complex::new(T::zero(), T::zero());
+        let mut sn1 = num_core::complex::Complex::new(T::zero(), T::zero());
 
         laesy_fn(a, b, c, &mut rt1, &mut rt2, &mut evscal, &mut cs1, &mut sn1);
 
-        let tolerance = num::cast(1e-5).unwrap();
+        let tolerance = num_core::cast(1e-5).unwrap();
 
         // Verify ordering by magnitude
         assert!(rt1.norm() >= rt2.norm());

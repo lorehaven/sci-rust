@@ -40,7 +40,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::geqrt::Larfg;
@@ -77,19 +77,35 @@ macro_rules! tzrzf_wrapper {
 
 tzrzf_wrapper!(
     /// Real Single Precision implementation of tzrzf
-    stzrzf, stzrzf_work_size, f32, "SGERQF", slarfg
+    stzrzf,
+    stzrzf_work_size,
+    f32,
+    "SGERQF",
+    slarfg
 );
 tzrzf_wrapper!(
     /// Real Double Precision implementation of tzrzf
-    dtzrzf, dtzrzf_work_size, f64, "DGERQF", dlarfg
+    dtzrzf,
+    dtzrzf_work_size,
+    f64,
+    "DGERQF",
+    dlarfg
 );
 tzrzf_wrapper!(
     /// Complex Single Precision implementation of tzrzf
-    ctzrzf, ctzrzf_work_size, Complex<f32>, "CGERQF", clarfg
+    ctzrzf,
+    ctzrzf_work_size,
+    Complex<f32>,
+    "CGERQF",
+    clarfg
 );
 tzrzf_wrapper!(
     /// Complex Double Precision implementation of tzrzf
-    ztzrzf, ztzrzf_work_size, Complex<f64>, "ZGERQF", zlarfg
+    ztzrzf,
+    ztzrzf_work_size,
+    Complex<f64>,
+    "ZGERQF",
+    zlarfg
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -124,7 +140,7 @@ fn tzrzf<T: Scalar + Number>(
     if lwork < lwkmin {
         return Err(LapackError::invalid_argument(7, "LWORK is too small"));
     }
-    work.get_data_mut()[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work.get_data_mut()[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     if m == 0 {
         return Ok(());
     }
@@ -230,6 +246,6 @@ fn tzrzf<T: Scalar + Number>(
             larfg,
         );
     }
-    work.get_data_mut()[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work.get_data_mut()[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     Ok(())
 }

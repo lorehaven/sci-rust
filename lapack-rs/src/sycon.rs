@@ -46,7 +46,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::rfs::fa;
@@ -117,11 +117,17 @@ macro_rules! sycon_real {
 
 sycon_real!(
     /// Real Single Precision implementation of sycon
-    ssycon, f32, slacn2, false
+    ssycon,
+    f32,
+    slacn2,
+    false
 );
 sycon_real!(
     /// Real Double Precision implementation of sycon
-    dsycon, f64, dlacn2, false
+    dsycon,
+    f64,
+    dlacn2,
+    false
 );
 
 macro_rules! sycon_complex {
@@ -164,19 +170,35 @@ macro_rules! sycon_complex {
 
 sycon_complex!(
     /// Complex Single Precision implementation of sycon (symmetric)
-    csycon, f32, clacn2, false, false
+    csycon,
+    f32,
+    clacn2,
+    false,
+    false
 );
 sycon_complex!(
     /// Complex Double Precision implementation of sycon (symmetric)
-    zsycon, f64, zlacn2, false, false
+    zsycon,
+    f64,
+    zlacn2,
+    false,
+    false
 );
 sycon_complex!(
     /// Complex Single Precision implementation of hecon (Hermitian)
-    checon, f32, clacn2, true, false
+    checon,
+    f32,
+    clacn2,
+    true,
+    false
 );
 sycon_complex!(
     /// Complex Double Precision implementation of hecon (Hermitian)
-    zhecon, f64, zlacn2, true, false
+    zhecon,
+    f64,
+    zlacn2,
+    true,
+    false
 );
 
 fn sycon<T, L>(
@@ -197,7 +219,10 @@ where
     T: PtElem,
     L: FnMut(&mut [T], &mut [T], &mut T::Real, &mut i32, &mut [i32; 3]),
 {
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     let tz = T::zero();
     let diag_zero = |i: usize| ipiv[i - 1] > 0 && a[(i - 1) + (i - 1) * lda] == tz;
     if uplo == Uplo::Upper {
@@ -238,27 +263,49 @@ where
 
 sycon_real!(
     /// Real Single Precision implementation of `sycon_rook`
-    ssycon_rook, f32, slacn2, true
+    ssycon_rook,
+    f32,
+    slacn2,
+    true
 );
 sycon_real!(
     /// Real Double Precision implementation of `sycon_rook`
-    dsycon_rook, f64, dlacn2, true
+    dsycon_rook,
+    f64,
+    dlacn2,
+    true
 );
 sycon_complex!(
     /// Complex Single Precision implementation of `sycon_rook` (symmetric)
-    csycon_rook, f32, clacn2, false, true
+    csycon_rook,
+    f32,
+    clacn2,
+    false,
+    true
 );
 sycon_complex!(
     /// Complex Double Precision implementation of `sycon_rook` (symmetric)
-    zsycon_rook, f64, zlacn2, false, true
+    zsycon_rook,
+    f64,
+    zlacn2,
+    false,
+    true
 );
 sycon_complex!(
     /// Complex Single Precision implementation of `hecon_rook` (Hermitian)
-    checon_rook, f32, clacn2, true, true
+    checon_rook,
+    f32,
+    clacn2,
+    true,
+    true
 );
 sycon_complex!(
     /// Complex Double Precision implementation of `hecon_rook` (Hermitian)
-    zhecon_rook, f64, zlacn2, true, true
+    zhecon_rook,
+    f64,
+    zlacn2,
+    true,
+    true
 );
 
 macro_rules! sycon3_real {
@@ -307,11 +354,15 @@ macro_rules! sycon3_real {
 
 sycon3_real!(
     /// Real Single Precision implementation of `sycon_3`
-    ssycon_3, f32, slacn2
+    ssycon_3,
+    f32,
+    slacn2
 );
 sycon3_real!(
     /// Real Double Precision implementation of `sycon_3`
-    dsycon_3, f64, dlacn2
+    dsycon_3,
+    f64,
+    dlacn2
 );
 
 macro_rules! sycon3_complex {
@@ -356,17 +407,29 @@ macro_rules! sycon3_complex {
 
 sycon3_complex!(
     /// Complex Single Precision implementation of `sycon_3` (symmetric)
-    csycon_3, f32, clacn2, false
+    csycon_3,
+    f32,
+    clacn2,
+    false
 );
 sycon3_complex!(
     /// Complex Double Precision implementation of `sycon_3` (symmetric)
-    zsycon_3, f64, zlacn2, false
+    zsycon_3,
+    f64,
+    zlacn2,
+    false
 );
 sycon3_complex!(
     /// Complex Single Precision implementation of `hecon_3` (Hermitian)
-    checon_3, f32, clacn2, true
+    checon_3,
+    f32,
+    clacn2,
+    true
 );
 sycon3_complex!(
     /// Complex Double Precision implementation of `hecon_3` (Hermitian)
-    zhecon_3, f64, zlacn2, true
+    zhecon_3,
+    f64,
+    zlacn2,
+    true
 );

@@ -66,19 +66,27 @@ macro_rules! lasr_wrapper {
 
 lasr_wrapper!(
     /// Real Single Precision implementation of lasr
-    slasr, f32, f32
+    slasr,
+    f32,
+    f32
 );
 lasr_wrapper!(
     /// Real Double Precision implementation of lasr
-    dlasr, f64, f64
+    dlasr,
+    f64,
+    f64
 );
 lasr_wrapper!(
     /// Complex Single Precision implementation of lasr
-    clasr, num::complex::Complex<f32>, f32
+    clasr,
+    num_core::complex::Complex<f32>,
+    f32
 );
 lasr_wrapper!(
     /// Complex Double Precision implementation of lasr
-    zlasr, num::complex::Complex<f64>, f64
+    zlasr,
+    num_core::complex::Complex<f64>,
+    f64
 );
 
 fn lasr<T, R>(

@@ -106,11 +106,23 @@ macro_rules! lasd8_wrapper {
 
 lasd8_wrapper!(
     /// Real Single Precision implementation of `lasd8`
-    slasd8, f32, slamch, snrm2, sdot, slamc3, slasd4
+    slasd8,
+    f32,
+    slamch,
+    snrm2,
+    sdot,
+    slamc3,
+    slasd4
 );
 lasd8_wrapper!(
     /// Real Double Precision implementation of `lasd8`
-    dlasd8, f64, dlamch, dnrm2, ddot, dlamc3, dlasd4
+    dlasd8,
+    f64,
+    dlamch,
+    dnrm2,
+    ddot,
+    dlamc3,
+    dlasd4
 );
 
 #[allow(

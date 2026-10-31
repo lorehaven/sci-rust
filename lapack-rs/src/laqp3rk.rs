@@ -44,7 +44,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::gemv::gemv;
@@ -317,17 +317,45 @@ macro_rules! laqp3rk_wrapper {
 
 laqp3rk_wrapper!(
     /// Real Single Precision implementation of `laqp3rk`
-    slaqp3rk, f32, f32, slamch, slarfg, snrm2, isamax, false
+    slaqp3rk,
+    f32,
+    f32,
+    slamch,
+    slarfg,
+    snrm2,
+    isamax,
+    false
 );
 laqp3rk_wrapper!(
     /// Real Double Precision implementation of `laqp3rk`
-    dlaqp3rk, f64, f64, dlamch, dlarfg, dnrm2, idamax, false
+    dlaqp3rk,
+    f64,
+    f64,
+    dlamch,
+    dlarfg,
+    dnrm2,
+    idamax,
+    false
 );
 laqp3rk_wrapper!(
     /// Complex Single Precision implementation of `laqp3rk`
-    claqp3rk, Complex<f32>, f32, slamch, clarfg, scnrm2, isamax, true
+    claqp3rk,
+    Complex<f32>,
+    f32,
+    slamch,
+    clarfg,
+    scnrm2,
+    isamax,
+    true
 );
 laqp3rk_wrapper!(
     /// Complex Double Precision implementation of `laqp3rk`
-    zlaqp3rk, Complex<f64>, f64, dlamch, zlarfg, dznrm2, idamax, true
+    zlaqp3rk,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zlarfg,
+    dznrm2,
+    idamax,
+    true
 );

@@ -53,7 +53,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::herk::herk;
@@ -67,7 +67,7 @@ use crate::potrf::{cpotrf, dpotrf, spotrf, zpotrf};
 
 /// `-x` for real and complex.
 fn neg<T: Scalar + Number>(x: T) -> T {
-    x.scale_real(-<T::Real as num::One>::one())
+    x.scale_real(-<T::Real as num_core::One>::one())
 }
 
 fn check_transr(cx: bool, transr: Trans) -> Result<bool> {
@@ -179,7 +179,7 @@ macro_rules! rfp_driver {
             if m == 0 || n == 0 {
                 return Ok(());
             }
-            let zero = <$t as num::Zero>::zero();
+            let zero = <$t as num_core::Zero>::zero();
             let ldbu = ldb as usize;
             if alpha == zero {
                 let bd = b.get_data_mut();
@@ -8773,8 +8773,21 @@ mod real_s {
     use super::*;
     rfp_driver!(
         /// Real Single Precision implementation of `pftrf`
-        spftrf, spftri, spftrs, stftri, stfsm, f32, false, spotrf, "STRTRI", "SLAUUM",
-        pftrf_real, pftri_real, pftrs_real, tftri_real, tfsm_real
+        spftrf,
+        spftri,
+        spftrs,
+        stftri,
+        stfsm,
+        f32,
+        false,
+        spotrf,
+        "STRTRI",
+        "SLAUUM",
+        pftrf_real,
+        pftri_real,
+        pftrs_real,
+        tftri_real,
+        tfsm_real
     );
 }
 #[allow(clippy::wildcard_imports)]
@@ -8782,8 +8795,21 @@ mod real_d {
     use super::*;
     rfp_driver!(
         /// Real Double Precision implementation of `pftrf`
-        dpftrf, dpftri, dpftrs, dtftri, dtfsm, f64, false, dpotrf, "DTRTRI", "DLAUUM",
-        pftrf_real, pftri_real, pftrs_real, tftri_real, tfsm_real
+        dpftrf,
+        dpftri,
+        dpftrs,
+        dtftri,
+        dtfsm,
+        f64,
+        false,
+        dpotrf,
+        "DTRTRI",
+        "DLAUUM",
+        pftrf_real,
+        pftri_real,
+        pftrs_real,
+        tftri_real,
+        tfsm_real
     );
 }
 #[allow(clippy::wildcard_imports)]
@@ -8791,8 +8817,22 @@ mod cplx_c {
     use super::*;
     rfp_driver!(
         /// Complex Single Precision implementation of `pftrf`
-        cpftrf, cpftri, cpftrs, ctftri, ctfsm, Complex<f32>, true, cpotrf, "CTRTRI", "CLAUUM",
-        pftrf_cplx, pftri_cplx, pftrs_cplx, tftri_cplx, tfsm_cplx, f32
+        cpftrf,
+        cpftri,
+        cpftrs,
+        ctftri,
+        ctfsm,
+        Complex<f32>,
+        true,
+        cpotrf,
+        "CTRTRI",
+        "CLAUUM",
+        pftrf_cplx,
+        pftri_cplx,
+        pftrs_cplx,
+        tftri_cplx,
+        tfsm_cplx,
+        f32
     );
 }
 #[allow(clippy::wildcard_imports)]
@@ -8800,8 +8840,22 @@ mod cplx_z {
     use super::*;
     rfp_driver!(
         /// Complex Double Precision implementation of `pftrf`
-        zpftrf, zpftri, zpftrs, ztftri, ztfsm, Complex<f64>, true, zpotrf, "ZTRTRI", "ZLAUUM",
-        pftrf_cplx, pftri_cplx, pftrs_cplx, tftri_cplx, tfsm_cplx, f64
+        zpftrf,
+        zpftri,
+        zpftrs,
+        ztftri,
+        ztfsm,
+        Complex<f64>,
+        true,
+        zpotrf,
+        "ZTRTRI",
+        "ZLAUUM",
+        pftrf_cplx,
+        pftri_cplx,
+        pftrs_cplx,
+        tftri_cplx,
+        tfsm_cplx,
+        f64
     );
 }
 pub use cplx_c::{cpftrf, cpftri, cpftrs, ctfsm, ctftri};
@@ -8833,13 +8887,13 @@ macro_rules! sfrk_wrapper {
             } else if lda < 1.max(nrowa) {
                 return Err(LapackError::invalid_argument(8, "LDA must be at least max(1, NROWA)"));
             }
-            let (zero, one) = (<$r as num::Zero>::zero(), <$r as num::One>::one());
+            let (zero, one) = (<$r as num_core::Zero>::zero(), <$r as num_core::One>::one());
             if n == 0 || ((alpha == zero || k == 0) && beta == one) {
                 return Ok(());
             }
             if alpha == zero && beta == zero {
                 for v in &mut c.get_data_mut()[..(n * (n + 1) / 2) as usize] {
-                    *v = <$t as num::Zero>::zero();
+                    *v = <$t as num_core::Zero>::zero();
                 }
                 return Ok(());
             }
@@ -8851,17 +8905,35 @@ macro_rules! sfrk_wrapper {
 
 sfrk_wrapper!(
     /// Real Single Precision implementation of `sfrk`
-    ssfrk, f32, f32, false, sfrk_real
+    ssfrk,
+    f32,
+    f32,
+    false,
+    sfrk_real
 );
 sfrk_wrapper!(
     /// Real Double Precision implementation of `sfrk`
-    dsfrk, f64, f64, false, sfrk_real
+    dsfrk,
+    f64,
+    f64,
+    false,
+    sfrk_real
 );
 sfrk_wrapper!(
     /// Complex Single Precision implementation of `hfrk`
-    chfrk, Complex<f32>, f32, true, sfrk_cplx, f32
+    chfrk,
+    Complex<f32>,
+    f32,
+    true,
+    sfrk_cplx,
+    f32
 );
 sfrk_wrapper!(
     /// Complex Double Precision implementation of `hfrk`
-    zhfrk, Complex<f64>, f64, true, sfrk_cplx, f64
+    zhfrk,
+    Complex<f64>,
+    f64,
+    true,
+    sfrk_cplx,
+    f64
 );

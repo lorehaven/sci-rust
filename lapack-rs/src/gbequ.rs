@@ -41,8 +41,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
-use num::{Float, ToPrimitive};
+use num_core::complex::Complex;
+use num_core::{Float, ToPrimitive};
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jacobi::Ops;
@@ -66,35 +66,51 @@ macro_rules! gbequ_wrapper {
 
 gbequ_wrapper!(
     /// Real Single Precision implementation of gbequ
-    sgbequ, f32, false
+    sgbequ,
+    f32,
+    false
 );
 gbequ_wrapper!(
     /// Real Double Precision implementation of gbequ
-    dgbequ, f64, false
+    dgbequ,
+    f64,
+    false
 );
 gbequ_wrapper!(
     /// Complex Single Precision implementation of gbequ
-    cgbequ, Complex<f32>, false
+    cgbequ,
+    Complex<f32>,
+    false
 );
 gbequ_wrapper!(
     /// Complex Double Precision implementation of gbequ
-    zgbequ, Complex<f64>, false
+    zgbequ,
+    Complex<f64>,
+    false
 );
 gbequ_wrapper!(
     /// Real Single Precision implementation of gbequb
-    sgbequb, f32, true
+    sgbequb,
+    f32,
+    true
 );
 gbequ_wrapper!(
     /// Real Double Precision implementation of gbequb
-    dgbequb, f64, true
+    dgbequb,
+    f64,
+    true
 );
 gbequ_wrapper!(
     /// Complex Single Precision implementation of gbequb
-    cgbequb, Complex<f32>, true
+    cgbequb,
+    Complex<f32>,
+    true
 );
 gbequ_wrapper!(
     /// Complex Double Precision implementation of gbequb
-    zgbequb, Complex<f64>, true
+    zgbequb,
+    Complex<f64>,
+    true
 );
 
 fn gbequ<T>(
@@ -129,7 +145,10 @@ where
             "LDAB must be at least KL + KU + 1",
         ));
     }
-    let (zero, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zero, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     if m == 0 || n == 0 {
         *rowcnd = one;
         *colcnd = one;
@@ -145,7 +164,7 @@ where
     );
     let smlnum = <T::Real as Ops>::safe_min();
     let bignum = one / smlnum;
-    let radix = <T::Real as num::NumCast>::from(2).unwrap();
+    let radix = <T::Real as num_core::NumCast>::from(2).unwrap();
     let logrdx = radix.ln();
     let pow = |x: T::Real| -> T::Real { radix.powi((x.ln() / logrdx).to_i32().unwrap()) };
     // 1-based AB(KD+I-J, J)

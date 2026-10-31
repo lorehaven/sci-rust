@@ -27,7 +27,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jsv::Jsv;
@@ -76,27 +76,57 @@ macro_rules! sysv_rook_wrapper {
 
 sysv_rook_wrapper!(
     /// Real Single Precision implementation of `sysv_rook`
-    ssysv_rook, ssysv_rook_work_size, f32, false, "SSYTRF_ROOK", slamch
+    ssysv_rook,
+    ssysv_rook_work_size,
+    f32,
+    false,
+    "SSYTRF_ROOK",
+    slamch
 );
 sysv_rook_wrapper!(
     /// Real Double Precision implementation of `sysv_rook`
-    dsysv_rook, dsysv_rook_work_size, f64, false, "DSYTRF_ROOK", dlamch
+    dsysv_rook,
+    dsysv_rook_work_size,
+    f64,
+    false,
+    "DSYTRF_ROOK",
+    dlamch
 );
 sysv_rook_wrapper!(
     /// Complex Single Precision implementation of `sysv_rook` (symmetric)
-    csysv_rook, csysv_rook_work_size, Complex<f32>, false, "CSYTRF_ROOK", slamch
+    csysv_rook,
+    csysv_rook_work_size,
+    Complex<f32>,
+    false,
+    "CSYTRF_ROOK",
+    slamch
 );
 sysv_rook_wrapper!(
     /// Complex Double Precision implementation of `sysv_rook` (symmetric)
-    zsysv_rook, zsysv_rook_work_size, Complex<f64>, false, "ZSYTRF_ROOK", dlamch
+    zsysv_rook,
+    zsysv_rook_work_size,
+    Complex<f64>,
+    false,
+    "ZSYTRF_ROOK",
+    dlamch
 );
 sysv_rook_wrapper!(
     /// Complex Single Precision implementation of `hesv_rook` (Hermitian)
-    chesv_rook, chesv_rook_work_size, Complex<f32>, true, "CHETRF_ROOK", slamch
+    chesv_rook,
+    chesv_rook_work_size,
+    Complex<f32>,
+    true,
+    "CHETRF_ROOK",
+    slamch
 );
 sysv_rook_wrapper!(
     /// Complex Double Precision implementation of `hesv_rook` (Hermitian)
-    zhesv_rook, zhesv_rook_work_size, Complex<f64>, true, "ZHETRF_ROOK", dlamch
+    zhesv_rook,
+    zhesv_rook_work_size,
+    Complex<f64>,
+    true,
+    "ZHETRF_ROOK",
+    dlamch
 );
 
 fn sysv_rook<T>(
@@ -115,7 +145,7 @@ fn sysv_rook<T>(
 ) -> i32
 where
     T: PtElem + Jsv,
-    T::Real: num::Float,
+    T::Real: num_core::Float,
 {
     let lwork = work.len();
     let lwkopt = if n == 0 {
@@ -136,7 +166,7 @@ where
     if info == 0 {
         sytrs_rook::<T>(herm, uplo, n, nrhs, a, lda, ipiv, b, ldb);
     }
-    work[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     info
 }
 
@@ -181,7 +211,7 @@ macro_rules! sysv_rk_wrapper {
                 )?;
             }
             work.get_data_mut()[0] =
-                <$t as Scalar>::from_real(<<$t as Scalar>::Real as num::NumCast>::from(lwkopt).unwrap());
+                <$t as Scalar>::from_real(<<$t as Scalar>::Real as num_core::NumCast>::from(lwkopt).unwrap());
             Ok(info)
         }
 
@@ -199,25 +229,55 @@ macro_rules! sysv_rk_wrapper {
 
 sysv_rk_wrapper!(
     /// Real Single Precision implementation of `sysv_rk`
-    ssysv_rk, ssysv_rk_work_size, f32, false, "SSYTRF_RK", slamch
+    ssysv_rk,
+    ssysv_rk_work_size,
+    f32,
+    false,
+    "SSYTRF_RK",
+    slamch
 );
 sysv_rk_wrapper!(
     /// Real Double Precision implementation of `sysv_rk`
-    dsysv_rk, dsysv_rk_work_size, f64, false, "DSYTRF_RK", dlamch
+    dsysv_rk,
+    dsysv_rk_work_size,
+    f64,
+    false,
+    "DSYTRF_RK",
+    dlamch
 );
 sysv_rk_wrapper!(
     /// Complex Single Precision implementation of `sysv_rk` (symmetric)
-    csysv_rk, csysv_rk_work_size, Complex<f32>, false, "CSYTRF_RK", slamch
+    csysv_rk,
+    csysv_rk_work_size,
+    Complex<f32>,
+    false,
+    "CSYTRF_RK",
+    slamch
 );
 sysv_rk_wrapper!(
     /// Complex Double Precision implementation of `sysv_rk` (symmetric)
-    zsysv_rk, zsysv_rk_work_size, Complex<f64>, false, "ZSYTRF_RK", dlamch
+    zsysv_rk,
+    zsysv_rk_work_size,
+    Complex<f64>,
+    false,
+    "ZSYTRF_RK",
+    dlamch
 );
 sysv_rk_wrapper!(
     /// Complex Single Precision implementation of `hesv_rk` (Hermitian)
-    chesv_rk, chesv_rk_work_size, Complex<f32>, true, "CHETRF_RK", slamch
+    chesv_rk,
+    chesv_rk_work_size,
+    Complex<f32>,
+    true,
+    "CHETRF_RK",
+    slamch
 );
 sysv_rk_wrapper!(
     /// Complex Double Precision implementation of `hesv_rk` (Hermitian)
-    zhesv_rk, zhesv_rk_work_size, Complex<f64>, true, "ZHETRF_RK", dlamch
+    zhesv_rk,
+    zhesv_rk_work_size,
+    Complex<f64>,
+    true,
+    "ZHETRF_RK",
+    dlamch
 );

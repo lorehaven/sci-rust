@@ -9,7 +9,7 @@ mod tests {
 
     use fortran_array::prelude::*;
     use lapack_rs::lacn2::{dlacn2, zlacn2};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Runs `dlacn2` to convergence against `n x n` column-major `a`,
     /// applying `A*x`/`Aᵀ*x` ourselves between calls exactly as the

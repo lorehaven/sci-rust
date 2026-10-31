@@ -38,7 +38,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gemqrt::{cgemqrt, dgemqrt, sgemqrt, zgemqrt};
@@ -249,17 +249,45 @@ macro_rules! latsqr_impl {
 
 latsqr_impl!(
     /// Real Single Precision implementation of latsqr
-    slatsqr, slamtsqr, f32, Trans::ConjugateTranspose, sgeqrt, stpqrt, sgemqrt, stpmqrt
+    slatsqr,
+    slamtsqr,
+    f32,
+    Trans::ConjugateTranspose,
+    sgeqrt,
+    stpqrt,
+    sgemqrt,
+    stpmqrt
 );
 latsqr_impl!(
     /// Real Double Precision implementation of latsqr
-    dlatsqr, dlamtsqr, f64, Trans::ConjugateTranspose, dgeqrt, dtpqrt, dgemqrt, dtpmqrt
+    dlatsqr,
+    dlamtsqr,
+    f64,
+    Trans::ConjugateTranspose,
+    dgeqrt,
+    dtpqrt,
+    dgemqrt,
+    dtpmqrt
 );
 latsqr_impl!(
     /// Complex Single Precision implementation of latsqr
-    clatsqr, clamtsqr, Complex<f32>, Trans::Transpose, cgeqrt, ctpqrt, cgemqrt, ctpmqrt
+    clatsqr,
+    clamtsqr,
+    Complex<f32>,
+    Trans::Transpose,
+    cgeqrt,
+    ctpqrt,
+    cgemqrt,
+    ctpmqrt
 );
 latsqr_impl!(
     /// Complex Double Precision implementation of latsqr
-    zlatsqr, zlamtsqr, Complex<f64>, Trans::Transpose, zgeqrt, ztpqrt, zgemqrt, ztpmqrt
+    zlatsqr,
+    zlamtsqr,
+    Complex<f64>,
+    Trans::Transpose,
+    zgeqrt,
+    ztpqrt,
+    zgemqrt,
+    ztpmqrt
 );

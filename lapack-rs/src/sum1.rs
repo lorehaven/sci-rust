@@ -24,17 +24,17 @@
 //! This function is part of the LAPACK library.
 
 use fortran_array::prelude::*;
-use num::traits::Zero;
+use num_core::traits::Zero;
 
 /// Complex Single Precision implementation of sum1
 #[must_use]
-pub fn scsum1(n: i32, cx: &FortranArray<num::complex::Complex<f32>>, incx: i32) -> f32 {
+pub fn scsum1(n: i32, cx: &FortranArray<num_core::complex::Complex<f32>>, incx: i32) -> f32 {
     sum1(n, cx, incx)
 }
 
 /// Complex Double Precision implementation of sum1
 #[must_use]
-pub fn dzsum1(n: i32, cx: &FortranArray<num::complex::Complex<f64>>, incx: i32) -> f64 {
+pub fn dzsum1(n: i32, cx: &FortranArray<num_core::complex::Complex<f64>>, incx: i32) -> f64 {
     sum1(n, cx, incx)
 }
 

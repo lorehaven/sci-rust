@@ -92,11 +92,17 @@ macro_rules! lasd2_wrapper {
 
 lasd2_wrapper!(
     /// Real Single Precision implementation of `lasd2`
-    slasd2, f32, slamch, slamrg
+    slasd2,
+    f32,
+    slamch,
+    slamrg
 );
 lasd2_wrapper!(
     /// Real Double Precision implementation of `lasd2`
-    dlasd2, f64, dlamch, dlamrg
+    dlasd2,
+    f64,
+    dlamch,
+    dlamrg
 );
 
 #[allow(clippy::cast_sign_loss)]

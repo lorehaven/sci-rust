@@ -57,7 +57,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::gels::lange_max;
@@ -145,7 +145,7 @@ macro_rules! gges_real {
             if n == 0 {
                 return Ok((0, 0));
             }
-            let (zero, one) = (<$t as num::Zero>::zero(), <$t as num::One>::one());
+            let (zero, one) = (<$t as num_core::Zero>::zero(), <$t as num_core::One>::one());
             let eps = $lam(MachineParam::Precision);
             let safmin = $lam(MachineParam::SafeMin);
             let safmax = one / safmin;
@@ -342,11 +342,31 @@ macro_rules! gges_real {
 
 gges_real!(
     /// Real Single Precision implementation of gges
-    sgges, sgges_work_size, f32, "S", sggbal, sgghrd, shgeqz, stgsen, sggbak, slascl, slamch
+    sgges,
+    sgges_work_size,
+    f32,
+    "S",
+    sggbal,
+    sgghrd,
+    shgeqz,
+    stgsen,
+    sggbak,
+    slascl,
+    slamch
 );
 gges_real!(
     /// Real Double Precision implementation of gges
-    dgges, dgges_work_size, f64, "D", dggbal, dgghrd, dhgeqz, dtgsen, dggbak, dlascl, dlamch
+    dgges,
+    dgges_work_size,
+    f64,
+    "D",
+    dggbal,
+    dgghrd,
+    dhgeqz,
+    dtgsen,
+    dggbak,
+    dlascl,
+    dlamch
 );
 
 macro_rules! gges_cplx {
@@ -408,7 +428,7 @@ macro_rules! gges_cplx {
             if n == 0 {
                 return Ok((0, 0));
             }
-            let (zero, one) = (<$r as num::Zero>::zero(), <$r as num::One>::one());
+            let (zero, one) = (<$r as num_core::Zero>::zero(), <$r as num_core::One>::one());
             let (czero, cone) = (C::new(zero, zero), C::new(one, zero));
             let eps = $lam(MachineParam::Precision);
             let mut smlnum = $lam(MachineParam::SafeMin);
@@ -554,9 +574,29 @@ macro_rules! gges_cplx {
 
 gges_cplx!(
     /// Complex Single Precision implementation of gges
-    cgges, cgges_work_size, f32, "C", cggbal, cgghrd, chgeqz, ctgsen, cggbak, clascl, slamch
+    cgges,
+    cgges_work_size,
+    f32,
+    "C",
+    cggbal,
+    cgghrd,
+    chgeqz,
+    ctgsen,
+    cggbak,
+    clascl,
+    slamch
 );
 gges_cplx!(
     /// Complex Double Precision implementation of gges
-    zgges, zgges_work_size, f64, "Z", zggbal, zgghrd, zhgeqz, ztgsen, zggbak, zlascl, dlamch
+    zgges,
+    zgges_work_size,
+    f64,
+    "Z",
+    zggbal,
+    zgghrd,
+    zhgeqz,
+    ztgsen,
+    zggbak,
+    zlascl,
+    dlamch
 );

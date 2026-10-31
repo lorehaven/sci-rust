@@ -46,7 +46,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::jsv::laset;
@@ -57,10 +57,10 @@ use crate::orhr_col::{cunhr_col, dorhr_col, sorhr_col, zunhr_col};
 
 fn set_w<T: Scalar + Number>(w: &mut [T], v: i32)
 where
-    T::Real: num::NumCast,
+    T::Real: num_core::NumCast,
 {
     if !w.is_empty() {
-        w[0] = T::from_real(<T::Real as num::NumCast>::from(v).unwrap());
+        w[0] = T::from_real(<T::Real as num_core::NumCast>::from(v).unwrap());
     }
 }
 
@@ -110,8 +110,8 @@ macro_rules! orgtsqr_wrapper {
             }
             let (mu, nu, lcu, lwu) = (m as usize, n as usize, lc as usize, lw as usize);
             // C := identity-like (m x n), then C := Q * C with Q applied by lamtsqr
-            let mut c = FortranArray::new(&vec![<$t as num::Zero>::zero(); lcu], &[mu, nu]);
-            laset('A', mu, nu, <$t as num::Zero>::zero(), <$t as num::One>::one(), c.get_data_mut(), 0, mu);
+            let mut c = FortranArray::new(&vec![<$t as num_core::Zero>::zero(); lcu], &[mu, nu]);
+            laset('A', mu, nu, <$t as num_core::Zero>::zero(), <$t as num_core::One>::one(), c.get_data_mut(), 0, mu);
             let mut w2 = FortranArray::new(&work.get_data()[lcu..lcu + lwu], &[lwu.max(1)]);
             $mtsqr(Side::Left, Trans::NoTranspose, m, n, n, mb, nblocal, a, lda, t, ldt, &mut c, ldc, &mut w2)?;
             let lda_u = lda as usize;
@@ -154,19 +154,31 @@ macro_rules! orgtsqr_wrapper {
 
 orgtsqr_wrapper!(
     /// Real Single Precision implementation of `orgtsqr`
-    sorgtsqr, sorgtsqr_row, f32, slamtsqr
+    sorgtsqr,
+    sorgtsqr_row,
+    f32,
+    slamtsqr
 );
 orgtsqr_wrapper!(
     /// Real Double Precision implementation of `orgtsqr`
-    dorgtsqr, dorgtsqr_row, f64, dlamtsqr
+    dorgtsqr,
+    dorgtsqr_row,
+    f64,
+    dlamtsqr
 );
 orgtsqr_wrapper!(
     /// Complex Single Precision implementation of `ungtsqr`
-    cungtsqr, cungtsqr_row, Complex<f32>, clamtsqr
+    cungtsqr,
+    cungtsqr_row,
+    Complex<f32>,
+    clamtsqr
 );
 orgtsqr_wrapper!(
     /// Complex Double Precision implementation of `ungtsqr`
-    zungtsqr, zungtsqr_row, Complex<f64>, zlamtsqr
+    zungtsqr,
+    zungtsqr_row,
+    Complex<f64>,
+    zlamtsqr
 );
 
 #[allow(clippy::too_many_arguments)]
@@ -363,14 +375,14 @@ macro_rules! getsqrhrt_wrapper {
                 let wm = work.get_data_mut();
                 wm[lwt + nu * nu..lwt + nu * nu + nu].copy_from_slice(d.get_data());
             }
-            let (one, neg1) = (<$t as num::One>::one(), <$t as num::One>::one().scale_real(-<<$t as Scalar>::Real as num::One>::one()));
-            let minus_one = <$t as Scalar>::from_real(-<<$t as Scalar>::Real as num::One>::one());
+            let (one, neg1) = (<$t as num_core::One>::one(), <$t as num_core::One>::one().scale_real(-<<$t as Scalar>::Real as num_core::One>::one()));
+            let minus_one = <$t as Scalar>::from_real(-<<$t as Scalar>::Real as num_core::One>::one());
             for i in 1..=nu {
                 if work.get_data()[lwt + nu * nu + i - 1] == minus_one {
                     for j in i..=nu {
                         let w = work.get_data()[lwt + nu * (j - 1) + i - 1];
                         // `-CONE * WORK(...)` is `-(CONE * WORK(...))`
-                        a.get_data_mut()[(i - 1) + (j - 1) * lda_u] = (one * w).scale_real(-<<$t as Scalar>::Real as num::One>::one());
+                        a.get_data_mut()[(i - 1) + (j - 1) * lda_u] = (one * w).scale_real(-<<$t as Scalar>::Real as num_core::One>::one());
                     }
                 } else {
                     for k in 0..=nu - i {
@@ -388,17 +400,37 @@ macro_rules! getsqrhrt_wrapper {
 
 getsqrhrt_wrapper!(
     /// Real Single Precision implementation of `getsqrhrt`
-    sgetsqrhrt, sgetsqrhrt_work_size, f32, slatsqr, sorhr_col, sorgtsqr_row
+    sgetsqrhrt,
+    sgetsqrhrt_work_size,
+    f32,
+    slatsqr,
+    sorhr_col,
+    sorgtsqr_row
 );
 getsqrhrt_wrapper!(
     /// Real Double Precision implementation of `getsqrhrt`
-    dgetsqrhrt, dgetsqrhrt_work_size, f64, dlatsqr, dorhr_col, dorgtsqr_row
+    dgetsqrhrt,
+    dgetsqrhrt_work_size,
+    f64,
+    dlatsqr,
+    dorhr_col,
+    dorgtsqr_row
 );
 getsqrhrt_wrapper!(
     /// Complex Single Precision implementation of `getsqrhrt`
-    cgetsqrhrt, cgetsqrhrt_work_size, Complex<f32>, clatsqr, cunhr_col, cungtsqr_row
+    cgetsqrhrt,
+    cgetsqrhrt_work_size,
+    Complex<f32>,
+    clatsqr,
+    cunhr_col,
+    cungtsqr_row
 );
 getsqrhrt_wrapper!(
     /// Complex Double Precision implementation of `getsqrhrt`
-    zgetsqrhrt, zgetsqrhrt_work_size, Complex<f64>, zlatsqr, zunhr_col, zungtsqr_row
+    zgetsqrhrt,
+    zgetsqrhrt_work_size,
+    Complex<f64>,
+    zlatsqr,
+    zunhr_col,
+    zungtsqr_row
 );

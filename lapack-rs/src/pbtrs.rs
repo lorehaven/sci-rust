@@ -34,7 +34,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::tbsv::tbsv;
 use crate::error::{LapackError, Result};
@@ -85,19 +85,27 @@ macro_rules! pbtrs_wrapper {
 
 pbtrs_wrapper!(
     /// Real Single Precision implementation of pbtrs
-    spbtrs, f32, false
+    spbtrs,
+    f32,
+    false
 );
 pbtrs_wrapper!(
     /// Real Double Precision implementation of pbtrs
-    dpbtrs, f64, false
+    dpbtrs,
+    f64,
+    false
 );
 pbtrs_wrapper!(
     /// Complex Single Precision implementation of pbtrs
-    cpbtrs, Complex<f32>, true
+    cpbtrs,
+    Complex<f32>,
+    true
 );
 pbtrs_wrapper!(
     /// Complex Double Precision implementation of pbtrs
-    zpbtrs, Complex<f64>, true
+    zpbtrs,
+    Complex<f64>,
+    true
 );
 
 /// The two triangular band solves for each right hand side.

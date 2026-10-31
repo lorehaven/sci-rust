@@ -47,7 +47,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::geqlf::{cgerqf, dgerqf, sgerqf, zgerqf};
@@ -116,7 +116,7 @@ macro_rules! ggqrf_wrapper {
             lopt = lopt.max(lw_mqr);
             $rqf(n, p, b, ldb, taub, work)?;
             let w = lopt.max(work.get_data()[0].real_part() as i32);
-            work.get_data_mut()[0] = <$t as Scalar>::from_real(<<$t as Scalar>::Real as num::NumCast>::from(w).unwrap());
+            work.get_data_mut()[0] = <$t as Scalar>::from_real(<<$t as Scalar>::Real as num_core::NumCast>::from(w).unwrap());
             Ok(())
         }
 
@@ -133,19 +133,55 @@ macro_rules! ggqrf_wrapper {
 
 ggqrf_wrapper!(
     /// Real Single Precision implementation of `ggqrf`
-    sggqrf, sggqrf_work_size, f32, sgeqrf, sgerqf, sormqr, Trans::Transpose, "SGEQRF", "SGERQF", "SORMQR"
+    sggqrf,
+    sggqrf_work_size,
+    f32,
+    sgeqrf,
+    sgerqf,
+    sormqr,
+    Trans::Transpose,
+    "SGEQRF",
+    "SGERQF",
+    "SORMQR"
 );
 ggqrf_wrapper!(
     /// Real Double Precision implementation of `ggqrf`
-    dggqrf, dggqrf_work_size, f64, dgeqrf, dgerqf, dormqr, Trans::Transpose, "DGEQRF", "DGERQF", "DORMQR"
+    dggqrf,
+    dggqrf_work_size,
+    f64,
+    dgeqrf,
+    dgerqf,
+    dormqr,
+    Trans::Transpose,
+    "DGEQRF",
+    "DGERQF",
+    "DORMQR"
 );
 ggqrf_wrapper!(
     /// Complex Single Precision implementation of `ggqrf`
-    cggqrf, cggqrf_work_size, Complex<f32>, cgeqrf, cgerqf, cunmqr, Trans::ConjugateTranspose, "CGEQRF", "CGERQF", "CUNMQR"
+    cggqrf,
+    cggqrf_work_size,
+    Complex<f32>,
+    cgeqrf,
+    cgerqf,
+    cunmqr,
+    Trans::ConjugateTranspose,
+    "CGEQRF",
+    "CGERQF",
+    "CUNMQR"
 );
 ggqrf_wrapper!(
     /// Complex Double Precision implementation of `ggqrf`
-    zggqrf, zggqrf_work_size, Complex<f64>, zgeqrf, zgerqf, zunmqr, Trans::ConjugateTranspose, "ZGEQRF", "ZGERQF", "ZUNMQR"
+    zggqrf,
+    zggqrf_work_size,
+    Complex<f64>,
+    zgeqrf,
+    zgerqf,
+    zunmqr,
+    Trans::ConjugateTranspose,
+    "ZGEQRF",
+    "ZGERQF",
+    "ZUNMQR"
 );
 
 macro_rules! ggrqf_wrapper {
@@ -181,13 +217,13 @@ macro_rules! ggrqf_wrapper {
             let off = (1.max(m - n + 1) - 1) as usize;
             let ncols = n.max(0) as usize;
             let mut tail = a.get_data()[off.min(a.get_data().len())..].to_vec();
-            tail.resize((lda as usize * ncols).max(1), <$t as num::Zero>::zero());
+            tail.resize((lda as usize * ncols).max(1), <$t as num_core::Zero>::zero());
             let aw = FortranArray::new(&tail, &[(lda as usize).max(1), ncols.max(1)]);
             $mrq(Side::Right, $trans, p, n, m.min(n), &aw, lda, taua, b, ldb, work)?;
             lopt = lopt.max(work.get_data()[0].real_part() as i32);
             $qrf(p, n, b, ldb, taub, work)?;
             let w = lopt.max(work.get_data()[0].real_part() as i32);
-            work.get_data_mut()[0] = <$t as Scalar>::from_real(<<$t as Scalar>::Real as num::NumCast>::from(w).unwrap());
+            work.get_data_mut()[0] = <$t as Scalar>::from_real(<<$t as Scalar>::Real as num_core::NumCast>::from(w).unwrap());
             Ok(())
         }
 
@@ -204,17 +240,53 @@ macro_rules! ggrqf_wrapper {
 
 ggrqf_wrapper!(
     /// Real Single Precision implementation of `ggrqf`
-    sggrqf, sggrqf_work_size, f32, sgeqrf, sgerqf, sormrq, Trans::Transpose, "SGEQRF", "SGERQF", "SORMRQ"
+    sggrqf,
+    sggrqf_work_size,
+    f32,
+    sgeqrf,
+    sgerqf,
+    sormrq,
+    Trans::Transpose,
+    "SGEQRF",
+    "SGERQF",
+    "SORMRQ"
 );
 ggrqf_wrapper!(
     /// Real Double Precision implementation of `ggrqf`
-    dggrqf, dggrqf_work_size, f64, dgeqrf, dgerqf, dormrq, Trans::Transpose, "DGEQRF", "DGERQF", "DORMRQ"
+    dggrqf,
+    dggrqf_work_size,
+    f64,
+    dgeqrf,
+    dgerqf,
+    dormrq,
+    Trans::Transpose,
+    "DGEQRF",
+    "DGERQF",
+    "DORMRQ"
 );
 ggrqf_wrapper!(
     /// Complex Single Precision implementation of `ggrqf`
-    cggrqf, cggrqf_work_size, Complex<f32>, cgeqrf, cgerqf, cunmrq, Trans::ConjugateTranspose, "CGEQRF", "CGERQF", "CUNMRQ"
+    cggrqf,
+    cggrqf_work_size,
+    Complex<f32>,
+    cgeqrf,
+    cgerqf,
+    cunmrq,
+    Trans::ConjugateTranspose,
+    "CGEQRF",
+    "CGERQF",
+    "CUNMRQ"
 );
 ggrqf_wrapper!(
     /// Complex Double Precision implementation of `ggrqf`
-    zggrqf, zggrqf_work_size, Complex<f64>, zgeqrf, zgerqf, zunmrq, Trans::ConjugateTranspose, "ZGEQRF", "ZGERQF", "ZUNMRQ"
+    zggrqf,
+    zggrqf_work_size,
+    Complex<f64>,
+    zgeqrf,
+    zgerqf,
+    zunmrq,
+    Trans::ConjugateTranspose,
+    "ZGEQRF",
+    "ZGERQF",
+    "ZUNMRQ"
 );

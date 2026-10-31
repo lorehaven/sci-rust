@@ -1,0 +1,21 @@
+[package]
+name = "num-core"
+version = "0.1.0"
+edition.workspace = true
+authors.workspace = true
+description = "numeric traits and complex numbers, with no dependencies"
+keywords = ["numeric", "complex", "traits"]
+categories = ["mathematics", "science"]
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
+
+[lib]
+name = "num_core"
+path = "src/lib.rs"
+
+[dependencies]
+
+[dev-dependencies]
+rstest.workspace = true

@@ -41,7 +41,7 @@
 
 use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::axpy::{caxpy, daxpy, saxpy, zaxpy};
 use crate::blas::dot::{cdotc, ddot, sdot, zdotc};
@@ -56,7 +56,7 @@ use crate::options::Trans;
 use crate::pttrs::ptts2;
 
 fn neg<T: Scalar + Number>(x: T) -> T {
-    x.scale_real(-<T::Real as num::One>::one())
+    x.scale_real(-<T::Real as num_core::One>::one())
 }
 
 /// `LAGTM` kernel. `cx` selects the Hermitian handling of `trans = 'C'`.
@@ -78,7 +78,10 @@ fn lagtm_kernel<T: Scalar + Number>(
     if n == 0 {
         return;
     }
-    let (zr, one) = (<T::Real as num::Zero>::zero(), <T::Real as num::One>::one());
+    let (zr, one) = (
+        <T::Real as num_core::Zero>::zero(),
+        <T::Real as num_core::One>::one(),
+    );
     if beta == zr {
         for j in 0..nrhs {
             for i in 0..n {
@@ -145,19 +148,31 @@ macro_rules! lagtm_wrapper {
 }
 lagtm_wrapper!(
     /// Real Single Precision implementation of lagtm
-    slagtm, f32, f32, false
+    slagtm,
+    f32,
+    f32,
+    false
 );
 lagtm_wrapper!(
     /// Real Double Precision implementation of lagtm
-    dlagtm, f64, f64, false
+    dlagtm,
+    f64,
+    f64,
+    false
 );
 lagtm_wrapper!(
     /// Complex Single Precision implementation of lagtm
-    clagtm, Complex<f32>, f32, true
+    clagtm,
+    Complex<f32>,
+    f32,
+    true
 );
 lagtm_wrapper!(
     /// Complex Double Precision implementation of lagtm
-    zlagtm, Complex<f64>, f64, true
+    zlagtm,
+    Complex<f64>,
+    f64,
+    true
 );
 
 macro_rules! lascl2_wrapper {
@@ -175,19 +190,27 @@ macro_rules! lascl2_wrapper {
 }
 lascl2_wrapper!(
     /// Real Single Precision implementation of lascl2
-    slascl2, f32, f32
+    slascl2,
+    f32,
+    f32
 );
 lascl2_wrapper!(
     /// Real Double Precision implementation of lascl2
-    dlascl2, f64, f64
+    dlascl2,
+    f64,
+    f64
 );
 lascl2_wrapper!(
     /// Complex Single Precision implementation of lascl2
-    clascl2, Complex<f32>, f32
+    clascl2,
+    Complex<f32>,
+    f32
 );
 lascl2_wrapper!(
     /// Complex Double Precision implementation of lascl2
-    zlascl2, Complex<f64>, f64
+    zlascl2,
+    Complex<f64>,
+    f64
 );
 
 macro_rules! gtts2_wrapper {
@@ -206,19 +229,23 @@ macro_rules! gtts2_wrapper {
 }
 gtts2_wrapper!(
     /// Real Single Precision implementation of gtts2
-    sgtts2, f32
+    sgtts2,
+    f32
 );
 gtts2_wrapper!(
     /// Real Double Precision implementation of gtts2
-    dgtts2, f64
+    dgtts2,
+    f64
 );
 gtts2_wrapper!(
     /// Complex Single Precision implementation of gtts2
-    cgtts2, Complex<f32>
+    cgtts2,
+    Complex<f32>
 );
 gtts2_wrapper!(
     /// Complex Double Precision implementation of gtts2
-    zgtts2, Complex<f64>
+    zgtts2,
+    Complex<f64>
 );
 
 macro_rules! ptts2_real {
@@ -248,19 +275,23 @@ macro_rules! ptts2_cplx {
 }
 ptts2_real!(
     /// Real Single Precision implementation of ptts2
-    sptts2, f32
+    sptts2,
+    f32
 );
 ptts2_real!(
     /// Real Double Precision implementation of ptts2
-    dptts2, f64
+    dptts2,
+    f64
 );
 ptts2_cplx!(
     /// Complex Single Precision implementation of ptts2
-    cptts2, f32
+    cptts2,
+    f32
 );
 ptts2_cplx!(
     /// Complex Double Precision implementation of ptts2
-    zptts2, f64
+    zptts2,
+    f64
 );
 
 macro_rules! lapll_real {
@@ -306,11 +337,21 @@ macro_rules! lapll_real {
 }
 lapll_real!(
     /// Real Single Precision implementation of lapll
-    slapll, f32, slarfg, sdot, saxpy, slas2
+    slapll,
+    f32,
+    slarfg,
+    sdot,
+    saxpy,
+    slas2
 );
 lapll_real!(
     /// Real Double Precision implementation of lapll
-    dlapll, f64, dlarfg, ddot, daxpy, dlas2
+    dlapll,
+    f64,
+    dlarfg,
+    ddot,
+    daxpy,
+    dlas2
 );
 
 macro_rules! lapll_cplx {
@@ -356,11 +397,21 @@ macro_rules! lapll_cplx {
 }
 lapll_cplx!(
     /// Complex Single Precision implementation of lapll
-    clapll, f32, clarfg, cdotc, caxpy, slas2
+    clapll,
+    f32,
+    clarfg,
+    cdotc,
+    caxpy,
+    slas2
 );
 lapll_cplx!(
     /// Complex Double Precision implementation of lapll
-    zlapll, f64, zlarfg, zdotc, zaxpy, dlas2
+    zlapll,
+    f64,
+    zlarfg,
+    zdotc,
+    zaxpy,
+    dlas2
 );
 
 macro_rules! lags2_real {
@@ -473,11 +524,15 @@ macro_rules! lags2_real {
 }
 lags2_real!(
     /// Real Single Precision implementation of lags2
-    slags2, f32, slasv2
+    slags2,
+    f32,
+    slasv2
 );
 lags2_real!(
     /// Real Double Precision implementation of lags2
-    dlags2, f64, dlasv2
+    dlags2,
+    f64,
+    dlasv2
 );
 
 macro_rules! lags2_cplx {
@@ -607,11 +662,17 @@ macro_rules! lags2_cplx {
 }
 lags2_cplx!(
     /// Complex Single Precision implementation of lags2
-    clags2, f32, slasv2, clartg
+    clags2,
+    f32,
+    slasv2,
+    clartg
 );
 lags2_cplx!(
     /// Complex Double Precision implementation of lags2
-    zlags2, f64, dlasv2, zlartg
+    zlags2,
+    f64,
+    dlasv2,
+    zlartg
 );
 
 macro_rules! laic1_real {
@@ -733,9 +794,15 @@ macro_rules! laic1_real {
 }
 laic1_real!(
     /// Real Single Precision implementation of laic1
-    slaic1, f32, sdot, slamch
+    slaic1,
+    f32,
+    sdot,
+    slamch
 );
 laic1_real!(
     /// Real Double Precision implementation of laic1
-    dlaic1, f64, ddot, dlamch
+    dlaic1,
+    f64,
+    ddot,
+    dlamch
 );

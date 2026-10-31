@@ -5,7 +5,7 @@
 mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::lacrm::{clacrm, zlacrm};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// `A = [[1+2i, 3+4i], [5+6i, 7+8i]]`, `B = [[2, 1], [0, 3]]`.
     /// `C = A*B`:

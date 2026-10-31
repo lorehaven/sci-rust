@@ -8,7 +8,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::lange::{clange, dlange, slange};
     use lapack_rs::options::Norm;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Column-major 2x2 matrix `[[1, 3], [2, 4]]` (column 1 is rows 1,2 = 1,2;
     /// column 2 is 3,4).

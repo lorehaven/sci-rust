@@ -30,7 +30,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::{block, put_block, vector};
@@ -54,19 +54,31 @@ macro_rules! getri_wrapper {
 
 getri_wrapper!(
     /// Real Single Precision implementation of getri
-    sgetri, f32, "SGETRI", "STRTRI"
+    sgetri,
+    f32,
+    "SGETRI",
+    "STRTRI"
 );
 getri_wrapper!(
     /// Real Double Precision implementation of getri
-    dgetri, f64, "DGETRI", "DTRTRI"
+    dgetri,
+    f64,
+    "DGETRI",
+    "DTRTRI"
 );
 getri_wrapper!(
     /// Complex Single Precision implementation of getri
-    cgetri, Complex<f32>, "CGETRI", "CTRTRI"
+    cgetri,
+    Complex<f32>,
+    "CGETRI",
+    "CTRTRI"
 );
 getri_wrapper!(
     /// Complex Double Precision implementation of getri
-    zgetri, Complex<f64>, "ZGETRI", "ZTRTRI"
+    zgetri,
+    Complex<f64>,
+    "ZGETRI",
+    "ZTRTRI"
 );
 
 pub(crate) fn getri<T: Scalar + Number>(
@@ -96,7 +108,7 @@ pub(crate) fn getri<T: Scalar + Number>(
             "WORK must hold at least max(1, N) entries",
         ));
     }
-    work[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     if n == 0 {
         return Ok(0);
     }
@@ -107,7 +119,7 @@ pub(crate) fn getri<T: Scalar + Number>(
     let (nu, ld) = (n as usize, lda as usize);
     let ix = |i: usize, j: usize| (i - 1) + (j - 1) * ld;
     let (zero, one) = (T::zero(), T::one());
-    let mone = one.scale_real(-<T::Real as num::One>::one());
+    let mone = one.scale_real(-<T::Real as num_core::One>::one());
     let mut nbmin = 2;
     let ldwork = nu;
     let iws;
@@ -208,6 +220,6 @@ pub(crate) fn getri<T: Scalar + Number>(
             }
         }
     }
-    work[0] = T::from_real(<T::Real as num::NumCast>::from(iws).unwrap());
+    work[0] = T::from_real(<T::Real as num_core::NumCast>::from(iws).unwrap());
     Ok(0)
 }

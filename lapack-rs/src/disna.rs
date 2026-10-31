@@ -117,9 +117,13 @@ macro_rules! disna_wrapper {
 
 disna_wrapper!(
     /// Real Single Precision implementation of `disna`
-    sdisna, f32, slamch
+    sdisna,
+    f32,
+    slamch
 );
 disna_wrapper!(
     /// Real Double Precision implementation of `disna`
-    ddisna, f64, dlamch
+    ddisna,
+    f64,
+    dlamch
 );

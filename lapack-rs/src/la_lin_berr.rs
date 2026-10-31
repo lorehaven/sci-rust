@@ -82,7 +82,7 @@ pub fn cla_lin_berr(
     n: i32,
     nz: i32,
     nrhs: i32,
-    res: &FortranArray<num::complex::Complex<f32>>,
+    res: &FortranArray<num_core::complex::Complex<f32>>,
     ayb: &FortranArray<f32>,
     berr: &mut FortranArray<f32>,
 ) {
@@ -99,7 +99,7 @@ pub fn zla_lin_berr(
     n: i32,
     nz: i32,
     nrhs: i32,
-    res: &FortranArray<num::complex::Complex<f64>>,
+    res: &FortranArray<num_core::complex::Complex<f64>>,
     ayb: &FortranArray<f64>,
     berr: &mut FortranArray<f64>,
 ) {
@@ -112,7 +112,7 @@ pub fn zla_lin_berr(
 }
 
 #[allow(clippy::float_cmp)]
-fn lin_berr<F: Number + num::traits::Float>(
+fn lin_berr<F: Number + num_core::traits::Float>(
     n: i32,
     nz: i32,
     nrhs: i32,

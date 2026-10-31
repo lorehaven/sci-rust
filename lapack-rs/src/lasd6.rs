@@ -173,11 +173,21 @@ macro_rules! lasd6_wrapper {
 
 lasd6_wrapper!(
     /// Real Single Precision implementation of `lasd6`
-    slasd6, f32, slamch, slasd7, slasd8, slamrg
+    slasd6,
+    f32,
+    slamch,
+    slasd7,
+    slasd8,
+    slamrg
 );
 lasd6_wrapper!(
     /// Real Double Precision implementation of `lasd6`
-    dlasd6, f64, dlamch, dlasd7, dlasd8, dlamrg
+    dlasd6,
+    f64,
+    dlamch,
+    dlasd7,
+    dlasd8,
+    dlamrg
 );
 
 /// Copy of `len` entries of `x` from 0-based `start` as an array.

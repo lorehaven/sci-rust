@@ -23,7 +23,7 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_unit_increments<N: Number + num::NumCast>(
+    fn test_unit_increments<N: Number + num_core::NumCast>(
         #[from(unit_incx_cx)] cx: FortranArray<f32>,
         #[from(unit_incx_cy)] cy: FortranArray<f32>,
         #[case] lacrt_fn: LacrtFn<N>,
@@ -33,8 +33,8 @@ mod tests {
         let cx_orig = cx.clone();
         let cy_orig = cy.clone();
 
-        let c: N = num::cast(0.6).unwrap();
-        let s: N = num::cast(0.8).unwrap();
+        let c: N = num_core::cast(0.6).unwrap();
+        let s: N = num_core::cast(0.8).unwrap();
 
         lacrt_fn(4, &mut cx, 1, &mut cy, 1, c, s);
 
@@ -64,7 +64,7 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_positive_increments<N: Number + num::NumCast>(
+    fn test_positive_increments<N: Number + num_core::NumCast>(
         #[from(pos_incx_cx)] cx: FortranArray<f32>,
         #[from(pos_incx_cy)] cy: FortranArray<f32>,
         #[case] lacrt_fn: LacrtFn<N>,
@@ -74,8 +74,8 @@ mod tests {
         let cx_orig = cx.clone();
         let cy_orig = cy.clone();
 
-        let c: N = num::cast(0.6).unwrap();
-        let s: N = num::cast(0.8).unwrap();
+        let c: N = num_core::cast(0.6).unwrap();
+        let s: N = num_core::cast(0.8).unwrap();
 
         lacrt_fn(4, &mut cx, 2, &mut cy, 2, c, s);
 
@@ -107,7 +107,7 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_negative_increments<N: Number + num::NumCast>(
+    fn test_negative_increments<N: Number + num_core::NumCast>(
         #[from(neg_incx_cx)] cx: FortranArray<f32>,
         #[from(neg_incx_cy)] cy: FortranArray<f32>,
         #[case] lacrt_fn: LacrtFn<N>,
@@ -117,8 +117,8 @@ mod tests {
         let cx_orig = cx.clone();
         let cy_orig = cy.clone();
 
-        let c: N = num::cast(0.6).unwrap();
-        let s: N = num::cast(0.8).unwrap();
+        let c: N = num_core::cast(0.6).unwrap();
+        let s: N = num_core::cast(0.8).unwrap();
 
         // Negative increments: start from end and go backwards
         lacrt_fn(4, &mut cx, -1, &mut cy, -1, c, s);
@@ -155,7 +155,7 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_mixed_increments<N: Number + num::NumCast>(
+    fn test_mixed_increments<N: Number + num_core::NumCast>(
         #[from(mixed_incx_cx)] cx: FortranArray<f32>,
         #[from(mixed_incx_cy)] cy: FortranArray<f32>,
         #[case] lacrt_fn: LacrtFn<N>,
@@ -165,8 +165,8 @@ mod tests {
         let cx_orig = cx.clone();
         let cy_orig = cy.clone();
 
-        let c: N = num::cast(0.6).unwrap();
-        let s: N = num::cast(0.8).unwrap();
+        let c: N = num_core::cast(0.6).unwrap();
+        let s: N = num_core::cast(0.8).unwrap();
 
         // Positive incx, negative incy
         lacrt_fn(4, &mut cx, 1, &mut cy, -1, c, s);
@@ -187,13 +187,13 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_zero_n<N: Number + num::NumCast>(#[case] lacrt_fn: LacrtFn<N>) {
+    fn test_zero_n<N: Number + num_core::NumCast>(#[case] lacrt_fn: LacrtFn<N>) {
         let empty = FortranArray::<f32>::empty();
         let mut cx = convert::<f32, N>(&empty);
         let mut cy = convert::<f32, N>(&empty);
 
-        let c: N = num::cast(1.0).unwrap();
-        let s: N = num::cast(0.0).unwrap();
+        let c: N = num_core::cast(1.0).unwrap();
+        let s: N = num_core::cast(0.0).unwrap();
 
         // Should return early without any operations
         lacrt_fn(0, &mut cx, 1, &mut cy, 1, c, s);
@@ -217,7 +217,7 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_negative_n<N: Number + num::NumCast>(
+    fn test_negative_n<N: Number + num_core::NumCast>(
         #[from(negative_n_cx)] cx: FortranArray<f32>,
         #[from(negative_n_cy)] cy: FortranArray<f32>,
         #[case] lacrt_fn: LacrtFn<N>,
@@ -227,8 +227,8 @@ mod tests {
         let cx_orig = cx.clone();
         let cy_orig = cy.clone();
 
-        let c: N = num::cast(1.0).unwrap();
-        let s: N = num::cast(0.0).unwrap();
+        let c: N = num_core::cast(1.0).unwrap();
+        let s: N = num_core::cast(0.0).unwrap();
 
         // Should return early without any operations
         lacrt_fn(-5, &mut cx, 1, &mut cy, 1, c, s);
@@ -253,7 +253,7 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_single_element<N: Number + num::NumCast>(
+    fn test_single_element<N: Number + num_core::NumCast>(
         #[from(single_cx)] cx: FortranArray<f32>,
         #[from(single_cy)] cy: FortranArray<f32>,
         #[case] lacrt_fn: LacrtFn<N>,
@@ -263,8 +263,8 @@ mod tests {
         let cx_orig = cx.clone();
         let cy_orig = cy.clone();
 
-        let c: N = num::cast(0.8).unwrap();
-        let s: N = num::cast(0.6).unwrap();
+        let c: N = num_core::cast(0.8).unwrap();
+        let s: N = num_core::cast(0.6).unwrap();
 
         lacrt_fn(1, &mut cx, 1, &mut cy, 1, c, s);
 
@@ -290,7 +290,7 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_large_increment<N: Number + num::NumCast>(
+    fn test_large_increment<N: Number + num_core::NumCast>(
         #[from(large_inc_cx)] cx: FortranArray<f32>,
         #[from(large_inc_cy)] cy: FortranArray<f32>,
         #[case] lacrt_fn: LacrtFn<N>,
@@ -300,8 +300,8 @@ mod tests {
         let cx_orig = cx.clone();
         let cy_orig = cy.clone();
 
-        let c: N = num::cast(0.5).unwrap();
-        let s: N = num::cast(0.5).unwrap();
+        let c: N = num_core::cast(0.5).unwrap();
+        let s: N = num_core::cast(0.5).unwrap();
 
         lacrt_fn(3, &mut cx, 3, &mut cy, 3, c, s);
 
@@ -333,7 +333,7 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_identity_transformation<N: Number + num::NumCast>(
+    fn test_identity_transformation<N: Number + num_core::NumCast>(
         #[from(identity_cx)] cx: FortranArray<f32>,
         #[from(identity_cy)] cy: FortranArray<f32>,
         #[case] lacrt_fn: LacrtFn<N>,
@@ -343,8 +343,8 @@ mod tests {
         let cx_orig = cx.clone();
         let cy_orig = cy.clone();
 
-        let c: N = num::cast(1.0).unwrap();
-        let s: N = num::cast(0.0).unwrap();
+        let c: N = num_core::cast(1.0).unwrap();
+        let s: N = num_core::cast(0.0).unwrap();
 
         lacrt_fn(3, &mut cx, 1, &mut cy, 1, c, s);
 
@@ -370,7 +370,7 @@ mod tests {
     #[rstest]
     #[case::c32_lacrt(clacrt)]
     #[case::c64_lacrt(zlacrt)]
-    fn test_swap_transformation<N: Number + num::NumCast>(
+    fn test_swap_transformation<N: Number + num_core::NumCast>(
         #[from(swap_cx)] cx: FortranArray<f32>,
         #[from(swap_cy)] cy: FortranArray<f32>,
         #[case] lacrt_fn: LacrtFn<N>,
@@ -380,15 +380,15 @@ mod tests {
         let cx_orig = cx.clone();
         let cy_orig = cy.clone();
 
-        let c: N = num::cast(0.0).unwrap();
-        let s: N = num::cast(1.0).unwrap();
+        let c: N = num_core::cast(0.0).unwrap();
+        let s: N = num_core::cast(1.0).unwrap();
 
         lacrt_fn(3, &mut cx, 1, &mut cy, 1, c, s);
 
         // cx should get cy values, cy should get -cx values
         for i in 1..=3 {
             assert_eq!(cx[i], cy_orig[i]);
-            assert_eq!(cy[i], num::cast::<f32, N>(0.0).unwrap() - cx_orig[i]);
+            assert_eq!(cy[i], num_core::cast::<f32, N>(0.0).unwrap() - cx_orig[i]);
         }
     }
 }

@@ -34,7 +34,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::iamax::{icamax, idamax, isamax, izamax};
 use crate::csrscl::{csrscl, zdrscl};
@@ -355,36 +355,88 @@ macro_rules! tpcon_complex {
 
 ppcon_real!(
     /// Real Single Precision implementation of ppcon
-    sppcon, f32, slamch, slacn2, slatps, isamax, srscl
+    sppcon,
+    f32,
+    slamch,
+    slacn2,
+    slatps,
+    isamax,
+    srscl
 );
 ppcon_real!(
     /// Real Double Precision implementation of ppcon
-    dppcon, f64, dlamch, dlacn2, dlatps, idamax, drscl
+    dppcon,
+    f64,
+    dlamch,
+    dlacn2,
+    dlatps,
+    idamax,
+    drscl
 );
 ppcon_complex!(
     /// Complex Single Precision implementation of ppcon
-    cppcon, f32, slamch, clacn2, clatps, icamax, csrscl
+    cppcon,
+    f32,
+    slamch,
+    clacn2,
+    clatps,
+    icamax,
+    csrscl
 );
 ppcon_complex!(
     /// Complex Double Precision implementation of ppcon
-    zppcon, f64, dlamch, zlacn2, zlatps, izamax, zdrscl
+    zppcon,
+    f64,
+    dlamch,
+    zlacn2,
+    zlatps,
+    izamax,
+    zdrscl
 );
 
 tpcon_real!(
     /// Real Single Precision implementation of tpcon
-    stpcon, f32, slamch, slacn2, slatps, isamax, srscl, slantp
+    stpcon,
+    f32,
+    slamch,
+    slacn2,
+    slatps,
+    isamax,
+    srscl,
+    slantp
 );
 tpcon_real!(
     /// Real Double Precision implementation of tpcon
-    dtpcon, f64, dlamch, dlacn2, dlatps, idamax, drscl, dlantp
+    dtpcon,
+    f64,
+    dlamch,
+    dlacn2,
+    dlatps,
+    idamax,
+    drscl,
+    dlantp
 );
 tpcon_complex!(
     /// Complex Single Precision implementation of tpcon
-    ctpcon, f32, slamch, clacn2, clatps, icamax, csrscl, clantp
+    ctpcon,
+    f32,
+    slamch,
+    clacn2,
+    clatps,
+    icamax,
+    csrscl,
+    clantp
 );
 tpcon_complex!(
     /// Complex Double Precision implementation of tpcon
-    ztpcon, f64, dlamch, zlacn2, zlatps, izamax, zdrscl, zlantp
+    ztpcon,
+    f64,
+    dlamch,
+    zlacn2,
+    zlatps,
+    izamax,
+    zdrscl,
+    zlantp
 );
 
 macro_rules! lantp_wrapper {
@@ -405,19 +457,31 @@ macro_rules! lantp_wrapper {
 }
 lantp_wrapper!(
     /// Real Single Precision implementation of lantp
-    slantp, f32, f32, slantr
+    slantp,
+    f32,
+    f32,
+    slantr
 );
 lantp_wrapper!(
     /// Real Double Precision implementation of lantp
-    dlantp, f64, f64, dlantr
+    dlantp,
+    f64,
+    f64,
+    dlantr
 );
 lantp_wrapper!(
     /// Complex Single Precision implementation of lantp
-    clantp, Complex<f32>, f32, clantr
+    clantp,
+    Complex<f32>,
+    f32,
+    clantr
 );
 lantp_wrapper!(
     /// Complex Double Precision implementation of lantp
-    zlantp, Complex<f64>, f64, zlantr
+    zlantp,
+    Complex<f64>,
+    f64,
+    zlantr
 );
 
 /// `laqsp` / `laqhp` kernel; returns whether the scaling was applied.
@@ -432,12 +496,12 @@ fn laqsp_kernel<T: Scalar + Number>(
     safmin: T::Real,
     prec: T::Real,
 ) -> bool {
-    let thresh = <T::Real as num::NumCast>::from(0.1_f64).unwrap();
+    let thresh = <T::Real as num_core::NumCast>::from(0.1_f64).unwrap();
     if n == 0 {
         return false;
     }
     let small = safmin / prec;
-    let large = <T::Real as num::One>::one() / small;
+    let large = <T::Real as num_core::One>::one() / small;
     if scond >= thresh && amax >= small && amax <= large {
         return false;
     }
@@ -481,27 +545,51 @@ macro_rules! laqsp_wrapper {
 }
 laqsp_wrapper!(
     /// Real Single Precision implementation of laqsp
-    slaqsp, f32, f32, false, slamch
+    slaqsp,
+    f32,
+    f32,
+    false,
+    slamch
 );
 laqsp_wrapper!(
     /// Real Double Precision implementation of laqsp
-    dlaqsp, f64, f64, false, dlamch
+    dlaqsp,
+    f64,
+    f64,
+    false,
+    dlamch
 );
 laqsp_wrapper!(
     /// Complex Single Precision implementation of laqsp (symmetric)
-    claqsp, Complex<f32>, f32, false, slamch
+    claqsp,
+    Complex<f32>,
+    f32,
+    false,
+    slamch
 );
 laqsp_wrapper!(
     /// Complex Double Precision implementation of laqsp (symmetric)
-    zlaqsp, Complex<f64>, f64, false, dlamch
+    zlaqsp,
+    Complex<f64>,
+    f64,
+    false,
+    dlamch
 );
 laqsp_wrapper!(
     /// Complex Single Precision implementation of laqhp (Hermitian)
-    claqhp, Complex<f32>, f32, true, slamch
+    claqhp,
+    Complex<f32>,
+    f32,
+    true,
+    slamch
 );
 laqsp_wrapper!(
     /// Complex Double Precision implementation of laqhp (Hermitian)
-    zlaqhp, Complex<f64>, f64, true, dlamch
+    zlaqhp,
+    Complex<f64>,
+    f64,
+    true,
+    dlamch
 );
 
 macro_rules! pprfs_real {
@@ -623,19 +711,27 @@ fn chk_rfs(n: i32, nrhs: i32, ldb: i32, ldx: i32, ldb_pos: i32, ldx_pos: i32) ->
 }
 pprfs_real!(
     /// Real Single Precision implementation of pprfs
-    spprfs, f32, slacn2
+    spprfs,
+    f32,
+    slacn2
 );
 pprfs_real!(
     /// Real Double Precision implementation of pprfs
-    dpprfs, f64, dlacn2
+    dpprfs,
+    f64,
+    dlacn2
 );
 pprfs_cplx!(
     /// Complex Single Precision implementation of pprfs
-    cpprfs, f32, clacn2
+    cpprfs,
+    f32,
+    clacn2
 );
 pprfs_cplx!(
     /// Complex Double Precision implementation of pprfs
-    zpprfs, f64, zlacn2
+    zpprfs,
+    f64,
+    zlacn2
 );
 
 macro_rules! tprfs_real {
@@ -679,19 +775,27 @@ macro_rules! tprfs_cplx {
 }
 tprfs_real!(
     /// Real Single Precision implementation of tprfs
-    stprfs, f32, strrfs
+    stprfs,
+    f32,
+    strrfs
 );
 tprfs_real!(
     /// Real Double Precision implementation of tprfs
-    dtprfs, f64, dtrrfs
+    dtprfs,
+    f64,
+    dtrrfs
 );
 tprfs_cplx!(
     /// Complex Single Precision implementation of tprfs
-    ctprfs, f32, ctrrfs
+    ctprfs,
+    f32,
+    ctrrfs
 );
 tprfs_cplx!(
     /// Complex Double Precision implementation of tprfs
-    ztprfs, f64, ztrrfs
+    ztprfs,
+    f64,
+    ztrrfs
 );
 
 macro_rules! ppsvx_real {
@@ -895,17 +999,61 @@ macro_rules! ppsvx_cplx {
 
 ppsvx_real!(
     /// Real Single Precision implementation of ppsvx
-    sppsvx, f32, f32, spptrf, spptrs, sppequ, slaqsp, slansp, sppcon, spprfs, slacpy, slamch
+    sppsvx,
+    f32,
+    f32,
+    spptrf,
+    spptrs,
+    sppequ,
+    slaqsp,
+    slansp,
+    sppcon,
+    spprfs,
+    slacpy,
+    slamch
 );
 ppsvx_real!(
     /// Real Double Precision implementation of ppsvx
-    dppsvx, f64, f64, dpptrf, dpptrs, dppequ, dlaqsp, dlansp, dppcon, dpprfs, dlacpy, dlamch
+    dppsvx,
+    f64,
+    f64,
+    dpptrf,
+    dpptrs,
+    dppequ,
+    dlaqsp,
+    dlansp,
+    dppcon,
+    dpprfs,
+    dlacpy,
+    dlamch
 );
 ppsvx_cplx!(
     /// Complex Single Precision implementation of ppsvx
-    cppsvx, Complex<f32>, f32, cpptrf, cpptrs, cppequ, claqhp, clanhp, cppcon, cpprfs, clacpy, slamch
+    cppsvx,
+    Complex<f32>,
+    f32,
+    cpptrf,
+    cpptrs,
+    cppequ,
+    claqhp,
+    clanhp,
+    cppcon,
+    cpprfs,
+    clacpy,
+    slamch
 );
 ppsvx_cplx!(
     /// Complex Double Precision implementation of ppsvx
-    zppsvx, Complex<f64>, f64, zpptrf, zpptrs, zppequ, zlaqhp, zlanhp, zppcon, zpprfs, zlacpy, dlamch
+    zppsvx,
+    Complex<f64>,
+    f64,
+    zpptrf,
+    zpptrs,
+    zppequ,
+    zlaqhp,
+    zlanhp,
+    zppcon,
+    zpprfs,
+    zlacpy,
+    dlamch
 );

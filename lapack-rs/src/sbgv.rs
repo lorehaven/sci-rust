@@ -57,7 +57,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
 use crate::blas::gemv::gemv;
@@ -303,27 +303,63 @@ fn sbgv<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
 
 sbgv_wrapper!(
     /// Real Single Precision implementation of `sbgv`
-    ssbgv, f32, f32, spbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| ssbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work),
-    ssbtrd, ssterf, ssteqr, sstebz, sstein
+    ssbgv,
+    f32,
+    f32,
+    spbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| ssbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work
+    ),
+    ssbtrd,
+    ssterf,
+    ssteqr,
+    sstebz,
+    sstein
 );
 sbgv_wrapper!(
     /// Real Double Precision implementation of `sbgv`
-    dsbgv, f64, f64, dpbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| dsbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work),
-    dsbtrd, dsterf, dsteqr, dstebz, dstein
+    dsbgv,
+    f64,
+    f64,
+    dpbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| dsbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work
+    ),
+    dsbtrd,
+    dsterf,
+    dsteqr,
+    dstebz,
+    dstein
 );
 sbgv_wrapper!(
     /// Complex Single Precision implementation of `hbgv`
-    chbgv, Complex<f32>, f32, cpbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| chbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw),
-    chbtrd, ssterf, csteqr, sstebz, cstein
+    chbgv,
+    Complex<f32>,
+    f32,
+    cpbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| chbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw
+    ),
+    chbtrd,
+    ssterf,
+    csteqr,
+    sstebz,
+    cstein
 );
 sbgv_wrapper!(
     /// Complex Double Precision implementation of `hbgv`
-    zhbgv, Complex<f64>, f64, zpbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| zhbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw),
-    zhbtrd, dsterf, zsteqr, dstebz, zstein
+    zhbgv,
+    Complex<f64>,
+    f64,
+    zpbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| zhbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw
+    ),
+    zhbtrd,
+    dsterf,
+    zsteqr,
+    dstebz,
+    zstein
 );
 
 // ----------------------------------------------------------------- sbgvd ---
@@ -376,15 +412,35 @@ macro_rules! sbgvd_real {
 
 sbgvd_real!(
     /// Real Single Precision implementation of `sbgvd`
-    ssbgvd, ssbgvd_work_size, f32, spbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| ssbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work),
-    ssbtrd, ssterf, ssteqr, sstebz, sstein, sstedc
+    ssbgvd,
+    ssbgvd_work_size,
+    f32,
+    spbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| ssbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work
+    ),
+    ssbtrd,
+    ssterf,
+    ssteqr,
+    sstebz,
+    sstein,
+    sstedc
 );
 sbgvd_real!(
     /// Real Double Precision implementation of `sbgvd`
-    dsbgvd, dsbgvd_work_size, f64, dpbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| dsbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work),
-    dsbtrd, dsterf, dsteqr, dstebz, dstein, dstedc
+    dsbgvd,
+    dsbgvd_work_size,
+    f64,
+    dpbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| dsbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work
+    ),
+    dsbtrd,
+    dsterf,
+    dsteqr,
+    dstebz,
+    dstein,
+    dstedc
 );
 
 fn gemm_nn<T: Scalar + Number>(n: usize, z: &Fa<T>, ldz: usize, wmat: &[T]) -> Vec<T> {
@@ -544,15 +600,37 @@ macro_rules! hbgvd_wrapper {
 
 hbgvd_wrapper!(
     /// Complex Single Precision implementation of `hbgvd`
-    chbgvd, chbgvd_work_size, Complex<f32>, f32, cpbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| chbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw),
-    chbtrd, ssterf, csteqr, sstebz, cstein, cstedc
+    chbgvd,
+    chbgvd_work_size,
+    Complex<f32>,
+    f32,
+    cpbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| chbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw
+    ),
+    chbtrd,
+    ssterf,
+    csteqr,
+    sstebz,
+    cstein,
+    cstedc
 );
 hbgvd_wrapper!(
     /// Complex Double Precision implementation of `hbgvd`
-    zhbgvd, zhbgvd_work_size, Complex<f64>, f64, zpbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| zhbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw),
-    zhbtrd, dsterf, zsteqr, dstebz, zstein, zstedc
+    zhbgvd,
+    zhbgvd_work_size,
+    Complex<f64>,
+    f64,
+    zpbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| zhbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw
+    ),
+    zhbtrd,
+    dsterf,
+    zsteqr,
+    dstebz,
+    zstein,
+    zstedc
 );
 
 fn hbgvd<R: RealScalar + Number, T: Scalar<Real = R> + Number>(
@@ -693,27 +771,63 @@ macro_rules! sbgvx_wrapper {
 
 sbgvx_wrapper!(
     /// Real Single Precision implementation of `sbgvx`
-    ssbgvx, f32, f32, spbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| ssbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work),
-    ssbtrd, ssterf, ssteqr, sstebz, sstein
+    ssbgvx,
+    f32,
+    f32,
+    spbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| ssbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work
+    ),
+    ssbtrd,
+    ssterf,
+    ssteqr,
+    sstebz,
+    sstein
 );
 sbgvx_wrapper!(
     /// Real Double Precision implementation of `sbgvx`
-    dsbgvx, f64, f64, dpbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| dsbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work),
-    dsbtrd, dsterf, dsteqr, dstebz, dstein
+    dsbgvx,
+    f64,
+    f64,
+    dpbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, _rw| dsbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work
+    ),
+    dsbtrd,
+    dsterf,
+    dsteqr,
+    dstebz,
+    dstein
 );
 sbgvx_wrapper!(
     /// Complex Single Precision implementation of `hbgvx`
-    chbgvx, Complex<f32>, f32, cpbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| chbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw),
-    chbtrd, ssterf, csteqr, sstebz, cstein
+    chbgvx,
+    Complex<f32>,
+    f32,
+    cpbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| chbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw
+    ),
+    chbtrd,
+    ssterf,
+    csteqr,
+    sstebz,
+    cstein
 );
 sbgvx_wrapper!(
     /// Complex Double Precision implementation of `hbgvx`
-    zhbgvx, Complex<f64>, f64, zpbstf,
-    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| zhbgst(v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw),
-    zhbtrd, dsterf, zsteqr, dstebz, zstein
+    zhbgvx,
+    Complex<f64>,
+    f64,
+    zpbstf,
+    |v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw| zhbgst(
+        v, u, n, ka, kb, ab, ldab, bb, ldbb, x, ldx, work, rw
+    ),
+    zhbtrd,
+    dsterf,
+    zsteqr,
+    dstebz,
+    zstein
 );
 
 fn sbgvx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(

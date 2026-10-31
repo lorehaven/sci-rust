@@ -72,9 +72,11 @@ macro_rules! laran {
 
 laran!(
     /// Real Single Precision implementation of `laran`
-    slaran, f32
+    slaran,
+    f32
 );
 laran!(
     /// Real Double Precision implementation of `laran`
-    dlaran, f64
+    dlaran,
+    f64
 );

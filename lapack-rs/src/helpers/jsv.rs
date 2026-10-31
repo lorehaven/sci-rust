@@ -16,7 +16,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::Result;
 use crate::gelqf::{cgelqf, dgelqf, sgelqf, zgelqf};
@@ -148,7 +148,7 @@ pub(crate) fn dscal_strided<T: Scalar + Number>(
     xo: usize,
     incx: usize,
 ) {
-    if sa == <T::Real as num::One>::one() {
+    if sa == <T::Real as num_core::One>::one() {
         return;
     }
     for i in 0..n {

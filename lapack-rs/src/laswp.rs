@@ -60,7 +60,7 @@ pub fn dlaswp(
 /// Complex Single Precision implementation of laswp
 pub fn claswp(
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
     k1: i32,
     k2: i32,
@@ -73,7 +73,7 @@ pub fn claswp(
 /// Complex Double Precision implementation of laswp
 pub fn zlaswp(
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
     k1: i32,
     k2: i32,

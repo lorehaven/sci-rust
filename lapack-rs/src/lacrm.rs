@@ -32,7 +32,7 @@
 //! This function is part of the LAPACK library.
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::gemm::{dgemm, sgemm};
 use crate::options::Trans;
@@ -86,7 +86,7 @@ type GemmFn<R> = fn(
 ) -> crate::error::Result<()>;
 
 #[allow(clippy::too_many_arguments)]
-fn lacrm<R: num::traits::Float + Number>(
+fn lacrm<R: num_core::traits::Float + Number>(
     m: i32,
     n: i32,
     a: &FortranArray<Complex<R>>,

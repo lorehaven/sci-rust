@@ -9,7 +9,7 @@ mod tests {
 
     use fortran_array::prelude::*;
     use lapack_rs::laqr1::{dlaqr1, zlaqr1};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// `H = [[4,1],[2,3]]`, real shifts `sr1=1, sr2=0`.
     /// `K = (H-I)*H = [[14,6],[12,8]]`, `S = |4-0|+0+|2| = 6`.

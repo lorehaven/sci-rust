@@ -47,7 +47,7 @@ pub fn dlartg(f: f64, g: f64, c: &mut f64, s: &mut f64, r: &mut f64) {
     lartg(f, g, c, s, r);
 }
 
-pub(crate) fn lartg<T: num::traits::Float>(f: T, g: T, c: &mut T, s: &mut T, r: &mut T) {
+pub(crate) fn lartg<T: num_core::traits::Float>(f: T, g: T, c: &mut T, s: &mut T, r: &mut T) {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;
@@ -92,7 +92,7 @@ pub(crate) fn lartg<T: num::traits::Float>(f: T, g: T, c: &mut T, s: &mut T, r: 
 }
 
 use crate::helpers::GfMaxMin;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 /// Complex Single Precision implementation of lartg
 pub fn clartg(
@@ -127,7 +127,7 @@ pub fn zlartg(
 /// formula matches libgcc's `__mulsc3`). Separate operations are kept unfused,
 /// hence the `suboptimal_flops` allowance.
 #[allow(clippy::suboptimal_flops)]
-fn givens_core<T: num::traits::Float>(
+fn givens_core<T: num_core::traits::Float>(
     fnum: Complex<T>,
     gnum: Complex<T>,
     f2: T,
@@ -167,7 +167,7 @@ fn givens_core<T: num::traits::Float>(
 }
 
 #[allow(clippy::suboptimal_flops)]
-fn clartg_generic<T: num::traits::Float>(
+fn clartg_generic<T: num_core::traits::Float>(
     f: Complex<T>,
     g: Complex<T>,
     c: &mut T,

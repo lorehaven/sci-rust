@@ -95,19 +95,35 @@ macro_rules! labrd_wrapper {
 
 labrd_wrapper!(
     /// Real Single Precision implementation of `labrd`
-    slabrd, f32, f32, slarfg, true
+    slabrd,
+    f32,
+    f32,
+    slarfg,
+    true
 );
 labrd_wrapper!(
     /// Real Double Precision implementation of `labrd`
-    dlabrd, f64, f64, dlarfg, true
+    dlabrd,
+    f64,
+    f64,
+    dlarfg,
+    true
 );
 labrd_wrapper!(
     /// Complex Single Precision implementation of `labrd`
-    clabrd, num::complex::Complex<f32>, f32, clarfg, false
+    clabrd,
+    num_core::complex::Complex<f32>,
+    f32,
+    clarfg,
+    false
 );
 labrd_wrapper!(
     /// Complex Double Precision implementation of `labrd`
-    zlabrd, num::complex::Complex<f64>, f64, zlarfg, false
+    zlabrd,
+    num_core::complex::Complex<f64>,
+    f64,
+    zlarfg,
+    false
 );
 
 /// Reference `GEMV` on slices: `y := alpha*op(A)*x + beta*y` where `A` is the

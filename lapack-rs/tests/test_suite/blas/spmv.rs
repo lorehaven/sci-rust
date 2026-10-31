@@ -3,7 +3,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::blas::spmv::*;
     use lapack_rs::options::Uplo;
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Symmetric packed `[[1,2,3],[2,4,5],[3,5,6]]` (upper: ap=[1,2,4,3,5,6]).
     /// y = A*[1,1,1] = [6,11,14].

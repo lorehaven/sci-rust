@@ -43,7 +43,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 
@@ -68,19 +68,23 @@ macro_rules! gttrf_wrapper {
 
 gttrf_wrapper!(
     /// Real Single Precision implementation of gttrf
-    sgttrf, f32
+    sgttrf,
+    f32
 );
 gttrf_wrapper!(
     /// Real Double Precision implementation of gttrf
-    dgttrf, f64
+    dgttrf,
+    f64
 );
 gttrf_wrapper!(
     /// Complex Single Precision implementation of gttrf
-    cgttrf, Complex<f32>
+    cgttrf,
+    Complex<f32>
 );
 gttrf_wrapper!(
     /// Complex Double Precision implementation of gttrf
-    zgttrf, Complex<f64>
+    zgttrf,
+    Complex<f64>
 );
 
 #[allow(clippy::float_cmp)]
@@ -95,7 +99,7 @@ pub(crate) fn gttrf<T: Scalar + Number>(
     if n == 0 {
         return 0;
     }
-    let zero = <T::Real as num::Zero>::zero();
+    let zero = <T::Real as num_core::Zero>::zero();
     for i in 0..n {
         ipiv[i] = i as i32 + 1;
     }
@@ -146,5 +150,5 @@ pub(crate) fn gttrf<T: Scalar + Number>(
 }
 
 fn neg<T: Scalar + Number>(z: T) -> T {
-    z.scale_real(-<T::Real as num::One>::one())
+    z.scale_real(-<T::Real as num_core::One>::one())
 }

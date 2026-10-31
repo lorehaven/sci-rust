@@ -47,7 +47,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::vector;
@@ -201,19 +201,63 @@ macro_rules! spev_wrapper {
 
 spev_wrapper!(
     /// Real Single Precision implementation of `spev`
-    sspev, f32, f32, slamch, ssptrd, sopgtr, sopmtr, ssterf, ssteqr, slansp, sstebz, sstein
+    sspev,
+    f32,
+    f32,
+    slamch,
+    ssptrd,
+    sopgtr,
+    sopmtr,
+    ssterf,
+    ssteqr,
+    slansp,
+    sstebz,
+    sstein
 );
 spev_wrapper!(
     /// Real Double Precision implementation of `spev`
-    dspev, f64, f64, dlamch, dsptrd, dopgtr, dopmtr, dsterf, dsteqr, dlansp, dstebz, dstein
+    dspev,
+    f64,
+    f64,
+    dlamch,
+    dsptrd,
+    dopgtr,
+    dopmtr,
+    dsterf,
+    dsteqr,
+    dlansp,
+    dstebz,
+    dstein
 );
 spev_wrapper!(
     /// Complex Single Precision implementation of `hpev`
-    chpev, Complex<f32>, f32, slamch, chptrd, cupgtr, cupmtr, ssterf, csteqr, clanhp, sstebz, cstein
+    chpev,
+    Complex<f32>,
+    f32,
+    slamch,
+    chptrd,
+    cupgtr,
+    cupmtr,
+    ssterf,
+    csteqr,
+    clanhp,
+    sstebz,
+    cstein
 );
 spev_wrapper!(
     /// Complex Double Precision implementation of `hpev`
-    zhpev, Complex<f64>, f64, dlamch, zhptrd, zupgtr, zupmtr, dsterf, zsteqr, zlanhp, dstebz, zstein
+    zhpev,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zhptrd,
+    zupgtr,
+    zupmtr,
+    dsterf,
+    zsteqr,
+    zlanhp,
+    dstebz,
+    zstein
 );
 
 fn spev<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
@@ -326,13 +370,35 @@ macro_rules! spevd_real {
 
 spevd_real!(
     /// Real Single Precision implementation of `spevd`
-    sspevd, sspevd_work_size, f32, slamch, ssptrd, sopgtr, sopmtr, ssterf, ssteqr, slansp, sstebz,
-    sstein, sstedc
+    sspevd,
+    sspevd_work_size,
+    f32,
+    slamch,
+    ssptrd,
+    sopgtr,
+    sopmtr,
+    ssterf,
+    ssteqr,
+    slansp,
+    sstebz,
+    sstein,
+    sstedc
 );
 spevd_real!(
     /// Real Double Precision implementation of `spevd`
-    dspevd, dspevd_work_size, f64, dlamch, dsptrd, dopgtr, dopmtr, dsterf, dsteqr, dlansp, dstebz,
-    dstein, dstedc
+    dspevd,
+    dspevd_work_size,
+    f64,
+    dlamch,
+    dsptrd,
+    dopgtr,
+    dopmtr,
+    dsterf,
+    dsteqr,
+    dlansp,
+    dstebz,
+    dstein,
+    dstedc
 );
 
 fn spevd_real<R: RealScalar + Number>(
@@ -460,13 +526,37 @@ macro_rules! spevd_complex {
 
 spevd_complex!(
     /// Complex Single Precision implementation of `hpevd`
-    chpevd, chpevd_work_size, Complex<f32>, f32, slamch, chptrd, cupgtr, cupmtr, ssterf, csteqr,
-    clanhp, sstebz, cstein, cstedc
+    chpevd,
+    chpevd_work_size,
+    Complex<f32>,
+    f32,
+    slamch,
+    chptrd,
+    cupgtr,
+    cupmtr,
+    ssterf,
+    csteqr,
+    clanhp,
+    sstebz,
+    cstein,
+    cstedc
 );
 spevd_complex!(
     /// Complex Double Precision implementation of `hpevd`
-    zhpevd, zhpevd_work_size, Complex<f64>, f64, dlamch, zhptrd, zupgtr, zupmtr, dsterf, zsteqr,
-    zlanhp, dstebz, zstein, zstedc
+    zhpevd,
+    zhpevd_work_size,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zhptrd,
+    zupgtr,
+    zupmtr,
+    dsterf,
+    zsteqr,
+    zlanhp,
+    dstebz,
+    zstein,
+    zstedc
 );
 
 fn hpevd<R: RealScalar + Number, T: Scalar<Real = R> + Number>(
@@ -608,19 +698,63 @@ macro_rules! spevx_wrapper {
 
 spevx_wrapper!(
     /// Real Single Precision implementation of `spevx`
-    sspevx, f32, f32, slamch, ssptrd, sopgtr, sopmtr, ssterf, ssteqr, slansp, sstebz, sstein
+    sspevx,
+    f32,
+    f32,
+    slamch,
+    ssptrd,
+    sopgtr,
+    sopmtr,
+    ssterf,
+    ssteqr,
+    slansp,
+    sstebz,
+    sstein
 );
 spevx_wrapper!(
     /// Real Double Precision implementation of `spevx`
-    dspevx, f64, f64, dlamch, dsptrd, dopgtr, dopmtr, dsterf, dsteqr, dlansp, dstebz, dstein
+    dspevx,
+    f64,
+    f64,
+    dlamch,
+    dsptrd,
+    dopgtr,
+    dopmtr,
+    dsterf,
+    dsteqr,
+    dlansp,
+    dstebz,
+    dstein
 );
 spevx_wrapper!(
     /// Complex Single Precision implementation of `hpevx`
-    chpevx, Complex<f32>, f32, slamch, chptrd, cupgtr, cupmtr, ssterf, csteqr, clanhp, sstebz, cstein
+    chpevx,
+    Complex<f32>,
+    f32,
+    slamch,
+    chptrd,
+    cupgtr,
+    cupmtr,
+    ssterf,
+    csteqr,
+    clanhp,
+    sstebz,
+    cstein
 );
 spevx_wrapper!(
     /// Complex Double Precision implementation of `hpevx`
-    zhpevx, Complex<f64>, f64, dlamch, zhptrd, zupgtr, zupmtr, dsterf, zsteqr, zlanhp, dstebz, zstein
+    zhpevx,
+    Complex<f64>,
+    f64,
+    dlamch,
+    zhptrd,
+    zupgtr,
+    zupmtr,
+    dsterf,
+    zsteqr,
+    zlanhp,
+    dstebz,
+    zstein
 );
 
 fn spevx<T: Scalar<Real = R> + Number, R: RealScalar + Number>(

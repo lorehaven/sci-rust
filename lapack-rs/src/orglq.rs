@@ -188,10 +188,10 @@ pub fn cunglq(
     m: i32,
     n: i32,
     k: i32,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    tau: &FortranArray<num::complex::Complex<f32>>,
-    work: &mut FortranArray<num::complex::Complex<f32>>,
+    tau: &FortranArray<num_core::complex::Complex<f32>>,
+    work: &mut FortranArray<num_core::complex::Complex<f32>>,
 ) -> Result<()> {
     orglq(
         m,
@@ -225,10 +225,10 @@ pub fn zunglq(
     m: i32,
     n: i32,
     k: i32,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    tau: &FortranArray<num::complex::Complex<f64>>,
-    work: &mut FortranArray<num::complex::Complex<f64>>,
+    tau: &FortranArray<num_core::complex::Complex<f64>>,
+    work: &mut FortranArray<num_core::complex::Complex<f64>>,
 ) -> Result<()> {
     orglq(
         m,

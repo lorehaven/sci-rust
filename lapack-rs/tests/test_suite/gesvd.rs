@@ -191,7 +191,7 @@ mod tests {
     #[test]
     fn argument_errors_and_empty_input() {
         let mk = |len: usize| FortranArray::new(&vec![0.0_f64; len], &[len]);
-        let mut a = FortranArray::new(&vec![1.0_f64; 9], &[3, 3]);
+        let mut a = FortranArray::new(&[1.0_f64; 9], &[3, 3]);
         let (mut s, mut u, mut vt, mut w) = (
             mk(3),
             FortranArray::new(&[0.0_f64; 9], &[3, 3]),

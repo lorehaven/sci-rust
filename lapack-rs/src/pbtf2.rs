@@ -38,8 +38,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::blas::syr::syr;
 use crate::error::{LapackError, Result};
@@ -79,19 +79,27 @@ macro_rules! pbtf2_wrapper {
 
 pbtf2_wrapper!(
     /// Real Single Precision implementation of pbtf2
-    spbtf2, f32, false
+    spbtf2,
+    f32,
+    false
 );
 pbtf2_wrapper!(
     /// Real Double Precision implementation of pbtf2
-    dpbtf2, f64, false
+    dpbtf2,
+    f64,
+    false
 );
 pbtf2_wrapper!(
     /// Complex Single Precision implementation of pbtf2
-    cpbtf2, Complex<f32>, true
+    cpbtf2,
+    Complex<f32>,
+    true
 );
 pbtf2_wrapper!(
     /// Complex Double Precision implementation of pbtf2
-    zpbtf2, Complex<f64>, true
+    zpbtf2,
+    Complex<f64>,
+    true
 );
 
 /// The factorization kernel; returns `INFO`.
@@ -106,8 +114,8 @@ pub(crate) fn pbtf2<T: Scalar + Number>(
     if n == 0 {
         return 0;
     }
-    let zero = <T::Real as num::Zero>::zero();
-    let one = <T::Real as num::One>::one();
+    let zero = <T::Real as num_core::Zero>::zero();
+    let one = <T::Real as num_core::One>::one();
     let kld = 1.max(ldab.saturating_sub(1));
     let ix = |i: usize, j: usize| (i - 1) + (j - 1) * ldab;
     let upper = uplo == Uplo::Upper;

@@ -54,19 +54,31 @@ macro_rules! gebak_wrapper {
 
 gebak_wrapper!(
     /// Real Single Precision implementation of `gebak`
-    sgebak, f32, f32, sscal
+    sgebak,
+    f32,
+    f32,
+    sscal
 );
 gebak_wrapper!(
     /// Real Double Precision implementation of `gebak`
-    dgebak, f64, f64, dscal
+    dgebak,
+    f64,
+    f64,
+    dscal
 );
 gebak_wrapper!(
     /// Complex Single Precision implementation of `gebak`
-    cgebak, num::complex::Complex<f32>, f32, csscal
+    cgebak,
+    num_core::complex::Complex<f32>,
+    f32,
+    csscal
 );
 gebak_wrapper!(
     /// Complex Double Precision implementation of `gebak`
-    zgebak, num::complex::Complex<f64>, f64, zdscal
+    zgebak,
+    num_core::complex::Complex<f64>,
+    f64,
+    zdscal
 );
 
 #[allow(

@@ -121,11 +121,17 @@ fn dlartg_t(f: f64, g: f64, c: &mut f64, s: &mut f64, r: &mut f64) {
 
 lasdq_wrapper!(
     /// Real Single Precision implementation of `lasdq`
-    slasdq, f32, slartg_t, sbdsqr
+    slasdq,
+    f32,
+    slartg_t,
+    sbdsqr
 );
 lasdq_wrapper!(
     /// Real Double Precision implementation of `lasdq`
-    dlasdq, f64, dlartg_t, dbdsqr
+    dlasdq,
+    f64,
+    dlartg_t,
+    dbdsqr
 );
 
 #[allow(

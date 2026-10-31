@@ -8,7 +8,7 @@ mod tests {
     use fortran_array::prelude::*;
     use lapack_rs::lanhb::{clanhb, zlanhb};
     use lapack_rs::options::{Norm, Uplo};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     /// Hermitian tridiagonal (k=1) 2x2: diagonal `[3,-7]`, `A(1,2)=3+4i`.
     /// Upper storage (ldab=2): col0=[pad,3], col1=[3+4i,-7].

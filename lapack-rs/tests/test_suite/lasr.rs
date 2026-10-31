@@ -141,8 +141,8 @@ mod tests {
         // 90-degree rotation on rows: [r0; r1] -> [r1; -r0].
         let mut a = FortranArray::new(
             &[
-                num::complex::Complex::new(1.0_f32, 2.0),
-                num::complex::Complex::new(3.0, 4.0),
+                num_core::complex::Complex::new(1.0_f32, 2.0),
+                num_core::complex::Complex::new(3.0, 4.0),
             ],
             &[2, 1],
         );
@@ -158,8 +158,8 @@ mod tests {
             2,
         )
         .unwrap();
-        assert_eq!(a[(1, 1)], num::complex::Complex::new(3.0_f32, 4.0));
-        assert_eq!(a[(2, 1)], num::complex::Complex::new(-1.0_f32, -2.0));
+        assert_eq!(a[(1, 1)], num_core::complex::Complex::new(3.0_f32, 4.0));
+        assert_eq!(a[(2, 1)], num_core::complex::Complex::new(-1.0_f32, -2.0));
 
         let mut r = FortranArray::new(&[1.0_f32, 3.0], &[2, 1]);
         slasr(

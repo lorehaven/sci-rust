@@ -19,7 +19,7 @@
 //! `Ok(0)` on success; `Ok(k)` if `A(k,k)` is zero (singular, not inverted).
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::lauum::{clauum, dlauum, slauum, zlauum};
@@ -55,17 +55,29 @@ macro_rules! potri_wrapper {
 
 potri_wrapper!(
     /// Real Single Precision implementation of potri
-    spotri, f32, strtri, slauum
+    spotri,
+    f32,
+    strtri,
+    slauum
 );
 potri_wrapper!(
     /// Real Double Precision implementation of potri
-    dpotri, f64, dtrtri, dlauum
+    dpotri,
+    f64,
+    dtrtri,
+    dlauum
 );
 potri_wrapper!(
     /// Complex Single Precision implementation of potri
-    cpotri, Complex<f32>, ctrtri, clauum
+    cpotri,
+    Complex<f32>,
+    ctrtri,
+    clauum
 );
 potri_wrapper!(
     /// Complex Double Precision implementation of potri
-    zpotri, Complex<f64>, ztrtri, zlauum
+    zpotri,
+    Complex<f64>,
+    ztrtri,
+    zlauum
 );

@@ -50,8 +50,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::blas::syr::syr;
 use crate::error::Result;
@@ -84,27 +84,45 @@ macro_rules! sytf2_rook_wrapper {
 
 sytf2_rook_wrapper!(
     /// Real Single Precision implementation of `sytf2_rook`
-    ssytf2_rook, f32, false, slamch
+    ssytf2_rook,
+    f32,
+    false,
+    slamch
 );
 sytf2_rook_wrapper!(
     /// Real Double Precision implementation of `sytf2_rook`
-    dsytf2_rook, f64, false, dlamch
+    dsytf2_rook,
+    f64,
+    false,
+    dlamch
 );
 sytf2_rook_wrapper!(
     /// Complex Single Precision implementation of `sytf2_rook` (symmetric)
-    csytf2_rook, Complex<f32>, false, slamch
+    csytf2_rook,
+    Complex<f32>,
+    false,
+    slamch
 );
 sytf2_rook_wrapper!(
     /// Complex Double Precision implementation of `sytf2_rook` (symmetric)
-    zsytf2_rook, Complex<f64>, false, dlamch
+    zsytf2_rook,
+    Complex<f64>,
+    false,
+    dlamch
 );
 sytf2_rook_wrapper!(
     /// Complex Single Precision implementation of `hetf2_rook` (Hermitian)
-    chetf2_rook, Complex<f32>, true, slamch
+    chetf2_rook,
+    Complex<f32>,
+    true,
+    slamch
 );
 sytf2_rook_wrapper!(
     /// Complex Double Precision implementation of `hetf2_rook` (Hermitian)
-    zhetf2_rook, Complex<f64>, true, dlamch
+    zhetf2_rook,
+    Complex<f64>,
+    true,
+    dlamch
 );
 
 macro_rules! sytf2_rk_wrapper {
@@ -129,27 +147,45 @@ macro_rules! sytf2_rk_wrapper {
 
 sytf2_rk_wrapper!(
     /// Real Single Precision implementation of `sytf2_rk`
-    ssytf2_rk, f32, false, slamch
+    ssytf2_rk,
+    f32,
+    false,
+    slamch
 );
 sytf2_rk_wrapper!(
     /// Real Double Precision implementation of `sytf2_rk`
-    dsytf2_rk, f64, false, dlamch
+    dsytf2_rk,
+    f64,
+    false,
+    dlamch
 );
 sytf2_rk_wrapper!(
     /// Complex Single Precision implementation of `sytf2_rk` (symmetric)
-    csytf2_rk, Complex<f32>, false, slamch
+    csytf2_rk,
+    Complex<f32>,
+    false,
+    slamch
 );
 sytf2_rk_wrapper!(
     /// Complex Double Precision implementation of `sytf2_rk` (symmetric)
-    zsytf2_rk, Complex<f64>, false, dlamch
+    zsytf2_rk,
+    Complex<f64>,
+    false,
+    dlamch
 );
 sytf2_rk_wrapper!(
     /// Complex Single Precision implementation of `hetf2_rk` (Hermitian)
-    chetf2_rk, Complex<f32>, true, slamch
+    chetf2_rk,
+    Complex<f32>,
+    true,
+    slamch
 );
 sytf2_rk_wrapper!(
     /// Complex Double Precision implementation of `hetf2_rk` (Hermitian)
-    zhetf2_rk, Complex<f64>, true, dlamch
+    zhetf2_rk,
+    Complex<f64>,
+    true,
+    dlamch
 );
 
 /// The factorization kernel; returns `INFO`.
@@ -168,11 +204,11 @@ where
     T::Real: Float,
 {
     type R<T> = <T as Scalar>::Real;
-    let zero = <R<T> as num::Zero>::zero();
-    let one = <R<T> as num::One>::one();
+    let zero = <R<T> as num_core::Zero>::zero();
+    let one = <R<T> as num_core::One>::one();
     let cone = T::one();
-    let eight = <R<T> as num::NumCast>::from(8.0).unwrap();
-    let sevten = <R<T> as num::NumCast>::from(17.0).unwrap();
+    let eight = <R<T> as num_core::NumCast>::from(8.0).unwrap();
+    let sevten = <R<T> as num_core::NumCast>::from(17.0).unwrap();
     let alpha = (one + sevten.sqrt()) / eight;
     let ix = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let re = |z: T| z.real_part();

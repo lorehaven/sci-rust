@@ -44,13 +44,13 @@ pub fn iladlr(m: i32, n: i32, a: &FortranArray<f64>, lda: i32) -> i32 {
 
 /// Complex Single Precision implementation of ilalr
 #[must_use]
-pub fn ilaclr(m: i32, n: i32, a: &FortranArray<num::complex::Complex<f32>>, lda: i32) -> i32 {
+pub fn ilaclr(m: i32, n: i32, a: &FortranArray<num_core::complex::Complex<f32>>, lda: i32) -> i32 {
     ilalr(m, n, a, lda)
 }
 
 /// Complex Double Precision implementation of ilalr
 #[must_use]
-pub fn ilazlr(m: i32, n: i32, a: &FortranArray<num::complex::Complex<f64>>, lda: i32) -> i32 {
+pub fn ilazlr(m: i32, n: i32, a: &FortranArray<num_core::complex::Complex<f64>>, lda: i32) -> i32 {
     ilalr(m, n, a, lda)
 }
 

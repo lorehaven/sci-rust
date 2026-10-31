@@ -13,7 +13,7 @@
 )]
 
 use crate::helpers::GfMaxMin;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 macro_rules! rotg_real {
     ($(#[$doc:meta])* $name:ident, $t:ty, $safmax_exp:expr) => {
@@ -58,11 +58,15 @@ macro_rules! rotg_real {
 }
 rotg_real!(
     /// Real Single Precision implementation of rotg
-    srotg, f32, 127
+    srotg,
+    f32,
+    127
 );
 rotg_real!(
     /// Real Double Precision implementation of rotg
-    drotg, f64, 1023
+    drotg,
+    f64,
+    1023
 );
 
 macro_rules! rotg_cplx {
@@ -183,11 +187,17 @@ macro_rules! rotg_cplx {
 }
 rotg_cplx!(
     /// Complex Single Precision implementation of rotg
-    crotg, f32, 127, c_fdiv
+    crotg,
+    f32,
+    127,
+    c_fdiv
 );
 rotg_cplx!(
     /// Complex Double Precision implementation of rotg
-    zrotg, f64, 1023, z_fdiv
+    zrotg,
+    f64,
+    1023,
+    z_fdiv
 );
 
 fn c_fdiv(a: Complex<f32>, b: Complex<f32>) -> Complex<f32> {

@@ -42,7 +42,7 @@ pub fn dlae2(a: f64, b: f64, c: f64, rt1: &mut f64, rt2: &mut f64) {
 }
 
 /// Returns `(rt1, rt2)`, the eigenvalues of larger and smaller absolute value.
-pub(crate) fn lae2<T: num::traits::Float>(a: T, b: T, c: T) -> (T, T) {
+pub(crate) fn lae2<T: num_core::traits::Float>(a: T, b: T, c: T) -> (T, T) {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

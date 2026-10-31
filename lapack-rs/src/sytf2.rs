@@ -45,8 +45,8 @@
 )]
 
 use fortran_array::prelude::*;
-use num::Float;
-use num::complex::Complex;
+use num_core::Float;
+use num_core::complex::Complex;
 
 use crate::blas::syr::syr;
 use crate::error::{LapackError, Result};
@@ -86,27 +86,39 @@ macro_rules! sytf2_wrapper {
 
 sytf2_wrapper!(
     /// Real Single Precision implementation of sytf2
-    ssytf2, f32, false
+    ssytf2,
+    f32,
+    false
 );
 sytf2_wrapper!(
     /// Real Double Precision implementation of sytf2
-    dsytf2, f64, false
+    dsytf2,
+    f64,
+    false
 );
 sytf2_wrapper!(
     /// Complex Single Precision implementation of sytf2 (symmetric)
-    csytf2, Complex<f32>, false
+    csytf2,
+    Complex<f32>,
+    false
 );
 sytf2_wrapper!(
     /// Complex Double Precision implementation of sytf2 (symmetric)
-    zsytf2, Complex<f64>, false
+    zsytf2,
+    Complex<f64>,
+    false
 );
 sytf2_wrapper!(
     /// Complex Single Precision implementation of hetf2 (Hermitian)
-    chetf2, Complex<f32>, true
+    chetf2,
+    Complex<f32>,
+    true
 );
 sytf2_wrapper!(
     /// Complex Double Precision implementation of hetf2 (Hermitian)
-    zhetf2, Complex<f64>, true
+    zhetf2,
+    Complex<f64>,
+    true
 );
 
 /// The factorization kernel; returns `INFO`.
@@ -124,11 +136,11 @@ where
     T::Real: Float,
 {
     type R<T> = <T as Scalar>::Real;
-    let zero = <R<T> as num::Zero>::zero();
-    let one = <R<T> as num::One>::one();
+    let zero = <R<T> as num_core::Zero>::zero();
+    let one = <R<T> as num_core::One>::one();
     let cone = T::one();
-    let eight = <R<T> as num::NumCast>::from(8.0).unwrap();
-    let sevten = <R<T> as num::NumCast>::from(17.0).unwrap();
+    let eight = <R<T> as num_core::NumCast>::from(8.0).unwrap();
+    let sevten = <R<T> as num_core::NumCast>::from(17.0).unwrap();
     let alpha = (one + sevten.sqrt()) / eight;
     let ix = |i: usize, j: usize| (i - 1) + (j - 1) * lda;
     let re = |z: T| z.real_part();

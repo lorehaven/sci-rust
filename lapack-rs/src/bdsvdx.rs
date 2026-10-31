@@ -104,11 +104,19 @@ macro_rules! bdsvdx_wrapper {
 
 bdsvdx_wrapper!(
     /// Real Single Precision implementation of bdsvdx
-    sbdsvdx, f32, slamch, sstevx, snrm2
+    sbdsvdx,
+    f32,
+    slamch,
+    sstevx,
+    snrm2
 );
 bdsvdx_wrapper!(
     /// Real Double Precision implementation of bdsvdx
-    dbdsvdx, f64, dlamch, dstevx, dnrm2
+    dbdsvdx,
+    f64,
+    dlamch,
+    dstevx,
+    dnrm2
 );
 
 fn sign<R: RealScalar>(mag: R, s: R) -> R {

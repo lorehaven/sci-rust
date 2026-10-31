@@ -7,7 +7,7 @@ mod tests {
     use lapack_rs::blas::herk::*;
     use lapack_rs::blas::syrk::*;
     use lapack_rs::options::{Trans, Uplo};
-    use num::complex::Complex;
+    use num_core::complex::Complex;
 
     type SyrkFn<N> = fn(
         Uplo,
@@ -22,8 +22,8 @@ mod tests {
         i32,
     ) -> lapack_rs::error::Result<()>;
 
-    fn scalar<N: Number + num::NumCast>(v: f64) -> N {
-        num::cast(v).expect("cast")
+    fn scalar<N: Number + num_core::NumCast>(v: f64) -> N {
+        num_core::cast(v).expect("cast")
     }
 
     /// `C := A*Aᵀ` with `A = [1,2]ᵀ` (2x1, k=1) gives `[[1,2],[2,4]]` (upper).
@@ -32,7 +32,7 @@ mod tests {
     #[case::f64(dsyrk)]
     #[case::c32(csyrk)]
     #[case::c64(zsyrk)]
-    fn rank_one_from_column<N: Number + num::NumCast>(#[case] syrk_fn: SyrkFn<N>) {
+    fn rank_one_from_column<N: Number + num_core::NumCast>(#[case] syrk_fn: SyrkFn<N>) {
         let a = convert(&FortranArray::new(&[1., 2.], &[2, 1]));
         let mut c = convert(&FortranArray::new(&[0.; 4], &[2, 2]));
         syrk_fn(

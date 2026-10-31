@@ -28,7 +28,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::blas::trsm::trsm;
 use crate::error::{LapackError, Result};
@@ -172,27 +172,51 @@ macro_rules! sytrs_aa_wrapper {
 
 sytrs_aa_wrapper!(
     /// Real Single Precision implementation of `sytrs_aa`
-    ssytrs_aa, f32, false, false, false
+    ssytrs_aa,
+    f32,
+    false,
+    false,
+    false
 );
 sytrs_aa_wrapper!(
     /// Real Double Precision implementation of `sytrs_aa`
-    dsytrs_aa, f64, false, false, false
+    dsytrs_aa,
+    f64,
+    false,
+    false,
+    false
 );
 sytrs_aa_wrapper!(
     /// Complex Single Precision implementation of `sytrs_aa` (symmetric)
-    csytrs_aa, Complex<f32>, false, true, true
+    csytrs_aa,
+    Complex<f32>,
+    false,
+    true,
+    true
 );
 sytrs_aa_wrapper!(
     /// Complex Double Precision implementation of `sytrs_aa` (symmetric)
-    zsytrs_aa, Complex<f64>, false, true, true
+    zsytrs_aa,
+    Complex<f64>,
+    false,
+    true,
+    true
 );
 sytrs_aa_wrapper!(
     /// Complex Single Precision implementation of `hetrs_aa` (Hermitian)
-    chetrs_aa, Complex<f32>, true, true, false
+    chetrs_aa,
+    Complex<f32>,
+    true,
+    true,
+    false
 );
 sytrs_aa_wrapper!(
     /// Complex Double Precision implementation of `hetrs_aa` (Hermitian)
-    zhetrs_aa, Complex<f64>, true, true, false
+    zhetrs_aa,
+    Complex<f64>,
+    true,
+    true,
+    false
 );
 
 fn sysv_aa<T: PtElem + Jsv>(
@@ -222,7 +246,7 @@ fn sysv_aa<T: PtElem + Jsv>(
         .max(sytrs_min);
     sytrf_aa::<T>(herm, name, csym, uplo, n, a, lda, ipiv, work);
     let info = sytrs_aa::<T>(herm, cplx, uplo, n, nrhs, a, lda, ipiv, b, ldb);
-    work[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
+    work[0] = T::from_real(<T::Real as num_core::NumCast>::from(lwkopt).unwrap());
     info
 }
 
@@ -261,25 +285,55 @@ macro_rules! sysv_aa_wrapper {
 
 sysv_aa_wrapper!(
     /// Real Single Precision implementation of `sysv_aa`
-    ssysv_aa, f32, false, false, false, "SSYTRF_AA"
+    ssysv_aa,
+    f32,
+    false,
+    false,
+    false,
+    "SSYTRF_AA"
 );
 sysv_aa_wrapper!(
     /// Real Double Precision implementation of `sysv_aa`
-    dsysv_aa, f64, false, false, false, "DSYTRF_AA"
+    dsysv_aa,
+    f64,
+    false,
+    false,
+    false,
+    "DSYTRF_AA"
 );
 sysv_aa_wrapper!(
     /// Complex Single Precision implementation of `sysv_aa` (symmetric)
-    csysv_aa, Complex<f32>, false, true, true, "CSYTRF_AA"
+    csysv_aa,
+    Complex<f32>,
+    false,
+    true,
+    true,
+    "CSYTRF_AA"
 );
 sysv_aa_wrapper!(
     /// Complex Double Precision implementation of `sysv_aa` (symmetric)
-    zsysv_aa, Complex<f64>, false, true, true, "ZSYTRF_AA"
+    zsysv_aa,
+    Complex<f64>,
+    false,
+    true,
+    true,
+    "ZSYTRF_AA"
 );
 sysv_aa_wrapper!(
     /// Complex Single Precision implementation of `hesv_aa` (Hermitian)
-    chesv_aa, Complex<f32>, true, true, false, "CHETRF_AA"
+    chesv_aa,
+    Complex<f32>,
+    true,
+    true,
+    false,
+    "CHETRF_AA"
 );
 sysv_aa_wrapper!(
     /// Complex Double Precision implementation of `hesv_aa` (Hermitian)
-    zhesv_aa, Complex<f64>, true, true, false, "ZHETRF_AA"
+    zhesv_aa,
+    Complex<f64>,
+    true,
+    true,
+    false,
+    "ZHETRF_AA"
 );

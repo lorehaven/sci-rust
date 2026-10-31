@@ -58,7 +58,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::{block, vector};
@@ -215,19 +215,41 @@ macro_rules! trsen_complex {
 
 trsen_real!(
     /// Real Single Precision implementation of trsen
-    strsen, f32, strexc, strsyl, slacn2, slange
+    strsen,
+    f32,
+    strexc,
+    strsyl,
+    slacn2,
+    slange
 );
 trsen_real!(
     /// Real Double Precision implementation of trsen
-    dtrsen, f64, dtrexc, dtrsyl, dlacn2, dlange
+    dtrsen,
+    f64,
+    dtrexc,
+    dtrsyl,
+    dlacn2,
+    dlange
 );
 trsen_complex!(
     /// Complex Single Precision implementation of trsen
-    ctrsen, Complex<f32>, f32, ctrexc, ctrsyl, clacn2, clange
+    ctrsen,
+    Complex<f32>,
+    f32,
+    ctrexc,
+    ctrsyl,
+    clacn2,
+    clange
 );
 trsen_complex!(
     /// Complex Double Precision implementation of trsen
-    ztrsen, Complex<f64>, f64, ztrexc, ztrsyl, zlacn2, zlange
+    ztrsen,
+    Complex<f64>,
+    f64,
+    ztrexc,
+    ztrsyl,
+    zlacn2,
+    zlange
 );
 
 /// `s` from the Frobenius norm of the solved Sylvester right-hand side.

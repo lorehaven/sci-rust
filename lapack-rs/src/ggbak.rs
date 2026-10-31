@@ -37,7 +37,7 @@
 )]
 
 use fortran_array::prelude::*;
-use num::complex::Complex;
+use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
 use crate::ggbal::fint;
@@ -61,19 +61,27 @@ macro_rules! ggbak_wrapper {
 
 ggbak_wrapper!(
     /// Real Single Precision implementation of ggbak
-    sggbak, f32, f32
+    sggbak,
+    f32,
+    f32
 );
 ggbak_wrapper!(
     /// Real Double Precision implementation of ggbak
-    dggbak, f64, f64
+    dggbak,
+    f64,
+    f64
 );
 ggbak_wrapper!(
     /// Complex Single Precision implementation of ggbak
-    cggbak, Complex<f32>, f32
+    cggbak,
+    Complex<f32>,
+    f32
 );
 ggbak_wrapper!(
     /// Complex Double Precision implementation of ggbak
-    zggbak, Complex<f64>, f64
+    zggbak,
+    Complex<f64>,
+    f64
 );
 
 #[allow(clippy::too_many_arguments)]

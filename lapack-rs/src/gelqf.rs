@@ -156,10 +156,10 @@ pub fn dgelqf_work_size(m: i32, n: i32) -> i32 {
 pub fn cgelqf(
     m: i32,
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f32>>,
+    a: &mut FortranArray<num_core::complex::Complex<f32>>,
     lda: i32,
-    tau: &mut FortranArray<num::complex::Complex<f32>>,
-    work: &mut FortranArray<num::complex::Complex<f32>>,
+    tau: &mut FortranArray<num_core::complex::Complex<f32>>,
+    work: &mut FortranArray<num_core::complex::Complex<f32>>,
 ) -> Result<()> {
     gelqf(m, n, a, lda, tau, work, "CGELQF", cgelq2, clarft, clarfb)
 }
@@ -179,10 +179,10 @@ pub fn cgelqf_work_size(m: i32, n: i32) -> i32 {
 pub fn zgelqf(
     m: i32,
     n: i32,
-    a: &mut FortranArray<num::complex::Complex<f64>>,
+    a: &mut FortranArray<num_core::complex::Complex<f64>>,
     lda: i32,
-    tau: &mut FortranArray<num::complex::Complex<f64>>,
-    work: &mut FortranArray<num::complex::Complex<f64>>,
+    tau: &mut FortranArray<num_core::complex::Complex<f64>>,
+    work: &mut FortranArray<num_core::complex::Complex<f64>>,
 ) -> Result<()> {
     gelqf(m, n, a, lda, tau, work, "ZGELQF", zgelq2, zlarft, zlarfb)
 }
@@ -268,7 +268,7 @@ fn gelqf<T: Scalar<Real = R> + Number, R: RealScalar>(
     let k = mu.min(nu);
     let set_work1 = |work: &mut FortranArray<T>, v: i32| {
         if let Some(w) = work.get_data_mut().first_mut() {
-            *w = T::from_real(<R as num::NumCast>::from(v).unwrap());
+            *w = T::from_real(<R as num_core::NumCast>::from(v).unwrap());
         }
     };
     // WORK(1) = LWKOPT first, then 1 for an empty problem

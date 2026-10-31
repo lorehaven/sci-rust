@@ -47,7 +47,13 @@ pub fn dlaed5(i: i32, d: &[f64; 2], z: &[f64; 2], delta: &mut [f64; 2], rho: f64
 /// standard quadratic formula, not a `four*b` typo - hence the
 /// `suspicious_operation_groupings` allowance.
 #[allow(clippy::suspicious_operation_groupings)]
-fn laed5<T: num::traits::Float>(i: i32, d: &[T; 2], z: &[T; 2], delta: &mut [T; 2], rho: T) -> T {
+fn laed5<T: num_core::traits::Float>(
+    i: i32,
+    d: &[T; 2],
+    z: &[T; 2],
+    delta: &mut [T; 2],
+    rho: T,
+) -> T {
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

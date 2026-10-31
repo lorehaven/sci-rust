@@ -28069,6 +28069,276 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn sgeqp3rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            kmax: *const i32,
+            abstol: *mut f32,
+            reltol: *mut f32,
+            a: *mut f32,
+            lda: *const i32,
+            k: *mut i32,
+            maxc2nrmk: *mut f32,
+            relmaxc2nrmk: *mut f32,
+            jpiv: *mut i32,
+            tau: *mut f32,
+            work: *mut f32,
+            lwork: *const i32,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn dgeqp3rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            kmax: *const i32,
+            abstol: *mut f64,
+            reltol: *mut f64,
+            a: *mut f64,
+            lda: *const i32,
+            k: *mut i32,
+            maxc2nrmk: *mut f64,
+            relmaxc2nrmk: *mut f64,
+            jpiv: *mut i32,
+            tau: *mut f64,
+            work: *mut f64,
+            lwork: *const i32,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn cgeqp3rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            kmax: *const i32,
+            abstol: *mut f32,
+            reltol: *mut f32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            k: *mut i32,
+            maxc2nrmk: *mut f32,
+            relmaxc2nrmk: *mut f32,
+            jpiv: *mut i32,
+            tau: *mut Complex<f32>,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            rwork: *mut f32,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn zgeqp3rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            kmax: *const i32,
+            abstol: *mut f64,
+            reltol: *mut f64,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            k: *mut i32,
+            maxc2nrmk: *mut f64,
+            relmaxc2nrmk: *mut f64,
+            jpiv: *mut i32,
+            tau: *mut Complex<f64>,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            rwork: *mut f64,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn slaqp2rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            ioffset: *const i32,
+            kmax: *const i32,
+            abstol: *const f32,
+            reltol: *const f32,
+            kp1: *const i32,
+            maxc2nrm: *const f32,
+            a: *mut f32,
+            lda: *const i32,
+            k: *mut i32,
+            maxc2nrmk: *mut f32,
+            relmaxc2nrmk: *mut f32,
+            jpiv: *mut i32,
+            tau: *mut f32,
+            vn1: *mut f32,
+            vn2: *mut f32,
+            work: *mut f32,
+            info: *mut i32,
+        );
+        pub fn slaqp3rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            ioffset: *const i32,
+            nb: *mut i32,
+            abstol: *const f32,
+            reltol: *const f32,
+            kp1: *const i32,
+            maxc2nrm: *const f32,
+            a: *mut f32,
+            lda: *const i32,
+            done: *mut i32,
+            kb: *mut i32,
+            maxc2nrmk: *mut f32,
+            relmaxc2nrmk: *mut f32,
+            jpiv: *mut i32,
+            tau: *mut f32,
+            vn1: *mut f32,
+            vn2: *mut f32,
+            auxv: *mut f32,
+            f: *mut f32,
+            ldf: *const i32,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn dlaqp2rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            ioffset: *const i32,
+            kmax: *const i32,
+            abstol: *const f64,
+            reltol: *const f64,
+            kp1: *const i32,
+            maxc2nrm: *const f64,
+            a: *mut f64,
+            lda: *const i32,
+            k: *mut i32,
+            maxc2nrmk: *mut f64,
+            relmaxc2nrmk: *mut f64,
+            jpiv: *mut i32,
+            tau: *mut f64,
+            vn1: *mut f64,
+            vn2: *mut f64,
+            work: *mut f64,
+            info: *mut i32,
+        );
+        pub fn dlaqp3rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            ioffset: *const i32,
+            nb: *mut i32,
+            abstol: *const f64,
+            reltol: *const f64,
+            kp1: *const i32,
+            maxc2nrm: *const f64,
+            a: *mut f64,
+            lda: *const i32,
+            done: *mut i32,
+            kb: *mut i32,
+            maxc2nrmk: *mut f64,
+            relmaxc2nrmk: *mut f64,
+            jpiv: *mut i32,
+            tau: *mut f64,
+            vn1: *mut f64,
+            vn2: *mut f64,
+            auxv: *mut f64,
+            f: *mut f64,
+            ldf: *const i32,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn claqp2rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            ioffset: *const i32,
+            kmax: *const i32,
+            abstol: *const f32,
+            reltol: *const f32,
+            kp1: *const i32,
+            maxc2nrm: *const f32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            k: *mut i32,
+            maxc2nrmk: *mut f32,
+            relmaxc2nrmk: *mut f32,
+            jpiv: *mut i32,
+            tau: *mut Complex<f32>,
+            vn1: *mut f32,
+            vn2: *mut f32,
+            work: *mut Complex<f32>,
+            info: *mut i32,
+        );
+        pub fn claqp3rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            ioffset: *const i32,
+            nb: *mut i32,
+            abstol: *const f32,
+            reltol: *const f32,
+            kp1: *const i32,
+            maxc2nrm: *const f32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            done: *mut i32,
+            kb: *mut i32,
+            maxc2nrmk: *mut f32,
+            relmaxc2nrmk: *mut f32,
+            jpiv: *mut i32,
+            tau: *mut Complex<f32>,
+            vn1: *mut f32,
+            vn2: *mut f32,
+            auxv: *mut Complex<f32>,
+            f: *mut Complex<f32>,
+            ldf: *const i32,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
+        pub fn zlaqp2rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            ioffset: *const i32,
+            kmax: *const i32,
+            abstol: *const f64,
+            reltol: *const f64,
+            kp1: *const i32,
+            maxc2nrm: *const f64,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            k: *mut i32,
+            maxc2nrmk: *mut f64,
+            relmaxc2nrmk: *mut f64,
+            jpiv: *mut i32,
+            tau: *mut Complex<f64>,
+            vn1: *mut f64,
+            vn2: *mut f64,
+            work: *mut Complex<f64>,
+            info: *mut i32,
+        );
+        pub fn zlaqp3rk_(
+            m: *const i32,
+            n: *const i32,
+            nrhs: *const i32,
+            ioffset: *const i32,
+            nb: *mut i32,
+            abstol: *const f64,
+            reltol: *const f64,
+            kp1: *const i32,
+            maxc2nrm: *const f64,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            done: *mut i32,
+            kb: *mut i32,
+            maxc2nrmk: *mut f64,
+            relmaxc2nrmk: *mut f64,
+            jpiv: *mut i32,
+            tau: *mut Complex<f64>,
+            vn1: *mut f64,
+            vn2: *mut f64,
+            auxv: *mut Complex<f64>,
+            f: *mut Complex<f64>,
+            ldf: *const i32,
+            iwork: *mut i32,
+            info: *mut i32,
+        );
         pub fn clanhf_(
             norm: *const c_char,
             transr: *const c_char,
@@ -89120,5 +89390,449 @@ fn parity_lanhf() {
         71100,
         lapack_rs::lanhf::zlanhf,
         ffi_gen::zlanhf_
+    );
+}
+
+macro_rules! check_laqp_rk {
+    ($name:expr, $t:ty, $r:ty, $seed:expr, $f2:path, $ff2:path, $f3:path, $ff3:path) => {{
+        let mut cases = 0usize;
+        for m in [1usize, 3, 6, 10] {
+            for n in [1usize, 3, 5, 8] {
+                for nrhs in [0usize, 2] {
+                    for ioffset in [0usize, 1, 3] {
+                        if ioffset >= m {
+                            continue;
+                        }
+                        for variant in 0..6u64 {
+                            // NaN payloads out of complex products differ (libgcc `__muldc3`
+                            // recovery), so the NaN variant runs on the real types only.
+                            if variant == 4 && std::mem::size_of::<$t>() != std::mem::size_of::<$r>() {
+                                continue;
+                            }
+                            let mut rng = Rng::new($seed + (m * 1000 + n * 100 + nrhs * 10 + ioffset) as u64 + variant * 77);
+                            let lda = m + 1;
+                            let nc = n + nrhs;
+                            let mut a0: Vec<$t> = (0..lda * nc).map(|_| <$t as Elem>::sample(&mut rng)).collect();
+                            match variant {
+                                1 if n > 1 => {
+                                    for r in 0..m {
+                                        a0[r + lda] = <$t>::zero();
+                                    }
+                                }
+                                2 if n > 2 => {
+                                    for r in 0..m {
+                                        a0[r + 2 * lda] = a0[r];
+                                    }
+                                }
+                                3 => {
+                                    for v in a0.iter_mut() {
+                                        *v = <$t>::zero();
+                                    }
+                                }
+                                4 if n > 1 => a0[ioffset + lda] = <$t>::from_f64(<f64>::NAN),
+                                _ => {}
+                            }
+                            // column norms of the block below the offset
+                            let mut vn: Vec<$r> = (0..n)
+                                .map(|j| {
+                                    let mut s = 0.0 as $r;
+                                    for r in ioffset..m {
+                                        let v = a0[r + j * lda];
+                                        s += v.modulus() * v.modulus();
+                                    }
+                                    s.sqrt()
+                                })
+                                .collect();
+                            if variant == 4 {
+                                vn = vn.iter().map(|v| if v.is_nan() { 1.0 } else { *v }).collect();
+                            }
+                            let maxc2nrm = vn.iter().cloned().fold(0.0 as $r, |x, y| if y > x { y } else { x });
+                            let kp1 = {
+                                let mut b = 0usize;
+                                for j in 1..n {
+                                    if vn[j] > vn[b] {
+                                        b = j;
+                                    }
+                                }
+                                (b + 1) as i32
+                            };
+                            let (abstol, reltol): ($r, $r) = match variant {
+                                5 => (maxc2nrm * 0.3, -1.0),
+                                0 => (-1.0, -1.0),
+                                _ => (-1.0, 0.2),
+                            };
+                            let ip0: Vec<i32> = (1..=n as i32).collect();
+                            let tau0 = vec![<$t>::from_f64(7.0); m.min(n) + 1];
+                            let (mi, ni, nri, oi, lda_i) = (m as i32, n as i32, nrhs as i32, ioffset as i32, lda as i32);
+                            // ---- laqp2rk
+                            for kmax in [1i32, 2, 100] {
+                                let w0 = vec![<$t>::from_f64(0.5); nc + 1];
+                                let mut a_r = FortranArray::new(&a0, &[lda, nc]);
+                                let (mut vn1_r, mut vn2_r) = (FortranArray::new(&vn, &[n]), FortranArray::new(&vn, &[n]));
+                                let mut ip_r = FortranArray::new(&ip0, &[n]);
+                                let mut tau_r = FortranArray::new(&tau0, &[tau0.len()]);
+                                let mut w_r = FortranArray::new(&w0, &[nc + 1]);
+                                let (mut k_r, mut mx_r, mut rl_r): (i32, $r, $r) = (-5, -7.0, -9.0);
+                                let info_r = $f2(mi, ni, nri, oi, kmax, abstol, reltol, kp1, maxc2nrm, &mut a_r, lda_i, &mut k_r, &mut mx_r, &mut rl_r, &mut ip_r, &mut tau_r, &mut vn1_r, &mut vn2_r, &mut w_r);
+                                let (mut a_f, mut vn1_f, mut vn2_f, mut ip_f, mut tau_f, mut w_f) = (a0.clone(), vn.clone(), vn.clone(), ip0.clone(), tau0.clone(), w0.clone());
+                                let (mut k_f, mut mx_f, mut rl_f, mut info_f): (i32, $r, $r, i32) = (-5, -7.0, -9.0, 0);
+                                unsafe {
+                                    $ff2(&mi, &ni, &nri, &oi, &kmax, &abstol, &reltol, &kp1, &maxc2nrm, a_f.as_mut_ptr(), &lda_i, &mut k_f, &mut mx_f, &mut rl_f, ip_f.as_mut_ptr(), tau_f.as_mut_ptr(), vn1_f.as_mut_ptr(), vn2_f.as_mut_ptr(), w_f.as_mut_ptr(), &mut info_f)
+                                };
+                                let cs = format!("m={m} n={n} nrhs={nrhs} off={ioffset} var={variant} kmax={kmax}");
+                                assert_eq!(info_r, info_f, "{} 2rk info {cs}", $name);
+                                assert_eq!(k_r, k_f, "{} 2rk k {cs}", $name);
+                                assert_eq!(mx_r.to_bits(), mx_f.to_bits(), "{} 2rk maxc2nrmk {cs}", $name);
+                                assert_eq!(rl_r.to_bits(), rl_f.to_bits(), "{} 2rk rel {cs}", $name);
+                                assert_bit_exact(a_r.get_data(), &a_f, &format!("{}laqp2rk a", $name), &cs);
+                                assert_bit_exact(tau_r.get_data(), &tau_f, &format!("{}laqp2rk tau", $name), &cs);
+                                assert_bit_exact(vn1_r.get_data(), &vn1_f, &format!("{}laqp2rk vn1", $name), &cs);
+                                assert_bit_exact(vn2_r.get_data(), &vn2_f, &format!("{}laqp2rk vn2", $name), &cs);
+                                assert_bit_exact(w_r.get_data(), &w_f, &format!("{}laqp2rk work", $name), &cs);
+                                assert_eq!(ip_r.get_data(), &ip_f[..], "{} 2rk jpiv {cs}", $name);
+                                cases += 1;
+                            }
+                            // ---- laqp3rk
+                            for nb in [1i32, 2, 3, 100] {
+                                let ldf = nc;
+                                let nbc = nb.min(m.min(n) as i32).max(1) as usize;
+                                let f0 = vec![<$t>::from_f64(0.5); ldf * nbc.max(nb as usize).min(100).max(1)];
+                                let au0 = vec![<$t>::from_f64(0.25); nbc + 1];
+                                let iw0 = vec![-3i32; n + 1];
+                                let mut a_r = FortranArray::new(&a0, &[lda, nc]);
+                                let (mut vn1_r, mut vn2_r) = (FortranArray::new(&vn, &[n]), FortranArray::new(&vn, &[n]));
+                                let mut ip_r = FortranArray::new(&ip0, &[n]);
+                                let mut tau_r = FortranArray::new(&tau0, &[tau0.len()]);
+                                let mut au_r = FortranArray::new(&au0, &[au0.len()]);
+                                let mut f_r = FortranArray::new(&f0, &[ldf, f0.len() / ldf]);
+                                let mut iw_r = FortranArray::new(&iw0, &[iw0.len()]);
+                                let (mut nb_r, mut done_r, mut kb_r, mut mx_r, mut rl_r) = (nb, false, -5i32, -7.0 as $r, -9.0 as $r);
+                                let info_r = $f3(mi, ni, nri, oi, &mut nb_r, abstol, reltol, kp1, maxc2nrm, &mut a_r, lda_i, &mut done_r, &mut kb_r, &mut mx_r, &mut rl_r, &mut ip_r, &mut tau_r, &mut vn1_r, &mut vn2_r, &mut au_r, &mut f_r, ldf as i32, &mut iw_r);
+                                let (mut a_f, mut vn1_f, mut vn2_f, mut ip_f, mut tau_f, mut au_f, mut f_f, mut iw_f) = (a0.clone(), vn.clone(), vn.clone(), ip0.clone(), tau0.clone(), au0.clone(), f0.clone(), iw0.clone());
+                                let (mut nb_f, mut done_f, mut kb_f, mut mx_f, mut rl_f, mut info_f): (i32, i32, i32, $r, $r, i32) = (nb, 0, -5, -7.0, -9.0, 0);
+                                let ldfi = ldf as i32;
+                                unsafe {
+                                    $ff3(&mi, &ni, &nri, &oi, &mut nb_f, &abstol, &reltol, &kp1, &maxc2nrm, a_f.as_mut_ptr(), &lda_i, &mut done_f, &mut kb_f, &mut mx_f, &mut rl_f, ip_f.as_mut_ptr(), tau_f.as_mut_ptr(), vn1_f.as_mut_ptr(), vn2_f.as_mut_ptr(), au_f.as_mut_ptr(), f_f.as_mut_ptr(), &ldfi, iw_f.as_mut_ptr(), &mut info_f)
+                                };
+                                let cs = format!("m={m} n={n} nrhs={nrhs} off={ioffset} var={variant} nb={nb}");
+                                assert_eq!(info_r, info_f, "{} 3rk info {cs}", $name);
+                                assert_eq!(nb_r, nb_f, "{} 3rk nb {cs}", $name);
+                                assert_eq!(done_r, done_f != 0, "{} 3rk done {cs}", $name);
+                                assert_eq!(kb_r, kb_f, "{} 3rk kb {cs}", $name);
+                                assert_eq!(mx_r.to_bits(), mx_f.to_bits(), "{} 3rk maxc2nrmk {cs}", $name);
+                                assert_eq!(rl_r.to_bits(), rl_f.to_bits(), "{} 3rk rel {cs}", $name);
+                                assert_bit_exact(a_r.get_data(), &a_f, &format!("{}laqp3rk a", $name), &cs);
+                                assert_bit_exact(f_r.get_data(), &f_f, &format!("{}laqp3rk f", $name), &cs);
+                                assert_bit_exact(tau_r.get_data(), &tau_f, &format!("{}laqp3rk tau", $name), &cs);
+                                assert_bit_exact(vn1_r.get_data(), &vn1_f, &format!("{}laqp3rk vn1", $name), &cs);
+                                assert_bit_exact(vn2_r.get_data(), &vn2_f, &format!("{}laqp3rk vn2", $name), &cs);
+                                assert_bit_exact(au_r.get_data(), &au_f, &format!("{}laqp3rk auxv", $name), &cs);
+                                assert_eq!(ip_r.get_data(), &ip_f[..], "{} 3rk jpiv {cs}", $name);
+                                assert_eq!(iw_r.get_data(), &iw_f[..], "{} 3rk iwork {cs}", $name);
+                                cases += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(cases > 0);
+    }};
+}
+
+#[test]
+fn parity_laqp_rk() {
+    use lapack_rs::{laqp2rk as l2, laqp3rk as l3};
+    check_laqp_rk!(
+        "s",
+        f32,
+        f32,
+        72000,
+        l2::slaqp2rk,
+        ffi_gen::slaqp2rk_,
+        l3::slaqp3rk,
+        ffi_gen::slaqp3rk_
+    );
+    check_laqp_rk!(
+        "d",
+        f64,
+        f64,
+        72100,
+        l2::dlaqp2rk,
+        ffi_gen::dlaqp2rk_,
+        l3::dlaqp3rk,
+        ffi_gen::dlaqp3rk_
+    );
+    check_laqp_rk!(
+        "c",
+        Complex<f32>,
+        f32,
+        72200,
+        l2::claqp2rk,
+        ffi_gen::claqp2rk_,
+        l3::claqp3rk,
+        ffi_gen::claqp3rk_
+    );
+    check_laqp_rk!(
+        "z",
+        Complex<f64>,
+        f64,
+        72300,
+        l2::zlaqp2rk,
+        ffi_gen::zlaqp2rk_,
+        l3::zlaqp3rk,
+        ffi_gen::zlaqp3rk_
+    );
+}
+
+macro_rules! check_geqp3rk {
+    ($name:expr, $t:ty, $r:ty, $seed:expr, $cplx:tt, $f:path, $ff:path, $size:path) => {{
+        let mut cases = 0usize;
+        for m in [1usize, 4, 8, 20, 45] {
+            for n in [1usize, 3, 8, 20, 36] {
+                for nrhs in [0usize, 3] {
+                    for kmax in [0i32, 1, 5, 1000] {
+                        for variant in 0..5u64 {
+                            let mut rng = Rng::new(
+                                $seed
+                                    + (m * 1000 + n * 50 + nrhs * 7) as u64
+                                    + variant * 13
+                                    + kmax as u64,
+                            );
+                            let lda = m + 2;
+                            let nc = n + nrhs;
+                            let mut a0: Vec<$t> = (0..lda * nc)
+                                .map(|_| <$t as Elem>::sample(&mut rng))
+                                .collect();
+                            if variant == 1 && n > 2 {
+                                // rank deficiency
+                                for r in 0..m {
+                                    a0[r + 2 * lda] = a0[r];
+                                }
+                            }
+                            if variant == 3 {
+                                for v in a0.iter_mut().take(lda * n) {
+                                    *v = <$t>::zero();
+                                }
+                            }
+                            let (abstol0, reltol0): ($r, $r) = match variant {
+                                2 => (-1.0, 1e-3),
+                                4 => (0.5, -1.0),
+                                _ => (-1.0, -1.0),
+                            };
+                            let (mi, ni, nri, kmi, lda_i) =
+                                (m as i32, n as i32, nrhs as i32, kmax, lda as i32);
+                            for big in [false, true] {
+                                let lw = if big {
+                                    $size(mi, ni, nri).max(1)
+                                } else if $cplx {
+                                    (n + nrhs).max(1)
+                                } else {
+                                    (3 * n + nrhs).max(1)
+                                };
+                                let lw = lw + 2;
+                                let w0 = vec![<$t>::from_f64(0.5); lw];
+                                let rw0 = vec![0.5 as $r; 2 * n + 2];
+                                let ip0 = vec![-3i32; n];
+                                let tau0 = vec![<$t>::from_f64(7.0); m.min(n) + 1];
+                                let iw0 = vec![-3i32; n + 1];
+                                let (mut abs_r, mut rel_r) = (abstol0, reltol0);
+                                let mut a_r = FortranArray::new(&a0, &[lda, nc]);
+                                let mut ip_r = FortranArray::new(&ip0, &[n]);
+                                let mut tau_r = FortranArray::new(&tau0, &[tau0.len()]);
+                                let mut w_r = FortranArray::new(&w0, &[lw]);
+                                let mut iw_r = FortranArray::new(&iw0, &[iw0.len()]);
+                                #[allow(unused_mut, unused_variables)]
+                                let mut rw_r = FortranArray::new(&rw0, &[rw0.len()]);
+                                let (mut k_r, mut mx_r, mut rl_r): (i32, $r, $r) = (-5, -7.0, -9.0);
+                                let info_r = geqp3rk_call!(
+                                    $cplx, $f, mi, ni, nri, kmi, abs_r, rel_r, a_r, lda_i, k_r,
+                                    mx_r, rl_r, ip_r, tau_r, w_r, rw_r, iw_r
+                                )
+                                .unwrap();
+                                let (mut a_f, mut ip_f, mut tau_f, mut w_f, mut iw_f, mut rw_f) = (
+                                    a0.clone(),
+                                    ip0.clone(),
+                                    tau0.clone(),
+                                    w0.clone(),
+                                    iw0.clone(),
+                                    rw0.clone(),
+                                );
+                                let (mut abs_f, mut rel_f) = (abstol0, reltol0);
+                                let (mut k_f, mut mx_f, mut rl_f, mut info_f): (i32, $r, $r, i32) =
+                                    (-5, -7.0, -9.0, 0);
+                                let lwi = lw as i32;
+                                unsafe {
+                                    geqp3rk_fcall!(
+                                        $cplx, $ff, mi, ni, nri, kmi, abs_f, rel_f, a_f, lda_i,
+                                        k_f, mx_f, rl_f, ip_f, tau_f, w_f, lwi, rw_f, iw_f, info_f
+                                    )
+                                };
+                                let cs = format!(
+                                    "m={m} n={n} nrhs={nrhs} kmax={kmax} var={variant} big={big}"
+                                );
+                                assert_eq!(info_r, info_f, "{} info {cs}", $name);
+                                assert_eq!(k_r, k_f, "{} k {cs}", $name);
+                                assert_eq!(
+                                    mx_r.to_bits(),
+                                    mx_f.to_bits(),
+                                    "{} maxc2nrmk {cs}",
+                                    $name
+                                );
+                                assert_eq!(rl_r.to_bits(), rl_f.to_bits(), "{} rel {cs}", $name);
+                                assert_eq!(
+                                    abs_r.to_bits(),
+                                    abs_f.to_bits(),
+                                    "{} abstol {cs}",
+                                    $name
+                                );
+                                assert_eq!(
+                                    rel_r.to_bits(),
+                                    rel_f.to_bits(),
+                                    "{} reltol {cs}",
+                                    $name
+                                );
+                                assert_bit_exact(
+                                    a_r.get_data(),
+                                    &a_f,
+                                    &format!("{}geqp3rk a", $name),
+                                    &cs,
+                                );
+                                assert_bit_exact(
+                                    tau_r.get_data(),
+                                    &tau_f,
+                                    &format!("{}geqp3rk tau", $name),
+                                    &cs,
+                                );
+                                assert_bit_exact(
+                                    w_r.get_data(),
+                                    &w_f,
+                                    &format!("{}geqp3rk work", $name),
+                                    &cs,
+                                );
+                                assert_eq!(ip_r.get_data(), &ip_f[..], "{} jpiv {cs}", $name);
+                                assert_eq!(iw_r.get_data(), &iw_f[..], "{} iwork {cs}", $name);
+                                if $cplx {
+                                    assert_bit_exact(
+                                        rw_r.get_data(),
+                                        &rw_f,
+                                        &format!("{}geqp3rk rwork", $name),
+                                        &cs,
+                                    );
+                                }
+                                cases += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(cases > 0);
+    }};
+}
+
+macro_rules! geqp3rk_call {
+    (false, $f:path, $m:expr, $n:expr, $nr:expr, $km:expr, $abs:ident, $rel:ident, $a:ident, $lda:expr, $k:ident, $mx:ident, $rl:ident, $ip:ident, $tau:ident, $w:ident, $rw:ident, $iw:ident) => {
+        $f(
+            $m, $n, $nr, $km, &mut $abs, &mut $rel, &mut $a, $lda, &mut $k, &mut $mx, &mut $rl,
+            &mut $ip, &mut $tau, &mut $w, &mut $iw,
+        )
+    };
+    (true, $f:path, $m:expr, $n:expr, $nr:expr, $km:expr, $abs:ident, $rel:ident, $a:ident, $lda:expr, $k:ident, $mx:ident, $rl:ident, $ip:ident, $tau:ident, $w:ident, $rw:ident, $iw:ident) => {
+        $f(
+            $m, $n, $nr, $km, &mut $abs, &mut $rel, &mut $a, $lda, &mut $k, &mut $mx, &mut $rl,
+            &mut $ip, &mut $tau, &mut $w, &mut $rw, &mut $iw,
+        )
+    };
+}
+
+macro_rules! geqp3rk_fcall {
+    (false, $ff:path, $m:expr, $n:expr, $nr:expr, $km:expr, $abs:ident, $rel:ident, $a:ident, $lda:expr, $k:ident, $mx:ident, $rl:ident, $ip:ident, $tau:ident, $w:ident, $lw:expr, $rw:ident, $iw:ident, $info:ident) => {
+        $ff(
+            &$m,
+            &$n,
+            &$nr,
+            &$km,
+            &mut $abs,
+            &mut $rel,
+            $a.as_mut_ptr(),
+            &$lda,
+            &mut $k,
+            &mut $mx,
+            &mut $rl,
+            $ip.as_mut_ptr(),
+            $tau.as_mut_ptr(),
+            $w.as_mut_ptr(),
+            &$lw,
+            $iw.as_mut_ptr(),
+            &mut $info,
+        )
+    };
+    (true, $ff:path, $m:expr, $n:expr, $nr:expr, $km:expr, $abs:ident, $rel:ident, $a:ident, $lda:expr, $k:ident, $mx:ident, $rl:ident, $ip:ident, $tau:ident, $w:ident, $lw:expr, $rw:ident, $iw:ident, $info:ident) => {
+        $ff(
+            &$m,
+            &$n,
+            &$nr,
+            &$km,
+            &mut $abs,
+            &mut $rel,
+            $a.as_mut_ptr(),
+            &$lda,
+            &mut $k,
+            &mut $mx,
+            &mut $rl,
+            $ip.as_mut_ptr(),
+            $tau.as_mut_ptr(),
+            $w.as_mut_ptr(),
+            &$lw,
+            $rw.as_mut_ptr(),
+            $iw.as_mut_ptr(),
+            &mut $info,
+        )
+    };
+}
+
+#[test]
+fn parity_geqp3rk() {
+    use lapack_rs::geqp3rk as g;
+    check_geqp3rk!(
+        "s",
+        f32,
+        f32,
+        73000,
+        false,
+        g::sgeqp3rk,
+        ffi_gen::sgeqp3rk_,
+        g::sgeqp3rk_work_size
+    );
+    check_geqp3rk!(
+        "d",
+        f64,
+        f64,
+        73100,
+        false,
+        g::dgeqp3rk,
+        ffi_gen::dgeqp3rk_,
+        g::dgeqp3rk_work_size
+    );
+    check_geqp3rk!(
+        "c",
+        Complex<f32>,
+        f32,
+        73200,
+        true,
+        g::cgeqp3rk,
+        ffi_gen::cgeqp3rk_,
+        g::cgeqp3rk_work_size
+    );
+    check_geqp3rk!(
+        "z",
+        Complex<f64>,
+        f64,
+        73300,
+        true,
+        g::zgeqp3rk,
+        ffi_gen::zgeqp3rk_,
+        g::zgeqp3rk_work_size
     );
 }

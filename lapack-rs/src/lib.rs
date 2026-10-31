@@ -1076,6 +1076,8 @@ pub mod bdsdc;
 /// larcm implementation
 pub mod larcm;
 
+/// geqp3rk (truncated QR with column pivoting)
+pub mod geqp3rk;
 /// laein (inverse iteration for one Hessenberg eigenvector)
 pub mod laein;
 /// laic1 (incremental condition estimation step)
@@ -1084,5 +1086,9 @@ pub mod laic1;
 pub mod lanhf;
 /// lansf (norm of a symmetric RFP matrix)
 pub mod lansf;
+/// laqp2rk (truncated pivoted QR, unblocked step)
+pub mod laqp2rk;
+/// laqp3rk (truncated pivoted QR, blocked step)
+pub mod laqp3rk;
 /// larmm (overflow-avoiding scale factor)
 pub mod larmm;

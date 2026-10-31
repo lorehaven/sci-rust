@@ -26,3 +26,7 @@ criterion = "0.5"
 [[bench]]
 name = "fortran_vs_rust"
 harness = false
+
+[[bench]]
+name = "catalog"
+harness = false

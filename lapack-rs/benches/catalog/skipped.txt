@@ -1,0 +1,262 @@
+cbdsqr	Rust parameter work has no Fortran counterpart
+cgbequ	Rust output type <Complex<f32> as Scalar>::Real
+cgbequb	Rust output type <Complex<f32> as Scalar>::Real
+cgecxx	no Rust function
+cgeequ	Rust output type <Complex<f32> as Scalar>::Real
+cgeequb	Rust output type <Complex<f32> as Scalar>::Real
+cgees	generic callback parameter
+cgeesx	generic callback parameter
+cgejsv	Rust parameter transpose has no Fortran counterpart
+cgges	callback argument
+cgges3	callback argument
+cggesx	callback argument
+cggsvd3	GsvdVec value S
+cggsvp3	GsvdVec value S
+chbgst	BandVect value Q
+chbtrd	BandVect value Q
+cheequb	compile: mismatched types
+chla_transtype	generator error: AssertionError: CHARACTER*1 FUNCTION CHLA_TRANSTYPE( TRANS )
+chsein	callback argument
+cla_gbamv	Rust parameter type Trans (trans)
+cla_geamv	Rust parameter type Trans (trans)
+cla_heamv	Rust parameter type Uplo (uplo)
+cla_syamv	Rust parameter type Uplo (uplo)
+clacon	Rust parameter isave has no Fortran counterpart
+claein	Rust parameter type usize (n)
+clag2z	compile: mismatched types
+clahilb	Rust parameter type &str (path)
+claqgb	Rust parameter type <Complex<f32> as Scalar>::Real (rowcnd)
+claqge	Rust parameter type <Complex<f32> as Scalar>::Real (rowcnd)
+claqhe	Rust parameter type <Complex<f32> as Scalar>::Real (scond)
+claqsy	Rust parameter type <Complex<f32> as Scalar>::Real (scond)
+claqz0	generator error: KeyError: 'WANTS'
+claqz1	generator error: KeyError: 'ILQ'
+claqz2	generator error: KeyError: 'ILSCHUR'
+claqz3	generator error: KeyError: 'ILSCHUR'
+clarfb_gett	compile: cannot find type `Ident` in this scope
+clascl	Rust parameter kind has no Fortran counterpart
+clatps	Rust parameter a has no Fortran counterpart
+cpoequ	Rust output type <Complex<f32> as Scalar>::Real
+cpoequb	Rust output type <Complex<f32> as Scalar>::Real
+cppcon	Rust parameter a has no Fortran counterpart
+cptcon	Rust parameter work has no Fortran counterpart
+cstegr	Rust parameter _abstol has no Fortran counterpart
+csyconv	Rust parameter convert has no Fortran counterpart
+csyconvf	Rust parameter convert has no Fortran counterpart
+csyconvf_rook	Rust parameter convert has no Fortran counterpart
+csyequb	compile: mismatched types
+ctgevc	callback argument
+ctgsen	callback argument
+ctgsja	GsvdVec value S
+ctgsna	callback argument
+ctpcon	Rust parameter a has no Fortran counterpart
+ctrevc	callback argument
+ctrevc3	callback argument
+ctrsen	callback argument
+ctrsna	callback argument
+dgbequ	Rust output type <f64 as Scalar>::Real
+dgbequb	Rust output type <f64 as Scalar>::Real
+dgecxx	no Rust function
+dgeequ	Rust output type <f64 as Scalar>::Real
+dgeequb	Rust output type <f64 as Scalar>::Real
+dgees	generic callback parameter
+dgeesx	generic callback parameter
+dgejsv	Rust parameter transpose has no Fortran counterpart
+dgges	callback argument
+dgges3	callback argument
+dggesx	callback argument
+dggsvd3	GsvdVec value S
+dggsvp3	GsvdVec value S
+dhsein	callback argument
+disnan	generator error: AssertionError: LOGICAL FUNCTION DISNAN( DIN )
+dla_gbamv	Rust parameter type Trans (trans)
+dla_geamv	Rust parameter type Trans (trans)
+dla_syamv	Rust parameter type Uplo (uplo)
+dlabad	unparsed Rust signature
+dlacon	Rust parameter isave has no Fortran counterpart
+dladiv	compile: mismatched types
+dlaebz	Rust parameter _e has no Fortran counterpart
+dlaed5	compile: arguments to this function are incorrect
+dlaed6	compile: arguments to this function are incorrect
+dlaein	Rust parameter type usize (n)
+dlag2s	compile: mismatched types
+dlaisnan	generator error: AssertionError: LOGICAL FUNCTION DLAISNAN( DIN1, DIN2 )
+dlanv2	compile: mismatched types
+dlaqgb	Rust parameter type <f64 as Scalar>::Real (rowcnd)
+dlaqge	Rust parameter type <f64 as Scalar>::Real (rowcnd)
+dlaqsy	Rust parameter type <f64 as Scalar>::Real (scond)
+dlaqz0	generator error: KeyError: 'WANTS'
+dlaqz1	generator error: KeyError: 'A'
+dlaqz2	generator error: KeyError: 'ILQ'
+dlaqz3	generator error: KeyError: 'ILSCHUR'
+dlaqz4	generator error: KeyError: 'ILSCHUR'
+dlarfb_gett	compile: cannot find type `Ident` in this scope
+dlaruv	generator error: AssertionError: DATA               ( MM( 1, J ), J = 1, 4 ) / 494, 322, 2508, 2549 /
+dlascl	Rust parameter kind has no Fortran counterpart
+dlasd5	compile: arguments to this function are incorrect
+dlat2s	compile: mismatched types
+dlatme	compile: mismatched types
+dlatps	Rust parameter a has no Fortran counterpart
+dpoequ	Rust output type <f64 as Scalar>::Real
+dpoequb	Rust output type <f64 as Scalar>::Real
+dppcon	Rust parameter a has no Fortran counterpart
+drotm	generator error: AssertionError: DATA ZERO,TWO/0.D0,2.D0/
+drotmg	generator error: AssertionError: DATA ZERO,ONE,TWO/0.D0,1.D0,2.D0/
+dsbgst	BandVect value Q
+dsbtrd	BandVect value Q
+dsdot	compile: arguments to this function are incorrect
+dsgesv	compile: mismatched types
+dsposv	compile: mismatched types
+dstegr	Rust parameter _abstol has no Fortran counterpart
+dsyconv	Rust parameter convert has no Fortran counterpart
+dsyconvf	Rust parameter convert has no Fortran counterpart
+dsyconvf_rook	Rust parameter convert has no Fortran counterpart
+dtgevc	callback argument
+dtgsen	callback argument
+dtgsja	GsvdVec value S
+dtgsna	callback argument
+dtpcon	Rust parameter a has no Fortran counterpart
+dtrevc	callback argument
+dtrevc3	callback argument
+dtrsen	callback argument
+dtrsna	callback argument
+icmax1	compile: mismatched types
+ieeeck	unparsed Rust signature
+ilaclc	compile: mismatched types
+ilaclr	compile: mismatched types
+iladiag	unparsed Rust signature
+ilaenv	generator error: KeyError: 'NAME'
+ilaenv2stage	generator error: KeyError: 'NAME'
+ilaprec	unparsed Rust signature
+ilaslc	compile: mismatched types
+ilaslr	compile: mismatched types
+ilatrans	unparsed Rust signature
+ilauplo	unparsed Rust signature
+iparmq	generator error: KeyError: 'NAME'
+isamax	compile: mismatched types
+lsame	generator error: AssertionError: LOGICAL FUNCTION LSAME(CA,CB)
+lsamen	generator error: AssertionError: LOGICAL          FUNCTION LSAMEN( N, CA, CB )
+sgbequ	Rust output type <f32 as Scalar>::Real
+sgbequb	Rust output type <f32 as Scalar>::Real
+sgecxx	no Rust function
+sgeequ	Rust output type <f32 as Scalar>::Real
+sgeequb	Rust output type <f32 as Scalar>::Real
+sgees	generic callback parameter
+sgeesx	generic callback parameter
+sgejsv	Rust parameter transpose has no Fortran counterpart
+sgges	callback argument
+sgges3	callback argument
+sggesx	callback argument
+sggsvd3	GsvdVec value S
+sggsvp3	GsvdVec value S
+shsein	callback argument
+sisnan	generator error: AssertionError: LOGICAL FUNCTION SISNAN( SIN )
+sla_gbamv	Rust parameter type Trans (trans)
+sla_geamv	Rust parameter type Trans (trans)
+sla_syamv	Rust parameter type Uplo (uplo)
+slabad	unparsed Rust signature
+slacon	Rust parameter isave has no Fortran counterpart
+sladiv	compile: mismatched types
+slaebz	Rust parameter _e has no Fortran counterpart
+slaed5	compile: arguments to this function are incorrect
+slaed6	compile: arguments to this function are incorrect
+slaein	Rust parameter type usize (n)
+slag2d	compile: mismatched types
+slaisnan	generator error: AssertionError: LOGICAL FUNCTION SLAISNAN( SIN1, SIN2 )
+slanv2	compile: mismatched types
+slaqgb	Rust parameter type <f32 as Scalar>::Real (rowcnd)
+slaqge	Rust parameter type <f32 as Scalar>::Real (rowcnd)
+slaqsy	Rust parameter type <f32 as Scalar>::Real (scond)
+slaqz0	generator error: KeyError: 'WANTS'
+slaqz1	generator error: KeyError: 'A'
+slaqz2	generator error: KeyError: 'ILQ'
+slaqz3	generator error: KeyError: 'ILSCHUR'
+slaqz4	generator error: KeyError: 'ILSCHUR'
+slarfb_gett	compile: cannot find type `Ident` in this scope
+slaruv	generator error: AssertionError: DATA               ( MM( 1, J ), J = 1, 4 ) / 494, 322, 2508, 2549 /
+slascl	Rust parameter kind has no Fortran counterpart
+slasd5	compile: arguments to this function are incorrect
+slatme	compile: mismatched types
+slatps	Rust parameter a has no Fortran counterpart
+spoequ	Rust output type <f32 as Scalar>::Real
+spoequb	Rust output type <f32 as Scalar>::Real
+sppcon	Rust parameter a has no Fortran counterpart
+srotm	generator error: AssertionError: DATA ZERO,TWO/0.E0,2.E0/
+srotmg	generator error: AssertionError: DATA ZERO,ONE,TWO/0.E0,1.E0,2.E0/
+ssbgst	BandVect value Q
+ssbtrd	BandVect value Q
+sstegr	Rust parameter _abstol has no Fortran counterpart
+ssyconv	Rust parameter convert has no Fortran counterpart
+ssyconvf	Rust parameter convert has no Fortran counterpart
+ssyconvf_rook	Rust parameter convert has no Fortran counterpart
+stgevc	callback argument
+stgsen	callback argument
+stgsja	GsvdVec value S
+stgsna	callback argument
+stpcon	Rust parameter a has no Fortran counterpart
+strevc	callback argument
+strevc3	callback argument
+strsen	callback argument
+strsna	callback argument
+xerbla	generator error: KeyError: 'SRNAME'
+xerbla	generator error: KeyError: 'SRNAME'
+xerbla_array	generator error: KeyError: 's'
+xerbla_array	generator error: KeyError: 's'
+zbdsqr	Rust parameter work has no Fortran counterpart
+zcgesv	compile: mismatched types
+zcposv	compile: mismatched types
+zgbequ	Rust output type <Complex<f64> as Scalar>::Real
+zgbequb	Rust output type <Complex<f64> as Scalar>::Real
+zgecxx	no Rust function
+zgeequ	Rust output type <Complex<f64> as Scalar>::Real
+zgeequb	Rust output type <Complex<f64> as Scalar>::Real
+zgees	generic callback parameter
+zgeesx	generic callback parameter
+zgejsv	Rust parameter transpose has no Fortran counterpart
+zgges	callback argument
+zgges3	callback argument
+zggesx	callback argument
+zggsvd3	GsvdVec value S
+zggsvp3	GsvdVec value S
+zhbgst	BandVect value Q
+zhbtrd	BandVect value Q
+zheequb	compile: mismatched types
+zhsein	callback argument
+zla_gbamv	Rust parameter type Trans (trans)
+zla_geamv	Rust parameter type Trans (trans)
+zla_heamv	Rust parameter type Uplo (uplo)
+zla_syamv	Rust parameter type Uplo (uplo)
+zlacon	Rust parameter isave has no Fortran counterpart
+zlaein	Rust parameter type usize (n)
+zlag2c	compile: mismatched types
+zlahilb	Rust parameter type &str (path)
+zlaqgb	Rust parameter type <Complex<f64> as Scalar>::Real (rowcnd)
+zlaqge	Rust parameter type <Complex<f64> as Scalar>::Real (rowcnd)
+zlaqhe	Rust parameter type <Complex<f64> as Scalar>::Real (scond)
+zlaqsy	Rust parameter type <Complex<f64> as Scalar>::Real (scond)
+zlaqz0	generator error: KeyError: 'WANTS'
+zlaqz1	generator error: KeyError: 'ILQ'
+zlaqz2	generator error: KeyError: 'ILSCHUR'
+zlaqz3	generator error: KeyError: 'ILSCHUR'
+zlarfb_gett	compile: cannot find type `Ident` in this scope
+zlascl	Rust parameter kind has no Fortran counterpart
+zlat2c	compile: mismatched types
+zlatps	Rust parameter a has no Fortran counterpart
+zpoequ	Rust output type <Complex<f64> as Scalar>::Real
+zpoequb	Rust output type <Complex<f64> as Scalar>::Real
+zppcon	Rust parameter a has no Fortran counterpart
+zptcon	Rust parameter work has no Fortran counterpart
+zstegr	Rust parameter _abstol has no Fortran counterpart
+zsyconv	Rust parameter convert has no Fortran counterpart
+zsyconvf	Rust parameter convert has no Fortran counterpart
+zsyconvf_rook	Rust parameter convert has no Fortran counterpart
+zsyequb	compile: mismatched types
+ztgevc	callback argument
+ztgsen	callback argument
+ztgsja	GsvdVec value S
+ztgsna	callback argument
+ztpcon	Rust parameter a has no Fortran counterpart
+ztrevc	callback argument
+ztrevc3	callback argument
+ztrsen	callback argument
+ztrsna	callback argument

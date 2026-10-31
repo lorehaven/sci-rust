@@ -77,3 +77,28 @@ operands were generated, so it cannot be reproduced by one rule. `lasq1` and
 - `dlagsy` with `K = 0` and `N > 1` makes the reference call `DGEMV` with a
   negative dimension (`XERBLA`); the port returns an error for `k` outside
   `1..=n-1` when `n > 1`.
+
+## Performance
+
+`perf/report.html` (summary in `perf/report.md`, data in `perf/results.csv`
+and `perf/raw.tsv`) compares every routine a call could be generated for
+against the reference built with `gfortran -O3`: 1608 of 2073 cases timed on
+both sides with agreeing results (geometric mean Rust/Fortran 2.5x; the BLAS
+is within a few percent of the reference, the LAPACK drivers are mostly 2-4x
+slower, and a few routines are two to four orders of magnitude slower).
+
+Reproduce:
+
+```sh
+python3 lapack-rs/tools/translate/sigs.py --build      # after `cargo doc --no-deps -p lapack-rs`
+python3 lapack-rs/tools/prune_bench_catalog.py         # regenerate benches/catalog/generated.rs
+LAPACK_BENCH=1 cargo bench -p lapack-rs --bench catalog -- --out target/catalog.tsv
+python3 lapack-rs/tools/catalog_report.py target/catalog.tsv
+```
+
+Each (routine, side) runs in its own child process, so a case that stops in
+`XERBLA` or crashes costs only its row; `benches/catalog/skipped.txt` and
+`compile_skips.txt` list the routines the generator could not build a call
+for. Timings under 50 ns are reported but not used. The older criterion
+benchmark (`benches/fortran_vs_rust.rs`, `tools/bench_report.py`) is kept for
+a fixed set of kernels at several sizes.

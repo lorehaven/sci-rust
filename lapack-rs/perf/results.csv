@@ -1,0 +1,2074 @@
+routine,group,n,status,fortran_ns,rust_ns,rust_over_fortran,note
+caxpby,BLAS level 1,100000,ok,49089.9,56934.7,1.1598,
+caxpy,BLAS level 1,100000,ok,50170.8,56749.3,1.1311,
+cbbcsd,LAPACK other,0,failed,0.0,7.2,,Fortran crash(0)
+ccopy,BLAS level 1,100000,ok,55503.2,54968.9,0.9904,
+cdotc,BLAS level 1,100000,ok,43095.0,55890.6,1.2969,
+cdotu,BLAS level 1,100000,ok,42676.8,55980.0,1.3117,
+cgbbrd,LAPACK general band (gb),64,ok,275673.1,1248829091.0,4530.1086,
+cgbcon,LAPACK general band (gb),128,ok,64372.1,69438.9,1.0787,
+cgbmv,BLAS level 2,1000,ok,17965.0,35837.2,1.9948,
+cgbrfs,LAPACK general band (gb),128,ok,204259.4,490387.8,2.4008,
+cgbrfsx,LAPACK general band (gb),128,ok,55643.6,610676.8,10.9748,
+cgbsv,LAPACK general band (gb),128,ok,20038.6,40460.9,2.0191,
+cgbsvx,LAPACK general band (gb),128,ok,330570.5,748515.3,2.2643,
+cgbsvxx,LAPACK general band (gb),128,ok,53256.3,1225586.5,23.0130,
+cgbtf2,LAPACK general band (gb),128,ok,5818.9,16547.2,2.8437,
+cgbtrf,LAPACK general band (gb),128,ok,5815.6,16631.5,2.8598,
+cgbtrs,LAPACK general band (gb),128,ok,14218.6,24406.7,1.7165,
+cgebak,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+cgebal,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+cgebd2,LAPACK general (ge),128,ok,910570.3,2042273.0,2.2429,
+cgebrd,LAPACK general (ge),64,ok,129533.1,276264.3,2.1328,
+cgecon,LAPACK general (ge),128,ok,85382.0,160766.7,1.8829,
+cgeev,LAPACK general (ge),64,ok,1240394.0,2214297.0,1.7852,
+cgeevx,LAPACK general (ge),64,ok,1188156.0,2151028.0,1.8104,
+cgehd2,LAPACK general (ge),128,ok,1095176.0,2279891.0,2.0818,
+cgehrd,LAPACK general (ge),64,ok,148518.1,306309.3,2.0624,
+cgelq,LAPACK general (ge),0,failed,0.0,34.8,,Fortran crash(0)
+cgelq2,LAPACK general (ge),128,ok,434818.2,917774.0,2.1107,
+cgelqf,LAPACK general (ge),128,ok,427590.6,933199.3,2.1825,
+cgelqt,LAPACK general (ge),128,ok,886117.7,2189450.0,2.4708,
+cgelqt3,LAPACK general (ge),128,ok,887707.0,2190162.0,2.4672,
+cgels,LAPACK general (ge),128,ok,682324.3,1698466.5,2.4892,
+cgelsd,LAPACK general (ge),64,ok,368881.0,24394187.0,66.1302,
+cgelss,LAPACK general (ge),64,ok,724734.0,1964317.0,2.7104,
+cgelst,LAPACK general (ge),128,ok,630929.8,2909415.0,4.6113,
+cgelsy,LAPACK general (ge),64,failed,154086.2,6978683.0,,info Fortran=0 Rust=64
+cgemlq,LAPACK general (ge),0,failed,0.0,59.6,,Fortran crash(0)
+cgemlqt,LAPACK general (ge),128,ok,869202.3,2832370.0,3.2586,
+cgemm,BLAS level 3,200,ok,2211553.0,3251971.0,1.4704,
+cgemmtr,BLAS level 3,200,ok,1143166.5,959345.7,0.8392,
+cgemqr,LAPACK general (ge),0,failed,0.0,61.5,,Fortran crash(0)
+cgemqrt,LAPACK general (ge),128,ok,833609.0,2156789.0,2.5873,
+cgemv,BLAS level 2,1000,ok,449819.1,426196.2,0.9475,
+cgeql2,LAPACK general (ge),128,ok,487902.2,1105826.0,2.2665,
+cgeqlf,LAPACK general (ge),128,ok,489851.8,1103191.5,2.2521,
+cgeqp3,LAPACK general (ge),128,ok,558325.8,1428738.5,2.5590,
+cgeqp3rk,LAPACK general (ge),128,ok,574163.0,1639505.5,2.8555,
+cgeqr,LAPACK general (ge),0,failed,0.0,45.0,,Fortran crash(0)
+cgeqr2,LAPACK general (ge),128,ok,495996.0,1156692.0,2.3321,
+cgeqr2p,LAPACK general (ge),128,ok,500204.0,1119481.5,2.2380,
+cgeqrf,LAPACK general (ge),128,ok,508128.8,1226944.0,2.4146,
+cgeqrfp,LAPACK general (ge),128,ok,506746.0,1134560.0,2.2389,
+cgeqrt,LAPACK general (ge),128,ok,623258.0,1600266.5,2.5676,
+cgeqrt2,LAPACK general (ge),128,ok,738907.3,2049127.0,2.7732,
+cgeqrt3,LAPACK general (ge),128,ok,864523.7,1660560.0,1.9208,
+cgerc,BLAS level 2,1000,ok,320074.9,340145.9,1.0627,
+cgerfs,LAPACK general (ge),128,ok,522916.8,848530.0,1.6227,
+cgerfsx,LAPACK general (ge),128,ok,107280.2,475034.0,4.4280,
+cgerq2,LAPACK general (ge),128,ok,442438.8,880744.0,1.9907,
+cgerqf,LAPACK general (ge),128,ok,437359.2,881786.3,2.0162,
+cgeru,BLAS level 2,1000,ok,320442.1,343248.3,1.0712,
+cgesc2,LAPACK general (ge),128,ok,19635.4,26918.3,1.3709,
+cgesdd,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+cgesv,LAPACK general (ge),64,ok,50899.0,76334.8,1.4997,
+cgesvd,LAPACK general (ge),64,ok,946905.3,2130880.0,2.2504,
+cgesvdmr3,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+cgesvdq,LAPACK general (ge),0,failed,0.0,39.4,,Fortran crash(0)
+cgesvdx,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+cgesvj,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+cgesvx,LAPACK general (ge),64,ok,272199.8,394464.2,1.4492,
+cgesvxx,LAPACK general (ge),128,ok,368590.3,1227375.0,3.3299,
+cgetc2,LAPACK general (ge),128,ok,2470860.0,2044527.0,0.8275,
+cgetf2,LAPACK general (ge),128,ok,194215.5,585471.8,3.0145,
+cgetrf,LAPACK general (ge),64,ok,37541.4,60786.2,1.6192,
+cgetrf2,LAPACK general (ge),128,ok,230824.4,347054.8,1.5035,
+cgetri,LAPACK general (ge),128,ok,378632.5,976397.5,2.5787,
+cgetrs,LAPACK general (ge),128,ok,41977.3,67706.1,1.6129,
+cgetsls,LAPACK general (ge),128,ok,634293.8,1927538.0,3.0389,
+cgetsqrhrt,LAPACK general (ge),0,failed,0.0,3.1,,Fortran crash(0)
+cggbak,LAPACK generalized (gg),0,failed,0.0,0.0,,Fortran crash(0)
+cggbal,LAPACK generalized (gg),0,failed,0.0,0.0,,Fortran crash(0)
+cggev,LAPACK generalized (gg),64,ok,1181498.5,2322822.0,1.9660,
+cggev3,LAPACK generalized (gg),64,ok,1541917.0,2845175.0,1.8452,
+cggevx,LAPACK generalized (gg),64,ok,1186428.0,2320036.0,1.9555,
+cggglm,LAPACK generalized (gg),64,ok,331926.8,846883.7,2.5514,
+cgghd3,LAPACK generalized (gg),64,ok,909942.7,1519404.5,1.6698,
+cgghrd,LAPACK generalized (gg),64,ok,576352.2,1181979.5,2.0508,
+cgglse,LAPACK generalized (gg),64,ok,316587.1,808107.7,2.5526,
+cggqrf,LAPACK generalized (gg),128,ok,1805247.5,4347241.0,2.4081,
+cggrqf,LAPACK generalized (gg),128,ok,1634666.5,4047447.0,2.4760,
+cgsvj0,LAPACK other,128,failed,320449340.0,588149822.0,,info Fortran=127 Rust=127
+cgsvj1,LAPACK other,128,failed,79660335.0,141707603.0,,info Fortran=127 Rust=127
+cgtcon,LAPACK general tridiagonal (gt),128,ok,16794.7,16041.2,0.9551,
+cgtrfs,LAPACK general tridiagonal (gt),128,ok,109065.8,109864.2,1.0073,
+cgtsv,LAPACK general tridiagonal (gt),128,ok,6898.2,8919.4,1.2930,
+cgtsvx,LAPACK general tridiagonal (gt),128,ok,133282.9,135483.6,1.0165,
+cgttrf,LAPACK general tridiagonal (gt),128,ok,1727.3,1487.6,0.8612,
+cgttrs,LAPACK general tridiagonal (gt),128,ok,11378.5,12064.0,1.0602,
+cgtts2,LAPACK general tridiagonal (gt),128,mismatch,10925.5,13443.1,,"checksums differ (Fortran 1.761980e+03, Rust 1.761962e+03)"
+chb2st_kernels,LAPACK Hermitian band (hb),128,untimed,6.4,501.4,,under 50 ns (6 / 501 ns): below timer resolution
+chbev,LAPACK Hermitian band (hb),64,ok,373389.3,890242.0,2.3842,
+chbev_2stage,LAPACK Hermitian band (hb),128,ok,505649.0,888605.7,1.7574,
+chbevd,LAPACK Hermitian band (hb),64,ok,266553.0,703817.7,2.6404,
+chbevd_2stage,LAPACK Hermitian band (hb),128,ok,524389.5,903423.7,1.7228,
+chbevx,LAPACK Hermitian band (hb),64,ok,361436.8,883315.7,2.4439,
+chbevx_2stage,LAPACK Hermitian band (hb),128,ok,501804.5,884484.3,1.7626,
+chbgv,LAPACK Hermitian band (hb),128,ok,2233894.0,6670734.0,2.9861,
+chbgvd,LAPACK Hermitian band (hb),128,ok,2344633.0,6659864.0,2.8405,
+chbgvx,LAPACK Hermitian band (hb),128,ok,2284379.0,6617674.0,2.8969,
+chbmv,BLAS level 2,1000,ok,14236.1,14680.7,1.0312,
+checon,LAPACK Hermitian (he),128,ok,45323.0,194602.6,4.2937,
+checon_3,LAPACK Hermitian (he),128,ok,40154.8,78358.2,1.9514,
+checon_rook,LAPACK Hermitian (he),128,ok,45325.5,187960.1,4.1469,
+cheev,LAPACK Hermitian (he),64,ok,409610.8,926199.7,2.2612,
+cheev_2stage,LAPACK Hermitian (he),128,ok,1004340.0,2277386.0,2.2675,
+cheevd,LAPACK Hermitian (he),64,ok,285349.9,797524.3,2.7949,
+cheevd_2stage,LAPACK Hermitian (he),64,ok,197578.9,457493.0,2.3155,
+cheevr,LAPACK Hermitian (he),64,ok,375817.2,784520.0,2.0875,
+cheevr_2stage,LAPACK Hermitian (he),128,ok,1004220.0,2261156.0,2.2517,
+cheevx,LAPACK Hermitian (he),64,ok,410805.0,925254.7,2.2523,
+cheevx_2stage,LAPACK Hermitian (he),128,ok,1000132.0,2264752.0,2.2645,
+chegs2,LAPACK Hermitian (he),128,ok,331090.3,886418.3,2.6773,
+chegst,LAPACK Hermitian (he),128,ok,414478.0,1009935.5,2.4366,
+chegv,LAPACK Hermitian (he),64,ok,372006.7,796138.3,2.1401,
+chegv_2stage,LAPACK Hermitian (he),128,ok,1524734.5,3472134.0,2.2772,
+chegvd,LAPACK Hermitian (he),64,ok,395955.2,952883.0,2.4065,
+chegvx,LAPACK Hermitian (he),64,ok,373188.4,794007.7,2.1276,
+chemm,BLAS level 3,200,ok,2227784.0,4294644.0,1.9278,
+chemv,BLAS level 2,1000,ok,443543.6,630910.0,1.4224,
+cher,BLAS level 2,1000,ok,381679.1,391832.8,1.0266,
+cher2,BLAS level 2,1000,ok,428729.2,412343.4,0.9618,
+cher2k,BLAS level 3,200,ok,2034339.0,6011936.0,2.9552,
+cherfs,LAPACK Hermitian (he),128,ok,505218.2,2076418.0,4.1099,
+cherfsx,LAPACK Hermitian (he),128,ok,62605.7,382194.2,6.1048,
+cherk,BLAS level 3,200,ok,1088965.0,954486.7,0.8765,
+chesv,LAPACK Hermitian (he),128,ok,200479.3,300869.1,1.5007,
+chesv_aa,LAPACK Hermitian (he),128,ok,211609.3,457951.8,2.1641,
+chesv_aa_2stage,LAPACK Hermitian (he),0,failed,0.0,8.7,,Fortran crash(0)
+chesv_rk,LAPACK Hermitian (he),128,ok,177878.1,287847.3,1.6182,
+chesv_rook,LAPACK Hermitian (he),128,ok,177294.5,441056.0,2.4877,
+chesvx,LAPACK Hermitian (he),128,ok,850263.7,3112187.0,3.6603,
+chesvxx,LAPACK Hermitian (he),128,ok,237173.9,1419251.0,5.9840,
+cheswapr,LAPACK Hermitian (he),128,ok,307.0,764.1,2.4889,
+chetd2,LAPACK Hermitian (he),128,ok,415788.4,881165.0,2.1193,
+chetf2,LAPACK Hermitian (he),128,ok,109950.8,333626.4,3.0343,
+chetf2_rk,LAPACK Hermitian (he),128,ok,109307.9,325893.3,2.9814,
+chetf2_rook,LAPACK Hermitian (he),128,ok,109380.3,328788.7,3.0059,
+chetrd,LAPACK Hermitian (he),64,ok,99354.8,170389.8,1.7150,
+chetrd_2stage,LAPACK Hermitian (he),0,failed,0.0,0.0,,Fortran crash(0)
+chetrd_he2hb,LAPACK Hermitian (he),128,ok,493438.4,1108536.0,2.2466,
+chetrf,LAPACK Hermitian (he),128,ok,129385.3,209487.6,1.6191,
+chetrf_aa,LAPACK Hermitian (he),128,ok,158182.3,355979.8,2.2504,
+chetrf_aa_2stage,LAPACK Hermitian (he),0,failed,0.0,7.2,,Fortran crash(0)
+chetrf_rk,LAPACK Hermitian (he),128,ok,125725.3,211580.4,1.6829,
+chetrf_rook,LAPACK Hermitian (he),128,ok,132541.4,278667.0,2.1025,
+chetri,LAPACK Hermitian (he),128,ok,212454.9,516847.5,2.4327,
+chetri2,LAPACK Hermitian (he),128,ok,423833.6,792241.0,1.8692,
+chetri2x,LAPACK Hermitian (he),128,ok,332335.5,681896.7,2.0518,
+chetri_3,LAPACK Hermitian (he),128,ok,278491.6,720512.3,2.5872,
+chetri_3x,LAPACK Hermitian (he),128,ok,315014.3,657823.0,2.0882,
+chetri_rook,LAPACK Hermitian (he),128,ok,212700.3,528329.2,2.4839,
+chetrs,LAPACK Hermitian (he),128,ok,48005.2,150813.8,3.1416,
+chetrs2,LAPACK Hermitian (he),128,ok,77653.2,94844.9,1.2214,
+chetrs_3,LAPACK Hermitian (he),128,ok,48641.8,81650.3,1.6786,
+chetrs_aa,LAPACK Hermitian (he),128,ok,56585.7,88906.0,1.5712,
+chetrs_aa_2stage,LAPACK Hermitian (he),0,failed,0.0,4.3,,Fortran crash(0)
+chetrs_rook,LAPACK Hermitian (he),128,ok,46236.0,141085.5,3.0514,
+chfrk,LAPACK RFP (hf),128,ok,325098.5,691908.7,2.1283,
+chgeqz,LAPACK other,64,ok,1033660.0,1784558.5,1.7264,
+chpcon,LAPACK Hermitian packed (hp),128,ok,42612.7,192085.2,4.5077,
+chpev,LAPACK Hermitian packed (hp),64,ok,366122.3,800907.3,2.1875,
+chpevd,LAPACK Hermitian packed (hp),64,ok,222110.2,575921.2,2.5930,
+chpevx,LAPACK Hermitian packed (hp),64,ok,369577.3,779263.3,2.1085,
+chpgst,LAPACK Hermitian packed (hp),128,ok,325472.4,371005.0,1.1399,
+chpgv,LAPACK Hermitian packed (hp),128,ok,2426437.0,4293781.0,1.7696,
+chpgvd,LAPACK Hermitian packed (hp),128,ok,2378366.0,4322796.0,1.8175,
+chpgvx,LAPACK Hermitian packed (hp),128,ok,2346065.0,4325250.0,1.8436,
+chpmv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+chpr,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+chpr2,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+chprfs,LAPACK Hermitian packed (hp),128,ok,535355.0,2315337.0,4.3249,
+chpsv,LAPACK Hermitian packed (hp),128,ok,155589.0,478041.8,3.0725,
+chpsvx,LAPACK Hermitian packed (hp),128,ok,820687.7,3138025.0,3.8237,
+chptrd,LAPACK Hermitian packed (hp),128,ok,415746.4,959866.3,2.3088,
+chptrf,LAPACK Hermitian packed (hp),128,ok,109468.7,352125.6,3.2167,
+chptri,LAPACK Hermitian packed (hp),128,ok,212437.6,531993.8,2.5042,
+chptrs,LAPACK Hermitian packed (hp),128,ok,46300.5,152574.1,3.2953,
+chseqr,LAPACK Hessenberg (hs),64,ok,915463.0,1245829.5,1.3609,
+cla_gbrcond_c,LAPACK auxiliary,128,ok,23733.5,50724.7,2.1373,
+cla_gbrcond_x,LAPACK auxiliary,128,ok,24857.7,51329.2,2.0649,
+cla_gbrfsx_extended,LAPACK auxiliary,0,failed,0.0,817442.0,,Fortran crash(0)
+cla_gbrpvgrw,LAPACK auxiliary,128,ok,917.8,2281.7,2.4861,
+cla_gercond_c,LAPACK auxiliary,128,ok,67555.1,91075.6,1.3482,
+cla_gercond_x,LAPACK auxiliary,128,ok,66320.4,95059.4,1.4333,
+cla_gerfsx_extended,LAPACK auxiliary,0,failed,0.0,4389811.0,,Fortran crash(0)
+cla_gerpvgrw,LAPACK auxiliary,128,ok,9805.0,19086.5,1.9466,
+cla_hercond_c,LAPACK auxiliary,128,ok,56242.7,196710.2,3.4975,
+cla_hercond_x,LAPACK auxiliary,128,ok,55630.2,208485.3,3.7477,
+cla_herfsx_extended,LAPACK auxiliary,128,ok,24953872.0,4638680.0,0.1859,
+cla_herpvgrw,LAPACK auxiliary,128,ok,17625.9,47240.5,2.6802,
+cla_lin_berr,LAPACK auxiliary,128,ok,1855.9,1713.1,0.9231,
+cla_porcond_c,LAPACK auxiliary,128,ok,54659.0,89044.9,1.6291,
+cla_porcond_x,LAPACK auxiliary,128,ok,52358.0,95640.6,1.8267,
+cla_porfsx_extended,LAPACK auxiliary,128,ok,28015674.0,4297067.0,0.1534,
+cla_porpvgrw,LAPACK auxiliary,128,ok,10297.6,46222.0,4.4886,
+cla_syrcond_c,LAPACK auxiliary,128,ok,55946.0,203128.3,3.6308,
+cla_syrcond_x,LAPACK auxiliary,128,ok,55765.2,209945.1,3.7648,
+cla_syrfsx_extended,LAPACK auxiliary,128,ok,24730862.0,4535936.0,0.1834,
+cla_syrpvgrw,LAPACK auxiliary,128,ok,18013.8,46290.1,2.5697,
+cla_wwaddw,LAPACK auxiliary,128,untimed,40.9,49.1,,under 50 ns (41 / 49 ns): below timer resolution
+clabrd,LAPACK auxiliary,128,ok,581710.0,630922.2,1.0846,
+clacgv,LAPACK auxiliary,128,untimed,17.5,14.1,,under 50 ns (18 / 14 ns): below timer resolution
+clacn2,LAPACK auxiliary,128,mismatch,1899.0,297.4,,"checksums differ (Fortran 2.224938e+02, Rust 1.194939e+02)"
+clacp2,LAPACK auxiliary,128,ok,5275.0,8289.2,1.5714,
+clacpy,LAPACK auxiliary,128,ok,6671.3,6744.6,1.0110,
+clacrm,LAPACK auxiliary,128,ok,183579.7,411718.8,2.2427,
+clacrt,LAPACK auxiliary,128,ok,102.0,209.7,2.0559,
+cladiv,LAPACK auxiliary,128,untimed,22.4,5.4,,under 50 ns (22 / 5 ns): below timer resolution
+claed0,LAPACK auxiliary,128,failed,94333.7,0.0,,Rust crash(101): thread 'main' (2397678) panicked at lapack-rs/src/laed0.rs:779:49:
+claed7,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+claed8,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+claesy,LAPACK auxiliary,128,untimed,107.5,48.8,,under 50 ns (108 / 49 ns): below timer resolution
+claev2,LAPACK auxiliary,128,untimed,33.1,12.4,,under 50 ns (33 / 12 ns): below timer resolution
+clagge,LAPACK auxiliary,128,ok,2281825.0,114418108.0,50.1432,
+claghe,LAPACK auxiliary,128,ok,1109192.5,85337559.0,76.9367,
+clags2,LAPACK auxiliary,128,untimed,50.8,48.1,,under 50 ns (51 / 48 ns): below timer resolution
+clagsy,LAPACK auxiliary,128,ok,1097736.0,57497116.0,52.3779,
+clagtm,LAPACK auxiliary,128,untimed,3.2,4.1,,under 50 ns (3 / 4 ns): below timer resolution
+clahef,LAPACK auxiliary,128,ok,65312.3,79932.0,1.2238,
+clahef_aa,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): free(): invalid next size (normal)
+clahef_rk,LAPACK auxiliary,128,ok,65343.7,79950.5,1.2235,
+clahef_rook,LAPACK auxiliary,128,ok,69328.4,187710.5,2.7076,
+clahqr,LAPACK auxiliary,128,ok,3118299.0,3911011.0,1.2542,
+clahr2,LAPACK auxiliary,128,ok,243160.1,761817.0,3.1330,
+claic1,LAPACK auxiliary,128,untimed,30.3,5.4,,under 50 ns (30 / 5 ns): below timer resolution
+clakf2,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): munmap_chunk(): invalid pointer
+clall2,LAPACK auxiliary,128,ok,113092.8,4553630.0,40.2645,
+clallm,LAPACK auxiliary,128,ok,110495.2,4762262.0,43.0993,
+clallm_blocked,LAPACK auxiliary,128,ok,108960.3,3030975.0,27.8172,
+clallm_recursive,LAPACK auxiliary,128,ok,110815.9,4870726.0,43.9533,
+clals0,LAPACK auxiliary,0,failed,0.0,4.5,,Fortran crash(0)
+clalsa,LAPACK auxiliary,0,failed,0.0,4155991.0,,Fortran crash(0)
+clalsd,LAPACK auxiliary,128,ok,106894.5,136394759.0,1275.9755,
+clamswlq,LAPACK auxiliary,128,ok,865301.7,2623567.0,3.0320,
+clamtsqr,LAPACK auxiliary,128,ok,823717.0,2208437.0,2.6811,
+clangb,LAPACK auxiliary,128,ok,4887.5,4679.4,0.9574,
+clange,LAPACK auxiliary,128,ok,36014.5,36475.2,1.0128,
+clangt,LAPACK auxiliary,128,ok,717.2,628.4,0.8762,
+clanhb,LAPACK auxiliary,128,ok,4173.5,3153.2,0.7555,
+clanhe,LAPACK auxiliary,128,ok,19081.8,20887.1,1.0946,
+clanhf,LAPACK auxiliary,128,ok,19520.1,25500.2,1.3064,
+clanhp,LAPACK auxiliary,128,ok,18519.3,17799.2,0.9611,
+clanhs,LAPACK auxiliary,128,ok,20690.9,23123.8,1.1176,
+clanht,LAPACK auxiliary,128,ok,554.5,449.3,0.8103,
+clansb,LAPACK auxiliary,128,ok,5048.7,4228.5,0.8375,
+clansp,LAPACK auxiliary,128,ok,18640.4,18068.6,0.9693,
+clansy,LAPACK auxiliary,128,ok,19336.0,21019.6,1.0871,
+clantb,LAPACK auxiliary,128,ok,3650.6,2961.8,0.8113,
+clantp,LAPACK auxiliary,128,ok,18974.8,23228.7,1.2242,
+clantr,LAPACK auxiliary,128,ok,19431.1,19752.7,1.0166,
+clapll,LAPACK auxiliary,128,ok,501.7,781.7,1.5581,
+clapmr,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran timeout
+clapmt,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+claqhb,LAPACK auxiliary,128,untimed,7.8,2.2,,under 50 ns (8 / 2 ns): below timer resolution
+claqhp,LAPACK auxiliary,128,untimed,8.7,2.3,,under 50 ns (9 / 2 ns): below timer resolution
+claqp2,LAPACK auxiliary,128,untimed,7.5,11.1,,under 50 ns (8 / 11 ns): below timer resolution
+claqp2rk,LAPACK auxiliary,128,untimed,17.5,11.4,,under 50 ns (18 / 11 ns): below timer resolution
+claqp3rk,LAPACK auxiliary,128,untimed,17.3,12.4,,under 50 ns (17 / 12 ns): below timer resolution
+claqps,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(0)
+claqr0,LAPACK auxiliary,128,ok,3021706.0,46939329.0,15.5340,
+claqr1,LAPACK auxiliary,128,untimed,2.1,1.0,,under 50 ns (2 / 1 ns): below timer resolution
+claqr2,LAPACK auxiliary,128,ok,8944.1,10970.1,1.2265,
+claqr3,LAPACK auxiliary,128,ok,8825.5,10944.3,1.2401,
+claqr4,LAPACK auxiliary,128,ok,3036174.0,46447213.0,15.2979,
+claqr5,LAPACK auxiliary,128,ok,2932248.0,3814018.0,1.3007,
+claqsb,LAPACK auxiliary,128,untimed,8.4,2.4,,under 50 ns (8 / 2 ns): below timer resolution
+claqsp,LAPACK auxiliary,128,untimed,8.4,2.4,,under 50 ns (8 / 2 ns): below timer resolution
+clar1v,LAPACK auxiliary,128,ok,107.9,84.8,0.7859,
+clar2v,LAPACK auxiliary,128,ok,541.1,1012.1,1.8704,
+clarcm,LAPACK auxiliary,128,ok,182316.7,347844.7,1.9079,
+clarf,LAPACK auxiliary,128,ok,12533.8,17159.6,1.3691,
+clarf1f,LAPACK auxiliary,128,ok,13142.7,25769.4,1.9607,
+clarf1l,LAPACK auxiliary,128,ok,12980.6,25518.1,1.9659,
+clarfb,LAPACK auxiliary,128,ok,885643.3,2793758.0,3.1545,
+clarfg,LAPACK auxiliary,128,ok,193.9,161.7,0.8339,
+clarfgp,LAPACK auxiliary,128,ok,198.7,171.3,0.8621,
+clarft,LAPACK auxiliary,128,ok,233879.1,630040.8,2.6939,
+clarft_lvl2,LAPACK auxiliary,128,ok,249696.2,721969.0,2.8914,
+clarfx,LAPACK auxiliary,128,ok,12266.0,17147.3,1.3980,
+clarfy,LAPACK auxiliary,128,ok,14854.0,17474.0,1.1764,
+clarge,LAPACK auxiliary,128,ok,1586341.0,85847910.0,54.1169,
+clargv,LAPACK auxiliary,128,ok,515.6,483.1,0.9370,
+clarnd,LAPACK auxiliary,128,untimed,8.7,7.5,,under 50 ns (9 / 8 ns): below timer resolution
+clarnv,LAPACK auxiliary,128,ok,1261.2,923.8,0.7325,
+claror,LAPACK auxiliary,128,ok,978642.0,4379864.0,4.4755,
+clarot,LAPACK auxiliary,128,failed,55.3,0.0,,Rust crash(101): thread 'main' (2441296) panicked at lapack-rs/src/larot.rs:625:57:
+clarrv,LAPACK auxiliary,128,ok,754.9,2147.9,2.8453,
+clarscl2,LAPACK auxiliary,128,ok,8601.3,5069.0,0.5893,
+clartv,LAPACK auxiliary,128,ok,577.0,926.4,1.6055,
+clarz,LAPACK auxiliary,128,ok,13320.9,26639.9,1.9999,
+clarzb,LAPACK auxiliary,0,failed,0.0,4.5,,Fortran crash(0)
+clarzt,LAPACK auxiliary,0,failed,0.0,2.4,,Fortran crash(0)
+clascl2,LAPACK auxiliary,128,ok,5686.6,4674.5,0.8220,
+claset,LAPACK auxiliary,128,ok,3257.3,3922.7,1.2043,
+clasr,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(0)
+claswlq,LAPACK auxiliary,128,ok,909875.7,2169573.0,2.3845,
+claswp,LAPACK auxiliary,128,untimed,28.7,8.5,,under 50 ns (29 / 8 ns): below timer resolution
+clasyf,LAPACK auxiliary,128,ok,67648.0,80529.2,1.1904,
+clasyf_aa,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): double free or corruption (!prev)
+clasyf_rk,LAPACK auxiliary,128,ok,65269.6,79952.9,1.2250,
+clasyf_rook,LAPACK auxiliary,128,ok,65419.0,80193.4,1.2258,
+clatbs,LAPACK auxiliary,128,ok,1790.9,2404.7,1.3427,
+clatdf,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+clatm1,LAPACK auxiliary,0,failed,0.0,2.0,,Fortran crash(0)
+clatm2,LAPACK auxiliary,128,failed,13.5,0.0,,Rust crash(101): thread 'main' (2441300) panicked at lapack-rs/src/latm2.rs:528:18:
+clatm3,LAPACK auxiliary,128,untimed,5.5,4.4,,under 50 ns (6 / 4 ns): below timer resolution
+clatm5,LAPACK auxiliary,128,ok,2828995.0,3645562.0,1.2886,
+clatm6,LAPACK auxiliary,128,ok,73216.8,103161.1,1.4090,
+clatme,LAPACK auxiliary,0,failed,0.0,22.0,,Fortran crash(0)
+clatmr,LAPACK auxiliary,128,ok,112746.7,1156587.0,10.2583,
+clatms,LAPACK auxiliary,128,ok,1960244.5,165253103.0,84.3023,
+clatmt,LAPACK auxiliary,128,ok,1961066.5,164721513.0,83.9959,
+clatrd,LAPACK auxiliary,128,ok,230304.6,428553.0,1.8608,
+clatrs,LAPACK auxiliary,128,ok,9252.7,13320.9,1.4397,
+clatrs3,LAPACK auxiliary,128,ok,52978.6,172317.7,3.2526,
+clatrz,LAPACK auxiliary,128,ok,110.9,104.3,0.9405,
+clatsqr,LAPACK auxiliary,128,ok,637116.5,1593784.5,2.5016,
+claunhr_col_getrfnp,LAPACK auxiliary,128,ok,222032.2,407749.4,1.8364,
+claunhr_col_getrfnp2,LAPACK auxiliary,128,ok,222376.3,420900.0,1.8927,
+clauu2,LAPACK auxiliary,128,ok,151239.3,388569.5,2.5692,
+clauum,LAPACK auxiliary,128,ok,157260.2,346956.3,2.2063,
+clauum_blocked,LAPACK auxiliary,128,ok,159376.1,357669.8,2.2442,
+clauum_recursive,LAPACK auxiliary,128,ok,152487.0,359300.2,2.3563,
+cpbcon,LAPACK SPD band (pb),128,ok,23130.2,23571.9,1.0191,
+cpbequ,LAPACK SPD band (pb),128,ok,122.8,232.8,1.8958,
+cpbrfs,LAPACK SPD band (pb),128,ok,212335.6,186773.4,0.8796,
+cpbstf,LAPACK SPD band (pb),128,ok,3731.0,13092.8,3.5092,
+cpbsv,LAPACK SPD band (pb),128,ok,27510.5,30442.0,1.1066,
+cpbsvx,LAPACK SPD band (pb),128,ok,268527.9,250629.2,0.9333,
+cpbtf2,LAPACK SPD band (pb),128,ok,3287.8,10408.3,3.1657,
+cpbtrf,LAPACK SPD band (pb),128,ok,3330.3,10025.8,3.0105,
+cpbtrs,LAPACK SPD band (pb),128,ok,24257.5,20441.8,0.8427,
+cpftrf,LAPACK RFP (pf),128,failed,33.9,4883.3,,info Fortran=1 Rust=1
+cpftri,LAPACK RFP (pf),128,ok,252591.8,580966.0,2.3000,
+cpftrs,LAPACK RFP (pf),128,ok,64822.7,94606.6,1.4595,
+cpocon,LAPACK SPD/HPD (po),128,ok,58304.0,65132.6,1.1171,
+cporfs,LAPACK SPD/HPD (po),128,ok,514505.8,1035589.0,2.0128,
+cporfsx,LAPACK SPD/HPD (po),128,ok,76769.3,611758.8,7.9688,
+cposv,LAPACK SPD/HPD (po),128,ok,166976.6,362624.4,2.1717,
+cposvx,LAPACK SPD/HPD (po),128,ok,876700.0,1736282.5,1.9805,
+cposvxx,LAPACK SPD/HPD (po),128,ok,245266.0,1293710.0,5.2747,
+cpotf2,LAPACK SPD/HPD (po),128,ok,132908.8,205257.2,1.5443,
+cpotrf,LAPACK SPD/HPD (po),128,ok,110279.3,256937.2,2.3299,
+cpotrf2,LAPACK SPD/HPD (po),128,ok,108461.0,248068.1,2.2872,
+cpotri,LAPACK SPD/HPD (po),128,ok,261970.5,572242.0,2.1844,
+cpotrs,LAPACK SPD/HPD (po),128,ok,58569.1,113471.9,1.9374,
+cppequ,LAPACK SPD packed (pp),128,ok,430.3,308.6,0.7172,
+cpprfs,LAPACK SPD packed (pp),128,ok,605795.0,815885.7,1.3468,
+cppsv,LAPACK SPD packed (pp),128,ok,173527.4,224517.0,1.2938,
+cppsvx,LAPACK SPD packed (pp),128,ok,956693.7,1291640.5,1.3501,
+cpptrf,LAPACK SPD packed (pp),128,ok,99921.0,139584.7,1.3970,
+cpptri,LAPACK SPD packed (pp),128,ok,277543.7,717022.7,2.5835,
+cpptrs,LAPACK SPD packed (pp),128,ok,74038.6,85808.2,1.1590,
+cpstf2,LAPACK other,128,ok,142916.9,265794.0,1.8598,
+cpstrf,LAPACK other,128,ok,145775.8,214562.8,1.4719,
+cpteqr,LAPACK SPD tridiagonal (pt),128,ok,894730.7,1812616.0,2.0259,
+cptrfs,LAPACK SPD tridiagonal (pt),128,ok,18460.3,25103.2,1.3598,
+cptsv,LAPACK SPD tridiagonal (pt),128,ok,4438.9,8253.6,1.8594,
+cptsvx,LAPACK SPD tridiagonal (pt),128,ok,23493.2,33650.5,1.4324,
+cpttrf,LAPACK SPD tridiagonal (pt),128,ok,554.4,657.8,1.1865,
+cpttrs,LAPACK SPD tridiagonal (pt),128,ok,3864.5,7613.6,1.9701,
+cptts2,LAPACK SPD tridiagonal (pt),128,ok,3803.7,7623.2,2.0042,
+crot,BLAS level 1,100000,ok,79720.0,58796.4,0.7375,
+crscl,LAPACK other,128,untimed,37.4,25.8,,under 50 ns (37 / 26 ns): below timer resolution
+cscal,BLAS level 1,100000,ok,31633.8,33509.9,1.0593,
+cspcon,LAPACK symmetric packed (sp),128,ok,41269.7,203712.4,4.9361,
+cspmv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+cspr,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+csprfs,LAPACK symmetric packed (sp),128,ok,491182.4,2200692.0,4.4804,
+cspsv,LAPACK symmetric packed (sp),128,ok,155351.5,482666.4,3.1069,
+cspsvx,LAPACK symmetric packed (sp),128,ok,793971.0,3273280.0,4.1227,
+csptrf,LAPACK symmetric packed (sp),128,ok,111685.8,355753.7,3.1853,
+csptri,LAPACK symmetric packed (sp),128,ok,208023.5,529035.8,2.5432,
+csptrs,LAPACK symmetric packed (sp),128,ok,44494.0,165416.3,3.7177,
+csrot,BLAS level 1,100000,ok,83177.0,57926.8,0.6964,
+csrscl,LAPACK other,128,untimed,25.3,23.4,,under 50 ns (25 / 23 ns): below timer resolution
+csscal,BLAS level 1,100000,ok,37065.0,38188.9,1.0303,
+cstedc,LAPACK symmetric tridiagonal (st),64,ok,23812.3,44708.7,1.8775,
+cstein,LAPACK symmetric tridiagonal (st),0,failed,0.0,23.7,,Fortran crash(0)
+cstemr,LAPACK symmetric tridiagonal (st),64,ok,118814.2,163527.8,1.3763,
+csteqr,LAPACK symmetric tridiagonal (st),64,ok,153970.9,307493.0,1.9971,
+cswap,BLAS level 1,100000,ok,68826.1,70850.8,1.0294,
+csycon,LAPACK symmetric (sy),128,ok,44266.2,196848.5,4.4469,
+csycon_3,LAPACK symmetric (sy),128,ok,40642.8,78450.6,1.9302,
+csycon_rook,LAPACK symmetric (sy),128,ok,43895.9,193205.5,4.4014,
+csymm,BLAS level 3,200,ok,2170546.0,4344868.0,2.0017,
+csymv,BLAS level 2,1000,ok,442311.2,631318.0,1.4273,
+csyr,BLAS level 2,1000,ok,385513.1,393861.9,1.0217,
+csyr2k,BLAS level 3,200,ok,2009402.0,1512963.0,0.7529,
+csyrfs,LAPACK symmetric (sy),128,ok,492464.8,2152561.0,4.3710,
+csyrfsx,LAPACK symmetric (sy),128,ok,62559.4,388646.5,6.2124,
+csyrk,BLAS level 3,200,ok,1058372.5,938122.3,0.8864,
+csysv,LAPACK symmetric (sy),128,ok,203278.9,302540.9,1.4883,
+csysv_aa,LAPACK symmetric (sy),128,ok,205037.8,404920.2,1.9749,
+csysv_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,8.8,,Fortran crash(0)
+csysv_rk,LAPACK symmetric (sy),128,ok,173877.2,290030.1,1.6680,
+csysv_rook,LAPACK symmetric (sy),128,ok,169775.1,373396.0,2.1994,
+csysvx,LAPACK symmetric (sy),128,ok,887891.0,3602110.0,4.0569,
+csysvxx,LAPACK symmetric (sy),128,ok,248208.4,1783697.0,7.1863,
+csyswapr,LAPACK symmetric (sy),128,ok,318.7,752.4,2.3608,
+csytf2,LAPACK symmetric (sy),128,ok,113367.6,339018.0,2.9904,
+csytf2_rk,LAPACK symmetric (sy),128,ok,109217.1,334651.3,3.0641,
+csytf2_rook,LAPACK symmetric (sy),128,ok,114770.7,328465.3,2.8619,
+csytrf,LAPACK symmetric (sy),128,ok,129753.5,210536.2,1.6226,
+csytrf_aa,LAPACK symmetric (sy),128,ok,154883.0,305519.3,1.9726,
+csytrf_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,7.1,,Fortran crash(0)
+csytrf_rk,LAPACK symmetric (sy),128,ok,125638.3,211557.0,1.6839,
+csytrf_rook,LAPACK symmetric (sy),128,ok,129160.6,211042.1,1.6340,
+csytri,LAPACK symmetric (sy),128,ok,215527.7,531876.0,2.4678,
+csytri2,LAPACK symmetric (sy),128,ok,289200.0,682324.0,2.3593,
+csytri2x,LAPACK symmetric (sy),128,ok,322349.6,676730.3,2.0994,
+csytri_3,LAPACK symmetric (sy),128,ok,272884.9,684274.3,2.5076,
+csytri_3x,LAPACK symmetric (sy),128,ok,317341.4,651343.2,2.0525,
+csytri_rook,LAPACK symmetric (sy),128,ok,215566.7,518320.5,2.4045,
+csytrs,LAPACK symmetric (sy),128,ok,44789.1,162112.8,3.6195,
+csytrs2,LAPACK symmetric (sy),128,ok,80224.6,93900.4,1.1705,
+csytrs_3,LAPACK symmetric (sy),128,ok,48723.4,105382.0,2.1629,
+csytrs_aa,LAPACK symmetric (sy),128,ok,55992.9,88269.8,1.5764,
+csytrs_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,4.2,,Fortran crash(0)
+csytrs_rook,LAPACK symmetric (sy),128,ok,44716.0,152578.6,3.4122,
+ctbcon,LAPACK triangular band (tb),128,ok,16670.0,15772.5,0.9462,
+ctbmv,BLAS level 2,1000,ok,13723.1,21898.6,1.5957,
+ctbrfs,LAPACK triangular band (tb),128,ok,111062.2,83615.2,0.7529,
+ctbsv,BLAS level 2,1000,ok,14334.6,14532.5,1.0138,
+ctbtrs,LAPACK triangular band (tb),128,ok,10378.2,10748.9,1.0357,
+ctfsm,LAPACK RFP (tf),128,ok,495199.5,556532.5,1.1239,
+ctftri,LAPACK RFP (tf),128,ok,124683.4,267732.6,2.1473,
+ctfttp,LAPACK RFP (tf),128,ok,4387.7,11157.2,2.5428,
+ctfttr,LAPACK RFP (tf),128,ok,7192.9,12893.4,1.7925,
+ctgex2,LAPACK generalized (pencil) (tg),128,failed,1051.2,0.0,,Rust crash(101): thread 'main' (2401957) panicked at lapack-rs/src/tgex2.rs:1271:28:
+ctgexc,LAPACK generalized (pencil) (tg),128,untimed,6.1,4.3,,under 50 ns (6 / 4 ns): below timer resolution
+ctgsy2,LAPACK generalized (pencil) (tg),128,failed,4028061.0,4655862.0,,info Fortran=2 Rust=2
+ctgsyl,LAPACK generalized (pencil) (tg),128,failed,8585688.0,57823696.0,,info Fortran=2 Rust=2
+ctplqt,LAPACK triangular packed (tp),128,ok,1080413.0,1712978.5,1.5855,
+ctplqt2,LAPACK triangular packed (tp),128,ok,1076571.0,2674564.0,2.4843,
+ctpmlqt,LAPACK triangular packed (tp),128,ok,1173658.5,1885894.0,1.6069,
+ctpmqrt,LAPACK triangular packed (tp),128,ok,875387.3,1428072.5,1.6314,
+ctpmv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+ctpqrt,LAPACK triangular packed (tp),128,ok,391612.2,831110.7,2.1223,
+ctpqrt2,LAPACK triangular packed (tp),128,ok,540780.2,1926305.0,3.5621,
+ctprfb,LAPACK triangular packed (tp),128,ok,1007842.0,1345056.5,1.3346,
+ctprfs,LAPACK triangular packed (tp),128,ok,272576.8,264049.9,0.9687,
+ctpsv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+ctptri,LAPACK triangular packed (tp),128,ok,130062.9,253437.0,1.9486,
+ctptrs,LAPACK triangular packed (tp),128,ok,22140.2,25733.0,1.1623,
+ctpttf,LAPACK triangular packed (tp),128,ok,4158.2,11519.7,2.7704,
+ctpttr,LAPACK triangular packed (tp),128,ok,5116.5,6514.0,1.2731,
+ctrcon,LAPACK triangular (tr),128,ok,49510.9,54166.2,1.0940,
+ctrexc,LAPACK triangular (tr),0,failed,0.0,2.2,,Fortran crash(0)
+ctrmm,BLAS level 3,200,ok,1073210.0,939020.7,0.8750,
+ctrmv,BLAS level 2,1000,ok,390865.7,365714.0,0.9357,
+ctrrfs,LAPACK triangular (tr),128,ok,272080.9,260204.8,0.9564,
+ctrsm,BLAS level 3,200,ok,1236046.5,1022174.0,0.8270,
+ctrsv,BLAS level 2,1000,ok,352991.1,365157.3,1.0345,
+ctrsyl,LAPACK triangular (tr),128,ok,2820228.0,1740200.0,0.6170,
+ctrsyl3,LAPACK triangular (tr),128,ok,2035461.0,7018499.0,3.4481,
+ctrti2,LAPACK triangular (tr),128,ok,130134.9,214601.6,1.6491,
+ctrtri,LAPACK triangular (tr),128,ok,114383.6,225884.0,1.9748,
+ctrtrs,LAPACK triangular (tr),128,ok,24177.9,21396.8,0.8850,
+ctrttf,LAPACK triangular (tr),128,ok,7046.9,12700.2,1.8022,
+ctrttp,LAPACK triangular (tr),128,ok,5544.6,6145.4,1.1084,
+ctzrzf,LAPACK other,128,ok,101.0,127.4,1.2614,
+cunbdb,LAPACK unitary (un),0,failed,0.0,5.4,,Fortran crash(0)
+cunbdb1,LAPACK unitary (un),0,failed,0.0,3.9,,Fortran crash(0)
+cunbdb2,LAPACK unitary (un),0,failed,0.0,3.3,,Fortran crash(0)
+cunbdb3,LAPACK unitary (un),128,ok,496156.2,1882327.5,3.7938,
+cunbdb4,LAPACK unitary (un),128,ok,428350.0,5050546.0,11.7907,
+cunbdb5,LAPACK unitary (un),0,failed,0.0,0.0,,Fortran crash(signal)
+cunbdb6,LAPACK unitary (un),0,failed,0.0,0.0,,Fortran crash(signal)
+cuncsd,LAPACK unitary (un),128,ok,428282.0,5896518.0,13.7678,
+cuncsd2by1,LAPACK unitary (un),128,ok,199.8,705.5,3.5310,
+cung2l,LAPACK unitary (un),128,ok,473515.2,1137706.0,2.4027,
+cung2r,LAPACK unitary (un),128,ok,473994.0,1139509.5,2.4041,
+cungbr,LAPACK unitary (un),128,ok,473950.0,1189428.5,2.5096,
+cunghr,LAPACK unitary (un),128,ok,464060.8,1194313.0,2.5736,
+cungl2,LAPACK unitary (un),128,ok,439280.8,867081.7,1.9739,
+cunglq,LAPACK unitary (un),128,ok,439226.6,880864.3,2.0055,
+cungql,LAPACK unitary (un),128,ok,474394.8,1146272.5,2.4163,
+cungqr,LAPACK unitary (un),128,ok,475312.6,1159502.0,2.4395,
+cungr2,LAPACK unitary (un),128,ok,435826.4,846242.7,1.9417,
+cungrq,LAPACK unitary (un),128,ok,452245.2,846610.0,1.8720,
+cungtr,LAPACK unitary (un),128,ok,463979.2,1174094.5,2.5305,
+cungtsqr,LAPACK unitary (un),0,failed,0.0,1.8,,Fortran crash(0)
+cungtsqr_row,LAPACK unitary (un),0,failed,0.0,2.5,,Fortran crash(0)
+cunhr_col,LAPACK unitary (un),128,ok,241364.2,482888.8,2.0007,
+cunm22,LAPACK unitary (un),128,ok,487116.8,707177.7,1.4518,
+cunm2l,LAPACK unitary (un),128,ok,729817.0,1865030.0,2.5555,
+cunm2r,LAPACK unitary (un),128,ok,732341.7,1889316.0,2.5798,
+cunmbr,LAPACK unitary (un),128,ok,903884.7,2395007.0,2.6497,
+cunmhr,LAPACK unitary (un),128,ok,884765.3,2329183.0,2.6325,
+cunml2,LAPACK unitary (un),128,ok,1133558.0,1926450.5,1.6995,
+cunmlq,LAPACK unitary (un),128,ok,1105541.0,2323052.0,2.1013,
+cunmql,LAPACK unitary (un),128,ok,882904.7,2315368.0,2.6224,
+cunmqr,LAPACK unitary (un),128,ok,882113.7,2312933.0,2.6220,
+cunmr2,LAPACK unitary (un),128,ok,1149759.0,1865486.0,1.6225,
+cunmr3,LAPACK unitary (un),128,failed,2639197.0,0.0,,Rust crash(101): thread 'main' (2402918) panicked at lapack-rs/src/helpers/blocks.rs:40:34:
+cunmrq,LAPACK unitary (un),128,ok,1132787.0,2288737.0,2.0204,
+cunmrz,LAPACK unitary (un),128,failed,2412320.0,0.0,,Rust crash(101): thread 'main' (2402922) panicked at lapack-rs/src/helpers/blocks.rs:40:34:
+cunmtr,LAPACK unitary (un),128,ok,885062.7,2247380.0,2.5392,
+cupgtr,LAPACK unitary packed (up),128,ok,463867.0,1217721.5,2.6252,
+cupmtr,LAPACK unitary packed (up),128,failed,724707.9,0.0,,Rust crash(101): thread 'main' (2402984) panicked at lapack-rs/src/helpers/blocks.rs:176:36:
+dasum,BLAS level 1,100000,ok,38191.1,37727.9,0.9879,
+daxpby,BLAS level 1,100000,ok,57128.0,56162.4,0.9831,
+daxpy,BLAS level 1,100000,ok,53878.9,56281.8,1.0446,
+dbbcsd,LAPACK other,0,failed,0.0,6.9,,Fortran crash(0)
+dbdsdc,LAPACK bidiagonal (bd),64,mismatch,77227.3,185229.9,,"checksums differ (Fortran 8.028500e+02, Rust 7.869339e+02)"
+dbdsqr,LAPACK bidiagonal (bd),64,ok,282151.0,745700.0,2.6429,
+dbdsvdmr3,LAPACK bidiagonal (bd),0,failed,0.0,11.6,,Fortran crash(0)
+dbdsvdmr3_work,LAPACK bidiagonal (bd),0,failed,0.0,10.9,,Fortran crash(0)
+dbdsvdx,LAPACK bidiagonal (bd),0,failed,0.0,9.0,,Fortran crash(0)
+dbdtgk,LAPACK bidiagonal (bd),0,failed,0.0,0.0,,Fortran crash(signal): corrupted size vs. prev_size
+dcabs1,BLAS level 1,100000,untimed,1.3,0.4,,under 50 ns (1 / 0 ns): below timer resolution
+dcopy,BLAS level 1,100000,ok,55039.4,55151.1,1.0020,
+ddisna,LAPACK other,0,failed,0.0,49.1,,Fortran crash(0)
+ddot,BLAS level 1,100000,ok,41465.8,42584.7,1.0270,
+dgbbrd,LAPACK general band (gb),64,ok,132359.8,2333695097.0,17631.4493,
+dgbcon,LAPACK general band (gb),128,ok,10574.5,21113.4,1.9966,
+dgbmv,BLAS level 2,1000,ok,11111.3,29044.8,2.6140,
+dgbrfs,LAPACK general band (gb),128,ok,102295.6,400062.8,3.9109,
+dgbrfsx,LAPACK general band (gb),128,ok,13010.8,568849.4,43.7213,
+dgbsv,LAPACK general band (gb),128,ok,11016.0,33458.3,3.0372,
+dgbsvx,LAPACK general band (gb),128,ok,171127.0,576525.0,3.3690,
+dgbsvxx,LAPACK general band (gb),128,ok,27414.9,394118.7,14.3761,
+dgbtf2,LAPACK general band (gb),128,ok,2580.7,14489.0,5.6144,
+dgbtrf,LAPACK general band (gb),128,ok,2577.8,14270.8,5.5360,
+dgbtrs,LAPACK general band (gb),128,ok,8187.8,18890.8,2.3072,
+dgebak,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+dgebal,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+dgebd2,LAPACK general (ge),128,ok,403132.8,1546405.0,3.8360,
+dgebrd,LAPACK general (ge),64,ok,52117.1,200418.2,3.8455,
+dgecon,LAPACK general (ge),128,ok,22471.9,67358.3,2.9974,
+dgeev,LAPACK general (ge),64,ok,490217.8,1519440.0,3.0995,
+dgeevx,LAPACK general (ge),64,ok,485586.5,1485506.0,3.0592,
+dgehd2,LAPACK general (ge),128,ok,441212.4,1636550.0,3.7092,
+dgehrd,LAPACK general (ge),64,ok,54904.2,215782.2,3.9302,
+dgelq,LAPACK general (ge),0,failed,0.0,34.6,,Fortran crash(0)
+dgelq2,LAPACK general (ge),128,ok,162500.5,556442.2,3.4242,
+dgelqf,LAPACK general (ge),128,ok,163722.3,551776.0,3.3702,
+dgelqt,LAPACK general (ge),128,ok,330752.5,1704638.0,5.1538,
+dgelqt3,LAPACK general (ge),128,ok,336413.1,1669562.5,4.9628,
+dgels,LAPACK general (ge),128,ok,347403.8,1398236.5,4.0248,
+dgelsd,LAPACK general (ge),64,ok,253533.4,10770610.0,42.4820,
+dgelss,LAPACK general (ge),64,ok,445392.2,1544201.5,3.4671,
+dgelst,LAPACK general (ge),128,ok,336789.0,2374118.0,7.0493,
+dgelsy,LAPACK general (ge),64,failed,68111.0,6395877.0,,info Fortran=0 Rust=64
+dgemlq,LAPACK general (ge),0,failed,0.0,49.8,,Fortran crash(0)
+dgemlqt,LAPACK general (ge),128,ok,381416.2,2593741.0,6.8003,
+dgemm,BLAS level 3,200,ok,623641.5,964058.0,1.5459,
+dgemmtr,BLAS level 3,200,ok,379099.6,547929.0,1.4453,
+dgemqr,LAPACK general (ge),0,failed,0.0,51.3,,Fortran crash(0)
+dgemqrt,LAPACK general (ge),128,ok,353742.3,1918801.0,5.4243,
+dgemv,BLAS level 2,1000,ok,326924.1,227538.9,0.6960,
+dgeql2,LAPACK general (ge),128,ok,236726.7,949851.0,4.0124,
+dgeqlf,LAPACK general (ge),128,ok,237584.9,962347.7,4.0505,
+dgeqp3,LAPACK general (ge),128,ok,280294.7,1092541.0,3.8978,
+dgeqp3rk,LAPACK general (ge),128,ok,292662.3,1323866.5,4.5235,
+dgeqr,LAPACK general (ge),0,failed,0.0,34.5,,Fortran crash(0)
+dgeqr2,LAPACK general (ge),128,ok,243801.2,978475.0,4.0134,
+dgeqr2p,LAPACK general (ge),128,ok,245841.5,957677.5,3.8955,
+dgeqrf,LAPACK general (ge),128,ok,251688.8,991005.0,3.9374,
+dgeqrfp,LAPACK general (ge),128,ok,245885.0,959492.7,3.9022,
+dgeqrt,LAPACK general (ge),128,ok,269836.6,1344796.0,4.9837,
+dgeqrt2,LAPACK general (ge),128,ok,344214.5,1710870.0,4.9704,
+dgeqrt3,LAPACK general (ge),128,ok,369687.5,1292638.0,3.4966,
+dger,BLAS level 2,1000,ok,366950.2,358616.9,0.9773,
+dgerfs,LAPACK general (ge),128,ok,235221.6,617622.2,2.6257,
+dgerfsx,LAPACK general (ge),128,ok,34479.8,292801.2,8.4920,
+dgerq2,LAPACK general (ge),128,ok,152305.2,536549.8,3.5229,
+dgerqf,LAPACK general (ge),128,ok,152244.8,526122.5,3.4558,
+dgesc2,LAPACK general (ge),128,ok,10564.7,25132.5,2.3789,
+dgesdd,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+dgesv,LAPACK general (ge),64,ok,22956.1,40626.9,1.7698,
+dgesvd,LAPACK general (ge),64,ok,498881.2,1597241.0,3.2016,
+dgesvdmr3,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+dgesvdq,LAPACK general (ge),0,failed,0.0,27.4,,Fortran crash(0)
+dgesvdx,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+dgesvj,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+dgesvx,LAPACK general (ge),64,ok,125780.7,257409.5,2.0465,
+dgesvxx,LAPACK general (ge),128,ok,134448.1,1087276.3,8.0870,
+dgetc2,LAPACK general (ge),128,ok,998549.5,1160218.5,1.1619,
+dgetf2,LAPACK general (ge),128,ok,89049.0,112560.3,1.2640,
+dgetrf,LAPACK general (ge),64,ok,16030.7,33582.1,2.0949,
+dgetrf2,LAPACK general (ge),128,ok,88685.2,150357.3,1.6954,
+dgetri,LAPACK general (ge),128,ok,150813.1,766622.7,5.0833,
+dgetrs,LAPACK general (ge),128,ok,19581.4,47727.6,2.4374,
+dgetsls,LAPACK general (ge),128,ok,337169.5,1681014.0,4.9857,
+dgetsqrhrt,LAPACK general (ge),0,failed,0.0,3.0,,Fortran crash(0)
+dggbak,LAPACK generalized (gg),0,failed,0.0,0.0,,Fortran crash(0)
+dggbal,LAPACK generalized (gg),0,failed,0.0,0.0,,Fortran crash(0)
+dggev,LAPACK generalized (gg),64,ok,419603.8,2109149.0,5.0265,
+dggev3,LAPACK generalized (gg),64,ok,495309.8,2150037.0,4.3408,
+dggevx,LAPACK generalized (gg),64,ok,419692.0,2124438.0,5.0619,
+dggglm,LAPACK generalized (gg),64,ok,135711.1,628930.3,4.6343,
+dgghd3,LAPACK generalized (gg),64,ok,250410.0,888011.3,3.5462,
+dgghrd,LAPACK generalized (gg),64,ok,189086.7,955354.7,5.0525,
+dgglse,LAPACK generalized (gg),64,ok,130388.1,624079.8,4.7863,
+dggqrf,LAPACK generalized (gg),128,ok,780999.7,3545893.0,4.5402,
+dggrqf,LAPACK generalized (gg),128,ok,636598.2,2989827.0,4.6966,
+dgsvj0,LAPACK other,128,ok,7226631.0,7852238.0,1.0866,
+dgsvj1,LAPACK other,128,failed,32546244.0,35170944.0,,info Fortran=127 Rust=127
+dgtcon,LAPACK general tridiagonal (gt),128,ok,6928.5,8938.3,1.2901,
+dgtrfs,LAPACK general tridiagonal (gt),128,ok,50145.1,63461.3,1.2656,
+dgtsv,LAPACK general tridiagonal (gt),128,ok,4372.0,7898.8,1.8067,
+dgtsvx,LAPACK general tridiagonal (gt),128,ok,63922.9,77669.2,1.2150,
+dgttrf,LAPACK general tridiagonal (gt),128,ok,712.4,709.8,0.9964,
+dgttrs,LAPACK general tridiagonal (gt),128,ok,6863.0,6448.5,0.9396,
+dgtts2,LAPACK general tridiagonal (gt),128,ok,6131.7,7812.5,1.2741,
+dhgeqz,LAPACK other,64,ok,626276.2,1248525.0,1.9936,
+dhseqr,LAPACK Hessenberg (hs),64,ok,303857.6,523688.2,1.7235,
+dla_gbrcond,LAPACK auxiliary,128,ok,12283.7,42644.9,3.4717,
+dla_gbrfsx_extended,LAPACK auxiliary,0,failed,0.0,1056964.5,,Fortran crash(0)
+dla_gbrpvgrw,LAPACK auxiliary,128,ok,843.9,1970.3,2.3348,
+dla_gercond,LAPACK auxiliary,128,ok,47129.3,97599.4,2.0709,
+dla_gerfsx_extended,LAPACK auxiliary,0,failed,0.0,5848758.0,,Fortran crash(0)
+dla_gerpvgrw,LAPACK auxiliary,128,ok,7903.2,18361.2,2.3233,
+dla_lin_berr,LAPACK auxiliary,128,ok,1670.8,1626.8,0.9737,
+dla_porcond,LAPACK auxiliary,128,ok,37277.5,80419.5,2.1573,
+dla_porfsx_extended,LAPACK auxiliary,128,ok,12911690.0,5622081.0,0.4354,
+dla_porpvgrw,LAPACK auxiliary,128,ok,9283.4,47291.0,5.0941,
+dla_syrcond,LAPACK auxiliary,128,ok,42197.4,173996.7,4.1234,
+dla_syrfsx_extended,LAPACK auxiliary,128,ok,11692806.0,6170092.0,0.5277,
+dla_syrpvgrw,LAPACK auxiliary,128,ok,17192.8,47284.7,2.7503,
+dla_wwaddw,LAPACK auxiliary,128,untimed,40.4,39.9,,under 50 ns (40 / 40 ns): below timer resolution
+dlabrd,LAPACK auxiliary,128,ok,327117.3,303597.1,0.9281,
+dlacn2,LAPACK auxiliary,128,mismatch,73.1,37.0,,"checksums differ (Fortran 1.577513e+02, Rust 5.950253e+01)"
+dlacpy,LAPACK auxiliary,128,ok,5800.2,6659.6,1.1482,
+dlae2,LAPACK auxiliary,128,untimed,3.9,3.3,,under 50 ns (4 / 3 ns): below timer resolution
+dlaed0,LAPACK auxiliary,128,failed,77342.8,0.0,,Rust crash(101): thread 'main' (2405236) panicked at lapack-rs/src/laed0.rs:435:53:
+dlaed0_br,LAPACK auxiliary,128,ok,78173.5,45496758.0,581.9972,
+dlaed0_merge_pair,LAPACK auxiliary,128,failed,23.5,0.0,,Rust crash(101): thread 'main' (2405264) panicked at lapack-rs/src/stebr.rs:2022:24:
+dlaed1,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+dlaed2,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+dlaed3,LAPACK auxiliary,128,failed,3754.3,5733.5,,info Fortran=1 Rust=1
+dlaed4,LAPACK auxiliary,128,failed,3899.9,5546.6,,info Fortran=1 Rust=1
+dlaed4_br,LAPACK auxiliary,128,failed,3961.6,5561.9,,info Fortran=1 Rust=0
+dlaed7,LAPACK auxiliary,128,failed,4755.3,0.0,,Rust crash(101): thread 'main' (2405341) panicked at lapack-rs/src/laed8.rs:240:26:
+dlaed7_br,LAPACK auxiliary,128,failed,4782.5,0.0,,Rust crash(101): thread 'main' (2405407) panicked at lapack-rs/src/laed8.rs:240:26:
+dlaed8,LAPACK auxiliary,128,failed,2119.7,0.0,,Rust crash(101): thread 'main' (2405415) panicked at lapack-rs/src/laed8.rs:240:26:
+dlaed8_br,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): corrupted size vs. prev_size
+dlaed9,LAPACK auxiliary,128,failed,3511.3,4987.6,,info Fortran=1 Rust=1
+dlaed9_br,LAPACK auxiliary,128,failed,3877.0,5836.8,,info Fortran=1 Rust=1
+dlaeda,LAPACK auxiliary,128,ok,118.2,72.8,0.6159,
+dlaev2,LAPACK auxiliary,128,untimed,10.2,13.3,,under 50 ns (10 / 13 ns): below timer resolution
+dlaexc,LAPACK auxiliary,128,untimed,5.5,4.6,,under 50 ns (6 / 5 ns): below timer resolution
+dlag2,LAPACK auxiliary,128,untimed,17.2,30.7,,under 50 ns (17 / 31 ns): below timer resolution
+dlagge,LAPACK auxiliary,128,ok,860610.0,107359050.0,124.7476,
+dlags2,LAPACK auxiliary,128,untimed,10.0,14.6,,under 50 ns (10 / 15 ns): below timer resolution
+dlagsy,LAPACK auxiliary,128,ok,402473.6,79460828.0,197.4312,
+dlagtf,LAPACK auxiliary,128,ok,702.7,707.2,1.0064,
+dlagtm,LAPACK auxiliary,128,untimed,3.0,3.9,,under 50 ns (3 / 4 ns): below timer resolution
+dlagts,LAPACK auxiliary,0,failed,0.0,3.5,,Fortran crash(0)
+dlagv2,LAPACK auxiliary,128,ok,99.6,96.7,0.9709,
+dlahilb,LAPACK auxiliary,0,failed,0.0,1.6,,Fortran crash(0)
+dlahqr,LAPACK auxiliary,128,ok,1402034.0,2039158.0,1.4544,
+dlahr2,LAPACK auxiliary,128,ok,85117.2,544507.5,6.3972,
+dlaic1,LAPACK auxiliary,128,untimed,4.5,2.4,,under 50 ns (4 / 2 ns): below timer resolution
+dlakf2,LAPACK auxiliary,128,failed,64196205.0,0.0,,Rust crash(101): thread 'main' (2441590) panicked at lapack-rs/src/laset.rs:130:21:
+dlall2,LAPACK auxiliary,128,ok,36979.0,3431114.3,92.7855,
+dlallm,LAPACK auxiliary,128,ok,54039.8,4496523.0,83.2076,
+dlallm_blocked,LAPACK auxiliary,128,ok,44828.1,2179653.0,48.6225,
+dlallm_recursive,LAPACK auxiliary,128,ok,54850.1,4489990.0,81.8593,
+dlaln2,LAPACK auxiliary,128,untimed,39.3,51.9,,under 50 ns (39 / 52 ns): below timer resolution
+dlals0,LAPACK auxiliary,0,failed,0.0,5.1,,Fortran crash(0)
+dlalsa,LAPACK auxiliary,0,failed,0.0,66637.5,,Fortran crash(0)
+dlalsd,LAPACK auxiliary,128,ok,161621.5,61968108.0,383.4150,
+dlamrg,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+dlamswlq,LAPACK auxiliary,128,ok,381619.8,2592729.0,6.7940,
+dlamtsqr,LAPACK auxiliary,128,ok,353173.0,1931365.0,5.4686,
+dlaneg,LAPACK auxiliary,128,ok,454.2,461.4,1.0159,
+dlangb,LAPACK auxiliary,128,ok,1716.1,1687.8,0.9835,
+dlange,LAPACK auxiliary,128,ok,5589.3,5759.8,1.0305,
+dlangt,LAPACK auxiliary,128,ok,211.5,104.9,0.4960,
+dlanhs,LAPACK auxiliary,128,ok,6090.2,6274.7,1.0303,
+dlansb,LAPACK auxiliary,128,ok,1985.7,1911.8,0.9628,
+dlansf,LAPACK auxiliary,128,ok,10049.4,18887.5,1.8795,
+dlansp,LAPACK auxiliary,128,ok,3529.6,3747.2,1.0617,
+dlanst,LAPACK auxiliary,128,ok,211.3,97.4,0.4610,
+dlansy,LAPACK auxiliary,128,ok,7716.2,7290.8,0.9449,
+dlantb,LAPACK auxiliary,128,ok,1859.8,1868.0,1.0044,
+dlantp,LAPACK auxiliary,128,ok,3299.6,6928.8,2.0999,
+dlantr,LAPACK auxiliary,128,ok,5938.3,5438.2,0.9158,
+dlaorhr_col_getrfnp,LAPACK auxiliary,128,ok,89992.8,186775.2,2.0754,
+dlaorhr_col_getrfnp2,LAPACK auxiliary,128,ok,93114.3,262787.0,2.8222,
+dlapll,LAPACK auxiliary,128,ok,250.9,523.2,2.0853,
+dlapmr,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran timeout
+dlapmt,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+dlapy2,LAPACK auxiliary,128,untimed,11.9,2.2,,under 50 ns (12 / 2 ns): below timer resolution
+dlapy3,LAPACK auxiliary,128,untimed,11.3,3.1,,under 50 ns (11 / 3 ns): below timer resolution
+dlaqp2,LAPACK auxiliary,128,untimed,7.4,12.7,,under 50 ns (7 / 13 ns): below timer resolution
+dlaqp2rk,LAPACK auxiliary,128,untimed,17.5,9.9,,under 50 ns (18 / 10 ns): below timer resolution
+dlaqp3rk,LAPACK auxiliary,128,untimed,18.3,14.2,,under 50 ns (18 / 14 ns): below timer resolution
+dlaqps,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(0)
+dlaqr0,LAPACK auxiliary,128,ok,1703020.0,42073777.0,24.7054,
+dlaqr1,LAPACK auxiliary,128,untimed,2.3,1.3,,under 50 ns (2 / 1 ns): below timer resolution
+dlaqr2,LAPACK auxiliary,128,ok,5242.3,8248.1,1.5734,
+dlaqr3,LAPACK auxiliary,128,ok,5303.4,8268.8,1.5592,
+dlaqr4,LAPACK auxiliary,128,ok,1714461.5,42003986.0,24.4998,
+dlaqr5,LAPACK auxiliary,128,ok,950064.7,1472842.0,1.5503,
+dlaqsb,LAPACK auxiliary,128,untimed,8.0,2.0,,under 50 ns (8 / 2 ns): below timer resolution
+dlaqsp,LAPACK auxiliary,128,untimed,8.9,2.1,,under 50 ns (9 / 2 ns): below timer resolution
+dlaqtr,LAPACK auxiliary,128,ok,35570.6,25776.1,0.7246,
+dlar1v,LAPACK auxiliary,128,ok,109.2,85.5,0.7830,
+dlar1v_tgk,LAPACK auxiliary,128,ok,106.2,86.2,0.8117,
+dlar2v,LAPACK auxiliary,128,ok,784.2,892.1,1.1376,
+dlaran,LAPACK auxiliary,128,untimed,3.9,3.3,,under 50 ns (4 / 3 ns): below timer resolution
+dlarf,LAPACK auxiliary,128,ok,8306.5,15041.8,1.8108,
+dlarf1f,LAPACK auxiliary,128,ok,9902.1,20858.7,2.1065,
+dlarf1l,LAPACK auxiliary,128,ok,9185.4,22694.8,2.4707,
+dlarfb,LAPACK auxiliary,128,ok,386948.2,2657501.0,6.8678,
+dlarfg,LAPACK auxiliary,128,ok,86.3,83.6,0.9687,
+dlarfgp,LAPACK auxiliary,128,ok,90.9,87.7,0.9648,
+dlarft,LAPACK auxiliary,128,ok,111080.2,552632.5,4.9751,
+dlarft_lvl2,LAPACK auxiliary,128,ok,112630.3,628477.8,5.5800,
+dlarfx,LAPACK auxiliary,128,ok,8420.9,15256.3,1.8117,
+dlarfy,LAPACK auxiliary,128,ok,8933.3,9463.4,1.0593,
+dlarge,LAPACK auxiliary,128,ok,605607.2,79422756.0,131.1457,
+dlargv,LAPACK auxiliary,128,ok,408.8,441.9,1.0810,
+dlarmm,LAPACK auxiliary,128,untimed,8.4,0.6,,under 50 ns (8 / 1 ns): below timer resolution
+dlarnd,LAPACK auxiliary,128,untimed,6.1,6.1,,under 50 ns (6 / 6 ns): below timer resolution
+dlarnv,LAPACK auxiliary,128,ok,243.5,446.7,1.8345,
+dlaror,LAPACK auxiliary,128,ok,476469.5,4032300.0,8.4629,
+dlarot,LAPACK auxiliary,128,mismatch,17.4,145.5,,"checksums differ (Fortran 3.552801e+01, Rust 2.397452e+01)"
+dlarra,LAPACK auxiliary,128,ok,370.5,364.7,0.9843,
+dlarrb,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran timeout
+dlarrb_tgk,LAPACK auxiliary,128,failed,4363.7,0.0,,Rust crash(101): thread 'main' (2409790) panicked at lapack-rs/src/bdsvdmr3.rs:3075:27:
+dlarrc,LAPACK auxiliary,128,ok,358.7,349.5,0.9744,
+dlarrd,LAPACK auxiliary,128,failed,262.3,397.8,,info Fortran=2 Rust=2
+dlarre,LAPACK auxiliary,128,ok,1153.1,1593.7,1.3821,
+dlarrf,LAPACK auxiliary,128,ok,3913.8,3002.7,0.7672,
+dlarrf_tgk,LAPACK auxiliary,128,failed,10.1,2.6,,info Fortran=-1 Rust=-1
+dlarrj,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran timeout
+dlarrk,LAPACK auxiliary,128,untimed,6.7,8.5,,under 50 ns (7 / 8 ns): below timer resolution
+dlarrr,LAPACK auxiliary,128,ok,285.8,290.8,1.0175,
+dlarrv,LAPACK auxiliary,128,ok,1046.2,2256.9,2.1572,
+dlarrv_tgk,LAPACK auxiliary,128,ok,7322.2,6779.6,0.9259,
+dlarscl2,LAPACK auxiliary,128,ok,6390.6,6142.1,0.9611,
+dlartgp,LAPACK auxiliary,128,untimed,21.8,4.9,,under 50 ns (22 / 5 ns): below timer resolution
+dlartgs,LAPACK auxiliary,128,untimed,23.3,3.6,,under 50 ns (23 / 4 ns): below timer resolution
+dlartv,LAPACK auxiliary,128,ok,571.3,763.9,1.3371,
+dlarz,LAPACK auxiliary,128,ok,10355.9,27673.2,2.6722,
+dlarzb,LAPACK auxiliary,0,failed,0.0,5.2,,Fortran crash(0)
+dlarzt,LAPACK auxiliary,0,failed,0.0,2.5,,Fortran crash(0)
+dlas2,LAPACK auxiliary,128,untimed,6.8,7.8,,under 50 ns (7 / 8 ns): below timer resolution
+dlascl2,LAPACK auxiliary,128,ok,5228.8,4879.6,0.9332,
+dlasd0,LAPACK auxiliary,128,ok,638856.0,1135126.0,1.7768,
+dlasd1,LAPACK auxiliary,0,failed,0.0,4.2,,Fortran crash(0)
+dlasd2,LAPACK auxiliary,0,failed,0.0,4.7,,Fortran crash(0)
+dlasd3,LAPACK auxiliary,0,failed,0.0,4.5,,Fortran crash(0)
+dlasd4,LAPACK auxiliary,128,ok,789.6,1292.4,1.6368,
+dlasd6,LAPACK auxiliary,0,failed,0.0,4.3,,Fortran crash(0)
+dlasd7,LAPACK auxiliary,0,failed,0.0,4.1,,Fortran crash(0)
+dlasd8,LAPACK auxiliary,128,failed,55695.1,95076.2,,info Fortran=1 Rust=1
+dlasda,LAPACK auxiliary,128,ok,112627.2,183246.7,1.6270,
+dlasdq,LAPACK auxiliary,128,ok,10025620.0,7963448.0,0.7943,
+dlasdt,LAPACK auxiliary,128,untimed,4.7,16.3,,under 50 ns (5 / 16 ns): below timer resolution
+dlaset,LAPACK auxiliary,128,ok,3452.7,3931.5,1.1387,
+dlasq1,LAPACK auxiliary,128,ok,331956.5,346562.2,1.0440,
+dlasq2,LAPACK auxiliary,0,failed,0.0,2.4,,Fortran crash(0)
+dlasq3,LAPACK auxiliary,128,failed,9.0,0.0,,Rust crash(101): thread 'main' (2411893) panicked at lapack-rs/src/lasq3.rs:262:30:
+dlasq4,LAPACK auxiliary,128,failed,5.8,0.0,,Rust crash(101): thread 'main' (2411895) panicked at lapack-rs/src/lasq4.rs:146:27:
+dlasq5,LAPACK auxiliary,128,untimed,2.4,2.9,,under 50 ns (2 / 3 ns): below timer resolution
+dlasq6,LAPACK auxiliary,128,untimed,1.8,2.1,,under 50 ns (2 / 2 ns): below timer resolution
+dlasr,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(0)
+dlasrt,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(0)
+dlasv2,LAPACK auxiliary,128,untimed,14.0,13.7,,under 50 ns (14 / 14 ns): below timer resolution
+dlaswlq,LAPACK auxiliary,128,ok,339357.0,1650015.5,4.8622,
+dlaswp,LAPACK auxiliary,128,untimed,28.2,8.8,,under 50 ns (28 / 9 ns): below timer resolution
+dlasy2,LAPACK auxiliary,128,mismatch,10.5,110.6,,"checksums differ (Fortran 2.731897e+02, Rust 2.730249e+02)"
+dlasyf,LAPACK auxiliary,128,ok,21082.2,44329.2,2.1027,
+dlasyf_aa,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): free(): invalid next size (normal)
+dlasyf_rk,LAPACK auxiliary,128,ok,20978.2,45684.2,2.1777,
+dlasyf_rook,LAPACK auxiliary,128,ok,21724.7,44168.6,2.0331,
+dlatbs,LAPACK auxiliary,128,ok,1260.6,1785.5,1.4164,
+dlatdf,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): *** stack smashing detected ***: terminated
+dlatm1,LAPACK auxiliary,0,failed,0.0,2.0,,Fortran crash(0)
+dlatm2,LAPACK auxiliary,128,failed,6.8,0.0,,Rust crash(101): thread 'main' (2441634) panicked at lapack-rs/src/latm2.rs:421:17:
+dlatm3,LAPACK auxiliary,128,untimed,3.7,4.5,,under 50 ns (4 / 4 ns): below timer resolution
+dlatm5,LAPACK auxiliary,128,ok,882678.0,1160319.0,1.3145,
+dlatm6,LAPACK auxiliary,128,ok,72492.6,108448.2,1.4960,
+dlatm7,LAPACK auxiliary,0,failed,0.0,1.7,,Fortran crash(0)
+dlatmr,LAPACK auxiliary,128,ok,48830.9,1126059.5,23.0604,
+dlatms,LAPACK auxiliary,128,ok,620535.5,168171106.0,271.0096,
+dlatmt,LAPACK auxiliary,128,ok,624926.2,168108177.0,269.0048,
+dlatrd,LAPACK auxiliary,128,ok,100537.8,211205.6,2.1008,
+dlatrs,LAPACK auxiliary,128,ok,5553.2,6827.3,1.2294,
+dlatrs3,LAPACK auxiliary,128,ok,24573.7,128841.9,5.2431,
+dlatrz,LAPACK auxiliary,128,ok,81.3,107.5,1.3223,
+dlatsqr,LAPACK auxiliary,128,ok,270351.7,1336049.5,4.9419,
+dlauu2,LAPACK auxiliary,128,ok,72943.9,356344.0,4.8852,
+dlauum,LAPACK auxiliary,128,ok,61683.0,290970.4,4.7172,
+dlauum_blocked,LAPACK auxiliary,128,ok,64938.2,304533.1,4.6896,
+dlauum_recursive,LAPACK auxiliary,128,ok,61695.2,293120.3,4.7511,
+dopgtr,LAPACK orthogonal packed (op),128,ok,233559.6,954383.0,4.0863,
+dopmtr,LAPACK orthogonal packed (op),128,failed,341111.6,0.0,,Rust crash(101): thread 'main' (2412178) panicked at lapack-rs/src/opmtr.rs:205:27:
+dorbdb,LAPACK orthogonal (or),0,failed,0.0,4.7,,Fortran crash(0)
+dorbdb1,LAPACK orthogonal (or),0,failed,0.0,3.7,,Fortran crash(0)
+dorbdb2,LAPACK orthogonal (or),0,failed,0.0,3.8,,Fortran crash(0)
+dorbdb3,LAPACK orthogonal (or),128,ok,244975.6,1703160.5,6.9524,
+dorbdb4,LAPACK orthogonal (or),128,ok,174896.5,2725961.0,15.5861,
+dorbdb5,LAPACK orthogonal (or),0,failed,0.0,0.0,,Fortran crash(signal)
+dorbdb6,LAPACK orthogonal (or),0,failed,0.0,0.0,,Fortran crash(signal)
+dorcsd,LAPACK orthogonal (or),128,ok,165998.3,3225320.0,19.4298,
+dorcsd2by1,LAPACK orthogonal (or),128,ok,158.8,648.7,4.0850,
+dorg2l,LAPACK orthogonal (or),128,ok,230712.0,982925.0,4.2604,
+dorg2r,LAPACK orthogonal (or),128,ok,238604.7,986052.7,4.1326,
+dorgbr,LAPACK orthogonal (or),128,ok,238842.8,1021212.0,4.2757,
+dorghr,LAPACK orthogonal (or),64,ok,26067.6,117136.9,4.4936,
+dorgl2,LAPACK orthogonal (or),128,ok,174091.8,546120.5,3.1370,
+dorglq,LAPACK orthogonal (or),128,ok,170975.1,534644.0,3.1270,
+dorgql,LAPACK orthogonal (or),128,ok,229494.1,986773.7,4.2998,
+dorgqr,LAPACK orthogonal (or),128,ok,237528.1,993840.5,4.1841,
+dorgr2,LAPACK orthogonal (or),128,ok,154910.0,514355.5,3.3204,
+dorgrq,LAPACK orthogonal (or),128,ok,156523.8,521351.2,3.3308,
+dorgtr,LAPACK orthogonal (or),128,ok,231546.9,980054.7,4.2326,
+dorgtsqr,LAPACK orthogonal (or),0,failed,0.0,2.2,,Fortran crash(0)
+dorgtsqr_row,LAPACK orthogonal (or),0,failed,0.0,2.4,,Fortran crash(0)
+dorhr_col,LAPACK orthogonal (or),128,ok,98038.8,254213.5,2.5930,
+dorm22,LAPACK orthogonal (or),128,ok,169813.8,273181.8,1.6087,
+dorm2l,LAPACK orthogonal (or),128,ok,354220.0,1572835.0,4.4403,
+dorm2r,LAPACK orthogonal (or),128,ok,368856.0,1568502.0,4.2523,
+dormbr,LAPACK orthogonal (or),128,ok,388881.8,2055669.0,5.2861,
+dormhr,LAPACK orthogonal (or),64,ok,46357.9,298370.3,6.4362,
+dorml2,LAPACK orthogonal (or),128,ok,998419.3,1580530.0,1.5830,
+dormlq,LAPACK orthogonal (or),128,ok,649442.2,2124799.0,3.2717,
+dormql,LAPACK orthogonal (or),128,ok,387784.8,2069836.0,5.3376,
+dormqr,LAPACK orthogonal (or),128,ok,385893.0,2054366.0,5.3237,
+dormr2,LAPACK orthogonal (or),128,ok,999000.3,1251720.5,1.2530,
+dormr3,LAPACK orthogonal (or),128,failed,2681737.0,0.0,,Rust crash(101): thread 'main' (2412622) panicked at lapack-rs/src/helpers/blocks.rs:40:34:
+dormrq,LAPACK orthogonal (or),128,ok,652237.8,1998261.0,3.0637,
+dormrz,LAPACK orthogonal (or),128,failed,1796141.0,0.0,,Rust crash(101): thread 'main' (2412650) panicked at lapack-rs/src/helpers/blocks.rs:40:34:
+dormtr,LAPACK orthogonal (or),128,ok,389521.5,2023299.0,5.1943,
+dpbcon,LAPACK SPD band (pb),128,ok,12208.5,16981.0,1.3909,
+dpbequ,LAPACK SPD band (pb),128,ok,166.3,305.8,1.8388,
+dpbrfs,LAPACK SPD band (pb),128,ok,101869.8,116542.3,1.1440,
+dpbstf,LAPACK SPD band (pb),128,ok,2559.0,11983.0,4.6827,
+dpbsv,LAPACK SPD band (pb),128,ok,15335.8,22480.1,1.4659,
+dpbsvx,LAPACK SPD band (pb),128,ok,136890.9,165403.8,1.2083,
+dpbtf2,LAPACK SPD band (pb),128,ok,2131.6,8727.7,4.0944,
+dpbtrf,LAPACK SPD band (pb),128,ok,2156.4,8687.4,4.0287,
+dpbtrs,LAPACK SPD band (pb),128,ok,13213.0,13836.2,1.0472,
+dpftrf,LAPACK RFP (pf),128,failed,34.5,4757.3,,info Fortran=1 Rust=1
+dpftri,LAPACK RFP (pf),128,ok,113958.7,421509.4,3.6988,
+dpftrs,LAPACK RFP (pf),128,ok,29961.6,69315.7,2.3135,
+dpocon,LAPACK SPD/HPD (po),128,ok,21096.1,80895.2,3.8346,
+dporfs,LAPACK SPD/HPD (po),128,ok,319457.0,780652.7,2.4437,
+dporfsx,LAPACK SPD/HPD (po),128,ok,28472.0,527330.2,18.5210,
+dposv,LAPACK SPD/HPD (po),128,ok,94780.4,294979.4,3.1122,
+dposvx,LAPACK SPD/HPD (po),128,ok,510991.8,1300708.0,2.5455,
+dposvxx,LAPACK SPD/HPD (po),128,ok,118370.4,1167257.0,9.8611,
+dpotf2,LAPACK SPD/HPD (po),128,ok,40071.1,58205.7,1.4526,
+dpotrf,LAPACK SPD/HPD (po),128,ok,54360.0,204616.1,3.7641,
+dpotrf2,LAPACK SPD/HPD (po),128,ok,54209.3,200911.1,3.7062,
+dpotri,LAPACK SPD/HPD (po),128,ok,116566.9,484066.0,4.1527,
+dpotrs,LAPACK SPD/HPD (po),128,ok,40479.4,92405.6,2.2828,
+dppequ,LAPACK SPD packed (pp),128,ok,259.8,377.2,1.4519,
+dpprfs,LAPACK SPD packed (pp),128,ok,212424.8,590581.5,2.7802,
+dppsv,LAPACK SPD packed (pp),128,ok,69043.4,177879.8,2.5763,
+dppsvx,LAPACK SPD packed (pp),128,ok,367810.5,974354.0,2.6491,
+dpptrf,LAPACK SPD packed (pp),128,ok,46099.9,93643.4,2.0313,
+dpptri,LAPACK SPD packed (pp),128,ok,121649.8,628751.0,5.1685,
+dpptrs,LAPACK SPD packed (pp),128,ok,23078.4,78748.6,3.4122,
+dpstf2,LAPACK other,128,ok,58843.5,145548.6,2.4735,
+dpstrf,LAPACK other,128,ok,65135.8,124665.2,1.9139,
+dptcon,LAPACK SPD tridiagonal (pt),128,ok,408.8,422.3,1.0330,
+dpteqr,LAPACK SPD tridiagonal (pt),128,ok,1301504.5,4490462.0,3.4502,
+dptrfs,LAPACK SPD tridiagonal (pt),128,ok,9246.4,12696.6,1.3731,
+dptsv,LAPACK SPD tridiagonal (pt),128,ok,2593.6,4360.1,1.6811,
+dptsvx,LAPACK SPD tridiagonal (pt),128,ok,12324.9,17757.8,1.4408,
+dpttrf,LAPACK SPD tridiagonal (pt),128,ok,443.6,606.5,1.3672,
+dpttrs,LAPACK SPD tridiagonal (pt),128,ok,2120.9,3775.2,1.7800,
+dptts2,LAPACK SPD tridiagonal (pt),128,ok,2098.8,3769.3,1.7959,
+drot,BLAS level 1,100000,ok,64176.9,69634.8,1.0850,
+drscl,LAPACK other,128,untimed,28.1,22.9,,under 50 ns (28 / 23 ns): below timer resolution
+dsb2st_kernels,LAPACK symmetric band (sb),128,untimed,6.8,501.8,,under 50 ns (7 / 502 ns): below timer resolution
+dsbev,LAPACK symmetric band (sb),64,ok,185016.5,825270.0,4.4605,
+dsbev_2stage,LAPACK symmetric band (sb),128,ok,290529.6,795273.7,2.7373,
+dsbevd,LAPACK symmetric band (sb),64,ok,159422.6,570323.5,3.5774,
+dsbevd_2stage,LAPACK symmetric band (sb),128,ok,287711.6,795286.7,2.7642,
+dsbevx,LAPACK symmetric band (sb),64,ok,187171.5,804621.0,4.2988,
+dsbevx_2stage,LAPACK symmetric band (sb),128,ok,287307.9,792164.0,2.7572,
+dsbgv,LAPACK symmetric band (sb),64,ok,146710.2,1458084.0,9.9385,
+dsbgvd,LAPACK symmetric band (sb),64,ok,162728.1,1484694.5,9.1238,
+dsbgvx,LAPACK symmetric band (sb),64,ok,148701.4,1462222.0,9.8333,
+dsbmv,BLAS level 2,1000,ok,12872.7,11990.9,0.9315,
+dscal,BLAS level 1,100000,ok,37773.3,38676.4,1.0239,
+dsfrk,LAPACK RFP (sf),0,failed,0.0,537656.8,,Fortran crash(signal): free(): invalid next size (normal)
+dskewsymm,BLAS level 3,200,ok,1087797.5,4580131.0,4.2105,
+dskewsymv,BLAS level 2,1000,ok,341556.5,625607.5,1.8316,
+dskewsyr2,BLAS level 2,1000,ok,338804.7,583508.4,1.7223,
+dskewsyr2k,BLAS level 3,200,ok,729446.3,2972566.0,4.0751,
+dspcon,LAPACK symmetric packed (sp),128,ok,28161.3,169962.3,6.0353,
+dspev,LAPACK symmetric packed (sp),64,ok,196179.3,625963.2,3.1908,
+dspevd,LAPACK symmetric packed (sp),64,ok,159055.2,467916.6,2.9419,
+dspevx,LAPACK symmetric packed (sp),64,ok,199236.1,633089.0,3.1776,
+dspgst,LAPACK symmetric packed (sp),128,ok,124659.6,214772.3,1.7229,
+dspgv,LAPACK symmetric packed (sp),64,ok,156717.3,528246.8,3.3707,
+dspgvd,LAPACK symmetric packed (sp),64,ok,141288.0,522761.5,3.7000,
+dspgvx,LAPACK symmetric packed (sp),64,ok,157870.2,516171.5,3.2696,
+dspmv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+dspr,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+dspr2,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+dsprfs,LAPACK symmetric packed (sp),128,ok,328408.1,1815321.5,5.5276,
+dspsv,LAPACK symmetric packed (sp),128,ok,70210.7,420937.3,5.9953,
+dspsvx,LAPACK symmetric packed (sp),128,ok,489894.5,2634158.0,5.3770,
+dsptrd,LAPACK symmetric packed (sp),128,ok,168332.2,633164.2,3.7614,
+dsptrf,LAPACK symmetric packed (sp),128,ok,48368.7,275221.3,5.6901,
+dsptri,LAPACK symmetric packed (sp),128,ok,93438.8,266207.4,2.8490,
+dsptrs,LAPACK symmetric packed (sp),128,ok,21804.2,109996.0,5.0447,
+dstebr,LAPACK symmetric tridiagonal (st),128,ok,79523.7,44294178.0,556.9934,
+dstebz,LAPACK symmetric tridiagonal (st),128,ok,2220589.0,2281384.0,1.0274,
+dstedc,LAPACK symmetric tridiagonal (st),64,ok,45989.6,71339.5,1.5512,
+dstein,LAPACK symmetric tridiagonal (st),0,failed,0.0,42.1,,Fortran crash(0)
+dstemr,LAPACK symmetric tridiagonal (st),64,ok,157432.5,229113.4,1.4553,
+dsteqr,LAPACK symmetric tridiagonal (st),64,ok,132706.1,408111.3,3.0753,
+dsteqr_boundary_br,LAPACK symmetric tridiagonal (st),0,failed,0.0,0.0,,Fortran crash(signal)
+dsterf,LAPACK symmetric tridiagonal (st),128,ok,160950.6,173059.9,1.0752,
+dstev,LAPACK symmetric tridiagonal (st),64,ok,129381.0,404176.6,3.1239,
+dstevd,LAPACK symmetric tridiagonal (st),64,ok,45051.5,73629.3,1.6343,
+dstevr,LAPACK symmetric tridiagonal (st),64,ok,151295.5,219989.7,1.4540,
+dstevx,LAPACK symmetric tridiagonal (st),64,ok,130214.4,402603.8,3.0919,
+dswap,BLAS level 1,100000,ok,66556.7,71097.7,1.0682,
+dsycon,LAPACK symmetric (sy),128,ok,31126.3,166044.1,5.3345,
+dsycon_3,LAPACK symmetric (sy),128,ok,29383.2,69074.6,2.3508,
+dsycon_rook,LAPACK symmetric (sy),128,ok,31060.5,160997.6,5.1834,
+dsyequb,LAPACK symmetric (sy),128,ok,23183.9,29351.5,1.2660,
+dsyev,LAPACK symmetric (sy),64,ok,211692.5,748004.7,3.5334,
+dsyev_2stage,LAPACK symmetric (sy),64,ok,107420.6,315159.8,2.9339,
+dsyevd,LAPACK symmetric (sy),64,ok,180154.5,673230.3,3.7370,
+dsyevd_2stage,LAPACK symmetric (sy),64,ok,107564.1,309434.0,2.8767,
+dsyevr,LAPACK symmetric (sy),64,ok,205924.5,674800.0,3.2769,
+dsyevr_2stage,LAPACK symmetric (sy),128,ok,575187.8,1693512.5,2.9443,
+dsyevx,LAPACK symmetric (sy),64,ok,214527.1,751294.0,3.5021,
+dsyevx_2stage,LAPACK symmetric (sy),128,ok,575926.5,1670298.5,2.9002,
+dsygs2,LAPACK symmetric (sy),128,ok,127826.9,701179.8,5.4854,
+dsygst,LAPACK symmetric (sy),128,ok,183072.1,743265.7,4.0600,
+dsygv,LAPACK symmetric (sy),64,ok,226458.4,644269.0,2.8450,
+dsygv_2stage,LAPACK symmetric (sy),128,ok,700171.0,2500366.0,3.5711,
+dsygvd,LAPACK symmetric (sy),64,ok,209552.4,752937.0,3.5931,
+dsygvx,LAPACK symmetric (sy),64,ok,220279.1,651920.3,2.9595,
+dsymm,BLAS level 3,200,ok,1102645.5,1515292.5,1.3742,
+dsymv,BLAS level 2,1000,ok,346352.8,363690.1,1.0501,
+dsyr,BLAS level 2,1000,ok,321139.3,330896.2,1.0304,
+dsyr2,BLAS level 2,1000,ok,337122.5,362728.8,1.0760,
+dsyr2k,BLAS level 3,200,ok,739228.0,790444.7,1.0693,
+dsyrfs,LAPACK symmetric (sy),128,ok,321692.6,1720007.0,5.3467,
+dsyrfsx,LAPACK symmetric (sy),128,ok,31546.5,705240.7,22.3556,
+dsyrk,BLAS level 3,200,ok,501178.2,535184.8,1.0679,
+dsysv,LAPACK symmetric (sy),128,ok,112611.9,192880.0,1.7128,
+dsysv_aa,LAPACK symmetric (sy),128,ok,107876.9,256623.0,2.3789,
+dsysv_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,8.1,,Fortran crash(0)
+dsysv_rk,LAPACK symmetric (sy),128,ok,80789.9,183419.7,2.2703,
+dsysv_rook,LAPACK symmetric (sy),128,ok,66363.4,218151.7,3.2872,
+dsysvx,LAPACK symmetric (sy),128,ok,487234.5,2501498.0,5.1341,
+dsysvxx,LAPACK symmetric (sy),128,ok,113117.6,1690201.0,14.9420,
+dsyswapr,LAPACK symmetric (sy),128,ok,303.2,758.6,2.5020,
+dsytd2,LAPACK symmetric (sy),128,ok,164889.5,524467.0,3.1807,
+dsytf2,LAPACK symmetric (sy),128,ok,51020.3,269617.6,5.2845,
+dsytf2_rk,LAPACK symmetric (sy),128,ok,51452.5,246608.0,4.7929,
+dsytf2_rook,LAPACK symmetric (sy),128,ok,51186.9,278839.2,5.4475,
+dsytrd,LAPACK symmetric (sy),64,ok,38180.7,83978.9,2.1995,
+dsytrd_2stage,LAPACK symmetric (sy),0,failed,0.0,0.0,,Fortran crash(0)
+dsytrd_sy2sb,LAPACK symmetric (sy),128,ok,201970.2,394280.2,1.9522,
+dsytrf,LAPACK symmetric (sy),128,ok,45937.0,114122.1,2.4843,
+dsytrf_aa,LAPACK symmetric (sy),128,ok,67872.8,185594.8,2.7345,
+dsytrf_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,8.0,,Fortran crash(0)
+dsytrf_rk,LAPACK symmetric (sy),128,ok,47056.2,116083.5,2.4669,
+dsytrf_rook,LAPACK symmetric (sy),128,ok,47248.9,114926.8,2.4324,
+dsytri,LAPACK symmetric (sy),128,ok,93694.5,258420.2,2.7581,
+dsytri2,LAPACK symmetric (sy),128,ok,160641.6,653024.0,4.0651,
+dsytri2x,LAPACK symmetric (sy),128,ok,161844.6,633525.0,3.9144,
+dsytri_3,LAPACK symmetric (sy),128,ok,144307.4,652818.8,4.5238,
+dsytri_3x,LAPACK symmetric (sy),128,ok,145652.7,628332.5,4.3139,
+dsytri_rook,LAPACK symmetric (sy),128,ok,93757.9,256113.4,2.7316,
+dsytrs,LAPACK symmetric (sy),128,ok,22082.3,107668.7,4.8758,
+dsytrs2,LAPACK symmetric (sy),128,ok,73348.1,84270.2,1.1489,
+dsytrs_3,LAPACK symmetric (sy),128,ok,37023.4,70431.2,1.9023,
+dsytrs_aa,LAPACK symmetric (sy),128,ok,42905.2,78624.2,1.8325,
+dsytrs_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,3.9,,Fortran crash(0)
+dsytrs_rook,LAPACK symmetric (sy),128,ok,22013.0,108919.2,4.9479,
+dtbcon,LAPACK triangular band (tb),128,ok,7239.7,10602.7,1.4645,
+dtbmv,BLAS level 2,1000,ok,13006.8,17434.1,1.3404,
+dtbrfs,LAPACK triangular band (tb),128,ok,48505.8,54909.5,1.1320,
+dtbsv,BLAS level 2,1000,ok,9629.3,12788.2,1.3281,
+dtbtrs,LAPACK triangular band (tb),128,ok,5792.9,7738.3,1.3358,
+dtfsm,LAPACK RFP (tf),128,ok,176273.5,258267.4,1.4652,
+dtftri,LAPACK RFP (tf),128,failed,7.8,1967.1,,info Fortran=2 Rust=2
+dtfttp,LAPACK RFP (tf),128,ok,5964.4,10577.7,1.7735,
+dtfttr,LAPACK RFP (tf),128,ok,6957.0,12297.0,1.7676,
+dtgex2,LAPACK generalized (pencil) (tg),128,untimed,7.2,11.7,,under 50 ns (7 / 12 ns): below timer resolution
+dtgexc,LAPACK generalized (pencil) (tg),128,untimed,42.9,44.0,,under 50 ns (43 / 44 ns): below timer resolution
+dtgsy2,LAPACK generalized (pencil) (tg),128,failed,4014867.0,8141704.0,,info Fortran=8 Rust=8
+dtgsyl,LAPACK generalized (pencil) (tg),128,failed,5714004.0,25420184.0,,info Fortran=8 Rust=8
+dtplqt,LAPACK triangular packed (tp),128,ok,1239844.0,1315516.0,1.0610,
+dtplqt2,LAPACK triangular packed (tp),128,ok,1246140.5,2284359.0,1.8331,
+dtpmlqt,LAPACK triangular packed (tp),128,ok,572658.0,1400972.0,2.4464,
+dtpmqrt,LAPACK triangular packed (tp),128,ok,358406.2,950616.0,2.6523,
+dtpmv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+dtpqrt,LAPACK triangular packed (tp),128,ok,162952.6,631729.0,3.8768,
+dtpqrt2,LAPACK triangular packed (tp),128,ok,234353.6,1605837.5,6.8522,
+dtprfb,LAPACK triangular packed (tp),128,ok,468592.0,765574.3,1.6338,
+dtprfs,LAPACK triangular packed (tp),128,ok,84069.5,234886.6,2.7940,
+dtpsv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+dtptri,LAPACK triangular packed (tp),128,ok,58120.5,210192.6,3.6165,
+dtptrs,LAPACK triangular packed (tp),128,ok,8953.2,15970.9,1.7838,
+dtpttf,LAPACK triangular packed (tp),128,ok,5439.4,10728.0,1.9723,
+dtpttr,LAPACK triangular packed (tp),128,ok,4993.8,6034.3,1.2084,
+dtrcon,LAPACK triangular (tr),128,ok,14764.7,40317.1,2.7306,
+dtrexc,LAPACK triangular (tr),0,failed,0.0,3.0,,Fortran crash(0)
+dtrmm,BLAS level 3,200,ok,521010.5,555906.2,1.0670,
+dtrmv,BLAS level 2,1000,ok,296052.7,276833.6,0.9351,
+dtrrfs,LAPACK triangular (tr),128,ok,85166.0,222190.4,2.6089,
+dtrsm,BLAS level 3,200,ok,536384.8,540372.2,1.0074,
+dtrsv,BLAS level 2,1000,ok,241105.2,259911.4,1.0780,
+dtrsyl,LAPACK triangular (tr),128,ok,1444303.5,1732090.0,1.1993,
+dtrsyl3,LAPACK triangular (tr),128,ok,703824.7,2101315.0,2.9856,
+dtrti2,LAPACK triangular (tr),128,ok,58232.2,179400.4,3.0808,
+dtrtri,LAPACK triangular (tr),128,ok,55789.4,193861.2,3.4749,
+dtrtrs,LAPACK triangular (tr),128,ok,10880.8,13127.4,1.2065,
+dtrttf,LAPACK triangular (tr),0,failed,0.0,0.0,,Fortran crash(signal): double free or corruption (!prev)
+dtrttp,LAPACK triangular (tr),128,ok,5271.4,5971.0,1.1327,
+dtzrzf,LAPACK other,128,ok,79.2,118.0,1.4899,
+dzasum,BLAS level 1,100000,ok,44794.3,44617.5,0.9961,
+dzsum1,LAPACK other,128,ok,348.6,367.1,1.0531,
+idamax,LAPACK other,128,failed,31.5,108.4,,info Fortran=0 Rust=25
+iladlc,LAPACK other,128,failed,5.4,15.5,,info Fortran=0 Rust=128
+iladlr,LAPACK other,128,failed,4.2,13.6,,info Fortran=0 Rust=128
+ilazlc,LAPACK other,128,failed,8.4,19.1,,info Fortran=0 Rust=128
+ilazlr,LAPACK other,128,failed,7.8,14.8,,info Fortran=0 Rust=128
+izmax1,LAPACK other,128,failed,362.1,426.2,,info Fortran=0 Rust=78
+sasum,BLAS level 1,100000,ok,37423.7,37422.6,1.0000,
+saxpby,BLAS level 1,100000,ok,28318.0,28250.9,0.9976,
+saxpy,BLAS level 1,100000,ok,28314.7,28319.5,1.0002,
+sbbcsd,LAPACK other,0,failed,0.0,7.0,,Fortran crash(0)
+sbdsdc,LAPACK bidiagonal (bd),64,mismatch,42604.7,117895.2,,"checksums differ (Fortran 8.028475e+02, Rust 7.869314e+02)"
+sbdsqr,LAPACK bidiagonal (bd),64,ok,80472.7,223389.3,2.7760,
+sbdsvdmr3,LAPACK bidiagonal (bd),0,failed,0.0,15.2,,Fortran crash(0)
+sbdsvdmr3_work,LAPACK bidiagonal (bd),0,failed,0.0,15.2,,Fortran crash(0)
+sbdsvdx,LAPACK bidiagonal (bd),0,failed,0.0,8.6,,Fortran crash(0)
+sbdtgk,LAPACK bidiagonal (bd),0,failed,0.0,0.0,,Fortran crash(signal): free(): invalid size
+scabs1,BLAS level 1,100000,untimed,1.0,0.3,,under 50 ns (1 / 0 ns): below timer resolution
+scasum,BLAS level 1,100000,ok,75169.2,75066.9,0.9986,
+scopy,BLAS level 1,100000,ok,32123.9,27567.0,0.8581,
+scsum1,LAPACK other,128,ok,277.3,290.3,1.0469,
+sdisna,LAPACK other,0,failed,0.0,50.4,,Fortran crash(0)
+sdot,BLAS level 1,100000,ok,38531.2,37899.5,0.9836,
+sdsdot,BLAS level 1,100000,ok,42622.9,46861.8,1.0995,
+sgbbrd,LAPACK general band (gb),64,ok,110951.6,1047150151.0,9437.9004,
+sgbcon,LAPACK general band (gb),128,ok,14722.1,45308.2,3.0776,
+sgbmv,BLAS level 2,1000,ok,10071.0,17910.4,1.7784,
+sgbrfs,LAPACK general band (gb),128,ok,100543.2,419533.8,4.1727,
+sgbrfsx,LAPACK general band (gb),128,ok,14487.3,346943.0,23.9481,
+sgbsv,LAPACK general band (gb),128,ok,9441.0,31878.9,3.3766,
+sgbsvx,LAPACK general band (gb),128,ok,159398.5,592061.8,3.7143,
+sgbsvxx,LAPACK general band (gb),128,ok,22180.3,544360.6,24.5425,
+sgbtf2,LAPACK general band (gb),128,ok,2299.9,13642.1,5.9316,
+sgbtrf,LAPACK general band (gb),128,ok,2368.3,13105.0,5.5335,
+sgbtrs,LAPACK general band (gb),128,ok,7151.7,17684.2,2.4727,
+sgebak,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+sgebal,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+sgebd2,LAPACK general (ge),128,ok,279487.6,1130748.5,4.0458,
+sgebrd,LAPACK general (ge),64,ok,39765.1,144404.2,3.6314,
+sgecon,LAPACK general (ge),128,ok,26200.6,70610.8,2.6950,
+sgeev,LAPACK general (ge),64,ok,346715.8,1174631.0,3.3879,
+sgeevx,LAPACK general (ge),64,ok,336772.2,1160404.0,3.4457,
+sgehd2,LAPACK general (ge),128,ok,292599.3,1171725.5,4.0045,
+sgehrd,LAPACK general (ge),64,ok,38741.6,152953.6,3.9480,
+sgelq,LAPACK general (ge),0,failed,0.0,35.0,,Fortran crash(0)
+sgelq2,LAPACK general (ge),128,ok,91018.0,326988.8,3.5926,
+sgelqf,LAPACK general (ge),128,ok,90831.5,324569.2,3.5733,
+sgelqt,LAPACK general (ge),128,ok,238344.1,1725543.0,7.2397,
+sgelqt3,LAPACK general (ge),128,ok,234089.4,1636510.0,6.9910,
+sgels,LAPACK general (ge),128,ok,276285.2,1145390.5,4.1457,
+sgelsd,LAPACK general (ge),64,ok,196337.3,5413910.0,27.5745,
+sgelss,LAPACK general (ge),64,ok,391797.4,1146202.0,2.9255,
+sgelst,LAPACK general (ge),128,ok,281392.4,2057182.0,7.3107,
+sgelsy,LAPACK general (ge),64,failed,60226.9,2631283.0,,info Fortran=0 Rust=64
+sgemlq,LAPACK general (ge),0,failed,0.0,45.5,,Fortran crash(0)
+sgemlqt,LAPACK general (ge),128,ok,199502.7,2556442.0,12.8141,
+sgemm,BLAS level 3,200,ok,323623.4,531437.8,1.6421,
+sgemmtr,BLAS level 3,200,ok,215795.0,331584.2,1.5366,
+sgemqr,LAPACK general (ge),0,failed,0.0,45.5,,Fortran crash(0)
+sgemqrt,LAPACK general (ge),128,ok,255642.4,1909033.0,7.4676,
+sgemv,BLAS level 2,1000,ok,172745.1,110208.6,0.6380,
+sgeql2,LAPACK general (ge),128,ok,189764.5,783758.7,4.1302,
+sgeqlf,LAPACK general (ge),128,ok,185135.7,783945.3,4.2344,
+sgeqp3,LAPACK general (ge),128,ok,216655.6,862800.7,3.9824,
+sgeqp3rk,LAPACK general (ge),128,ok,226747.9,1036325.5,4.5704,
+sgeqr,LAPACK general (ge),0,failed,0.0,34.1,,Fortran crash(0)
+sgeqr2,LAPACK general (ge),128,ok,189138.7,799337.7,4.2262,
+sgeqr2p,LAPACK general (ge),128,ok,195504.4,785144.3,4.0160,
+sgeqrf,LAPACK general (ge),128,ok,189953.5,806938.7,4.2481,
+sgeqrfp,LAPACK general (ge),128,ok,191352.1,787799.3,4.1170,
+sgeqrt,LAPACK general (ge),128,ok,219719.2,1304876.0,5.9388,
+sgeqrt2,LAPACK general (ge),128,ok,279141.1,1297277.0,4.6474,
+sgeqrt3,LAPACK general (ge),128,ok,308973.0,1253243.5,4.0562,
+sger,BLAS level 2,1000,ok,185943.8,177027.0,0.9520,
+sgerfs,LAPACK general (ge),128,ok,195402.8,447634.4,2.2908,
+sgerfsx,LAPACK general (ge),128,ok,30886.5,384894.4,12.4616,
+sgerq2,LAPACK general (ge),128,ok,84518.6,322542.0,3.8162,
+sgerqf,LAPACK general (ge),128,ok,84401.1,318755.0,3.7767,
+sgesc2,LAPACK general (ge),128,ok,4711.1,25068.9,5.3212,
+sgesdd,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+sgesv,LAPACK general (ge),64,ok,19100.3,34666.7,1.8150,
+sgesvd,LAPACK general (ge),64,ok,408146.2,1202739.0,2.9468,
+sgesvdmr3,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+sgesvdq,LAPACK general (ge),0,failed,0.0,22.5,,Fortran crash(0)
+sgesvdx,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+sgesvj,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+sgesvx,LAPACK general (ge),64,ok,108927.2,191214.4,1.7554,
+sgesvxx,LAPACK general (ge),128,ok,101765.7,694657.4,6.8260,
+sgetc2,LAPACK general (ge),128,ok,962067.3,1167247.0,1.2133,
+sgetf2,LAPACK general (ge),128,ok,48462.8,69117.0,1.4262,
+sgetrf,LAPACK general (ge),64,ok,13248.8,28764.5,2.1711,
+sgetrf2,LAPACK general (ge),128,ok,63092.1,113551.5,1.7998,
+sgetri,LAPACK general (ge),128,ok,85111.0,683927.0,8.0357,
+sgetrs,LAPACK general (ge),128,ok,14123.1,16086.9,1.1390,
+sgetsls,LAPACK general (ge),128,ok,283784.1,1532238.5,5.3993,
+sgetsqrhrt,LAPACK general (ge),0,failed,0.0,2.7,,Fortran crash(0)
+sggbak,LAPACK generalized (gg),0,failed,0.0,0.0,,Fortran crash(0)
+sggbal,LAPACK generalized (gg),0,failed,0.0,0.0,,Fortran crash(0)
+sggev,LAPACK generalized (gg),64,ok,343176.0,1938228.0,5.6479,
+sggev3,LAPACK generalized (gg),64,ok,393039.8,1934832.0,4.9227,
+sggevx,LAPACK generalized (gg),64,ok,357297.5,1936424.0,5.4196,
+sggglm,LAPACK generalized (gg),64,ok,113366.9,545116.2,4.8084,
+sgghd3,LAPACK generalized (gg),64,ok,189163.1,831238.0,4.3943,
+sgghrd,LAPACK generalized (gg),64,ok,149697.8,869744.0,5.8100,
+sgglse,LAPACK generalized (gg),64,ok,105029.9,494182.5,4.7052,
+sggqrf,LAPACK generalized (gg),128,ok,555563.0,3177520.0,5.7195,
+sggrqf,LAPACK generalized (gg),128,ok,407657.2,2577091.0,6.3217,
+sgsvj0,LAPACK other,128,failed,105891836.0,116722381.0,,info Fortran=127 Rust=127
+sgsvj1,LAPACK other,128,failed,24768579.0,27907217.0,,info Fortran=127 Rust=127
+sgtcon,LAPACK general tridiagonal (gt),128,ok,6465.3,8223.7,1.2720,
+sgtrfs,LAPACK general tridiagonal (gt),128,ok,44799.0,57768.1,1.2895,
+sgtsv,LAPACK general tridiagonal (gt),128,ok,3722.9,7220.1,1.9394,
+sgtsvx,LAPACK general tridiagonal (gt),128,ok,60538.8,76601.6,1.2653,
+sgttrf,LAPACK general tridiagonal (gt),128,ok,625.6,662.0,1.0582,
+sgttrs,LAPACK general tridiagonal (gt),128,ok,6357.8,5933.9,0.9333,
+sgtts2,LAPACK general tridiagonal (gt),128,ok,5565.6,7263.7,1.3051,
+shgeqz,LAPACK other,64,ok,358755.2,890903.7,2.4833,
+shseqr,LAPACK Hessenberg (hs),64,ok,158358.8,351426.5,2.2192,
+sla_gbrcond,LAPACK auxiliary,128,ok,10202.4,40511.4,3.9708,
+sla_gbrfsx_extended,LAPACK auxiliary,0,failed,0.0,744367.3,,Fortran crash(0)
+sla_gbrpvgrw,LAPACK auxiliary,128,ok,471.1,1665.3,3.5349,
+sla_gercond,LAPACK auxiliary,128,ok,36387.0,73299.8,2.0145,
+sla_gerfsx_extended,LAPACK auxiliary,0,failed,0.0,4267823.0,,Fortran crash(0)
+sla_gerpvgrw,LAPACK auxiliary,128,ok,3331.4,16337.8,4.9042,
+sla_lin_berr,LAPACK auxiliary,128,ok,1677.3,1649.8,0.9836,
+sla_porcond,LAPACK auxiliary,128,ok,30926.5,60136.7,1.9445,
+sla_porfsx_extended,LAPACK auxiliary,128,ok,9051256.0,4101089.0,0.4531,
+sla_porpvgrw,LAPACK auxiliary,128,ok,5274.0,43359.2,8.2213,
+sla_syrcond,LAPACK auxiliary,128,ok,31445.8,167978.2,5.3418,
+sla_syrfsx_extended,LAPACK auxiliary,128,ok,7802195.0,4434457.0,0.5684,
+sla_syrpvgrw,LAPACK auxiliary,128,ok,13820.3,44205.0,3.1986,
+sla_wwaddw,LAPACK auxiliary,128,untimed,19.7,20.4,,under 50 ns (20 / 20 ns): below timer resolution
+slabrd,LAPACK auxiliary,128,ok,210036.3,257176.6,1.2244,
+slacn2,LAPACK auxiliary,128,mismatch,59.5,32.6,,"checksums differ (Fortran 1.577513e+02, Rust 5.950253e+01)"
+slacpy,LAPACK auxiliary,128,ok,2632.3,2748.3,1.0441,
+slae2,LAPACK auxiliary,128,untimed,2.8,2.7,,under 50 ns (3 / 3 ns): below timer resolution
+slaed0,LAPACK auxiliary,128,failed,39053.9,0.0,,Rust crash(101): thread 'main' (2416640) panicked at lapack-rs/src/laed0.rs:435:53:
+slaed0_br,LAPACK auxiliary,128,ok,38748.6,23556628.0,607.9349,
+slaed0_merge_pair,LAPACK auxiliary,128,failed,65.0,0.0,,Rust crash(101): thread 'main' (2416693) panicked at lapack-rs/src/stebr.rs:1923:24:
+slaed1,LAPACK auxiliary,128,failed,8478.3,0.0,,Rust crash(101): thread 'main' (2416697) panicked at lapack-rs/src/laed2.rs:190:26:
+slaed2,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): corrupted size vs. prev_size
+slaed3,LAPACK auxiliary,128,failed,2728.0,4874.6,,info Fortran=1 Rust=1
+slaed4,LAPACK auxiliary,128,failed,2886.5,4757.9,,info Fortran=1 Rust=1
+slaed4_br,LAPACK auxiliary,128,failed,2894.9,4756.6,,info Fortran=1 Rust=0
+slaed7,LAPACK auxiliary,128,failed,5415.2,0.0,,Rust crash(101): thread 'main' (2416740) panicked at lapack-rs/src/laed8.rs:240:26:
+slaed7_br,LAPACK auxiliary,128,failed,4394.6,0.0,,Rust crash(101): thread 'main' (2416742) panicked at lapack-rs/src/laed8.rs:240:26:
+slaed8,LAPACK auxiliary,128,failed,1540.8,0.0,,Rust crash(101): thread 'main' (2416744) panicked at lapack-rs/src/laed8.rs:240:26:
+slaed8_br,LAPACK auxiliary,128,failed,7532.4,0.0,,Rust crash(101): thread 'main' (2416770) panicked at lapack-rs/src/laed8.rs:240:26:
+slaed9,LAPACK auxiliary,128,failed,2637.7,4002.7,,info Fortran=1 Rust=1
+slaed9_br,LAPACK auxiliary,128,failed,2878.1,4921.2,,info Fortran=1 Rust=1
+slaeda,LAPACK auxiliary,128,untimed,15.0,64.9,,under 50 ns (15 / 65 ns): below timer resolution
+slaev2,LAPACK auxiliary,128,untimed,5.0,9.8,,under 50 ns (5 / 10 ns): below timer resolution
+slaexc,LAPACK auxiliary,128,untimed,5.8,4.1,,under 50 ns (6 / 4 ns): below timer resolution
+slag2,LAPACK auxiliary,128,untimed,15.2,27.1,,under 50 ns (15 / 27 ns): below timer resolution
+slagge,LAPACK auxiliary,128,ok,703711.3,52642568.0,74.8071,
+slags2,LAPACK auxiliary,128,untimed,9.5,13.5,,under 50 ns (10 / 14 ns): below timer resolution
+slagsy,LAPACK auxiliary,128,ok,348476.0,38584146.0,110.7225,
+slagtf,LAPACK auxiliary,128,ok,623.1,608.5,0.9766,
+slagtm,LAPACK auxiliary,128,untimed,2.8,3.9,,under 50 ns (3 / 4 ns): below timer resolution
+slagts,LAPACK auxiliary,0,failed,0.0,3.6,,Fortran crash(0)
+slagv2,LAPACK auxiliary,128,ok,92.9,92.7,0.9978,
+slahilb,LAPACK auxiliary,0,failed,0.0,1.9,,Fortran crash(0)
+slahqr,LAPACK auxiliary,128,ok,609179.0,1013132.0,1.6631,
+slahr2,LAPACK auxiliary,128,ok,60612.9,233185.1,3.8471,
+slaic1,LAPACK auxiliary,128,untimed,4.2,2.5,,under 50 ns (4 / 2 ns): below timer resolution
+slakf2,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): corrupted size vs. prev_size
+slall2,LAPACK auxiliary,128,ok,22909.5,1300221.2,56.7547,
+slallm,LAPACK auxiliary,128,ok,37236.2,2358719.0,63.3448,
+slallm_blocked,LAPACK auxiliary,128,ok,30094.9,918178.3,30.5094,
+slallm_recursive,LAPACK auxiliary,128,ok,39081.9,2270213.0,58.0886,
+slaln2,LAPACK auxiliary,128,untimed,37.8,28.9,,under 50 ns (38 / 29 ns): below timer resolution
+slals0,LAPACK auxiliary,0,failed,0.0,4.7,,Fortran crash(0)
+slalsa,LAPACK auxiliary,0,failed,0.0,43852.7,,Fortran crash(0)
+slalsd,LAPACK auxiliary,128,ok,94027.5,33395787.0,355.1704,
+slamrg,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+slamswlq,LAPACK auxiliary,128,ok,197901.5,2553185.0,12.9013,
+slamtsqr,LAPACK auxiliary,128,ok,254931.1,1910631.0,7.4947,
+slaneg,LAPACK auxiliary,128,ok,395.5,387.0,0.9785,
+slangb,LAPACK auxiliary,128,ok,1272.2,1260.3,0.9906,
+slange,LAPACK auxiliary,128,ok,4749.9,4563.1,0.9607,
+slangt,LAPACK auxiliary,128,ok,211.8,102.8,0.4854,
+slanhs,LAPACK auxiliary,128,ok,4062.4,4143.1,1.0199,
+slansb,LAPACK auxiliary,128,ok,1323.2,1246.9,0.9423,
+slansf,LAPACK auxiliary,128,ok,6758.9,18006.2,2.6641,
+slansp,LAPACK auxiliary,128,ok,2855.7,3308.5,1.1586,
+slanst,LAPACK auxiliary,128,ok,211.7,93.7,0.4426,
+slansy,LAPACK auxiliary,128,ok,4098.7,5162.1,1.2594,
+slantb,LAPACK auxiliary,128,ok,1191.8,1236.0,1.0371,
+slantp,LAPACK auxiliary,128,ok,2681.6,4736.7,1.7664,
+slantr,LAPACK auxiliary,128,ok,4403.9,3169.1,0.7196,
+slaorhr_col_getrfnp,LAPACK auxiliary,128,ok,62089.7,152477.7,2.4558,
+slaorhr_col_getrfnp2,LAPACK auxiliary,128,ok,67714.4,236179.0,3.4879,
+slapll,LAPACK auxiliary,128,ok,228.1,505.5,2.2161,
+slapmr,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran timeout
+slapmt,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran timeout
+slapy2,LAPACK auxiliary,128,untimed,17.5,2.4,,under 50 ns (18 / 2 ns): below timer resolution
+slapy3,LAPACK auxiliary,128,untimed,16.4,3.4,,under 50 ns (16 / 3 ns): below timer resolution
+slaqp2,LAPACK auxiliary,128,untimed,6.8,12.9,,under 50 ns (7 / 13 ns): below timer resolution
+slaqp2rk,LAPACK auxiliary,128,untimed,17.1,15.7,,under 50 ns (17 / 16 ns): below timer resolution
+slaqp3rk,LAPACK auxiliary,128,untimed,17.2,10.0,,under 50 ns (17 / 10 ns): below timer resolution
+slaqps,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(0)
+slaqr0,LAPACK auxiliary,128,ok,980325.0,16479578.0,16.8103,
+slaqr1,LAPACK auxiliary,128,untimed,1.6,1.0,,under 50 ns (2 / 1 ns): below timer resolution
+slaqr2,LAPACK auxiliary,128,ok,3777.9,6858.3,1.8154,
+slaqr3,LAPACK auxiliary,128,ok,3843.1,6938.9,1.8055,
+slaqr4,LAPACK auxiliary,128,ok,990113.5,16468838.0,16.6333,
+slaqr5,LAPACK auxiliary,128,ok,779377.0,1391965.0,1.7860,
+slaqsb,LAPACK auxiliary,128,untimed,8.3,2.0,,under 50 ns (8 / 2 ns): below timer resolution
+slaqsp,LAPACK auxiliary,128,untimed,8.5,1.8,,under 50 ns (8 / 2 ns): below timer resolution
+slaqtr,LAPACK auxiliary,128,ok,34003.1,24003.2,0.7059,
+slar1v,LAPACK auxiliary,128,ok,99.3,82.0,0.8258,
+slar1v_tgk,LAPACK auxiliary,128,ok,91.6,82.9,0.9050,
+slar2v,LAPACK auxiliary,128,ok,738.8,620.2,0.8395,
+slaran,LAPACK auxiliary,128,untimed,4.2,3.3,,under 50 ns (4 / 3 ns): below timer resolution
+slarf,LAPACK auxiliary,128,ok,5328.8,14331.0,2.6893,
+slarf1f,LAPACK auxiliary,128,ok,5707.4,17303.0,3.0317,
+slarf1l,LAPACK auxiliary,128,ok,5661.2,17336.7,3.0624,
+slarfb,LAPACK auxiliary,128,ok,195941.5,2669144.0,13.6221,
+slarfg,LAPACK auxiliary,128,ok,158.1,80.4,0.5085,
+slarfgp,LAPACK auxiliary,128,ok,81.8,82.8,1.0122,
+slarft,LAPACK auxiliary,128,ok,83025.4,496642.8,5.9818,
+slarft_lvl2,LAPACK auxiliary,128,ok,94404.9,464458.0,4.9199,
+slarfx,LAPACK auxiliary,128,ok,5357.1,14371.9,2.6828,
+slarfy,LAPACK auxiliary,128,ok,4419.2,5339.2,1.2082,
+slarge,LAPACK auxiliary,128,ok,463183.8,38669578.0,83.4865,
+slargv,LAPACK auxiliary,128,ok,271.4,273.2,1.0066,
+slarmm,LAPACK auxiliary,128,untimed,8.1,0.9,,under 50 ns (8 / 1 ns): below timer resolution
+slarnd,LAPACK auxiliary,128,untimed,8.6,8.3,,under 50 ns (9 / 8 ns): below timer resolution
+slarnv,LAPACK auxiliary,128,ok,624.7,435.2,0.6967,
+slaror,LAPACK auxiliary,128,ok,379532.4,3592672.0,9.4660,
+slarot,LAPACK auxiliary,128,mismatch,10.4,140.1,,"checksums differ (Fortran 3.552801e+01, Rust 2.397452e+01)"
+slarra,LAPACK auxiliary,128,ok,218.0,217.1,0.9959,
+slarrb,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran timeout
+slarrb_tgk,LAPACK auxiliary,128,failed,849.5,0.0,,Rust crash(101): thread 'main' (2422280) panicked at lapack-rs/src/bdsvdmr3.rs:2620:27:
+slarrc,LAPACK auxiliary,128,ok,297.0,286.0,0.9630,
+slarrd,LAPACK auxiliary,128,failed,162.8,358.4,,info Fortran=2 Rust=2
+slarre,LAPACK auxiliary,128,ok,1006.6,1436.5,1.4271,
+slarrf,LAPACK auxiliary,128,ok,3566.9,2682.4,0.7520,
+slarrf_tgk,LAPACK auxiliary,128,failed,9.9,3.0,,info Fortran=-1 Rust=-1
+slarrj,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran timeout
+slarrk,LAPACK auxiliary,128,untimed,5.9,7.5,,under 50 ns (6 / 8 ns): below timer resolution
+slarrr,LAPACK auxiliary,128,ok,180.3,178.2,0.9884,
+slarrv,LAPACK auxiliary,128,ok,681.2,2163.0,3.1753,
+slarrv_tgk,LAPACK auxiliary,128,ok,3764.7,3021.2,0.8025,
+slarscl2,LAPACK auxiliary,128,ok,2093.7,2136.9,1.0206,
+slartgp,LAPACK auxiliary,128,untimed,18.3,3.4,,under 50 ns (18 / 3 ns): below timer resolution
+slartgs,LAPACK auxiliary,128,untimed,15.6,3.9,,under 50 ns (16 / 4 ns): below timer resolution
+slartv,LAPACK auxiliary,128,ok,721.8,621.1,0.8605,
+slarz,LAPACK auxiliary,128,ok,6433.6,19444.1,3.0223,
+slarzb,LAPACK auxiliary,0,failed,0.0,4.8,,Fortran crash(0)
+slarzt,LAPACK auxiliary,0,failed,0.0,2.3,,Fortran crash(0)
+slas2,LAPACK auxiliary,128,untimed,4.4,3.6,,under 50 ns (4 / 4 ns): below timer resolution
+slascl2,LAPACK auxiliary,128,ok,1544.8,1562.1,1.0112,
+slasd0,LAPACK auxiliary,128,ok,227142.5,527327.8,2.3216,
+slasd1,LAPACK auxiliary,0,failed,0.0,3.5,,Fortran crash(0)
+slasd2,LAPACK auxiliary,0,failed,0.0,4.1,,Fortran crash(0)
+slasd3,LAPACK auxiliary,0,failed,0.0,4.4,,Fortran crash(0)
+slasd4,LAPACK auxiliary,128,ok,473.3,854.3,1.8050,
+slasd6,LAPACK auxiliary,0,failed,0.0,4.4,,Fortran crash(0)
+slasd7,LAPACK auxiliary,0,failed,0.0,4.2,,Fortran crash(0)
+slasd8,LAPACK auxiliary,128,failed,37325.5,82862.8,,info Fortran=1 Rust=1
+slasda,LAPACK auxiliary,128,ok,66331.5,106456.5,1.6049,
+slasdq,LAPACK auxiliary,128,ok,477039.8,1362915.0,2.8570,
+slasdt,LAPACK auxiliary,128,untimed,4.0,14.4,,under 50 ns (4 / 14 ns): below timer resolution
+slaset,LAPACK auxiliary,128,ok,1041.2,1503.6,1.4441,
+slasq1,LAPACK auxiliary,128,ok,32173.9,42458.4,1.3197,
+slasq2,LAPACK auxiliary,0,failed,0.0,2.2,,Fortran crash(0)
+slasq3,LAPACK auxiliary,128,failed,8.5,0.0,,Rust crash(101): thread 'main' (2424215) panicked at lapack-rs/src/lasq3.rs:262:30:
+slasq4,LAPACK auxiliary,128,failed,3.9,0.0,,Rust crash(101): thread 'main' (2424217) panicked at lapack-rs/src/lasq4.rs:146:27:
+slasq5,LAPACK auxiliary,128,untimed,4.8,3.0,,under 50 ns (5 / 3 ns): below timer resolution
+slasq6,LAPACK auxiliary,128,untimed,1.9,2.2,,under 50 ns (2 / 2 ns): below timer resolution
+slasr,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(0)
+slasrt,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(0)
+slasv2,LAPACK auxiliary,128,untimed,11.1,13.2,,under 50 ns (11 / 13 ns): below timer resolution
+slaswlq,LAPACK auxiliary,128,ok,231817.4,1613887.5,6.9619,
+slaswp,LAPACK auxiliary,128,untimed,22.7,4.6,,under 50 ns (23 / 5 ns): below timer resolution
+slasy2,LAPACK auxiliary,128,mismatch,9.8,106.7,,"checksums differ (Fortran 2.731897e+02, Rust 2.730249e+02)"
+slasyf,LAPACK auxiliary,128,ok,12626.3,30660.8,2.4283,
+slasyf_aa,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+slasyf_rk,LAPACK auxiliary,128,ok,12483.7,30625.3,2.4532,
+slasyf_rook,LAPACK auxiliary,128,ok,12611.8,30424.4,2.4124,
+slatbs,LAPACK auxiliary,128,ok,1086.9,1577.1,1.4510,
+slatdf,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): *** stack smashing detected ***: terminated
+slatm1,LAPACK auxiliary,0,failed,0.0,2.1,,Fortran crash(0)
+slatm2,LAPACK auxiliary,128,failed,7.1,0.0,,Rust crash(101): thread 'main' (2441977) panicked at lapack-rs/src/latm2.rs:314:17:
+slatm3,LAPACK auxiliary,128,untimed,3.4,4.6,,under 50 ns (3 / 5 ns): below timer resolution
+slatm5,LAPACK auxiliary,128,ok,399233.4,646319.0,1.6189,
+slatm6,LAPACK auxiliary,128,ok,20351.5,51148.9,2.5133,
+slatm7,LAPACK auxiliary,0,failed,0.0,1.7,,Fortran crash(0)
+slatmr,LAPACK auxiliary,128,ok,48908.2,1109177.5,22.6788,
+slatms,LAPACK auxiliary,128,ok,592750.8,126720704.0,213.7841,
+slatmt,LAPACK auxiliary,128,ok,596192.2,127953716.0,214.6182,
+slatrd,LAPACK auxiliary,128,ok,83146.5,165793.8,1.9940,
+slatrs,LAPACK auxiliary,128,ok,3496.6,5167.2,1.4778,
+slatrs3,LAPACK auxiliary,128,ok,16764.4,80584.5,4.8069,
+slatrz,LAPACK auxiliary,128,ok,55.3,81.3,1.4702,
+slatsqr,LAPACK auxiliary,128,ok,218205.1,1314454.0,6.0239,
+slauu2,LAPACK auxiliary,128,ok,63398.4,324444.0,5.1175,
+slauum,LAPACK auxiliary,128,ok,58993.4,286044.6,4.8488,
+slauum_blocked,LAPACK auxiliary,128,ok,59406.5,303240.8,5.1045,
+slauum_recursive,LAPACK auxiliary,128,ok,58968.1,284698.7,4.8280,
+sopgtr,LAPACK orthogonal packed (op),128,ok,177918.5,784413.0,4.4088,
+sopmtr,LAPACK orthogonal packed (op),128,failed,279583.4,0.0,,Rust crash(101): thread 'main' (2424444) panicked at lapack-rs/src/helpers/blocks.rs:176:36:
+sorbdb,LAPACK orthogonal (or),0,failed,0.0,4.8,,Fortran crash(0)
+sorbdb1,LAPACK orthogonal (or),0,failed,0.0,3.6,,Fortran crash(0)
+sorbdb2,LAPACK orthogonal (or),0,failed,0.0,3.4,,Fortran crash(0)
+sorbdb3,LAPACK orthogonal (or),128,ok,189512.7,1371266.0,7.2357,
+sorbdb4,LAPACK orthogonal (or),128,ok,96359.4,1968686.0,20.4307,
+sorbdb5,LAPACK orthogonal (or),0,failed,0.0,0.0,,Fortran crash(signal)
+sorbdb6,LAPACK orthogonal (or),0,failed,0.0,0.0,,Fortran crash(signal)
+sorcsd,LAPACK orthogonal (or),128,ok,90950.2,2289790.0,25.1763,
+sorcsd2by1,LAPACK orthogonal (or),128,untimed,37.0,653.4,,under 50 ns (37 / 653 ns): below timer resolution
+sorg2l,LAPACK orthogonal (or),128,ok,178932.3,786847.7,4.3975,
+sorg2r,LAPACK orthogonal (or),128,ok,182078.2,794872.7,4.3656,
+sorgbr,LAPACK orthogonal (or),128,ok,187453.7,796746.3,4.2504,
+sorghr,LAPACK orthogonal (or),64,ok,21245.2,92150.6,4.3375,
+sorgl2,LAPACK orthogonal (or),128,ok,89987.7,316935.1,3.5220,
+sorglq,LAPACK orthogonal (or),128,ok,87457.7,317586.4,3.6313,
+sorgql,LAPACK orthogonal (or),128,ok,178497.8,792070.7,4.4374,
+sorgqr,LAPACK orthogonal (or),128,ok,182163.8,796656.3,4.3733,
+sorgr2,LAPACK orthogonal (or),128,ok,81044.7,309334.8,3.8168,
+sorgrq,LAPACK orthogonal (or),128,ok,80411.4,308434.6,3.8357,
+sorgtr,LAPACK orthogonal (or),128,ok,178288.3,788190.3,4.4209,
+sorgtsqr,LAPACK orthogonal (or),0,failed,0.0,2.0,,Fortran crash(0)
+sorgtsqr_row,LAPACK orthogonal (or),0,failed,0.0,2.3,,Fortran crash(0)
+sorhr_col,LAPACK orthogonal (or),128,ok,66582.7,213812.5,3.2112,
+sorm22,LAPACK orthogonal (or),128,ok,114443.2,190068.6,1.6608,
+sorm2l,LAPACK orthogonal (or),128,ok,270109.6,1272670.5,4.7117,
+sorm2r,LAPACK orthogonal (or),128,ok,276619.4,1295849.0,4.6846,
+sormbr,LAPACK orthogonal (or),128,ok,283005.2,2019702.0,7.1366,
+sormhr,LAPACK orthogonal (or),64,ok,35126.8,291487.3,8.2981,
+sorml2,LAPACK orthogonal (or),128,ok,446191.8,1280164.5,2.8691,
+sormlq,LAPACK orthogonal (or),128,ok,425885.6,1998827.5,4.6933,
+sormql,LAPACK orthogonal (or),128,ok,284916.3,2013329.5,7.0664,
+sormqr,LAPACK orthogonal (or),128,ok,282259.4,2019191.0,7.1537,
+sormr2,LAPACK orthogonal (or),128,ok,438459.4,1060892.0,2.4196,
+sormr3,LAPACK orthogonal (or),128,failed,1198666.0,0.0,,Rust crash(101): thread 'main' (2424877) panicked at lapack-rs/src/helpers/blocks.rs:40:34:
+sormrq,LAPACK orthogonal (or),128,ok,441703.4,1941990.5,4.3966,
+sormrz,LAPACK orthogonal (or),128,failed,1186799.0,0.0,,Rust crash(101): thread 'main' (2424881) panicked at lapack-rs/src/helpers/blocks.rs:40:34:
+sormtr,LAPACK orthogonal (or),128,ok,285727.7,1998963.0,6.9960,
+spbcon,LAPACK SPD band (pb),128,ok,10928.9,14398.2,1.3174,
+spbequ,LAPACK SPD band (pb),128,ok,91.3,210.5,2.3056,
+spbrfs,LAPACK SPD band (pb),128,ok,98270.5,110258.6,1.1220,
+spbstf,LAPACK SPD band (pb),128,ok,2721.2,12836.9,4.7174,
+spbsv,LAPACK SPD band (pb),128,ok,15387.0,22064.2,1.4340,
+spbsvx,LAPACK SPD band (pb),128,ok,138294.3,162116.7,1.1723,
+spbtf2,LAPACK SPD band (pb),128,ok,2478.6,8621.4,3.4783,
+spbtrf,LAPACK SPD band (pb),128,ok,2491.8,8902.1,3.5726,
+spbtrs,LAPACK SPD band (pb),128,ok,12923.7,13499.6,1.0446,
+spftrf,LAPACK RFP (pf),128,failed,31.0,2710.1,,info Fortran=1 Rust=1
+spftri,LAPACK RFP (pf),128,ok,97356.6,407270.6,4.1833,
+spftrs,LAPACK RFP (pf),128,ok,26652.5,65093.5,2.4423,
+spocon,LAPACK SPD/HPD (po),128,ok,17005.2,60940.2,3.5836,
+sporfs,LAPACK SPD/HPD (po),128,ok,291867.9,611941.8,2.0966,
+sporfsx,LAPACK SPD/HPD (po),128,ok,19977.3,377935.4,18.9182,
+sposv,LAPACK SPD/HPD (po),128,ok,73957.7,255616.1,3.4562,
+sposvx,LAPACK SPD/HPD (po),128,ok,463835.2,1100020.5,2.3716,
+sposvxx,LAPACK SPD/HPD (po),128,ok,93633.4,991313.5,10.5872,
+spotf2,LAPACK SPD/HPD (po),128,ok,25206.2,41489.8,1.6460,
+spotrf,LAPACK SPD/HPD (po),128,ok,35677.5,196120.0,5.4970,
+spotrf2,LAPACK SPD/HPD (po),128,ok,35595.5,190898.3,5.3630,
+spotri,LAPACK SPD/HPD (po),128,ok,102448.9,453427.4,4.4259,
+spotrs,LAPACK SPD/HPD (po),128,ok,37515.6,63519.2,1.6931,
+sppequ,LAPACK SPD packed (pp),128,ok,128.1,232.1,1.8119,
+spprfs,LAPACK SPD packed (pp),128,ok,187860.8,603850.0,3.2143,
+sppsv,LAPACK SPD packed (pp),128,ok,49419.0,126399.8,2.5577,
+sppsvx,LAPACK SPD packed (pp),128,ok,305968.7,932962.7,3.0492,
+spptrf,LAPACK SPD packed (pp),128,ok,29186.8,49588.1,1.6990,
+spptri,LAPACK SPD packed (pp),128,ok,104001.0,357751.7,3.4399,
+spptrs,LAPACK SPD packed (pp),128,ok,20167.9,65544.5,3.2499,
+spstf2,LAPACK other,128,ok,35231.2,108120.2,3.0689,
+spstrf,LAPACK other,128,ok,38097.1,91037.3,2.3896,
+sptcon,LAPACK SPD tridiagonal (pt),128,ok,349.8,395.9,1.1318,
+spteqr,LAPACK SPD tridiagonal (pt),128,ok,306528.3,1234674.0,4.0279,
+sptrfs,LAPACK SPD tridiagonal (pt),128,ok,7407.2,11280.7,1.5229,
+sptsv,LAPACK SPD tridiagonal (pt),128,ok,2463.3,4275.2,1.7356,
+sptsvx,LAPACK SPD tridiagonal (pt),128,ok,10535.6,15930.9,1.5121,
+spttrf,LAPACK SPD tridiagonal (pt),128,ok,374.1,541.5,1.4475,
+spttrs,LAPACK SPD tridiagonal (pt),128,ok,2089.3,3740.1,1.7901,
+sptts2,LAPACK SPD tridiagonal (pt),128,ok,2038.9,3853.4,1.8899,
+srot,BLAS level 1,100000,ok,33835.7,33790.8,0.9987,
+srscl,LAPACK other,128,untimed,21.4,17.9,,under 50 ns (21 / 18 ns): below timer resolution
+ssb2st_kernels,LAPACK symmetric band (sb),128,untimed,7.0,270.2,,under 50 ns (7 / 270 ns): below timer resolution
+ssbev,LAPACK symmetric band (sb),64,ok,110211.6,665739.7,6.0406,
+ssbev_2stage,LAPACK symmetric band (sb),128,ok,230531.7,592069.2,2.5683,
+ssbevd,LAPACK symmetric band (sb),64,ok,106871.2,474691.6,4.4417,
+ssbevd_2stage,LAPACK symmetric band (sb),128,ok,236999.4,591601.0,2.4962,
+ssbevx,LAPACK symmetric band (sb),64,ok,111252.4,665452.3,5.9815,
+ssbevx_2stage,LAPACK symmetric band (sb),128,ok,230814.4,586070.5,2.5391,
+ssbgv,LAPACK symmetric band (sb),64,ok,127330.4,1457212.5,11.4443,
+ssbgvd,LAPACK symmetric band (sb),64,ok,127723.2,1422037.0,11.1337,
+ssbgvx,LAPACK symmetric band (sb),64,ok,128244.9,1464091.0,11.4164,
+ssbmv,BLAS level 2,1000,ok,10514.1,11528.4,1.0965,
+sscal,BLAS level 1,100000,ok,17723.4,19056.1,1.0752,
+ssfrk,LAPACK RFP (sf),0,failed,0.0,492882.8,,Fortran crash(signal): corrupted size vs. prev_size
+sskewsymm,BLAS level 3,200,ok,1020811.5,4526680.0,4.4344,
+sskewsymv,BLAS level 2,1000,ok,244438.4,529672.0,2.1669,
+sskewsyr2,BLAS level 2,1000,ok,180775.3,437305.2,2.4191,
+sskewsyr2k,BLAS level 3,200,ok,396309.3,2966544.0,7.4854,
+sspcon,LAPACK symmetric packed (sp),128,ok,25010.0,154969.4,6.1963,
+sspev,LAPACK symmetric packed (sp),64,ok,128732.2,534055.2,4.1486,
+sspevd,LAPACK symmetric packed (sp),64,ok,113670.4,353775.8,3.1123,
+sspevx,LAPACK symmetric packed (sp),64,ok,128112.4,518891.8,4.0503,
+sspgst,LAPACK symmetric packed (sp),128,ok,86169.6,142102.4,1.6491,
+sspgv,LAPACK symmetric packed (sp),64,ok,119564.4,426821.4,3.5698,
+sspgvd,LAPACK symmetric packed (sp),64,ok,118553.1,433121.4,3.6534,
+sspgvx,LAPACK symmetric packed (sp),64,ok,121517.5,427861.2,3.5210,
+sspmv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+sspr,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+sspr2,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+ssprfs,LAPACK symmetric packed (sp),128,ok,300673.0,1716516.0,5.7089,
+sspsv,LAPACK symmetric packed (sp),128,ok,50506.7,247012.7,4.8907,
+sspsvx,LAPACK symmetric packed (sp),128,ok,435241.4,2383887.0,5.4772,
+ssptrd,LAPACK symmetric packed (sp),128,ok,128302.8,459737.2,3.5832,
+ssptrf,LAPACK symmetric packed (sp),128,ok,33129.1,148116.2,4.4709,
+ssptri,LAPACK symmetric packed (sp),128,ok,82390.9,200392.2,2.4322,
+ssptrs,LAPACK symmetric packed (sp),128,ok,18021.1,100350.8,5.5685,
+sstebr,LAPACK symmetric tridiagonal (st),128,ok,40530.9,23500975.0,579.8286,
+sstebz,LAPACK symmetric tridiagonal (st),128,ok,550561.2,566699.0,1.0293,
+sstedc,LAPACK symmetric tridiagonal (st),64,ok,21896.7,41160.1,1.8797,
+sstein,LAPACK symmetric tridiagonal (st),0,failed,0.0,20.7,,Fortran crash(0)
+sstemr,LAPACK symmetric tridiagonal (st),64,ok,95630.0,154899.2,1.6198,
+ssteqr,LAPACK symmetric tridiagonal (st),64,ok,53539.9,217191.9,4.0566,
+ssteqr_boundary_br,LAPACK symmetric tridiagonal (st),0,failed,0.0,0.0,,Fortran crash(signal): Fatal glibc error: malloc.c:2199 (sysmalloc): assertion failed: (old_top == initial_top (av) && old_
+ssterf,LAPACK symmetric tridiagonal (st),128,ok,63095.5,68376.0,1.0837,
+sstev,LAPACK symmetric tridiagonal (st),64,ok,53759.6,216086.7,4.0195,
+sstevd,LAPACK symmetric tridiagonal (st),64,ok,21989.6,41109.5,1.8695,
+sstevr,LAPACK symmetric tridiagonal (st),64,ok,93386.8,150897.1,1.6158,
+sstevx,LAPACK symmetric tridiagonal (st),64,ok,54286.3,217491.3,4.0064,
+sswap,BLAS level 1,100000,ok,36616.7,35897.4,0.9804,
+ssycon,LAPACK symmetric (sy),128,ok,25622.3,155299.2,6.0611,
+ssycon_3,LAPACK symmetric (sy),128,ok,24790.2,52885.9,2.1333,
+ssycon_rook,LAPACK symmetric (sy),128,ok,25979.9,155051.8,5.9681,
+ssyequb,LAPACK symmetric (sy),128,ok,22693.6,27996.7,1.2337,
+ssyev,LAPACK symmetric (sy),64,ok,136218.5,546751.5,4.0138,
+ssyev_2stage,LAPACK symmetric (sy),64,ok,83979.9,213570.9,2.5431,
+ssyevd,LAPACK symmetric (sy),64,ok,128977.4,527222.2,4.0877,
+ssyevd_2stage,LAPACK symmetric (sy),64,ok,83476.7,214288.9,2.5671,
+ssyevr,LAPACK symmetric (sy),64,ok,166937.5,566503.0,3.3935,
+ssyevr_2stage,LAPACK symmetric (sy),128,ok,444388.4,1198616.0,2.6972,
+ssyevx,LAPACK symmetric (sy),64,ok,140828.7,548617.8,3.8956,
+ssyevx_2stage,LAPACK symmetric (sy),128,ok,444680.8,1206771.5,2.7138,
+ssygs2,LAPACK symmetric (sy),128,ok,89157.2,291488.7,3.2694,
+ssygst,LAPACK symmetric (sy),128,ok,133574.1,675074.0,5.0539,
+ssygv,LAPACK symmetric (sy),64,ok,187006.4,528830.2,2.8279,
+ssygv_2stage,LAPACK symmetric (sy),128,ok,550523.8,2064606.0,3.7503,
+ssygvd,LAPACK symmetric (sy),64,ok,181036.3,638732.2,3.5282,
+ssygvx,LAPACK symmetric (sy),64,ok,188023.9,530568.8,2.8218,
+ssymm,BLAS level 3,200,ok,1023306.0,1539818.5,1.5047,
+ssymv,BLAS level 2,1000,ok,238738.6,269658.5,1.1295,
+ssyr,BLAS level 2,1000,ok,160823.9,173090.4,1.0763,
+ssyr2,BLAS level 2,1000,ok,184431.8,187575.1,1.0170,
+ssyr2k,BLAS level 3,200,ok,393156.0,470393.6,1.1965,
+ssyrfs,LAPACK symmetric (sy),128,ok,296811.6,1657950.5,5.5859,
+ssyrfsx,LAPACK symmetric (sy),128,ok,28026.9,311139.9,11.1015,
+ssyrk,BLAS level 3,200,ok,275566.2,300578.7,1.0908,
+ssysv,LAPACK symmetric (sy),128,ok,66844.7,155808.9,2.3309,
+ssysv_aa,LAPACK symmetric (sy),128,ok,78274.3,208799.1,2.6675,
+ssysv_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,10.1,,Fortran crash(0)
+ssysv_rk,LAPACK symmetric (sy),128,ok,61544.5,145585.5,2.3655,
+ssysv_rook,LAPACK symmetric (sy),128,ok,45172.2,177558.0,3.9307,
+ssysvx,LAPACK symmetric (sy),128,ok,436361.4,2343741.0,5.3711,
+ssysvxx,LAPACK symmetric (sy),128,ok,89096.2,1085543.5,12.1839,
+ssyswapr,LAPACK symmetric (sy),128,ok,138.8,405.3,2.9200,
+ssytd2,LAPACK symmetric (sy),128,ok,129399.8,364624.7,2.8178,
+ssytf2,LAPACK symmetric (sy),128,ok,33919.2,145530.8,4.2905,
+ssytf2_rk,LAPACK symmetric (sy),128,ok,33811.3,139868.6,4.1367,
+ssytf2_rook,LAPACK symmetric (sy),128,ok,33780.5,141032.1,4.1750,
+ssytrd,LAPACK symmetric (sy),64,ok,31884.0,68575.0,2.1508,
+ssytrd_2stage,LAPACK symmetric (sy),0,failed,0.0,0.0,,Fortran crash(0)
+ssytrd_sy2sb,LAPACK symmetric (sy),128,ok,162503.4,344423.2,2.1195,
+ssytrf,LAPACK symmetric (sy),128,ok,27341.4,84314.3,3.0838,
+ssytrf_aa,LAPACK symmetric (sy),128,ok,40870.3,136784.4,3.3468,
+ssytrf_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,8.2,,Fortran crash(0)
+ssytrf_rk,LAPACK symmetric (sy),128,ok,27072.4,84575.5,3.1240,
+ssytrf_rook,LAPACK symmetric (sy),128,ok,27512.1,83356.1,3.0298,
+ssytri,LAPACK symmetric (sy),128,ok,83281.3,199371.6,2.3940,
+ssytri2,LAPACK symmetric (sy),128,ok,160242.4,734472.7,4.5835,
+ssytri2x,LAPACK symmetric (sy),128,ok,134337.5,592758.2,4.4125,
+ssytri_3,LAPACK symmetric (sy),128,ok,133665.6,570353.5,4.2670,
+ssytri_3x,LAPACK symmetric (sy),128,ok,131615.2,591212.8,4.4920,
+ssytri_rook,LAPACK symmetric (sy),128,ok,83304.8,198964.5,2.3884,
+ssytrs,LAPACK symmetric (sy),128,ok,17990.7,96869.5,5.3844,
+ssytrs2,LAPACK symmetric (sy),128,ok,40045.0,74521.8,1.8610,
+ssytrs_3,LAPACK symmetric (sy),128,ok,34297.8,63592.4,1.8541,
+ssytrs_aa,LAPACK symmetric (sy),128,ok,37935.9,70816.4,1.8667,
+ssytrs_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,3.0,,Fortran crash(0)
+ssytrs_rook,LAPACK symmetric (sy),128,ok,17982.7,95667.4,5.3200,
+stbcon,LAPACK triangular band (tb),128,ok,6373.7,8979.7,1.4089,
+stbmv,BLAS level 2,1000,ok,9305.6,10067.0,1.0818,
+stbrfs,LAPACK triangular band (tb),128,ok,46178.5,50940.5,1.1031,
+stbsv,BLAS level 2,1000,ok,9107.2,10939.2,1.2012,
+stbtrs,LAPACK triangular band (tb),128,ok,5276.5,7077.6,1.3413,
+stfsm,LAPACK RFP (tf),128,ok,137535.2,193334.8,1.4057,
+stftri,LAPACK RFP (tf),128,failed,7.9,1728.3,,info Fortran=2 Rust=2
+stfttp,LAPACK RFP (tf),128,ok,1380.3,9542.8,6.9136,
+stfttr,LAPACK RFP (tf),128,ok,2701.9,8660.4,3.2053,
+stgex2,LAPACK generalized (pencil) (tg),128,untimed,6.8,10.4,,under 50 ns (7 / 10 ns): below timer resolution
+stgexc,LAPACK generalized (pencil) (tg),128,untimed,37.2,36.4,,under 50 ns (37 / 36 ns): below timer resolution
+stgsy2,LAPACK generalized (pencil) (tg),128,failed,3936690.0,7764685.0,,info Fortran=8 Rust=8
+stgsyl,LAPACK generalized (pencil) (tg),128,failed,5612193.0,19689190.0,,info Fortran=8 Rust=8
+stplqt,LAPACK triangular packed (tp),128,ok,343730.3,908937.7,2.6443,
+stplqt2,LAPACK triangular packed (tp),128,ok,344595.3,1378470.0,4.0003,
+stpmlqt,LAPACK triangular packed (tp),128,ok,483069.2,1357330.0,2.8098,
+stpmqrt,LAPACK triangular packed (tp),128,ok,311537.9,910146.7,2.9215,
+stpmv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+stpqrt,LAPACK triangular packed (tp),128,ok,145801.6,562403.5,3.8573,
+stpqrt2,LAPACK triangular packed (tp),128,ok,200039.6,966472.3,4.8314,
+stprfb,LAPACK triangular packed (tp),128,ok,355606.0,617186.8,1.7356,
+stprfs,LAPACK triangular packed (tp),128,ok,70329.3,206806.8,2.9405,
+stpsv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+stptri,LAPACK triangular packed (tp),128,ok,42429.6,64532.6,1.5209,
+stptrs,LAPACK triangular packed (tp),128,ok,6212.6,10851.3,1.7467,
+stpttf,LAPACK triangular packed (tp),128,ok,1670.6,9265.9,5.5465,
+stpttr,LAPACK triangular packed (tp),128,ok,1977.0,2384.7,1.2062,
+strcon,LAPACK triangular (tr),128,ok,11329.6,31167.6,2.7510,
+strexc,LAPACK triangular (tr),0,failed,0.0,2.7,,Fortran crash(0)
+strmm,BLAS level 3,200,ok,310969.6,322756.1,1.0379,
+strmv,BLAS level 2,1000,ok,164156.6,161942.3,0.9865,
+strrfs,LAPACK triangular (tr),128,ok,70577.3,209970.2,2.9750,
+strsm,BLAS level 3,200,ok,340696.3,321695.6,0.9442,
+strsv,BLAS level 2,1000,ok,117051.5,142306.4,1.2158,
+strsyl,LAPACK triangular (tr),128,ok,1159753.0,1652645.5,1.4250,
+strsyl3,LAPACK triangular (tr),128,ok,607794.0,1483156.5,2.4402,
+strti2,LAPACK triangular (tr),128,ok,39034.1,104869.4,2.6866,
+strtri,LAPACK triangular (tr),128,ok,43664.3,161549.5,3.6998,
+strtrs,LAPACK triangular (tr),128,ok,7861.0,8267.3,1.0517,
+strttf,LAPACK triangular (tr),0,failed,0.0,0.0,,Fortran crash(signal): malloc(): corrupted top size
+strttp,LAPACK triangular (tr),128,ok,1991.1,2314.9,1.1626,
+stzrzf,LAPACK other,128,ok,78.6,83.5,1.0623,
+zaxpby,BLAS level 1,100000,ok,98560.0,112081.5,1.1372,
+zaxpy,BLAS level 1,100000,ok,100834.9,112187.5,1.1126,
+zbbcsd,LAPACK other,0,failed,0.0,7.0,,Fortran crash(0)
+zcopy,BLAS level 1,100000,ok,109023.0,109128.7,1.0010,
+zdotc,BLAS level 1,100000,ok,72464.5,87420.4,1.2064,
+zdotu,BLAS level 1,100000,ok,71959.9,87302.9,1.2132,
+zdrot,BLAS level 1,100000,ok,146908.7,114309.7,0.7781,
+zdrscl,LAPACK other,128,untimed,38.1,33.9,,under 50 ns (38 / 34 ns): below timer resolution
+zdscal,BLAS level 1,100000,ok,71585.3,77259.2,1.0793,
+zgbbrd,LAPACK general band (gb),64,ok,354786.2,2717765686.0,7660.2914,
+zgbcon,LAPACK general band (gb),128,ok,18731.0,34914.6,1.8640,
+zgbmv,BLAS level 2,1000,ok,32939.5,42579.6,1.2927,
+zgbrfs,LAPACK general band (gb),128,ok,187001.0,536845.5,2.8708,
+zgbrfsx,LAPACK general band (gb),128,ok,24758.9,992858.7,40.1011,
+zgbsv,LAPACK general band (gb),128,ok,24587.5,51834.9,2.1082,
+zgbsvx,LAPACK general band (gb),128,ok,320488.2,848577.0,2.6478,
+zgbsvxx,LAPACK general band (gb),128,ok,55763.3,1971822.0,35.3606,
+zgbtf2,LAPACK general band (gb),128,ok,7220.6,20942.1,2.9003,
+zgbtrf,LAPACK general band (gb),128,ok,7331.0,20697.0,2.8232,
+zgbtrs,LAPACK general band (gb),128,ok,17318.0,31544.2,1.8215,
+zgebak,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+zgebal,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+zgebd2,LAPACK general (ge),128,ok,1506876.5,3304019.0,2.1926,
+zgebrd,LAPACK general (ge),64,ok,191760.9,442270.4,2.3064,
+zgecon,LAPACK general (ge),128,ok,62640.4,96882.4,1.5466,
+zgeev,LAPACK general (ge),64,ok,2045761.0,2846568.0,1.3914,
+zgeevx,LAPACK general (ge),64,ok,2044538.0,2843973.0,1.3910,
+zgehd2,LAPACK general (ge),128,ok,1762066.5,3700565.0,2.1001,
+zgehrd,LAPACK general (ge),64,ok,223813.8,475120.4,2.1228,
+zgelq,LAPACK general (ge),0,failed,0.0,34.4,,Fortran crash(0)
+zgelq2,LAPACK general (ge),128,ok,782596.3,1583250.0,2.0231,
+zgelqf,LAPACK general (ge),128,ok,782780.0,1596600.5,2.0397,
+zgelqt,LAPACK general (ge),128,ok,1276387.5,2426868.0,1.9014,
+zgelqt3,LAPACK general (ge),128,ok,1275521.0,2424052.0,1.9004,
+zgels,LAPACK general (ge),128,ok,1084080.5,2748082.0,2.5349,
+zgelsd,LAPACK general (ge),64,ok,510894.2,46307993.0,90.6411,
+zgelss,LAPACK general (ge),64,ok,1098648.0,2749555.0,2.5027,
+zgelst,LAPACK general (ge),128,ok,1024047.5,4505510.0,4.3997,
+zgelsy,LAPACK general (ge),64,failed,200943.9,15550089.0,,info Fortran=0 Rust=64
+zgemlq,LAPACK general (ge),0,failed,0.0,70.2,,Fortran crash(0)
+zgemlqt,LAPACK general (ge),128,ok,1538506.0,3077823.0,2.0005,
+zgemm,BLAS level 3,200,ok,3967678.0,3453470.0,0.8704,
+zgemmtr,BLAS level 3,200,ok,2025973.0,1803660.0,0.8903,
+zgemqr,LAPACK general (ge),0,failed,0.0,67.5,,Fortran crash(0)
+zgemqrt,LAPACK general (ge),128,ok,1290854.5,2276164.0,1.7633,
+zgemv,BLAS level 2,1000,ok,850713.8,527150.4,0.6197,
+zgeql2,LAPACK general (ge),128,ok,751798.3,1689054.0,2.2467,
+zgeqlf,LAPACK general (ge),128,ok,751564.7,1679827.0,2.2351,
+zgeqp3,LAPACK general (ge),128,ok,815695.3,1930484.0,2.3667,
+zgeqp3rk,LAPACK general (ge),128,ok,859220.3,2353480.0,2.7391,
+zgeqr,LAPACK general (ge),0,failed,0.0,34.6,,Fortran crash(0)
+zgeqr2,LAPACK general (ge),128,ok,751547.7,1731198.5,2.3035,
+zgeqr2p,LAPACK general (ge),128,ok,774411.0,1670414.0,2.1570,
+zgeqrf,LAPACK general (ge),128,ok,750071.7,1762327.0,2.3495,
+zgeqrfp,LAPACK general (ge),128,ok,753130.7,1672197.5,2.2203,
+zgeqrt,LAPACK general (ge),128,ok,921240.7,1701683.0,1.8472,
+zgeqrt2,LAPACK general (ge),128,ok,1092682.0,4953974.0,4.5338,
+zgeqrt3,LAPACK general (ge),128,ok,1237794.5,1854701.0,1.4984,
+zgerc,BLAS level 2,1000,ok,715651.2,701179.8,0.9798,
+zgerfs,LAPACK general (ge),128,ok,629414.8,1507347.5,2.3948,
+zgerfsx,LAPACK general (ge),128,ok,104419.4,1126766.0,10.7908,
+zgerq2,LAPACK general (ge),128,ok,782215.7,1498425.5,1.9156,
+zgerqf,LAPACK general (ge),128,ok,781187.0,1507778.0,1.9301,
+zgeru,BLAS level 2,1000,ok,700372.4,707920.6,1.0108,
+zgesc2,LAPACK general (ge),128,ok,24005.0,28260.8,1.1773,
+zgesdd,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+zgesv,LAPACK general (ge),64,ok,67218.9,88574.9,1.3177,
+zgesvd,LAPACK general (ge),64,ok,1571723.5,2813786.0,1.7903,
+zgesvdmr3,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+zgesvdq,LAPACK general (ge),0,failed,0.0,39.7,,Fortran crash(0)
+zgesvdx,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+zgesvj,LAPACK general (ge),0,failed,0.0,0.0,,Fortran crash(0)
+zgesvx,LAPACK general (ge),64,ok,338986.3,588375.0,1.7357,
+zgesvxx,LAPACK general (ge),128,ok,530518.5,1982662.0,3.7372,
+zgetc2,LAPACK general (ge),128,ok,4572938.0,5570836.0,1.2182,
+zgetf2,LAPACK general (ge),128,ok,340728.0,381585.0,1.1199,
+zgetrf,LAPACK general (ge),64,ok,48994.7,68090.9,1.3898,
+zgetrf2,LAPACK general (ge),128,ok,363385.7,413736.8,1.1386,
+zgetri,LAPACK general (ge),128,ok,654825.0,1276618.0,1.9496,
+zgetrs,LAPACK general (ge),128,ok,64378.7,152853.4,2.3743,
+zgetsls,LAPACK general (ge),128,ok,1017179.5,2578533.0,2.5350,
+zgetsqrhrt,LAPACK general (ge),0,failed,0.0,3.3,,Fortran crash(0)
+zggbak,LAPACK generalized (gg),0,failed,0.0,0.0,,Fortran crash(0)
+zggbal,LAPACK generalized (gg),0,failed,0.0,0.0,,Fortran crash(0)
+zggev,LAPACK generalized (gg),64,ok,1728368.0,3294101.0,1.9059,
+zggev3,LAPACK generalized (gg),64,ok,2087049.0,3296806.0,1.5796,
+zggevx,LAPACK generalized (gg),64,ok,1769295.0,3357690.0,1.8978,
+zggglm,LAPACK generalized (gg),64,ok,497604.2,1170628.5,2.3525,
+zgghd3,LAPACK generalized (gg),64,ok,1175713.0,1582734.0,1.3462,
+zgghrd,LAPACK generalized (gg),64,ok,876961.0,1823953.0,2.0799,
+zgglse,LAPACK generalized (gg),64,ok,471403.4,1197754.5,2.5408,
+zggqrf,LAPACK generalized (gg),128,ok,2911079.0,5809265.0,1.9956,
+zggrqf,LAPACK generalized (gg),128,ok,2775314.0,5556559.0,2.0021,
+zgsvj0,LAPACK other,128,ok,25232985.0,26054611.0,1.0326,
+zgsvj1,LAPACK other,128,failed,125409031.0,134038062.0,,info Fortran=127 Rust=127
+zgtcon,LAPACK general tridiagonal (gt),128,ok,13888.3,18050.1,1.2997,
+zgtrfs,LAPACK general tridiagonal (gt),128,ok,97068.0,123815.9,1.2756,
+zgtsv,LAPACK general tridiagonal (gt),128,ok,8024.1,9264.3,1.1546,
+zgtsvx,LAPACK general tridiagonal (gt),128,ok,121634.2,151794.3,1.2480,
+zgttrf,LAPACK general tridiagonal (gt),128,ok,1544.3,1554.1,1.0063,
+zgttrs,LAPACK general tridiagonal (gt),128,ok,10458.4,12218.9,1.1683,
+zgtts2,LAPACK general tridiagonal (gt),128,mismatch,10468.3,13388.7,,"checksums differ (Fortran 1.761980e+03, Rust 1.761962e+03)"
+zhb2st_kernels,LAPACK Hermitian band (hb),128,untimed,6.9,817.4,,under 50 ns (7 / 817 ns): below timer resolution
+zhbev,LAPACK Hermitian band (hb),64,ok,664911.3,1150064.5,1.7297,
+zhbev_2stage,LAPACK Hermitian band (hb),128,ok,538363.2,1325154.5,2.4615,
+zhbevd,LAPACK Hermitian band (hb),64,ok,397700.6,891160.7,2.2408,
+zhbevd_2stage,LAPACK Hermitian band (hb),128,ok,546859.2,1341430.0,2.4530,
+zhbevx,LAPACK Hermitian band (hb),64,ok,663458.7,1146628.0,1.7283,
+zhbevx_2stage,LAPACK Hermitian band (hb),128,ok,539077.0,1337317.0,2.4808,
+zhbgv,LAPACK Hermitian band (hb),128,ok,3599505.0,8893109.0,2.4706,
+zhbgvd,LAPACK Hermitian band (hb),128,ok,3622408.0,8849326.0,2.4429,
+zhbgvx,LAPACK Hermitian band (hb),128,ok,3608793.0,9150834.0,2.5357,
+zhbmv,BLAS level 2,1000,ok,100673.4,98097.1,0.9744,
+zhecon,LAPACK Hermitian (he),128,ok,62619.8,263767.8,4.2122,
+zhecon_3,LAPACK Hermitian (he),128,ok,55122.8,140183.1,2.5431,
+zhecon_rook,LAPACK Hermitian (he),128,ok,62789.0,270421.4,4.3068,
+zheev,LAPACK Hermitian (he),64,ok,729012.3,1273457.0,1.7468,
+zheev_2stage,LAPACK Hermitian (he),128,ok,1459963.0,3078054.0,2.1083,
+zheevd,LAPACK Hermitian (he),64,ok,431418.0,1092391.0,2.5321,
+zheevd_2stage,LAPACK Hermitian (he),64,ok,258916.0,607761.5,2.3473,
+zheevr,LAPACK Hermitian (he),64,ok,462733.0,1046074.0,2.2606,
+zheevr_2stage,LAPACK Hermitian (he),128,ok,1452714.5,3063035.0,2.1085,
+zheevx,LAPACK Hermitian (he),64,ok,730221.0,1305582.5,1.7879,
+zheevx_2stage,LAPACK Hermitian (he),128,ok,1457718.5,3062334.0,2.1008,
+zhegs2,LAPACK Hermitian (he),128,ok,522671.2,2609492.0,4.9926,
+zhegst,LAPACK Hermitian (he),128,ok,661254.7,1278326.5,1.9332,
+zhegv,LAPACK Hermitian (he),64,ok,518007.5,1100646.5,2.1248,
+zhegv_2stage,LAPACK Hermitian (he),128,ok,2174653.0,4720314.0,2.1706,
+zhegvd,LAPACK Hermitian (he),64,ok,546145.5,1329988.5,2.4352,
+zhegvx,LAPACK Hermitian (he),64,ok,519079.5,1104208.5,2.1272,
+zhemm,BLAS level 3,200,ok,3742644.0,3912665.0,1.0454,
+zhemv,BLAS level 2,1000,ok,720892.8,742844.2,1.0305,
+zher,BLAS level 2,1000,ok,645513.9,677397.2,1.0494,
+zher2,BLAS level 2,1000,ok,735261.8,744439.5,1.0125,
+zher2k,BLAS level 3,200,ok,3575891.0,6372264.0,1.7820,
+zherfs,LAPACK Hermitian (he),128,ok,710003.0,2932499.0,4.1303,
+zherfsx,LAPACK Hermitian (he),128,ok,84746.2,983962.0,11.6107,
+zherk,BLAS level 3,200,ok,1881922.0,1826983.5,0.9708,
+zhesv,LAPACK Hermitian (he),128,ok,349337.5,478126.0,1.3687,
+zhesv_aa,LAPACK Hermitian (he),128,ok,357818.5,623701.5,1.7431,
+zhesv_aa_2stage,LAPACK Hermitian (he),0,failed,0.0,8.6,,Fortran crash(0)
+zhesv_rk,LAPACK Hermitian (he),128,ok,261119.0,437770.0,1.6765,
+zhesv_rook,LAPACK Hermitian (he),128,ok,269082.6,600570.2,2.2319,
+zhesvx,LAPACK Hermitian (he),128,ok,1222335.5,4261772.0,3.4866,
+zhesvxx,LAPACK Hermitian (he),128,ok,355853.8,1866323.0,5.2446,
+zheswapr,LAPACK Hermitian (he),128,ok,628.4,1009.5,1.6065,
+zhetd2,LAPACK Hermitian (he),128,ok,659215.8,1384667.0,2.1005,
+zhetf2,LAPACK Hermitian (he),128,ok,177989.2,611240.5,3.4341,
+zhetf2_rk,LAPACK Hermitian (he),128,ok,177540.0,614386.5,3.4606,
+zhetf2_rook,LAPACK Hermitian (he),128,ok,177768.8,614296.5,3.4556,
+zhetrd,LAPACK Hermitian (he),64,ok,140605.4,212146.0,1.5088,
+zhetrd_2stage,LAPACK Hermitian (he),0,failed,0.0,0.0,,Fortran crash(0)
+zhetrd_he2hb,LAPACK Hermitian (he),128,ok,747009.3,1209136.0,1.6186,
+zhetrf,LAPACK Hermitian (he),128,ok,196611.0,304166.7,1.5470,
+zhetrf_aa,LAPACK Hermitian (he),128,ok,283694.0,479927.4,1.6917,
+zhetrf_aa_2stage,LAPACK Hermitian (he),0,failed,0.0,8.0,,Fortran crash(0)
+zhetrf_rk,LAPACK Hermitian (he),128,ok,196920.6,305639.6,1.5521,
+zhetrf_rook,LAPACK Hermitian (he),128,ok,200220.9,373808.7,1.8670,
+zhetri,LAPACK Hermitian (he),128,ok,332728.0,654412.0,1.9668,
+zhetri2,LAPACK Hermitian (he),128,ok,606141.0,921330.7,1.5200,
+zhetri2x,LAPACK Hermitian (he),128,ok,495034.2,777804.0,1.5712,
+zhetri_3,LAPACK Hermitian (he),128,ok,381563.2,954937.3,2.5027,
+zhetri_3x,LAPACK Hermitian (he),128,ok,452293.4,749778.0,1.6577,
+zhetri_rook,LAPACK Hermitian (he),128,ok,333056.8,663221.7,1.9913,
+zhetrs,LAPACK Hermitian (he),128,ok,70337.2,187030.2,2.6591,
+zhetrs2,LAPACK Hermitian (he),128,ok,151656.9,178150.3,1.1747,
+zhetrs_3,LAPACK Hermitian (he),128,ok,66014.2,183966.2,2.7868,
+zhetrs_aa,LAPACK Hermitian (he),128,ok,80030.3,134488.2,1.6805,
+zhetrs_aa_2stage,LAPACK Hermitian (he),0,failed,0.0,4.8,,Fortran crash(0)
+zhetrs_rook,LAPACK Hermitian (he),128,ok,70190.7,194648.2,2.7731,
+zhfrk,LAPACK RFP (hf),128,ok,522591.2,827704.7,1.5838,
+zhgeqz,LAPACK other,64,ok,2345595.0,2407341.0,1.0263,
+zhpcon,LAPACK Hermitian packed (hp),128,ok,54731.2,285213.1,5.2112,
+zhpev,LAPACK Hermitian packed (hp),64,ok,669426.7,1044070.5,1.5596,
+zhpevd,LAPACK Hermitian packed (hp),64,ok,327070.7,836013.7,2.5561,
+zhpevx,LAPACK Hermitian packed (hp),64,ok,669687.3,1046956.0,1.5634,
+zhpgst,LAPACK Hermitian packed (hp),128,ok,521804.5,680945.0,1.3050,
+zhpgv,LAPACK Hermitian packed (hp),128,ok,2949612.0,5330423.0,1.8072,
+zhpgvd,LAPACK Hermitian packed (hp),128,ok,3015236.0,6484906.0,2.1507,
+zhpgvx,LAPACK Hermitian packed (hp),128,ok,2941998.0,5437725.0,1.8483,
+zhpmv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+zhpr,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+zhpr2,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+zhprfs,LAPACK Hermitian packed (hp),128,ok,730478.0,3111247.0,4.2592,
+zhpsv,LAPACK Hermitian packed (hp),128,ok,248349.9,1314143.5,5.2915,
+zhpsvx,LAPACK Hermitian packed (hp),128,ok,1124962.5,4636266.0,4.1213,
+zhptrd,LAPACK Hermitian packed (hp),128,ok,660660.3,1970509.0,2.9826,
+zhptrf,LAPACK Hermitian packed (hp),128,ok,178987.8,1127552.5,6.2996,
+zhptri,LAPACK Hermitian packed (hp),128,ok,333699.7,669009.3,2.0048,
+zhptrs,LAPACK Hermitian packed (hp),128,ok,69462.5,192934.1,2.7775,
+zhseqr,LAPACK Hessenberg (hs),64,ok,1712724.0,1485460.5,0.8673,
+zla_gbrcond_c,LAPACK auxiliary,128,ok,24399.8,58177.4,2.3843,
+zla_gbrcond_x,LAPACK auxiliary,128,ok,26438.9,62328.5,2.3575,
+zla_gbrfsx_extended,LAPACK auxiliary,0,failed,0.0,1092381.0,,Fortran crash(0)
+zla_gbrpvgrw,LAPACK auxiliary,128,ok,3061.5,3788.8,1.2376,
+zla_gercond_c,LAPACK auxiliary,128,ok,76867.6,155816.0,2.0271,
+zla_gercond_x,LAPACK auxiliary,128,ok,89971.5,158126.6,1.7575,
+zla_gerfsx_extended,LAPACK auxiliary,0,failed,0.0,8061995.0,,Fortran crash(0)
+zla_gerpvgrw,LAPACK auxiliary,128,ok,20849.6,28946.6,1.3884,
+zla_hercond_c,LAPACK auxiliary,128,ok,79052.5,296305.2,3.7482,
+zla_hercond_x,LAPACK auxiliary,128,ok,86301.5,318833.8,3.6944,
+zla_herfsx_extended,LAPACK auxiliary,128,ok,37858039.0,6930616.0,0.1831,
+zla_herpvgrw,LAPACK auxiliary,128,ok,29857.8,56931.2,1.9067,
+zla_lin_berr,LAPACK auxiliary,128,ok,1799.6,1748.8,0.9718,
+zla_porcond_c,LAPACK auxiliary,128,ok,65345.5,153180.1,2.3442,
+zla_porcond_x,LAPACK auxiliary,128,ok,73328.0,166706.2,2.2734,
+zla_porfsx_extended,LAPACK auxiliary,128,ok,40498929.0,7914236.0,0.1954,
+zla_porpvgrw,LAPACK auxiliary,128,ok,25710.6,56938.5,2.2146,
+zla_syrcond_c,LAPACK auxiliary,128,ok,78976.3,295592.6,3.7428,
+zla_syrcond_x,LAPACK auxiliary,128,ok,82459.9,305378.6,3.7034,
+zla_syrfsx_extended,LAPACK auxiliary,128,ok,38184092.0,7055831.0,0.1848,
+zla_syrpvgrw,LAPACK auxiliary,128,ok,28946.5,54402.4,1.8794,
+zla_wwaddw,LAPACK auxiliary,128,ok,84.8,103.0,1.2146,
+zlabrd,LAPACK auxiliary,128,ok,1023281.0,814980.7,0.7964,
+zlacgv,LAPACK auxiliary,128,untimed,31.8,17.2,,under 50 ns (32 / 17 ns): below timer resolution
+zlacn2,LAPACK auxiliary,128,mismatch,781.9,368.3,,"checksums differ (Fortran 2.224938e+02, Rust 1.194939e+02)"
+zlacp2,LAPACK auxiliary,128,ok,11932.7,15234.1,1.2767,
+zlacpy,LAPACK auxiliary,128,ok,14425.9,12819.1,0.8886,
+zlacrm,LAPACK auxiliary,128,ok,343216.2,649535.0,1.8925,
+zlacrt,LAPACK auxiliary,128,ok,172.3,182.5,1.0592,
+zladiv,LAPACK auxiliary,128,untimed,20.4,5.4,,under 50 ns (20 / 5 ns): below timer resolution
+zlaed0,LAPACK auxiliary,128,failed,265542.4,0.0,,Rust crash(101): thread 'main' (2430459) panicked at lapack-rs/src/laed0.rs:779:49:
+zlaed7,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): corrupted size vs. prev_size
+zlaed8,LAPACK auxiliary,128,failed,32473.8,0.0,,Rust crash(101): thread 'main' (2430520) panicked at lapack-rs/src/laed8.rs:546:26:
+zlaesy,LAPACK auxiliary,128,ok,55.4,58.5,1.0560,
+zlaev2,LAPACK auxiliary,128,untimed,16.4,38.5,,under 50 ns (16 / 38 ns): below timer resolution
+zlagge,LAPACK auxiliary,128,ok,3250007.0,235914909.0,72.5890,
+zlaghe,LAPACK auxiliary,128,ok,1513709.5,155041923.0,102.4252,
+zlags2,LAPACK auxiliary,128,untimed,40.0,48.4,,under 50 ns (40 / 48 ns): below timer resolution
+zlagsy,LAPACK auxiliary,128,ok,1499522.5,117141824.0,78.1194,
+zlagtm,LAPACK auxiliary,128,untimed,2.9,4.1,,under 50 ns (3 / 4 ns): below timer resolution
+zlahef,LAPACK auxiliary,128,ok,106945.4,133332.4,1.2467,
+zlahef_aa,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): free(): invalid next size (normal)
+zlahef_rk,LAPACK auxiliary,128,ok,106768.3,133069.0,1.2463,
+zlahef_rook,LAPACK auxiliary,128,ok,109897.9,219216.6,1.9947,
+zlahqr,LAPACK auxiliary,128,ok,7809900.0,6962024.0,0.8914,
+zlahr2,LAPACK auxiliary,128,ok,380426.0,679088.5,1.7851,
+zlaic1,LAPACK auxiliary,128,untimed,8.1,6.7,,under 50 ns (8 / 7 ns): below timer resolution
+zlakf2,LAPACK auxiliary,128,failed,120177769.0,0.0,,Rust crash(101): thread 'main' (2442277) panicked at lapack-rs/src/laset.rs:130:21:
+zlall2,LAPACK auxiliary,128,ok,183763.2,10315446.0,56.1344,
+zlallm,LAPACK auxiliary,128,ok,177226.9,9481677.0,53.5002,
+zlallm_blocked,LAPACK auxiliary,128,ok,182403.3,8626086.0,47.2913,
+zlallm_recursive,LAPACK auxiliary,128,ok,177366.3,9477800.0,53.4363,
+zlals0,LAPACK auxiliary,0,failed,0.0,4.6,,Fortran crash(0)
+zlalsa,LAPACK auxiliary,0,failed,0.0,7626966.0,,Fortran crash(0)
+zlalsd,LAPACK auxiliary,128,ok,187749.8,225251981.0,1199.7455,
+zlamswlq,LAPACK auxiliary,128,ok,1541722.0,3079496.0,1.9974,
+zlamtsqr,LAPACK auxiliary,128,ok,1294211.0,2278869.0,1.7608,
+zlangb,LAPACK auxiliary,128,ok,6521.4,6295.3,0.9653,
+zlange,LAPACK auxiliary,128,ok,43723.1,71100.5,1.6262,
+zlangt,LAPACK auxiliary,128,ok,1187.5,909.3,0.7657,
+zlanhb,LAPACK auxiliary,128,ok,6759.9,7236.8,1.0705,
+zlanhe,LAPACK auxiliary,128,ok,24829.4,42069.6,1.6943,
+zlanhf,LAPACK auxiliary,128,ok,24510.5,32929.3,1.3435,
+zlanhp,LAPACK auxiliary,128,ok,23128.4,24484.6,1.0586,
+zlanhs,LAPACK auxiliary,128,ok,25386.8,30860.7,1.2156,
+zlanht,LAPACK auxiliary,128,ok,777.1,810.5,1.0430,
+zlansb,LAPACK auxiliary,128,ok,7076.4,7331.3,1.0360,
+zlansp,LAPACK auxiliary,128,ok,23496.1,24097.4,1.0256,
+zlansy,LAPACK auxiliary,128,ok,26165.4,33300.5,1.2727,
+zlantb,LAPACK auxiliary,128,ok,5727.0,5134.4,0.8965,
+zlantp,LAPACK auxiliary,128,ok,22217.4,37582.6,1.6916,
+zlantr,LAPACK auxiliary,128,ok,23847.4,35170.8,1.4748,
+zlapll,LAPACK auxiliary,128,ok,544.9,926.1,1.6996,
+zlapmr,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran timeout
+zlapmt,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+zlaqhb,LAPACK auxiliary,128,untimed,8.7,2.4,,under 50 ns (9 / 2 ns): below timer resolution
+zlaqhp,LAPACK auxiliary,128,untimed,8.6,3.3,,under 50 ns (9 / 3 ns): below timer resolution
+zlaqp2,LAPACK auxiliary,128,untimed,7.8,12.4,,under 50 ns (8 / 12 ns): below timer resolution
+zlaqp2rk,LAPACK auxiliary,128,untimed,19.2,11.8,,under 50 ns (19 / 12 ns): below timer resolution
+zlaqp3rk,LAPACK auxiliary,128,untimed,17.7,13.5,,under 50 ns (18 / 14 ns): below timer resolution
+zlaqps,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(0)
+zlaqr0,LAPACK auxiliary,128,ok,5616031.0,119428936.0,21.2657,
+zlaqr1,LAPACK auxiliary,128,untimed,2.3,1.4,,under 50 ns (2 / 1 ns): below timer resolution
+zlaqr2,LAPACK auxiliary,128,ok,13206.0,15116.1,1.1446,
+zlaqr3,LAPACK auxiliary,128,ok,13234.4,15152.3,1.1449,
+zlaqr4,LAPACK auxiliary,128,ok,5595723.0,120455750.0,21.5264,
+zlaqr5,LAPACK auxiliary,128,ok,3413334.0,3380783.0,0.9905,
+zlaqsb,LAPACK auxiliary,128,untimed,7.9,2.3,,under 50 ns (8 / 2 ns): below timer resolution
+zlaqsp,LAPACK auxiliary,128,untimed,9.2,3.6,,under 50 ns (9 / 4 ns): below timer resolution
+zlar1v,LAPACK auxiliary,128,ok,113.3,94.2,0.8314,
+zlar2v,LAPACK auxiliary,128,ok,1142.1,1514.9,1.3264,
+zlarcm,LAPACK auxiliary,128,ok,340859.8,564239.8,1.6553,
+zlarf,LAPACK auxiliary,128,ok,20462.6,21472.9,1.0494,
+zlarf1f,LAPACK auxiliary,128,ok,22581.5,34606.0,1.5325,
+zlarf1l,LAPACK auxiliary,128,ok,23216.8,34784.8,1.4983,
+zlarfb,LAPACK auxiliary,128,ok,1540860.0,3131384.0,2.0322,
+zlarfg,LAPACK auxiliary,128,ok,215.6,182.8,0.8479,
+zlarfgp,LAPACK auxiliary,128,ok,215.5,196.3,0.9109,
+zlarft,LAPACK auxiliary,128,ok,371609.5,854271.3,2.2988,
+zlarft_lvl2,LAPACK auxiliary,128,ok,362941.5,1373094.5,3.7832,
+zlarfx,LAPACK auxiliary,128,ok,20283.3,21652.8,1.0675,
+zlarfy,LAPACK auxiliary,128,ok,29710.8,27449.5,0.9239,
+zlarge,LAPACK auxiliary,128,ok,2334694.0,172541231.0,73.9031,
+zlargv,LAPACK auxiliary,128,ok,681.9,640.3,0.9390,
+zlarnd,LAPACK auxiliary,128,untimed,9.5,10.9,,under 50 ns (10 / 11 ns): below timer resolution
+zlarnv,LAPACK auxiliary,128,ok,495.3,908.2,1.8336,
+zlaror,LAPACK auxiliary,128,ok,1237910.5,19237130.0,15.5400,
+zlarot,LAPACK auxiliary,128,failed,99.2,0.0,,Rust crash(101): thread 'main' (2442422) panicked at lapack-rs/src/larot.rs:755:57:
+zlarrv,LAPACK auxiliary,128,ok,1244.3,2301.1,1.8493,
+zlarscl2,LAPACK auxiliary,128,ok,24695.6,12416.1,0.5028,
+zlartv,LAPACK auxiliary,128,ok,1050.3,1171.0,1.1149,
+zlarz,LAPACK auxiliary,128,ok,22555.1,43236.5,1.9169,
+zlarzb,LAPACK auxiliary,0,failed,0.0,5.2,,Fortran crash(0)
+zlarzt,LAPACK auxiliary,0,failed,0.0,2.6,,Fortran crash(0)
+zlascl2,LAPACK auxiliary,128,ok,10447.1,11816.7,1.1311,
+zlaset,LAPACK auxiliary,128,ok,8451.3,9782.0,1.1575,
+zlasr,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(0)
+zlaswlq,LAPACK auxiliary,128,ok,1276653.0,2435153.0,1.9075,
+zlaswp,LAPACK auxiliary,128,untimed,21.1,7.1,,under 50 ns (21 / 7 ns): below timer resolution
+zlasyf,LAPACK auxiliary,128,ok,106707.2,132728.4,1.2439,
+zlasyf_aa,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal): free(): invalid next size (normal)
+zlasyf_rk,LAPACK auxiliary,128,ok,106495.2,132606.0,1.2452,
+zlasyf_rook,LAPACK auxiliary,128,ok,106658.2,132613.2,1.2433,
+zlatbs,LAPACK auxiliary,128,ok,2280.5,3238.6,1.4201,
+zlatdf,LAPACK auxiliary,0,failed,0.0,0.0,,Fortran crash(signal)
+zlatm1,LAPACK auxiliary,0,failed,0.0,1.8,,Fortran crash(0)
+zlatm2,LAPACK auxiliary,128,failed,10.7,0.0,,Rust crash(101): thread 'main' (2442426) panicked at lapack-rs/src/latm2.rs:637:18:
+zlatm3,LAPACK auxiliary,128,untimed,3.5,4.5,,under 50 ns (4 / 4 ns): below timer resolution
+zlatm5,LAPACK auxiliary,128,ok,4485523.0,3921342.0,0.8742,
+zlatm6,LAPACK auxiliary,128,ok,124775.5,312621.3,2.5055,
+zlatme,LAPACK auxiliary,0,failed,0.0,23.7,,Fortran crash(0)
+zlatmr,LAPACK auxiliary,128,ok,83061.4,1196702.5,14.4074,
+zlatms,LAPACK auxiliary,128,ok,1731233.5,277228083.0,160.1333,
+zlatmt,LAPACK auxiliary,128,ok,1728618.5,276950610.0,160.2150,
+zlatrd,LAPACK auxiliary,128,ok,363295.5,580522.5,1.5979,
+zlatrs,LAPACK auxiliary,128,ok,16162.4,19302.3,1.1943,
+zlatrs3,LAPACK auxiliary,128,ok,71895.7,298925.6,4.1578,
+zlatrz,LAPACK auxiliary,128,ok,181.8,176.5,0.9708,
+zlatsqr,LAPACK auxiliary,128,ok,919230.0,1688849.0,1.8372,
+zlaunhr_col_getrfnp,LAPACK auxiliary,128,ok,342661.7,530268.2,1.5475,
+zlaunhr_col_getrfnp2,LAPACK auxiliary,128,ok,342336.0,530042.8,1.5483,
+zlauu2,LAPACK auxiliary,128,ok,197219.5,485411.6,2.4613,
+zlauum,LAPACK auxiliary,128,ok,200985.3,370133.3,1.8416,
+zlauum_blocked,LAPACK auxiliary,128,ok,200416.4,386728.0,1.9296,
+zlauum_recursive,LAPACK auxiliary,128,ok,200587.5,360465.2,1.7970,
+zpbcon,LAPACK SPD band (pb),128,ok,19621.3,31428.5,1.6018,
+zpbequ,LAPACK SPD band (pb),128,ok,205.6,336.6,1.6372,
+zpbrfs,LAPACK SPD band (pb),128,ok,175082.0,199562.6,1.1398,
+zpbstf,LAPACK SPD band (pb),128,ok,4296.1,16300.9,3.7943,
+zpbsv,LAPACK SPD band (pb),128,ok,22995.9,34048.4,1.4806,
+zpbsvx,LAPACK SPD band (pb),128,ok,220360.3,272244.9,1.2355,
+zpbtf2,LAPACK SPD band (pb),128,ok,3810.0,12714.3,3.3371,
+zpbtrf,LAPACK SPD band (pb),128,ok,3891.2,12608.4,3.2402,
+zpbtrs,LAPACK SPD band (pb),128,ok,19189.2,21458.4,1.1183,
+zpftrf,LAPACK RFP (pf),128,failed,34.5,10592.8,,info Fortran=1 Rust=1
+zpftri,LAPACK RFP (pf),128,ok,368486.8,738670.3,2.0046,
+zpftrs,LAPACK RFP (pf),128,ok,77925.5,107495.7,1.3795,
+zpocon,LAPACK SPD/HPD (po),128,ok,58909.0,88295.4,1.4988,
+zporfs,LAPACK SPD/HPD (po),128,ok,662066.3,1607450.5,2.4279,
+zporfsx,LAPACK SPD/HPD (po),128,ok,82594.5,1059624.5,12.8292,
+zposv,LAPACK SPD/HPD (po),128,ok,256656.5,490566.0,1.9114,
+zposvx,LAPACK SPD/HPD (po),128,ok,1161010.5,2689422.0,2.3164,
+zposvxx,LAPACK SPD/HPD (po),128,ok,330093.0,2065462.5,6.2572,
+zpotf2,LAPACK SPD/HPD (po),128,ok,233019.7,178570.2,0.7663,
+zpotrf,LAPACK SPD/HPD (po),128,ok,173282.8,329007.9,1.8987,
+zpotrf2,LAPACK SPD/HPD (po),128,ok,173406.4,321374.9,1.8533,
+zpotri,LAPACK SPD/HPD (po),128,ok,366732.0,665412.3,1.8144,
+zpotrs,LAPACK SPD/HPD (po),128,ok,75181.5,186540.2,2.4812,
+zppequ,LAPACK SPD packed (pp),128,ok,334.3,435.2,1.3018,
+zpprfs,LAPACK SPD packed (pp),128,ok,643694.0,1186533.5,1.8433,
+zppsv,LAPACK SPD packed (pp),128,ok,243037.4,421319.0,1.7336,
+zppsvx,LAPACK SPD packed (pp),128,ok,1108205.5,2096907.0,1.8922,
+zpptrf,LAPACK SPD packed (pp),128,ok,170555.2,281489.9,1.6504,
+zpptri,LAPACK SPD packed (pp),128,ok,367580.3,769882.3,2.0945,
+zpptrs,LAPACK SPD packed (pp),128,ok,71974.4,140365.5,1.9502,
+zpstf2,LAPACK other,128,ok,281970.7,362984.8,1.2873,
+zpstrf,LAPACK other,128,ok,279988.2,317131.1,1.1327,
+zpteqr,LAPACK SPD tridiagonal (pt),128,ok,4864857.0,6531154.0,1.3425,
+zptrfs,LAPACK SPD tridiagonal (pt),128,ok,24177.8,27052.5,1.1189,
+zptsv,LAPACK SPD tridiagonal (pt),128,ok,5484.3,7980.2,1.4551,
+zptsvx,LAPACK SPD tridiagonal (pt),128,ok,32247.7,37086.9,1.1501,
+zpttrf,LAPACK SPD tridiagonal (pt),128,ok,574.3,724.1,1.2608,
+zpttrs,LAPACK SPD tridiagonal (pt),128,ok,4884.7,7263.6,1.4870,
+zptts2,LAPACK SPD tridiagonal (pt),128,ok,4260.5,6890.8,1.6174,
+zrot,BLAS level 1,100000,ok,135298.0,114601.4,0.8470,
+zrscl,LAPACK other,128,ok,60.4,50.3,0.8328,
+zscal,BLAS level 1,100000,ok,62315.3,63040.9,1.0116,
+zspcon,LAPACK symmetric packed (sp),128,ok,52077.8,283805.4,5.4496,
+zspmv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+zspr,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+zsprfs,LAPACK symmetric packed (sp),128,ok,651093.0,2882646.0,4.4274,
+zspsv,LAPACK symmetric packed (sp),128,ok,250098.2,1323205.5,5.2907,
+zspsvx,LAPACK symmetric packed (sp),128,ok,1139925.5,5063661.0,4.4421,
+zsptrf,LAPACK symmetric packed (sp),128,ok,183765.9,1139896.0,6.2030,
+zsptri,LAPACK symmetric packed (sp),128,ok,322641.6,674496.3,2.0905,
+zsptrs,LAPACK symmetric packed (sp),128,ok,67285.0,196852.4,2.9257,
+zstedc,LAPACK symmetric tridiagonal (st),64,ok,47241.3,80886.9,1.7122,
+zstein,LAPACK symmetric tridiagonal (st),0,failed,0.0,29.6,,Fortran crash(0)
+zstemr,LAPACK symmetric tridiagonal (st),64,ok,171055.3,238344.1,1.3934,
+zsteqr,LAPACK symmetric tridiagonal (st),64,ok,445530.6,599691.2,1.3460,
+zswap,BLAS level 1,100000,ok,137264.9,140390.9,1.0228,
+zsycon,LAPACK symmetric (sy),128,ok,59933.3,267410.9,4.4618,
+zsycon_3,LAPACK symmetric (sy),128,ok,54381.5,130587.9,2.4013,
+zsycon_rook,LAPACK symmetric (sy),128,ok,59237.6,274106.0,4.6272,
+zsymm,BLAS level 3,200,ok,3604615.0,3922162.0,1.0881,
+zsymv,BLAS level 2,1000,ok,695841.8,748388.6,1.0755,
+zsyr,BLAS level 2,1000,ok,649715.1,664940.4,1.0234,
+zsyr2k,BLAS level 3,200,ok,3601099.0,2932820.0,0.8144,
+zsyrfs,LAPACK symmetric (sy),128,ok,653713.0,2969699.0,4.5428,
+zsyrfsx,LAPACK symmetric (sy),128,ok,85500.6,977705.0,11.4351,
+zsyrk,BLAS level 3,200,ok,1920910.5,1818738.5,0.9468,
+zsysv,LAPACK symmetric (sy),128,ok,354650.8,467534.0,1.3183,
+zsysv_aa,LAPACK symmetric (sy),128,ok,329536.0,541699.5,1.6438,
+zsysv_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,8.3,,Fortran crash(0)
+zsysv_rk,LAPACK symmetric (sy),128,ok,259140.2,421307.0,1.6258,
+zsysv_rook,LAPACK symmetric (sy),128,ok,264760.9,508632.5,1.9211,
+zsysvx,LAPACK symmetric (sy),128,ok,1208915.5,4560254.0,3.7722,
+zsysvxx,LAPACK symmetric (sy),128,ok,365162.3,2413443.0,6.6092,
+zsyswapr,LAPACK symmetric (sy),128,ok,625.2,1005.6,1.6084,
+zsytf2,LAPACK symmetric (sy),128,ok,181299.6,620132.0,3.4205,
+zsytf2_rk,LAPACK symmetric (sy),128,ok,181404.2,643752.0,3.5487,
+zsytf2_rook,LAPACK symmetric (sy),128,ok,188778.9,641066.5,3.3959,
+zsytrf,LAPACK symmetric (sy),128,ok,196062.1,306718.7,1.5644,
+zsytrf_aa,LAPACK symmetric (sy),128,ok,259201.6,432045.2,1.6668,
+zsytrf_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,7.8,,Fortran crash(0)
+zsytrf_rk,LAPACK symmetric (sy),128,ok,197576.4,309456.9,1.5663,
+zsytrf_rook,LAPACK symmetric (sy),128,ok,197191.1,306318.2,1.5534,
+zsytri,LAPACK symmetric (sy),128,ok,322372.4,680147.0,2.1098,
+zsytri2,LAPACK symmetric (sy),128,ok,408905.8,1011549.0,2.4738,
+zsytri2x,LAPACK symmetric (sy),128,ok,477278.4,809360.0,1.6958,
+zsytri_3,LAPACK symmetric (sy),128,ok,363088.3,963073.0,2.6524,
+zsytri_3x,LAPACK symmetric (sy),128,ok,433151.4,783027.0,1.8077,
+zsytri_rook,LAPACK symmetric (sy),128,ok,322869.3,662917.8,2.0532,
+zsytrs,LAPACK symmetric (sy),128,ok,67897.1,190822.8,2.8105,
+zsytrs2,LAPACK symmetric (sy),128,ok,148692.0,168561.1,1.1336,
+zsytrs_3,LAPACK symmetric (sy),128,ok,63950.4,172615.8,2.6992,
+zsytrs_aa,LAPACK symmetric (sy),128,ok,77571.7,122863.5,1.5839,
+zsytrs_aa_2stage,LAPACK symmetric (sy),0,failed,0.0,4.7,,Fortran crash(0)
+zsytrs_rook,LAPACK symmetric (sy),128,ok,67995.6,196295.8,2.8869,
+ztbcon,LAPACK triangular band (tb),128,ok,15489.5,21404.2,1.3819,
+ztbmv,BLAS level 2,1000,ok,16303.4,39742.8,2.4377,
+ztbrfs,LAPACK triangular band (tb),128,ok,85829.0,105912.4,1.2340,
+ztbsv,BLAS level 2,1000,ok,17399.4,48871.6,2.8088,
+ztbtrs,LAPACK triangular band (tb),128,ok,10123.0,11492.6,1.1353,
+ztfsm,LAPACK RFP (tf),128,ok,589547.2,631864.5,1.0718,
+ztftri,LAPACK RFP (tf),128,ok,188068.0,355257.0,1.8890,
+ztfttp,LAPACK RFP (tf),128,ok,10252.7,12190.8,1.1890,
+ztfttr,LAPACK RFP (tf),128,ok,13159.3,13771.8,1.0465,
+ztgex2,LAPACK generalized (pencil) (tg),128,failed,1324.7,0.0,,Rust crash(101): thread 'main' (2435312) panicked at lapack-rs/src/tgex2.rs:1271:28:
+ztgexc,LAPACK generalized (pencil) (tg),128,untimed,6.6,4.9,,under 50 ns (7 / 5 ns): below timer resolution
+ztgsy2,LAPACK generalized (pencil) (tg),128,failed,7999767.0,7532889.0,,info Fortran=2 Rust=2
+ztgsyl,LAPACK generalized (pencil) (tg),128,failed,10610522.0,128722310.0,,info Fortran=2 Rust=2
+ztplqt,LAPACK triangular packed (tp),128,ok,3303478.0,3473458.0,1.0515,
+ztplqt2,LAPACK triangular packed (tp),128,ok,3298399.0,9373744.0,2.8419,
+ztpmlqt,LAPACK triangular packed (tp),128,ok,1660475.5,2251298.0,1.3558,
+ztpmqrt,LAPACK triangular packed (tp),128,ok,1278141.0,1578266.0,1.2348,
+ztpmv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+ztpqrt,LAPACK triangular packed (tp),128,ok,535751.0,1216765.0,2.2711,
+ztpqrt2,LAPACK triangular packed (tp),128,ok,775269.3,4060152.0,5.2371,
+ztprfb,LAPACK triangular packed (tp),128,ok,1597612.0,1952735.0,1.2223,
+ztprfs,LAPACK triangular packed (tp),128,ok,253781.4,402042.8,1.5842,
+ztpsv,BLAS level 2,0,failed,0.0,0.0,,Fortran crash(signal)
+ztptri,LAPACK triangular packed (tp),128,ok,171584.8,317220.5,1.8488,
+ztptrs,LAPACK triangular packed (tp),128,ok,35688.8,49740.5,1.3937,
+ztpttf,LAPACK triangular packed (tp),128,ok,9790.0,12579.6,1.2849,
+ztpttr,LAPACK triangular packed (tp),128,ok,11218.2,12708.8,1.1329,
+ztrcon,LAPACK triangular (tr),128,ok,52660.3,85400.2,1.6217,
+ztrexc,LAPACK triangular (tr),0,failed,0.0,2.6,,Fortran crash(0)
+ztrmm,BLAS level 3,200,ok,1865321.0,1872114.0,1.0036,
+ztrmv,BLAS level 2,1000,ok,548047.9,586877.2,1.0709,
+ztrrfs,LAPACK triangular (tr),128,ok,256604.2,385862.2,1.5037,
+ztrsm,BLAS level 3,200,ok,1958406.5,2062482.0,1.0531,
+ztrsv,BLAS level 2,1000,ok,563435.0,571696.1,1.0147,
+ztrsyl,LAPACK triangular (tr),128,ok,2401009.0,2128106.0,0.8863,
+ztrsyl3,LAPACK triangular (tr),128,ok,2249645.0,14063271.0,6.2513,
+ztrti2,LAPACK triangular (tr),128,ok,165023.2,902478.7,5.4688,
+ztrtri,LAPACK triangular (tr),128,ok,166772.2,304162.6,1.8238,
+ztrtrs,LAPACK triangular (tr),128,ok,34904.8,75214.8,2.1549,
+ztrttf,LAPACK triangular (tr),128,ok,12821.7,14536.5,1.1337,
+ztrttp,LAPACK triangular (tr),128,ok,11458.1,14774.3,1.2894,
+ztzrzf,LAPACK other,128,ok,156.6,205.2,1.3103,
+zunbdb,LAPACK unitary (un),0,failed,0.0,5.3,,Fortran crash(0)
+zunbdb1,LAPACK unitary (un),0,failed,0.0,3.5,,Fortran crash(0)
+zunbdb2,LAPACK unitary (un),0,failed,0.0,3.2,,Fortran crash(0)
+zunbdb3,LAPACK unitary (un),128,ok,751317.3,2895991.0,3.8546,
+zunbdb4,LAPACK unitary (un),128,ok,809794.3,7913155.0,9.7718,
+zunbdb5,LAPACK unitary (un),0,failed,0.0,0.0,,Fortran crash(signal)
+zunbdb6,LAPACK unitary (un),0,failed,0.0,0.0,,Fortran crash(signal)
+zuncsd,LAPACK unitary (un),128,ok,783912.3,8600699.0,10.9715,
+zuncsd2by1,LAPACK unitary (un),128,ok,172.0,719.0,4.1802,
+zung2l,LAPACK unitary (un),128,ok,738136.0,1755133.5,2.3778,
+zung2r,LAPACK unitary (un),128,ok,736857.0,1748932.0,2.3735,
+zungbr,LAPACK unitary (un),128,ok,737828.7,1762472.5,2.3887,
+zunghr,LAPACK unitary (un),128,ok,722490.0,1818573.0,2.5171,
+zungl2,LAPACK unitary (un),128,ok,820033.3,1527810.5,1.8631,
+zunglq,LAPACK unitary (un),128,ok,821553.0,1539633.0,1.8741,
+zungql,LAPACK unitary (un),128,ok,739028.0,1768243.0,2.3927,
+zungqr,LAPACK unitary (un),128,ok,737471.7,1765663.5,2.3942,
+zungr2,LAPACK unitary (un),128,ok,822257.7,1503935.5,1.8290,
+zungrq,LAPACK unitary (un),128,ok,848406.7,1505899.5,1.7750,
+zungtr,LAPACK unitary (un),128,ok,720943.7,1783907.5,2.4744,
+zungtsqr,LAPACK unitary (un),0,failed,0.0,2.2,,Fortran crash(0)
+zungtsqr_row,LAPACK unitary (un),0,failed,0.0,2.3,,Fortran crash(0)
+zunhr_col,LAPACK unitary (un),128,ok,373531.5,604620.8,1.6187,
+zunm22,LAPACK unitary (un),128,ok,790514.7,818751.0,1.0357,
+zunm2l,LAPACK unitary (un),128,ok,1168299.0,3141192.0,2.6887,
+zunm2r,LAPACK unitary (un),128,ok,1132917.5,3086801.0,2.7246,
+zunmbr,LAPACK unitary (un),128,ok,1367243.5,2606106.0,1.9061,
+zunmhr,LAPACK unitary (un),128,ok,1347060.5,2514894.0,1.8669,
+zunml2,LAPACK unitary (un),128,ok,1758895.5,3105135.0,1.7654,
+zunmlq,LAPACK unitary (un),128,ok,1734379.5,3027428.0,1.7455,
+zunmql,LAPACK unitary (un),128,ok,1369462.5,2541694.0,1.8560,
+zunmqr,LAPACK unitary (un),128,ok,1367820.0,2540923.0,1.8576,
+zunmr2,LAPACK unitary (un),128,ok,1790850.5,3143727.0,1.7554,
+zunmr3,LAPACK unitary (un),128,failed,3305071.0,0.0,,Rust crash(101): thread 'main' (2436570) panicked at lapack-rs/src/helpers/blocks.rs:40:34:
+zunmrq,LAPACK unitary (un),128,ok,1746687.5,2686377.0,1.5380,
+zunmrz,LAPACK unitary (un),128,failed,3484829.0,0.0,,Rust crash(101): thread 'main' (2436605) panicked at lapack-rs/src/helpers/blocks.rs:40:34:
+zunmtr,LAPACK unitary (un),128,ok,1351464.0,2437458.0,1.8036,
+zupgtr,LAPACK unitary packed (up),128,ok,721795.3,1712223.0,2.3722,
+zupmtr,LAPACK unitary packed (up),0,failed,0.0,0.0,,Fortran crash(signal)

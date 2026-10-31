@@ -61,6 +61,14 @@ laqsb_wrapper!(
     dlaqsb, f64, f64, false
 );
 laqsb_wrapper!(
+    /// Complex Single Precision implementation of laqsb (symmetric)
+    claqsb, Complex<f32>, f32, false
+);
+laqsb_wrapper!(
+    /// Complex Double Precision implementation of laqsb (symmetric)
+    zlaqsb, Complex<f64>, f64, false
+);
+laqsb_wrapper!(
     /// Complex Single Precision implementation of laqsb (Hermitian)
     claqhb, Complex<f32>, f32, true
 );

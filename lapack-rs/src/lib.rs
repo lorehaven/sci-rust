@@ -1075,3 +1075,10 @@ pub mod bdsdc;
 
 /// larcm implementation
 pub mod larcm;
+
+/// laein (inverse iteration for one Hessenberg eigenvector)
+pub mod laein;
+/// laic1 (incremental condition estimation step)
+pub mod laic1;
+/// larmm (overflow-avoiding scale factor)
+pub mod larmm;

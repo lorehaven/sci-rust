@@ -81,7 +81,7 @@ pub fn slacn2(
     kase: &mut i32,
     isave: &mut [i32; 3],
 ) {
-    lacn2_real(n, v, x, isgn, est, kase, isave, sasum, isamax, scopy);
+    lacn2_real(n, v, x, isgn, est, kase, isave, sasum, isamax, scopy, false);
 }
 
 /// Real Double Precision implementation of `lacn2`
@@ -94,7 +94,7 @@ pub fn dlacn2(
     kase: &mut i32,
     isave: &mut [i32; 3],
 ) {
-    lacn2_real(n, v, x, isgn, est, kase, isave, dasum, idamax, dcopy);
+    lacn2_real(n, v, x, isgn, est, kase, isave, dasum, idamax, dcopy, false);
 }
 
 /// Complex Single Precision implementation of `lacn2`
@@ -128,7 +128,11 @@ type Copy<T> = fn(i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32);
 
 /// Generic kernel shared by `slacn2`/`dlacn2`. See the module-level note for
 /// why this is not shared with the complex forms.
-#[allow(clippy::too_many_arguments, clippy::cast_precision_loss)]
+#[allow(
+    clippy::too_many_arguments,
+    clippy::cast_precision_loss,
+    clippy::neg_cmp_op_on_partial_ord
+)]
 fn lacn2_real<T: RealScalar + Number>(
     n: i32,
     v: &mut FortranArray<T>,
@@ -140,6 +144,7 @@ fn lacn2_real<T: RealScalar + Number>(
     asum: Asum<T>,
     iamax: Iamax<T>,
     copy: Copy<T>,
+    ieee_sign: bool,
 ) {
     let zero = T::zero();
     let one = T::one();
@@ -155,7 +160,14 @@ fn lacn2_real<T: RealScalar + Number>(
         return;
     }
 
-    let sign_code = |v: T| -> i32 { if v >= zero { 1 } else { -1 } };
+    // `lacn2` tests `X >= 0`; `lacon` uses `SIGN(ONE, X)`, which sees `-0`.
+    let sign_code = |v: T| -> i32 {
+        if (ieee_sign && v.is_sign_negative()) || (!ieee_sign && !(v >= zero)) {
+            -1
+        } else {
+            1
+        }
+    };
 
     // `pc` walks the reference's labels reachable *within this call*,
     // starting from the persisted entry point `isave[0]`.
@@ -395,4 +407,56 @@ fn lacn2_complex<R: RealScalar>(
             }
         }
     }
+}
+
+/// Real Single Precision implementation of `lacon`; `isave` is the state the
+/// reference keeps in `SAVE` variables (zero it before the first call).
+pub fn slacon(
+    n: i32,
+    v: &mut FortranArray<f32>,
+    x: &mut FortranArray<f32>,
+    isgn: &mut FortranArray<i32>,
+    est: &mut f32,
+    kase: &mut i32,
+    isave: &mut [i32; 3],
+) {
+    lacn2_real(n, v, x, isgn, est, kase, isave, sasum, isamax, scopy, true);
+}
+
+/// Real Double Precision implementation of `lacon`; see [`slacon`].
+pub fn dlacon(
+    n: i32,
+    v: &mut FortranArray<f64>,
+    x: &mut FortranArray<f64>,
+    isgn: &mut FortranArray<i32>,
+    est: &mut f64,
+    kase: &mut i32,
+    isave: &mut [i32; 3],
+) {
+    lacn2_real(n, v, x, isgn, est, kase, isave, dasum, idamax, dcopy, true);
+}
+
+/// Complex Single Precision implementation of `lacon`; identical to `clacn2`
+/// apart from the state living in `SAVE` variables in the reference.
+pub fn clacon(
+    n: i32,
+    v: &mut FortranArray<Complex<f32>>,
+    x: &mut FortranArray<Complex<f32>>,
+    est: &mut f32,
+    kase: &mut i32,
+    isave: &mut [i32; 3],
+) {
+    clacn2(n, v, x, est, kase, isave);
+}
+
+/// Complex Double Precision implementation of `lacon`; see [`clacon`].
+pub fn zlacon(
+    n: i32,
+    v: &mut FortranArray<Complex<f64>>,
+    x: &mut FortranArray<Complex<f64>>,
+    est: &mut f64,
+    kase: &mut i32,
+    isave: &mut [i32; 3],
+) {
+    zlacn2(n, v, x, est, kase, isave);
 }

@@ -28069,6 +28069,152 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn slaein_(
+            rightv: *const i32,
+            noinit: *const i32,
+            n: *const i32,
+            h: *const f32,
+            ldh: *const i32,
+            wr: *const f32,
+            wi: *const f32,
+            vr: *mut f32,
+            vi: *mut f32,
+            b: *mut f32,
+            ldb: *const i32,
+            work: *mut f32,
+            eps3: *const f32,
+            smlnum: *const f32,
+            bignum: *const f32,
+            info: *mut i32,
+        );
+        pub fn dlaein_(
+            rightv: *const i32,
+            noinit: *const i32,
+            n: *const i32,
+            h: *const f64,
+            ldh: *const i32,
+            wr: *const f64,
+            wi: *const f64,
+            vr: *mut f64,
+            vi: *mut f64,
+            b: *mut f64,
+            ldb: *const i32,
+            work: *mut f64,
+            eps3: *const f64,
+            smlnum: *const f64,
+            bignum: *const f64,
+            info: *mut i32,
+        );
+        pub fn claein_(
+            rightv: *const i32,
+            noinit: *const i32,
+            n: *const i32,
+            h: *const Complex<f32>,
+            ldh: *const i32,
+            w: *const Complex<f32>,
+            v: *mut Complex<f32>,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            rwork: *mut f32,
+            eps3: *const f32,
+            smlnum: *const f32,
+            info: *mut i32,
+        );
+        pub fn zlaein_(
+            rightv: *const i32,
+            noinit: *const i32,
+            n: *const i32,
+            h: *const Complex<f64>,
+            ldh: *const i32,
+            w: *const Complex<f64>,
+            v: *mut Complex<f64>,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            rwork: *mut f64,
+            eps3: *const f64,
+            smlnum: *const f64,
+            info: *mut i32,
+        );
+        pub fn claic1_(
+            job: *const i32,
+            j: *const i32,
+            x: *const Complex<f32>,
+            sest: *const f32,
+            w: *const Complex<f32>,
+            gamma: *const Complex<f32>,
+            sestpr: *mut f32,
+            s: *mut Complex<f32>,
+            c: *mut Complex<f32>,
+        );
+        pub fn claqsb_(
+            uplo: *const c_char,
+            n: *const i32,
+            kd: *const i32,
+            ab: *mut Complex<f32>,
+            ldab: *const i32,
+            s: *const f32,
+            scond: *const f32,
+            amax: *const f32,
+            equed: *mut c_char,
+            _l1: usize,
+            _l2: usize,
+        );
+        pub fn clacon_(
+            n: *const i32,
+            v: *mut Complex<f32>,
+            x: *mut Complex<f32>,
+            est: *mut f32,
+            kase: *mut i32,
+        );
+        pub fn zlaic1_(
+            job: *const i32,
+            j: *const i32,
+            x: *const Complex<f64>,
+            sest: *const f64,
+            w: *const Complex<f64>,
+            gamma: *const Complex<f64>,
+            sestpr: *mut f64,
+            s: *mut Complex<f64>,
+            c: *mut Complex<f64>,
+        );
+        pub fn zlaqsb_(
+            uplo: *const c_char,
+            n: *const i32,
+            kd: *const i32,
+            ab: *mut Complex<f64>,
+            ldab: *const i32,
+            s: *const f64,
+            scond: *const f64,
+            amax: *const f64,
+            equed: *mut c_char,
+            _l1: usize,
+            _l2: usize,
+        );
+        pub fn zlacon_(
+            n: *const i32,
+            v: *mut Complex<f64>,
+            x: *mut Complex<f64>,
+            est: *mut f64,
+            kase: *mut i32,
+        );
+        pub fn slacon_(
+            n: *const i32,
+            v: *mut f32,
+            x: *mut f32,
+            isgn: *mut i32,
+            est: *mut f32,
+            kase: *mut i32,
+        );
+        pub fn slarmm_(anorm: *const f32, bnorm: *const f32, cnorm: *const f32) -> f32;
+        pub fn dlacon_(
+            n: *const i32,
+            v: *mut f64,
+            x: *mut f64,
+            isgn: *mut i32,
+            est: *mut f64,
+            kase: *mut i32,
+        );
+        pub fn dlarmm_(anorm: *const f64, bnorm: *const f64, cnorm: *const f64) -> f64;
         pub fn ssytri2_(
             uplo: *const c_char,
             n: *const i32,
@@ -88320,4 +88466,456 @@ fn parity_sytri2() {
         ffi_gen::zhetri2_,
         29005,
     );
+}
+
+macro_rules! check_claic1 {
+    ($name:expr, $r:ty, $seed:expr, $f:path, $ff:path) => {{
+        let name: &str = $name;
+        type Z = Complex<$r>;
+        let eps = <$r>::EPSILON;
+        let mut ran = 0usize;
+        for j in [1usize, 2, 5, 9] {
+            for trial in 0..120u64 {
+                let mut rng = Rng::new($seed + trial * 7 + j as u64);
+                let x: Vec<Z> = (0..j).map(|_| <Z as Elem>::sample(&mut rng)).collect();
+                let w: Vec<Z> = (0..j).map(|_| <Z as Elem>::sample(&mut rng)).collect();
+                let mut sest = <$r as Elem>::sample(&mut rng);
+                let mut gamma = <Z as Elem>::sample(&mut rng);
+                match trial % 6 {
+                    1 => sest = 0.0,
+                    2 => gamma = Z::new(eps * sest * 0.1, 0.0),
+                    3 => sest = eps * 0.01,
+                    4 => gamma = Z::new(0.0, 0.0),
+                    5 => sest = gamma.re * 1e-3,
+                    _ => {}
+                }
+                if trial % 12 >= 6 {
+                    // scale the row so the near-zero branches on `w` are reached
+                    let k: $r = if trial % 4 == 0 { 1e-9 } else { 1.0 };
+                    gamma = Z::new(gamma.re * k, gamma.im * k);
+                }
+                for job in [1i32, 2] {
+                    let ji = j as i32;
+                    let (xa, wa) = (FortranArray::new(&x, &[j]), FortranArray::new(&w, &[j]));
+                    let (sp, s, c) = $f(job, ji, &xa, sest, &wa, gamma);
+                    let (mut spf, mut sf, mut cf) = (0.0 as $r, Z::new(0.0, 0.0), Z::new(0.0, 0.0));
+                    unsafe {
+                        $ff(
+                            &job,
+                            &ji,
+                            x.as_ptr(),
+                            &sest,
+                            w.as_ptr(),
+                            &gamma,
+                            &mut spf,
+                            &mut sf,
+                            &mut cf,
+                        )
+                    };
+                    let cs = format!("j={j} trial={trial} job={job}");
+                    assert_bit_exact(
+                        &[Z::new(sp, 0.0), s, c],
+                        &[Z::new(spf, 0.0), sf, cf],
+                        &format!("{}laic1", $name),
+                        &cs,
+                    );
+                    ran += 1;
+                }
+            }
+        }
+        assert!(ran > 0, "{name}");
+    }};
+}
+
+#[test]
+fn parity_laic1_complex() {
+    use lapack_rs::laic1 as l;
+    check_claic1!("c", f32, 66000, l::claic1, ffi_gen::claic1_);
+    check_claic1!("z", f64, 66100, l::zlaic1, ffi_gen::zlaic1_);
+}
+
+#[test]
+fn parity_larmm() {
+    let vals32: [f32; 9] = [0.0, 0.3, 1.0, 2.5, 1e10, 1e30, 1e37, 1e-30, 3e38];
+    let vals64: [f64; 9] = [0.0, 0.3, 1.0, 2.5, 1e10, 1e150, 1e300, 1e-300, 1.7e308];
+    for &a in &vals32 {
+        for &b in &vals32 {
+            for &c in &vals32 {
+                let r = lapack_rs::larmm::slarmm(a, b, c);
+                let f = unsafe { ffi_gen::slarmm_(&a, &b, &c) };
+                assert_eq!(r.to_bits(), f.to_bits(), "slarmm {a} {b} {c}");
+            }
+        }
+    }
+    for &a in &vals64 {
+        for &b in &vals64 {
+            for &c in &vals64 {
+                let r = lapack_rs::larmm::dlarmm(a, b, c);
+                let f = unsafe { ffi_gen::dlarmm_(&a, &b, &c) };
+                assert_eq!(r.to_bits(), f.to_bits(), "dlarmm {a} {b} {c}");
+            }
+        }
+    }
+}
+
+macro_rules! check_lacon {
+    ($name:expr, $t:ty, $r:ty, $seed:expr, $cplx:tt, $f:path, $ff:path) => {{
+        let mut steps = 0usize;
+        for n in [1usize, 2, 3, 5, 8, 13] {
+            for trial in 0..10u64 {
+                let mut rng = Rng::new($seed + trial * 17 + n as u64);
+                let a: Vec<$t> = (0..n * n).map(|_| <$t as Elem>::sample(&mut rng)).collect();
+                let ni = n as i32;
+                let (mut v_r, mut x_r) = (vec![<$t>::zero(); n], vec![<$t>::zero(); n]);
+                let (mut v_f, mut x_f) = (v_r.clone(), x_r.clone());
+                let (mut isgn_r, mut isgn_f) = (vec![0i32; n], vec![0i32; n]);
+                let (mut est_r, mut est_f): ($r, $r) = (0.0, 0.0);
+                let (mut kase_r, mut kase_f) = (0i32, 0i32);
+                let mut state = [0i32; 3];
+                for _ in 0..60 {
+                    {
+                        let mut va = FortranArray::new(&v_r, &[n]);
+                        let mut xa = FortranArray::new(&x_r, &[n]);
+                        #[allow(unused_mut, unused_variables)]
+                        let mut ia = FortranArray::new(&isgn_r, &[n]);
+                        lacon_call!($cplx, $f, ni, va, xa, ia, est_r, kase_r, state);
+                        v_r = va.get_data().to_vec();
+                        x_r = xa.get_data().to_vec();
+                        #[allow(unused_assignments)]
+                        {
+                            isgn_r = ia.get_data().to_vec();
+                        }
+                    }
+                    unsafe { lacon_fcall!($cplx, $ff, ni, v_f, x_f, isgn_f, est_f, kase_f) };
+                    let cs = format!("n={n} trial={trial}");
+                    assert_eq!(kase_r, kase_f, "{} kase {cs}", $name);
+                    assert_eq!(est_r.to_bits(), est_f.to_bits(), "{} est {cs}", $name);
+                    assert_bit_exact(&x_r, &x_f, &format!("{}lacon x", $name), &cs);
+                    assert_bit_exact(&v_r, &v_f, &format!("{}lacon v", $name), &cs);
+                    if !$cplx {
+                        assert_eq!(isgn_r, isgn_f, "{} isgn {cs}", $name);
+                    }
+                    steps += 1;
+                    if kase_r == 0 {
+                        break;
+                    }
+                    // apply A (kase 1) or A^T / A^H (kase 2) and feed both
+                    let x0 = x_r.clone();
+                    let mut y = vec![<$t>::zero(); n];
+                    for i in 0..n {
+                        let mut acc = <$t>::zero();
+                        for k in 0..n {
+                            let aik = if kase_r == 1 {
+                                a[i + k * n]
+                            } else if $cplx {
+                                a[k + i * n].conjugate()
+                            } else {
+                                a[k + i * n]
+                            };
+                            acc = acc + aik * x0[k];
+                        }
+                        y[i] = acc;
+                    }
+                    x_r = y.clone();
+                    x_f = y;
+                }
+                assert_eq!(kase_r, 0, "{} did not finish n={n}", $name);
+            }
+        }
+        assert!(steps > 0);
+    }};
+}
+
+macro_rules! lacon_call {
+    (false, $f:path, $n:expr, $v:ident, $x:ident, $i:ident, $est:ident, $kase:ident, $st:ident) => {
+        $f(
+            $n, &mut $v, &mut $x, &mut $i, &mut $est, &mut $kase, &mut $st,
+        )
+    };
+    (true, $f:path, $n:expr, $v:ident, $x:ident, $i:ident, $est:ident, $kase:ident, $st:ident) => {
+        $f($n, &mut $v, &mut $x, &mut $est, &mut $kase, &mut $st)
+    };
+}
+
+macro_rules! lacon_fcall {
+    (false, $ff:path, $n:expr, $v:ident, $x:ident, $i:ident, $est:ident, $kase:ident) => {
+        $ff(
+            &$n,
+            $v.as_mut_ptr(),
+            $x.as_mut_ptr(),
+            $i.as_mut_ptr(),
+            &mut $est,
+            &mut $kase,
+        )
+    };
+    (true, $ff:path, $n:expr, $v:ident, $x:ident, $i:ident, $est:ident, $kase:ident) => {
+        $ff(&$n, $v.as_mut_ptr(), $x.as_mut_ptr(), &mut $est, &mut $kase)
+    };
+}
+
+#[test]
+fn parity_lacon() {
+    use lapack_rs::lacn2 as l;
+    check_lacon!("s", f32, f32, 67000, false, l::slacon, ffi_gen::slacon_);
+    check_lacon!("d", f64, f64, 67100, false, l::dlacon, ffi_gen::dlacon_);
+    check_lacon!(
+        "c",
+        Complex<f32>,
+        f32,
+        67200,
+        true,
+        l::clacon,
+        ffi_gen::clacon_
+    );
+    check_lacon!(
+        "z",
+        Complex<f64>,
+        f64,
+        67300,
+        true,
+        l::zlacon,
+        ffi_gen::zlacon_
+    );
+}
+
+#[test]
+fn parity_laqsb_complex() {
+    use lapack_rs::options::Uplo;
+    macro_rules! run {
+        ($name:expr, $t:ty, $r:ty, $seed:expr, $f:path, $ff:path) => {{
+            for n in [0usize, 1, 2, 5, 9] {
+                for kd in [0usize, 1, 3] {
+                    for uplo in [Uplo::Upper, Uplo::Lower] {
+                        for (scond, amax) in [
+                            (0.5 as $r, 1.0 as $r),
+                            (0.05, 1.0),
+                            (0.5, 1e-40),
+                            (0.5, 1e30),
+                        ] {
+                            let mut rng = Rng::new($seed + (n * 13 + kd) as u64);
+                            let ldab = kd + 2;
+                            let ab0: Vec<$t> = (0..ldab * n.max(1))
+                                .map(|_| <$t as Elem>::sample(&mut rng))
+                                .collect();
+                            let s: Vec<$r> = (0..n.max(1))
+                                .map(|_| 0.5 + <$r as Elem>::sample(&mut rng).abs())
+                                .collect();
+                            let mut a_r = FortranArray::new(&ab0, &[ldab, n.max(1)]);
+                            let y_r = $f(
+                                uplo,
+                                n as i32,
+                                kd as i32,
+                                &mut a_r,
+                                ldab as i32,
+                                &FortranArray::new(&s, &[n.max(1)]),
+                                scond,
+                                amax,
+                            );
+                            let mut a_f = ab0.clone();
+                            let mut ech = 0 as std::os::raw::c_char;
+                            let (uc, ni, kdi, ldi) =
+                                (uplo.to_char() as i8, n as i32, kd as i32, ldab as i32);
+                            unsafe {
+                                $ff(
+                                    &uc,
+                                    &ni,
+                                    &kdi,
+                                    a_f.as_mut_ptr(),
+                                    &ldi,
+                                    s.as_ptr(),
+                                    &scond,
+                                    &amax,
+                                    &mut ech,
+                                    1,
+                                    1,
+                                )
+                            };
+                            let cs = format!("n={n} kd={kd} {uplo:?} scond={scond} amax={amax}");
+                            assert_eq!(y_r, ech as u8 == b'Y', "{} equed {cs}", $name);
+                            assert_bit_exact(a_r.get_data(), &a_f, $name, &cs);
+                        }
+                    }
+                }
+            }
+        }};
+    }
+    run!(
+        "claqsb",
+        Complex<f32>,
+        f32,
+        68000,
+        lapack_rs::laqsb::claqsb,
+        ffi_gen::claqsb_
+    );
+    run!(
+        "zlaqsb",
+        Complex<f64>,
+        f64,
+        68100,
+        lapack_rs::laqsb::zlaqsb,
+        ffi_gen::zlaqsb_
+    );
+}
+
+macro_rules! check_laein {
+    (real, $name:expr, $t:ty, $seed:expr, $f:path, $ff:path) => {{
+        let mut cases = 0usize;
+        for n in [1usize, 2, 3, 5, 8, 12] {
+            for trial in 0..24u64 {
+                let mut rng = Rng::new($seed + trial * 31 + n as u64);
+                let ldh = n + 1;
+                let mut h = vec![0.0 as $t; ldh * n];
+                for j in 0..n {
+                    for i in 0..=(j + 1).min(n - 1) {
+                        h[i + j * ldh] = <$t as Elem>::sample(&mut rng);
+                    }
+                }
+                let rightv = trial % 2 == 0;
+                let noinit = (trial / 2) % 2 == 0;
+                let k = (trial as usize) % n;
+                let mut wr = <$t as Elem>::sample(&mut rng);
+                let mut wi: $t = if (trial / 4) % 2 == 0 {
+                    0.0
+                } else {
+                    0.5 + <$t as Elem>::sample(&mut rng).abs()
+                };
+                if (trial / 8) % 3 == 1 {
+                    wr = h[k + k * ldh] + 1e-6;
+                } else if (trial / 8) % 3 == 2 {
+                    wr = h[k + k * ldh];
+                    wi = if wi == 0.0 { 0.0 } else { 1e-9 };
+                }
+                let ldb = n + 2;
+                let eps3: $t = 1e-5 * (wr.abs() + wi.abs() + 1.0);
+                let smlnum: $t = <$t>::MIN_POSITIVE * 1e3;
+                let bignum: $t = (1.0 as $t) / smlnum;
+                let b0: Vec<$t> = vec![0.25; ldb * n];
+                let vr0: Vec<$t> = (0..n).map(|_| <$t as Elem>::sample(&mut rng)).collect();
+                let vi0: Vec<$t> = (0..n).map(|_| <$t as Elem>::sample(&mut rng)).collect();
+                let w0 = vec![0.5 as $t; n + 1];
+                let (mut vr_r, mut vi_r, mut b_r, mut w_r) =
+                    (vr0.clone(), vi0.clone(), b0.clone(), w0.clone());
+                let info_r = $f(
+                    rightv, noinit, n, &h, ldh, wr, wi, &mut vr_r, &mut vi_r, &mut b_r, ldb,
+                    &mut w_r, eps3, smlnum, bignum,
+                );
+                let (mut vr_f, mut vi_f, mut b_f, mut w_f, mut info_f) =
+                    (vr0.clone(), vi0.clone(), b0.clone(), w0.clone(), 0i32);
+                let (rv, ni_, ni, ldhi, ldbi) = (
+                    rightv as i32,
+                    noinit as i32,
+                    n as i32,
+                    ldh as i32,
+                    ldb as i32,
+                );
+                unsafe {
+                    $ff(
+                        &rv,
+                        &ni_,
+                        &ni,
+                        h.as_ptr(),
+                        &ldhi,
+                        &wr,
+                        &wi,
+                        vr_f.as_mut_ptr(),
+                        vi_f.as_mut_ptr(),
+                        b_f.as_mut_ptr(),
+                        &ldbi,
+                        w_f.as_mut_ptr(),
+                        &eps3,
+                        &smlnum,
+                        &bignum,
+                        &mut info_f,
+                    )
+                };
+                let cs = format!("n={n} trial={trial} rightv={rightv} noinit={noinit} wi={wi}");
+                assert_eq!(info_r, info_f, "{} info {cs}", $name);
+                assert_bit_exact(&vr_r, &vr_f, &format!("{}laein vr", $name), &cs);
+                if wi != 0.0 {
+                    assert_bit_exact(&vi_r, &vi_f, &format!("{}laein vi", $name), &cs);
+                }
+                assert_bit_exact(&b_r, &b_f, &format!("{}laein b", $name), &cs);
+                assert_bit_exact(&w_r, &w_f, &format!("{}laein work", $name), &cs);
+                cases += 1;
+            }
+        }
+        assert!(cases > 0);
+    }};
+    (complex, $name:expr, $r:ty, $seed:expr, $f:path, $ff:path) => {{
+        type Z = Complex<$r>;
+        let mut cases = 0usize;
+        for n in [1usize, 2, 3, 5, 8, 12] {
+            for trial in 0..24u64 {
+                let mut rng = Rng::new($seed + trial * 31 + n as u64);
+                let ldh = n + 1;
+                let mut h = vec![Z::new(0.0, 0.0); ldh * n];
+                for j in 0..n {
+                    for i in 0..=(j + 1).min(n - 1) {
+                        h[i + j * ldh] = <Z as Elem>::sample(&mut rng);
+                    }
+                }
+                let rightv = trial % 2 == 0;
+                let noinit = (trial / 2) % 2 == 0;
+                let k = (trial as usize) % n;
+                let mut w = <Z as Elem>::sample(&mut rng);
+                if (trial / 8) % 3 == 1 {
+                    w = h[k + k * ldh] + Z::new(1e-6, 0.0);
+                } else if (trial / 8) % 3 == 2 {
+                    w = h[k + k * ldh];
+                }
+                let ldb = n + 1;
+                let eps3: $r = 1e-5 * (w.re.abs() + w.im.abs() + 1.0);
+                let smlnum: $r = <$r>::MIN_POSITIVE * 1e3;
+                let b0: Vec<Z> = vec![Z::new(0.25, 0.5); ldb * n];
+                let v0: Vec<Z> = (0..n).map(|_| <Z as Elem>::sample(&mut rng)).collect();
+                let rw0 = vec![0.5 as $r; n + 1];
+                let (mut v_r, mut b_r, mut rw_r) = (v0.clone(), b0.clone(), rw0.clone());
+                let info_r = $f(
+                    rightv, noinit, n, &h, ldh, w, &mut v_r, &mut b_r, ldb, &mut rw_r, eps3, smlnum,
+                );
+                let (mut v_f, mut b_f, mut rw_f, mut info_f) =
+                    (v0.clone(), b0.clone(), rw0.clone(), 0i32);
+                let (rv, ni_, ni, ldhi, ldbi) = (
+                    rightv as i32,
+                    noinit as i32,
+                    n as i32,
+                    ldh as i32,
+                    ldb as i32,
+                );
+                unsafe {
+                    $ff(
+                        &rv,
+                        &ni_,
+                        &ni,
+                        h.as_ptr(),
+                        &ldhi,
+                        &w,
+                        v_f.as_mut_ptr(),
+                        b_f.as_mut_ptr(),
+                        &ldbi,
+                        rw_f.as_mut_ptr(),
+                        &eps3,
+                        &smlnum,
+                        &mut info_f,
+                    )
+                };
+                let cs = format!("n={n} trial={trial} rightv={rightv} noinit={noinit}");
+                assert_eq!(info_r, info_f, "{} info {cs}", $name);
+                assert_bit_exact(&v_r, &v_f, &format!("{}laein v", $name), &cs);
+                assert_bit_exact(&b_r, &b_f, &format!("{}laein b", $name), &cs);
+                assert_bit_exact(&rw_r, &rw_f, &format!("{}laein rwork", $name), &cs);
+                cases += 1;
+            }
+        }
+        assert!(cases > 0);
+    }};
+}
+
+#[test]
+fn parity_laein() {
+    use lapack_rs::laein as l;
+    check_laein!(real, "s", f32, 69000, l::slaein, ffi_gen::slaein_);
+    check_laein!(real, "d", f64, 69100, l::dlaein, ffi_gen::dlaein_);
+    check_laein!(complex, "c", f32, 69200, l::claein, ffi_gen::claein_);
+    check_laein!(complex, "z", f64, 69300, l::zlaein, ffi_gen::zlaein_);
 }

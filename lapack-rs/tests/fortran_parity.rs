@@ -28069,6 +28069,318 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn ssytrf_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn slasyf_aa_(
+            uplo: *const c_char,
+            j1: *const i32,
+            m: *const i32,
+            nb: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *mut i32,
+            h: *mut f32,
+            ldh: *const i32,
+            work: *mut f32,
+            l1: usize,
+        );
+        pub fn ssytrs_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut f32,
+            ldb: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssysv_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut f32,
+            ldb: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytrf_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dlasyf_aa_(
+            uplo: *const c_char,
+            j1: *const i32,
+            m: *const i32,
+            nb: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *mut i32,
+            h: *mut f64,
+            ldh: *const i32,
+            work: *mut f64,
+            l1: usize,
+        );
+        pub fn dsytrs_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut f64,
+            ldb: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsysv_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut f64,
+            ldb: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csytrf_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn clasyf_aa_(
+            uplo: *const c_char,
+            j1: *const i32,
+            m: *const i32,
+            nb: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            h: *mut Complex<f32>,
+            ldh: *const i32,
+            work: *mut Complex<f32>,
+            l1: usize,
+        );
+        pub fn csytrs_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csysv_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetrf_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn clahef_aa_(
+            uplo: *const c_char,
+            j1: *const i32,
+            m: *const i32,
+            nb: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            h: *mut Complex<f32>,
+            ldh: *const i32,
+            work: *mut Complex<f32>,
+            l1: usize,
+        );
+        pub fn chetrs_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chesv_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f32>,
+            ldb: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsytrf_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zlasyf_aa_(
+            uplo: *const c_char,
+            j1: *const i32,
+            m: *const i32,
+            nb: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            h: *mut Complex<f64>,
+            ldh: *const i32,
+            work: *mut Complex<f64>,
+            l1: usize,
+        );
+        pub fn zsytrs_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsysv_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetrf_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zlahef_aa_(
+            uplo: *const c_char,
+            j1: *const i32,
+            m: *const i32,
+            nb: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            h: *mut Complex<f64>,
+            ldh: *const i32,
+            work: *mut Complex<f64>,
+            l1: usize,
+        );
+        pub fn zhetrs_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhesv_aa_(
+            uplo: *const c_char,
+            n: *const i32,
+            nrhs: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *mut i32,
+            b: *mut Complex<f64>,
+            ldb: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
         pub fn ssyconvf_(
             uplo: *const c_char,
             way: *const c_char,
@@ -86753,5 +87065,359 @@ fn parity_syconvf() {
         s::zsyconvf_rook,
         ffi_gen::zsyconvf_rook_,
         30013,
+    );
+}
+
+type AaLa<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<i32>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+);
+type FAaLa<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    usize,
+);
+type AaTrs<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    &FortranArray<T>,
+    i32,
+    &FortranArray<i32>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<i32>;
+type AaSv<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<i32>,
+    &mut FortranArray<T>,
+    i32,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<i32>;
+type FAaSolve<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    *mut T,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+);
+
+#[allow(clippy::too_many_arguments)]
+fn check_aa<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    name: &str,
+    trf: SyTrf<T>,
+    ftrf: FSyTrf<T>,
+    la: AaLa<T>,
+    fla: FAaLa<T>,
+    trs: AaTrs<T>,
+    ftrs: FAaSolve<T>,
+    sv: AaSv<T>,
+    fsv: FAaSolve<T>,
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    for n in [1usize, 2, 3, 5, 20, 33, 64, 65, 70, 130] {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for kind in 0..5usize {
+                let mut rng = Rng::new(seed + (n * 31 + kind) as u64);
+                let lda = n + 1;
+                let a0: Vec<T> = sy_matrix::<T, R>(&mut rng, n, lda, kind);
+                let (ni, ldai) = (n as i32, lda as i32);
+                let uc = uplo.to_char() as i8;
+                for lw in [n * 70, n * 10, n * 3, 2 * n] {
+                    let lw = lw.max(2);
+                    let w0 = vec![T::from_f64(0.5); lw];
+                    let ip0 = vec![-9i32; n];
+                    let mut a_r = fa(&a0, &[lda, n]);
+                    let mut ip_r = FortranArray::new(&ip0, &[n]);
+                    let mut w_r = FortranArray::new(&w0, &[lw]);
+                    let info_r = trf(uplo, ni, &mut a_r, ldai, &mut ip_r, &mut w_r).unwrap();
+                    let (mut a_f, mut ip_f, mut w_f, mut info_f) =
+                        (a0.clone(), ip0.clone(), w0.clone(), 0);
+                    let lwi = lw as i32;
+                    unsafe {
+                        ftrf(
+                            &uc,
+                            &ni,
+                            a_f.as_mut_ptr(),
+                            &ldai,
+                            ip_f.as_mut_ptr(),
+                            w_f.as_mut_ptr(),
+                            &lwi,
+                            &mut info_f,
+                            1,
+                        )
+                    };
+                    let c = format!("n={n} {uplo:?} kind={kind} lwork={lw}");
+                    assert_eq!(info_r, info_f, "{name}trf info {c}");
+                    assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}trf"), &c);
+                    assert_eq!(ip_r.get_data(), &ip_f[..], "{name}trf ipiv {c}");
+                    assert_bit_exact(
+                        &w_r.get_data()[..1],
+                        &w_f[..1],
+                        &format!("{name}trf w1"),
+                        &c,
+                    );
+                    if lw != n * 70 {
+                        continue;
+                    }
+                    // solves from this factorization
+                    for nrhs in [1usize, 4] {
+                        let ldb = n + 2;
+                        let b0: Vec<T> = (0..ldb * nrhs).map(|_| T::sample(&mut rng)).collect();
+                        let lws = (3 * n).max(3) - 2;
+                        for lw2 in [lws, lws + 7] {
+                            let w0 = vec![T::from_f64(0.5); lw2];
+                            let mut b_r = fa(&b0, &[ldb, nrhs]);
+                            let mut w_r = FortranArray::new(&w0, &[lw2]);
+                            let info_r = trs(
+                                uplo,
+                                ni,
+                                nrhs as i32,
+                                &a_r,
+                                ldai,
+                                &ip_r,
+                                &mut b_r,
+                                ldb as i32,
+                                &mut w_r,
+                            )
+                            .unwrap();
+                            let (mut b_f, mut w_f, mut info_f) = (b0.clone(), w0.clone(), 0);
+                            let (nr, ldbi, l2) = (nrhs as i32, ldb as i32, lw2 as i32);
+                            unsafe {
+                                ftrs(
+                                    &uc,
+                                    &ni,
+                                    &nr,
+                                    a_f.as_mut_ptr(),
+                                    &ldai,
+                                    ip_f.as_mut_ptr(),
+                                    b_f.as_mut_ptr(),
+                                    &ldbi,
+                                    w_f.as_mut_ptr(),
+                                    &l2,
+                                    &mut info_f,
+                                    1,
+                                )
+                            };
+                            let c = format!("n={n} {uplo:?} kind={kind} nrhs={nrhs} lw={lw2}");
+                            assert_eq!(info_r, info_f, "{name}trs info {c}");
+                            assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}trs"), &c);
+                        }
+                        // the combined driver
+                        for lw2 in [lws.max(2 * n), n * 70] {
+                            let w0 = vec![T::from_f64(0.5); lw2];
+                            let ip0 = vec![-9i32; n];
+                            let mut a_r = fa(&a0, &[lda, n]);
+                            let mut ip_r = FortranArray::new(&ip0, &[n]);
+                            let mut b_r = fa(&b0, &[ldb, nrhs]);
+                            let mut w_r = FortranArray::new(&w0, &[lw2]);
+                            let info_r = sv(
+                                uplo,
+                                ni,
+                                nrhs as i32,
+                                &mut a_r,
+                                ldai,
+                                &mut ip_r,
+                                &mut b_r,
+                                ldb as i32,
+                                &mut w_r,
+                            )
+                            .unwrap();
+                            let (mut a_f, mut ip_f, mut b_f, mut w_f, mut info_f) =
+                                (a0.clone(), ip0.clone(), b0.clone(), w0.clone(), 0);
+                            let (nr, ldbi, l2) = (nrhs as i32, ldb as i32, lw2 as i32);
+                            unsafe {
+                                fsv(
+                                    &uc,
+                                    &ni,
+                                    &nr,
+                                    a_f.as_mut_ptr(),
+                                    &ldai,
+                                    ip_f.as_mut_ptr(),
+                                    b_f.as_mut_ptr(),
+                                    &ldbi,
+                                    w_f.as_mut_ptr(),
+                                    &l2,
+                                    &mut info_f,
+                                    1,
+                                )
+                            };
+                            let c = format!("n={n} {uplo:?} kind={kind} nrhs={nrhs} lw={lw2}");
+                            assert_eq!(info_r, info_f, "{name}sv info {c}");
+                            assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}sv a"), &c);
+                            assert_eq!(ip_r.get_data(), &ip_f[..], "{name}sv ipiv {c}");
+                            assert_bit_exact(b_r.get_data(), &b_f, &format!("{name}sv b"), &c);
+                            assert_bit_exact(
+                                &w_r.get_data()[..1],
+                                &w_f[..1],
+                                &format!("{name}sv w1"),
+                                &c,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        // the panel routine on arbitrary data
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for j1 in [1i32, 2] {
+                for nb in [1usize, 2, 4, 8] {
+                    let m = n;
+                    if nb > m || m > 20 {
+                        continue;
+                    }
+                    let mut rng = Rng::new(seed + 7000 + (n * 17 + nb) as u64);
+                    let lda = m + nb + 2;
+                    let ldh = m;
+                    let a0: Vec<T> = (0..lda * (m + 2)).map(|_| T::sample(&mut rng)).collect();
+                    let h0: Vec<T> = (0..ldh * (nb + 2)).map(|_| T::sample(&mut rng)).collect();
+                    let w0 = vec![T::from_f64(0.25); m + 2];
+                    let ip0 = vec![-9i32; m + 2];
+                    let mut a_r = fa(&a0, &[lda, m + 2]);
+                    let mut ip_r = FortranArray::new(&ip0, &[m + 2]);
+                    let mut h_r = fa(&h0, &[ldh, nb + 2]);
+                    let mut w_r = FortranArray::new(&w0, &[m + 2]);
+                    la(
+                        uplo, j1, m as i32, nb as i32, &mut a_r, lda as i32, &mut ip_r, &mut h_r,
+                        ldh as i32, &mut w_r,
+                    );
+                    let (mut a_f, mut ip_f, mut h_f, mut w_f) =
+                        (a0.clone(), ip0.clone(), h0.clone(), w0.clone());
+                    let (uc, mi, nbi, ldai, ldhi) = (
+                        uplo.to_char() as i8,
+                        m as i32,
+                        nb as i32,
+                        lda as i32,
+                        ldh as i32,
+                    );
+                    unsafe {
+                        fla(
+                            &uc,
+                            &j1,
+                            &mi,
+                            &nbi,
+                            a_f.as_mut_ptr(),
+                            &ldai,
+                            ip_f.as_mut_ptr(),
+                            h_f.as_mut_ptr(),
+                            &ldhi,
+                            w_f.as_mut_ptr(),
+                            1,
+                        )
+                    };
+                    let c = format!("m={m} {uplo:?} j1={j1} nb={nb}");
+                    assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}lasyf a"), &c);
+                    assert_eq!(ip_r.get_data(), &ip_f[..], "{name}lasyf ipiv {c}");
+                    assert_bit_exact(h_r.get_data(), &h_f, &format!("{name}lasyf h"), &c);
+                    assert_bit_exact(w_r.get_data(), &w_f, &format!("{name}lasyf w"), &c);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_aasen() {
+    use lapack_rs::{sytrf_aa as s, sytrs_aa as t};
+    check_aa::<f32, f32>(
+        "ssy_aa",
+        s::ssytrf_aa,
+        ffi_gen::ssytrf_aa_,
+        s::slasyf_aa,
+        ffi_gen::slasyf_aa_,
+        t::ssytrs_aa,
+        ffi_gen::ssytrs_aa_,
+        t::ssysv_aa,
+        ffi_gen::ssysv_aa_,
+        27000,
+    );
+    check_aa::<f64, f64>(
+        "dsy_aa",
+        s::dsytrf_aa,
+        ffi_gen::dsytrf_aa_,
+        s::dlasyf_aa,
+        ffi_gen::dlasyf_aa_,
+        t::dsytrs_aa,
+        ffi_gen::dsytrs_aa_,
+        t::dsysv_aa,
+        ffi_gen::dsysv_aa_,
+        27001,
+    );
+    check_aa::<Complex<f32>, f32>(
+        "csy_aa",
+        s::csytrf_aa,
+        ffi_gen::csytrf_aa_,
+        s::clasyf_aa,
+        ffi_gen::clasyf_aa_,
+        t::csytrs_aa,
+        ffi_gen::csytrs_aa_,
+        t::csysv_aa,
+        ffi_gen::csysv_aa_,
+        27002,
+    );
+    check_aa::<Complex<f64>, f64>(
+        "zsy_aa",
+        s::zsytrf_aa,
+        ffi_gen::zsytrf_aa_,
+        s::zlasyf_aa,
+        ffi_gen::zlasyf_aa_,
+        t::zsytrs_aa,
+        ffi_gen::zsytrs_aa_,
+        t::zsysv_aa,
+        ffi_gen::zsysv_aa_,
+        27003,
+    );
+    check_aa::<Complex<f32>, f32>(
+        "che_aa",
+        s::chetrf_aa,
+        ffi_gen::chetrf_aa_,
+        s::clahef_aa,
+        ffi_gen::clahef_aa_,
+        t::chetrs_aa,
+        ffi_gen::chetrs_aa_,
+        t::chesv_aa,
+        ffi_gen::chesv_aa_,
+        27004,
+    );
+    check_aa::<Complex<f64>, f64>(
+        "zhe_aa",
+        s::zhetrf_aa,
+        ffi_gen::zhetrf_aa_,
+        s::zlahef_aa,
+        ffi_gen::zlahef_aa_,
+        t::zhetrs_aa,
+        ffi_gen::zhetrs_aa_,
+        t::zhesv_aa,
+        ffi_gen::zhesv_aa_,
+        27005,
     );
 }

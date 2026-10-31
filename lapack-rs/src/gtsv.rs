@@ -111,7 +111,7 @@ fn back_substitute<T: Scalar + Number>(
     }
 }
 
-fn gtsv_real<T: Scalar + Number>(
+pub(crate) fn gtsv_real<T: Scalar + Number>(
     n: usize,
     nrhs: usize,
     dl: &mut [T],
@@ -165,7 +165,7 @@ fn gtsv_real<T: Scalar + Number>(
     0
 }
 
-fn gtsv_complex<T: Scalar + Number>(
+pub(crate) fn gtsv_complex<T: Scalar + Number>(
     n: usize,
     nrhs: usize,
     dl: &mut [T],

@@ -319,6 +319,8 @@ pub mod sytrd_2stage;
 pub mod sytrd_sb2st;
 /// sytrd_sy2sb / hetrd_he2hb (first stage of the two-stage tridiagonalization)
 pub mod sytrd_sy2sb;
+/// sytrf_aa / hetrf_aa and the panel lasyf_aa / lahef_aa (Aasen's factorization)
+pub mod sytrf_aa;
 /// sytrf_rook / hetrf_rook (blocked rook-pivoting Bunch-Kaufman)
 pub mod sytrf_rook;
 /// sytri_3 / hetri_3 and the blocked kernels (inverse from the rk factorization)
@@ -327,6 +329,8 @@ pub mod sytri_3;
 pub mod sytri_rook;
 /// sytrs_3 / hetrs_3 (solve with the rk Bunch-Kaufman factorization)
 pub mod sytrs_3;
+/// sytrs_aa / sysv_aa and Hermitian forms (solves with an Aasen factorization)
+pub mod sytrs_aa;
 /// sytrs_rook / hetrs_rook (solve with the rook Bunch-Kaufman factorization)
 pub mod sytrs_rook;
 /// tptri / tptrs (packed triangular inverse and solve)

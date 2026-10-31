@@ -55,13 +55,18 @@ use crate::options::Uplo;
 use crate::pttrf::PtElem;
 use crate::sytf2::check as check_ld;
 use crate::sytrs::sytrs;
+use crate::sytrs_3::sytrs_3;
 use crate::sytrs_rook::sytrs_rook;
 
 fn check(n: i32, lda: i32, anorm_neg: bool) -> Result<()> {
+    check_pos(n, lda, anorm_neg, 6)
+}
+
+fn check_pos(n: i32, lda: i32, anorm_neg: bool, pos: i32) -> Result<()> {
     check_ld(n, lda)?;
     if anorm_neg {
         return Err(LapackError::invalid_argument(
-            6,
+            pos,
             "ANORM must be non-negative",
         ));
     }
@@ -90,7 +95,7 @@ macro_rules! sycon_real {
             let (mut x, mut v) = (wd[..nu].to_vec(), wd[nu..2 * nu].to_vec());
             let mut isgn = iwork.get_data()[..nu].to_vec();
             let rcond = sycon::<$t, _>(
-                $rook, false, uplo, nu, a.get_data(), lda as usize, ipiv.get_data(), anorm, &mut x, &mut v,
+                $rook, None, false, uplo, nu, a.get_data(), lda as usize, ipiv.get_data(), anorm, &mut x, &mut v,
                 |v, x, est, kase, isave| {
                     let mut va = fa(v);
                     let mut xa = fa(x);
@@ -140,7 +145,7 @@ macro_rules! sycon_complex {
             let wd = work.get_data();
             let (mut x, mut v) = (wd[..nu].to_vec(), wd[nu..2 * nu].to_vec());
             let rcond = sycon::<Complex<$r>, _>(
-                $rook, $herm, uplo, nu, a.get_data(), lda as usize, ipiv.get_data(), anorm, &mut x, &mut v,
+                $rook, None, $herm, uplo, nu, a.get_data(), lda as usize, ipiv.get_data(), anorm, &mut x, &mut v,
                 |v, x, est, kase, isave| {
                     let mut va = fa(v);
                     let mut xa = fa(x);
@@ -176,6 +181,7 @@ sycon_complex!(
 
 fn sycon<T, L>(
     rook: bool,
+    e3: Option<&[T]>,
     herm: bool,
     uplo: Uplo,
     n: usize,
@@ -215,7 +221,9 @@ where
         if kase == 0 {
             break;
         }
-        if rook {
+        if let Some(e3) = e3 {
+            let _ = sytrs_3::<T>(herm, uplo, n, 1, a, lda, e3, ipiv, x, n);
+        } else if rook {
             sytrs_rook::<T>(herm, uplo, n, 1, a, lda, ipiv, x, n);
         } else {
             sytrs::<T>(herm, uplo, n, 1, a, lda, ipiv, x, n);
@@ -251,4 +259,114 @@ sycon_complex!(
 sycon_complex!(
     /// Complex Double Precision implementation of `hecon_rook` (Hermitian)
     zhecon_rook, f64, zlacn2, true, true
+);
+
+macro_rules! sycon3_real {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $lacn2:ident) => {
+        $(#[$doc])*
+        ///
+        /// # Errors
+        ///
+        /// See the module docs. `anorm` is argument 7.
+        pub fn $name(
+            uplo: Uplo, n: i32, a: &FortranArray<$t>, lda: i32, e: &FortranArray<$t>,
+            ipiv: &FortranArray<i32>, anorm: $t, work: &mut FortranArray<$t>,
+            iwork: &mut FortranArray<i32>,
+        ) -> Result<$t> {
+            check_pos(n, lda, anorm < 0.0, 7)?;
+            let nu = n as usize;
+            if nu == 0 {
+                return Ok(1.0);
+            } else if anorm <= 0.0 {
+                return Ok(0.0);
+            }
+            let wd = work.get_data();
+            let (mut x, mut v) = (wd[..nu].to_vec(), wd[nu..2 * nu].to_vec());
+            let mut isgn = iwork.get_data()[..nu].to_vec();
+            let rcond = sycon::<$t, _>(
+                false, Some(e.get_data()), false, uplo, nu, a.get_data(), lda as usize,
+                ipiv.get_data(), anorm, &mut x, &mut v,
+                |v, x, est, kase, isave| {
+                    let mut va = fa(v);
+                    let mut xa = fa(x);
+                    let mut ia = FortranArray::new(&isgn[..], &[nu]);
+                    $lacn2(n, &mut va, &mut xa, &mut ia, est, kase, isave);
+                    v.copy_from_slice(&va.get_data()[..nu]);
+                    x.copy_from_slice(&xa.get_data()[..nu]);
+                    isgn.copy_from_slice(&ia.get_data()[..nu]);
+                },
+            );
+            let wm = work.get_data_mut();
+            wm[..nu].copy_from_slice(&x);
+            wm[nu..2 * nu].copy_from_slice(&v);
+            iwork.get_data_mut()[..nu].copy_from_slice(&isgn);
+            Ok(rcond)
+        }
+    };
+}
+
+sycon3_real!(
+    /// Real Single Precision implementation of `sycon_3`
+    ssycon_3, f32, slacn2
+);
+sycon3_real!(
+    /// Real Double Precision implementation of `sycon_3`
+    dsycon_3, f64, dlacn2
+);
+
+macro_rules! sycon3_complex {
+    ($(#[$doc:meta])* $name:ident, $r:ty, $lacn2:ident, $herm:expr) => {
+        $(#[$doc])*
+        ///
+        /// # Errors
+        ///
+        /// See the module docs. `anorm` is argument 7.
+        pub fn $name(
+            uplo: Uplo, n: i32, a: &FortranArray<Complex<$r>>, lda: i32,
+            e: &FortranArray<Complex<$r>>, ipiv: &FortranArray<i32>, anorm: $r,
+            work: &mut FortranArray<Complex<$r>>,
+        ) -> Result<$r> {
+            check_pos(n, lda, anorm < 0.0, 7)?;
+            let nu = n as usize;
+            if nu == 0 {
+                return Ok(1.0);
+            } else if anorm <= 0.0 {
+                return Ok(0.0);
+            }
+            let wd = work.get_data();
+            let (mut x, mut v) = (wd[..nu].to_vec(), wd[nu..2 * nu].to_vec());
+            let rcond = sycon::<Complex<$r>, _>(
+                false, Some(e.get_data()), $herm, uplo, nu, a.get_data(), lda as usize,
+                ipiv.get_data(), anorm, &mut x, &mut v,
+                |v, x, est, kase, isave| {
+                    let mut va = fa(v);
+                    let mut xa = fa(x);
+                    $lacn2(n, &mut va, &mut xa, est, kase, isave);
+                    v.copy_from_slice(&va.get_data()[..nu]);
+                    x.copy_from_slice(&xa.get_data()[..nu]);
+                },
+            );
+            let wm = work.get_data_mut();
+            wm[..nu].copy_from_slice(&x);
+            wm[nu..2 * nu].copy_from_slice(&v);
+            Ok(rcond)
+        }
+    };
+}
+
+sycon3_complex!(
+    /// Complex Single Precision implementation of `sycon_3` (symmetric)
+    csycon_3, f32, clacn2, false
+);
+sycon3_complex!(
+    /// Complex Double Precision implementation of `sycon_3` (symmetric)
+    zsycon_3, f64, zlacn2, false
+);
+sycon3_complex!(
+    /// Complex Single Precision implementation of `hecon_3` (Hermitian)
+    checon_3, f32, clacn2, true
+);
+sycon3_complex!(
+    /// Complex Double Precision implementation of `hecon_3` (Hermitian)
+    zhecon_3, f64, zlacn2, true
 );

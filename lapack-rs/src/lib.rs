@@ -301,6 +301,8 @@ pub mod sptrf;
 pub mod stegr;
 /// stemr (MRRR tridiagonal eigensolver)
 pub mod stemr;
+/// syconvf / syconvf_rook (conversion between the sytrf and sytrf_rk formats)
+pub mod syconvf;
 /// syev_2stage / syevd_2stage / syevx_2stage / syevr_2stage and the Hermitian forms
 pub mod syev_2stage;
 /// syevr / heevr (MRRR symmetric / Hermitian eigensolver)
@@ -319,8 +321,12 @@ pub mod sytrd_sb2st;
 pub mod sytrd_sy2sb;
 /// sytrf_rook / hetrf_rook (blocked rook-pivoting Bunch-Kaufman)
 pub mod sytrf_rook;
+/// sytri_3 / hetri_3 and the blocked kernels (inverse from the rk factorization)
+pub mod sytri_3;
 /// sytri_rook / hetri_rook (inverse from the rook Bunch-Kaufman factorization)
 pub mod sytri_rook;
+/// sytrs_3 / hetrs_3 (solve with the rk Bunch-Kaufman factorization)
+pub mod sytrs_3;
 /// sytrs_rook / hetrs_rook (solve with the rook Bunch-Kaufman factorization)
 pub mod sytrs_rook;
 /// tptri / tptrs (packed triangular inverse and solve)

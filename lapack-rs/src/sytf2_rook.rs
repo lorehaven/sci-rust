@@ -21,6 +21,8 @@
 //! `Ok(0)` on success; `Ok(k)` if `D(k,k)` is exactly zero.
 
 #![allow(
+    clippy::collapsible_else_if,
+    clippy::collapsible_if,
     clippy::neg_cmp_op_on_partial_ord,
     clippy::needless_late_init,
     clippy::range_plus_one,
@@ -74,7 +76,7 @@ macro_rules! sytf2_rook_wrapper {
             check(n, lda)?;
             Ok(sytf2_rook::<$t>(
                 $herm, uplo, n as usize, a.get_data_mut(), lda as usize, ipiv.get_data_mut(),
-                $lam(MachineParam::SafeMin),
+                $lam(MachineParam::SafeMin), None,
             ))
         }
     };
@@ -105,6 +107,51 @@ sytf2_rook_wrapper!(
     zhetf2_rook, Complex<f64>, true, dlamch
 );
 
+macro_rules! sytf2_rk_wrapper {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $herm:expr, $lam:ident) => {
+        $(#[$doc])*
+        ///
+        /// # Errors
+        ///
+        /// See the module docs.
+        pub fn $name(
+            uplo: Uplo, n: i32, a: &mut FortranArray<$t>, lda: i32, e: &mut FortranArray<$t>,
+            ipiv: &mut FortranArray<i32>,
+        ) -> Result<i32> {
+            check(n, lda)?;
+            Ok(sytf2_rook::<$t>(
+                $herm, uplo, n as usize, a.get_data_mut(), lda as usize, ipiv.get_data_mut(),
+                $lam(MachineParam::SafeMin), Some(e.get_data_mut()),
+            ))
+        }
+    };
+}
+
+sytf2_rk_wrapper!(
+    /// Real Single Precision implementation of `sytf2_rk`
+    ssytf2_rk, f32, false, slamch
+);
+sytf2_rk_wrapper!(
+    /// Real Double Precision implementation of `sytf2_rk`
+    dsytf2_rk, f64, false, dlamch
+);
+sytf2_rk_wrapper!(
+    /// Complex Single Precision implementation of `sytf2_rk` (symmetric)
+    csytf2_rk, Complex<f32>, false, slamch
+);
+sytf2_rk_wrapper!(
+    /// Complex Double Precision implementation of `sytf2_rk` (symmetric)
+    zsytf2_rk, Complex<f64>, false, dlamch
+);
+sytf2_rk_wrapper!(
+    /// Complex Single Precision implementation of `hetf2_rk` (Hermitian)
+    chetf2_rk, Complex<f32>, true, slamch
+);
+sytf2_rk_wrapper!(
+    /// Complex Double Precision implementation of `hetf2_rk` (Hermitian)
+    zhetf2_rk, Complex<f64>, true, dlamch
+);
+
 /// The factorization kernel; returns `INFO`.
 pub(crate) fn sytf2_rook<T>(
     herm: bool,
@@ -114,6 +161,7 @@ pub(crate) fn sytf2_rook<T>(
     lda: usize,
     ipiv: &mut [i32],
     sfmin: T::Real,
+    mut e: Option<&mut [T]>,
 ) -> i32
 where
     T: PtElem + Jsv,
@@ -138,6 +186,14 @@ where
     let neg = |z: T| z.scale_real(-one);
     let abs_d = |z: T| if herm { re(z).abs1() } else { z.abs1() };
     let mut k: usize = if upper { n } else { 1 };
+    let rk = e.is_some();
+    if let Some(e) = e.as_deref_mut() {
+        if upper {
+            e[0] = T::zero();
+        } else if n > 0 {
+            e[n - 1] = T::zero();
+        }
+    }
     loop {
         if (upper && k < 1) || (!upper && k > n) {
             break;
@@ -168,6 +224,11 @@ where
             kp = k;
             if herm {
                 a[ix(k, k)] = cr(re(a[ix(k, k)]));
+            }
+            if let Some(e) = e.as_deref_mut() {
+                if (upper && k > 1) || (!upper && k < n) {
+                    e[k - 1] = T::zero();
+                }
             }
         } else {
             if !(absakk < alpha * colmax) {
@@ -225,6 +286,17 @@ where
             // First interchange (rows and columns K and P) for a 2-by-2 block.
             let kk = if upper { k + 1 - kstep } else { k + kstep - 1 };
             if kstep == 2 && p != k {
+                if rk {
+                    if upper && k < n {
+                        for t in 0..n - k {
+                            a.swap(ix(k, k + 1) + t * lda, ix(p, k + 1) + t * lda);
+                        }
+                    } else if !upper && k > 1 {
+                        for t in 0..k - 1 {
+                            a.swap(ix(k, 1) + t * lda, ix(p, 1) + t * lda);
+                        }
+                    }
+                }
                 if upper {
                     for t in 0..p - 1 {
                         a.swap(ix(1, k) + t, ix(1, p) + t);
@@ -275,6 +347,17 @@ where
             }
             // Second interchange (rows and columns KK and KP).
             if kp != kk {
+                if rk {
+                    if upper && k < n {
+                        for t in 0..n - k {
+                            a.swap(ix(kk, k + 1) + t * lda, ix(kp, k + 1) + t * lda);
+                        }
+                    } else if !upper && k > 1 {
+                        for t in 0..k - 1 {
+                            a.swap(ix(kk, 1) + t * lda, ix(kp, 1) + t * lda);
+                        }
+                    }
+                }
                 if upper {
                     for t in 0..kp - 1 {
                         a.swap(ix(1, kk) + t, ix(1, kp) + t);
@@ -395,6 +478,9 @@ where
                             };
                         }
                     }
+                    if let Some(e) = e.as_deref_mut() {
+                        e[k - 1] = T::zero();
+                    }
                 }
             } else if upper && k > 2 {
                 if herm {
@@ -469,6 +555,19 @@ where
                         a[ix(j, k)] = wk.fortran_div(d21);
                         a[ix(j, k + 1)] = wkp1.fortran_div(d21);
                     }
+                }
+            }
+        }
+        if kstep == 2 {
+            if let Some(e) = e.as_deref_mut() {
+                if upper {
+                    e[k - 1] = a[ix(k - 1, k)];
+                    e[k - 2] = T::zero();
+                    a[ix(k - 1, k)] = T::zero();
+                } else {
+                    e[k - 1] = a[ix(k + 1, k)];
+                    e[k] = T::zero();
+                    a[ix(k + 1, k)] = T::zero();
                 }
             }
         }

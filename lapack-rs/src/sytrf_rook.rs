@@ -69,7 +69,7 @@ macro_rules! sytrf_rook_wrapper {
             let lwork = work.get_data().len();
             Ok(sytrf_rook::<$t>(
                 $herm, $sname, uplo, n as usize, a.get_data_mut(), lda as usize,
-                ipiv.get_data_mut(), work.get_data_mut(), lwork, $lam(MachineParam::SafeMin),
+                ipiv.get_data_mut(), work.get_data_mut(), lwork, $lam(MachineParam::SafeMin), None,
             ))
         }
 
@@ -108,6 +108,65 @@ sytrf_rook_wrapper!(
     zhetrf_rook, zhetrf_rook_work_size, Complex<f64>, true, "ZHETRF_ROOK", dlamch
 );
 
+macro_rules! sytrf_rk_wrapper {
+    ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $herm:expr, $sname:expr, $lam:ident) => {
+        $(#[$doc])*
+        ///
+        /// # Errors
+        ///
+        /// See the module docs. The argument checks of `sytrf_rk` use `work` as
+        /// argument 8.
+        pub fn $name(
+            uplo: Uplo, n: i32, a: &mut FortranArray<$t>, lda: i32, e: &mut FortranArray<$t>,
+            ipiv: &mut FortranArray<i32>, work: &mut FortranArray<$t>,
+        ) -> Result<i32> {
+            check(n, lda)?;
+            if work.get_data().is_empty() {
+                return Err(LapackError::invalid_argument(8, "LWORK must be at least 1"));
+            }
+            let lwork = work.get_data().len();
+            Ok(sytrf_rook::<$t>(
+                $herm, $sname, uplo, n as usize, a.get_data_mut(), lda as usize,
+                ipiv.get_data_mut(), work.get_data_mut(), lwork, $lam(MachineParam::SafeMin),
+                Some(e.get_data_mut()),
+            ))
+        }
+
+        /// The `work` length that lets the blocked code use the preferred
+        /// block size (the reference's workspace query).
+        #[must_use]
+        pub fn $size(uplo: Uplo, n: i32) -> usize {
+            let nb = ilaenv(1, $sname, uplo_str(uplo), n, -1, -1, -1);
+            1.max(n.max(0) as usize * nb.max(0) as usize)
+        }
+    };
+}
+
+sytrf_rk_wrapper!(
+    /// Real Single Precision implementation of `sytrf_rk`
+    ssytrf_rk, ssytrf_rk_work_size, f32, false, "SSYTRF_RK", slamch
+);
+sytrf_rk_wrapper!(
+    /// Real Double Precision implementation of `sytrf_rk`
+    dsytrf_rk, dsytrf_rk_work_size, f64, false, "DSYTRF_RK", dlamch
+);
+sytrf_rk_wrapper!(
+    /// Complex Single Precision implementation of `sytrf_rk` (symmetric)
+    csytrf_rk, csytrf_rk_work_size, Complex<f32>, false, "CSYTRF_RK", slamch
+);
+sytrf_rk_wrapper!(
+    /// Complex Double Precision implementation of `sytrf_rk` (symmetric)
+    zsytrf_rk, zsytrf_rk_work_size, Complex<f64>, false, "ZSYTRF_RK", dlamch
+);
+sytrf_rk_wrapper!(
+    /// Complex Single Precision implementation of `hetrf_rk` (Hermitian)
+    chetrf_rk, chetrf_rk_work_size, Complex<f32>, true, "CHETRF_RK", slamch
+);
+sytrf_rk_wrapper!(
+    /// Complex Double Precision implementation of `hetrf_rk` (Hermitian)
+    zhetrf_rk, zhetrf_rk_work_size, Complex<f64>, true, "ZHETRF_RK", dlamch
+);
+
 /// The blocked driver; returns `INFO`.
 pub(crate) fn sytrf_rook<T>(
     herm: bool,
@@ -120,6 +179,7 @@ pub(crate) fn sytrf_rook<T>(
     work: &mut [T],
     lwork: usize,
     sfmin: T::Real,
+    mut e: Option<&mut [T]>,
 ) -> i32
 where
     T: PtElem + Jsv,
@@ -148,15 +208,37 @@ where
         while k >= 1 {
             let (kb, iinfo);
             if k > nbu {
-                let r = lasyf_rook::<T>(herm, uplo, k, nbu, a, lda, ipiv, work, ldwork, sfmin);
+                let r = lasyf_rook::<T>(
+                    herm,
+                    uplo,
+                    k,
+                    nbu,
+                    a,
+                    lda,
+                    ipiv,
+                    work,
+                    ldwork,
+                    sfmin,
+                    e.as_deref_mut(),
+                );
                 kb = r.0 as usize;
                 iinfo = r.1;
             } else {
-                iinfo = sytf2_rook::<T>(herm, uplo, k, a, lda, ipiv, sfmin);
+                iinfo = sytf2_rook::<T>(herm, uplo, k, a, lda, ipiv, sfmin, e.as_deref_mut());
                 kb = k;
             }
             if info == 0 && iinfo > 0 {
                 info = iinfo;
+            }
+            if e.is_some() && k < n {
+                for i in (k + 1 - kb..=k).rev() {
+                    let ip = ipiv[i - 1].unsigned_abs() as usize;
+                    if ip != i {
+                        for t in 0..n - k {
+                            a.swap((i - 1) + (k + t) * lda, (ip - 1) + (k + t) * lda);
+                        }
+                    }
+                }
             }
             if kb >= k {
                 break;
@@ -180,6 +262,7 @@ where
                     work,
                     ldwork,
                     sfmin,
+                    e.as_deref_mut().map(|x| &mut x[k - 1..]),
                 );
                 kb = r.0 as usize;
                 iinfo = r.1;
@@ -192,6 +275,7 @@ where
                     lda,
                     &mut ipiv[k - 1..],
                     sfmin,
+                    e.as_deref_mut().map(|x| &mut x[k - 1..]),
                 );
                 kb = n - k + 1;
             }
@@ -203,6 +287,16 @@ where
                     ipiv[j - 1] += k as i32 - 1;
                 } else {
                     ipiv[j - 1] -= k as i32 - 1;
+                }
+            }
+            if e.is_some() && k > 1 {
+                for i in k..k + kb {
+                    let ip = ipiv[i - 1].unsigned_abs() as usize;
+                    if ip != i {
+                        for t in 0..k - 1 {
+                            a.swap((i - 1) + t * lda, (ip - 1) + t * lda);
+                        }
+                    }
                 }
             }
             k += kb;

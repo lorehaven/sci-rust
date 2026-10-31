@@ -132,10 +132,92 @@ where
         );
         1.max(n * nb.max(0) as usize)
     };
-    let info = sytrf_rook::<T>(herm, name, uplo, n, a, lda, ipiv, work, lwork, sfmin);
+    let info = sytrf_rook::<T>(herm, name, uplo, n, a, lda, ipiv, work, lwork, sfmin, None);
     if info == 0 {
         sytrs_rook::<T>(herm, uplo, n, nrhs, a, lda, ipiv, b, ldb);
     }
     work[0] = T::from_real(<T::Real as num::NumCast>::from(lwkopt).unwrap());
     info
 }
+
+macro_rules! sysv_rk_wrapper {
+    ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $herm:expr, $sname:expr, $lam:ident) => {
+        $(#[$doc])*
+        ///
+        /// # Errors
+        ///
+        /// See the module docs; for the `_rk` forms `ldb` is argument 9 and `work` 11.
+        pub fn $name(
+            uplo: Uplo, n: i32, nrhs: i32, a: &mut FortranArray<$t>, lda: i32,
+            e: &mut FortranArray<$t>, ipiv: &mut FortranArray<i32>, b: &mut FortranArray<$t>,
+            ldb: i32, work: &mut FortranArray<$t>,
+        ) -> Result<i32> {
+            check(n, nrhs, lda, ldb).map_err(|err| {
+                if err.info() == -8 {
+                    LapackError::invalid_argument(9, "LDB must be at least max(1, N)")
+                } else {
+                    err
+                }
+            })?;
+            if work.get_data().is_empty() {
+                return Err(LapackError::invalid_argument(11, "LWORK must be at least 1"));
+            }
+            let lwork = work.get_data().len();
+            let lwkopt = if n == 0 {
+                1
+            } else {
+                let nb = ilaenv(1, $sname, if uplo == Uplo::Upper { "U" } else { "L" }, n, -1, -1, -1);
+                1.max(n as usize * nb.max(0) as usize)
+            };
+            let info = sytrf_rook::<$t>(
+                $herm, $sname, uplo, n as usize, a.get_data_mut(), lda as usize,
+                ipiv.get_data_mut(), work.get_data_mut(), lwork, $lam(MachineParam::SafeMin),
+                Some(e.get_data_mut()),
+            );
+            if info == 0 {
+                crate::sytrs_3::sytrs_3::<$t>(
+                    $herm, uplo, n as usize, nrhs as usize, a.get_data(), lda as usize,
+                    e.get_data(), ipiv.get_data(), b.get_data_mut(), ldb as usize,
+                )?;
+            }
+            work.get_data_mut()[0] =
+                <$t as Scalar>::from_real(<<$t as Scalar>::Real as num::NumCast>::from(lwkopt).unwrap());
+            Ok(info)
+        }
+
+        /// The `work` length of the reference's workspace query.
+        #[must_use]
+        pub fn $size(uplo: Uplo, n: i32) -> usize {
+            if n == 0 {
+                return 1;
+            }
+            let nb = ilaenv(1, $sname, if uplo == Uplo::Upper { "U" } else { "L" }, n, -1, -1, -1);
+            1.max(n.max(0) as usize * nb.max(0) as usize)
+        }
+    };
+}
+
+sysv_rk_wrapper!(
+    /// Real Single Precision implementation of `sysv_rk`
+    ssysv_rk, ssysv_rk_work_size, f32, false, "SSYTRF_RK", slamch
+);
+sysv_rk_wrapper!(
+    /// Real Double Precision implementation of `sysv_rk`
+    dsysv_rk, dsysv_rk_work_size, f64, false, "DSYTRF_RK", dlamch
+);
+sysv_rk_wrapper!(
+    /// Complex Single Precision implementation of `sysv_rk` (symmetric)
+    csysv_rk, csysv_rk_work_size, Complex<f32>, false, "CSYTRF_RK", slamch
+);
+sysv_rk_wrapper!(
+    /// Complex Double Precision implementation of `sysv_rk` (symmetric)
+    zsysv_rk, zsysv_rk_work_size, Complex<f64>, false, "ZSYTRF_RK", dlamch
+);
+sysv_rk_wrapper!(
+    /// Complex Single Precision implementation of `hesv_rk` (Hermitian)
+    chesv_rk, chesv_rk_work_size, Complex<f32>, true, "CHETRF_RK", slamch
+);
+sysv_rk_wrapper!(
+    /// Complex Double Precision implementation of `hesv_rk` (Hermitian)
+    zhesv_rk, zhesv_rk_work_size, Complex<f64>, true, "ZHETRF_RK", dlamch
+);

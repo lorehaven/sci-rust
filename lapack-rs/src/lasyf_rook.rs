@@ -19,6 +19,9 @@
 //! is exactly zero.
 
 #![allow(
+    clippy::collapsible_else_if,
+    clippy::collapsible_if,
+    clippy::while_immutable_condition,
     clippy::neg_cmp_op_on_partial_ord,
     clippy::needless_late_init,
     clippy::range_plus_one,
@@ -67,7 +70,7 @@ macro_rules! lasyf_rook_wrapper {
         ) -> (i32, i32) {
             lasyf_rook::<$t>(
                 $herm, uplo, n as usize, nb as usize, a.get_data_mut(), lda as usize,
-                ipiv.get_data_mut(), w.get_data_mut(), ldw as usize, $lam(MachineParam::SafeMin),
+                ipiv.get_data_mut(), w.get_data_mut(), ldw as usize, $lam(MachineParam::SafeMin), None,
             )
         }
     };
@@ -96,6 +99,48 @@ lasyf_rook_wrapper!(
 lasyf_rook_wrapper!(
     /// Complex Double Precision implementation of `lahef_rook` (Hermitian)
     zlahef_rook, Complex<f64>, true, dlamch
+);
+
+macro_rules! lasyf_rk_wrapper {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $herm:expr, $lam:ident) => {
+        $(#[$doc])*
+        pub fn $name(
+            uplo: Uplo, n: i32, nb: i32, a: &mut FortranArray<$t>, lda: i32,
+            e: &mut FortranArray<$t>, ipiv: &mut FortranArray<i32>, w: &mut FortranArray<$t>,
+            ldw: i32,
+        ) -> (i32, i32) {
+            lasyf_rook::<$t>(
+                $herm, uplo, n as usize, nb as usize, a.get_data_mut(), lda as usize,
+                ipiv.get_data_mut(), w.get_data_mut(), ldw as usize, $lam(MachineParam::SafeMin),
+                Some(e.get_data_mut()),
+            )
+        }
+    };
+}
+
+lasyf_rk_wrapper!(
+    /// Real Single Precision implementation of `lasyf_rk`
+    slasyf_rk, f32, false, slamch
+);
+lasyf_rk_wrapper!(
+    /// Real Double Precision implementation of `lasyf_rk`
+    dlasyf_rk, f64, false, dlamch
+);
+lasyf_rk_wrapper!(
+    /// Complex Single Precision implementation of `lasyf_rk` (symmetric)
+    clasyf_rk, Complex<f32>, false, slamch
+);
+lasyf_rk_wrapper!(
+    /// Complex Double Precision implementation of `lasyf_rk` (symmetric)
+    zlasyf_rk, Complex<f64>, false, dlamch
+);
+lasyf_rk_wrapper!(
+    /// Complex Single Precision implementation of `lahef_rk` (Hermitian)
+    clahef_rk, Complex<f32>, true, slamch
+);
+lasyf_rk_wrapper!(
+    /// Complex Double Precision implementation of `lahef_rk` (Hermitian)
+    zlahef_rk, Complex<f64>, true, dlamch
 );
 
 /// `y := y - A·x`, `A` (`m x n`) and the contiguous `y` both in `a` (the
@@ -180,6 +225,7 @@ pub(crate) fn lasyf_rook<T>(
     w: &mut [T],
     ldw: usize,
     sfmin: T::Real,
+    mut e: Option<&mut [T]>,
 ) -> (i32, i32)
 where
     T: PtElem + Jsv,
@@ -198,6 +244,7 @@ where
     let re = |z: T| z.real_part();
     let cr = T::from_real;
     let mut info = 0i32;
+    let rk = e.is_some();
     let iamax = |v: &[T], off: usize, cnt: usize| -> usize {
         let t: Vec<T> = v[off..off + cnt].to_vec();
         T::iamax(&t)
@@ -210,6 +257,9 @@ where
     let abs_d = |z: T| if herm { re(z).abs1() } else { z.abs1() };
     let (ni, nbi) = (n as i64, nb as i64);
     if uplo == Uplo::Upper {
+        if let Some(e) = e.as_deref_mut() {
+            e[0] = T::zero();
+        }
         let mut k = n;
         loop {
             let ki = k as i64;
@@ -271,6 +321,11 @@ where
                     info = k as i32;
                 }
                 kp = k;
+                if let Some(e) = e.as_deref_mut() {
+                    if k > 1 {
+                        e[k - 1] = T::zero();
+                    }
+                }
                 if herm {
                     a[ia(k, k)] = cr(re(w[iw(k, kw)]));
                     for t in 0..k - 1 {
@@ -422,6 +477,11 @@ where
                     for t in 0..k {
                         a[ia(1, k) + t] = w[iw(1, kw) + t];
                     }
+                    if let Some(e) = e.as_deref_mut() {
+                        if k > 1 {
+                            e[k - 1] = T::zero();
+                        }
+                    }
                     if k > 1 {
                         if herm {
                             let t = re(a[ia(k, k)]);
@@ -475,7 +535,13 @@ where
                         }
                     }
                     a[ia(k - 1, k - 1)] = w[iw(k - 1, kw - 1)];
-                    a[ia(k - 1, k)] = w[iw(k - 1, kw)];
+                    if let Some(e) = e.as_deref_mut() {
+                        a[ia(k - 1, k)] = T::zero();
+                        e[k - 1] = w[iw(k - 1, kw)];
+                        e[k - 2] = T::zero();
+                    } else {
+                        a[ia(k - 1, k)] = w[iw(k - 1, kw)];
+                    }
                     a[ia(k, k)] = w[iw(k, kw)];
                     if herm {
                         lacgv(w, iw(1, kw), 1, k - 1);
@@ -497,7 +563,7 @@ where
             k -= kstep;
         }
         let kw = (nbi + k as i64 - ni) as usize;
-        if herm {
+        if herm && !rk {
             // Update A(1:k, 1:k) in blocks.
             let mut j = (((k as i64 - 1) / nbi) * nbi + 1) as i64;
             while j >= 1 {
@@ -554,7 +620,7 @@ where
         }
         // Put U12 in standard form by partially undoing the interchanges.
         let mut j = k + 1;
-        loop {
+        while !rk {
             let mut kstep = 1;
             let mut jp1 = 1usize;
             let mut jj = j;
@@ -596,6 +662,11 @@ where
         }
         ((n - k) as i32, info)
     } else {
+        if let Some(e) = e.as_deref_mut() {
+            if n > 0 {
+                e[n - 1] = T::zero();
+            }
+        }
         let mut k = 1usize;
         loop {
             if (k >= nb && nb < n) || k > n {
@@ -655,6 +726,11 @@ where
                     info = k as i32;
                 }
                 kp = k;
+                if let Some(e) = e.as_deref_mut() {
+                    if k < n {
+                        e[k - 1] = T::zero();
+                    }
+                }
                 if herm {
                     a[ia(k, k)] = cr(re(w[iw(k, k)]));
                     for t in 0..n - k {
@@ -807,6 +883,11 @@ where
                     for t in 0..n - k + 1 {
                         a[ia(k, k) + t] = w[iw(k, k) + t];
                     }
+                    if let Some(e) = e.as_deref_mut() {
+                        if k < n {
+                            e[k - 1] = T::zero();
+                        }
+                    }
                     if k < n {
                         if herm {
                             let t = re(a[ia(k, k)]);
@@ -859,7 +940,13 @@ where
                         }
                     }
                     a[ia(k, k)] = w[iw(k, k)];
-                    a[ia(k + 1, k)] = w[iw(k + 1, k)];
+                    if let Some(e) = e.as_deref_mut() {
+                        a[ia(k + 1, k)] = T::zero();
+                        e[k - 1] = w[iw(k + 1, k)];
+                        e[k] = T::zero();
+                    } else {
+                        a[ia(k + 1, k)] = w[iw(k + 1, k)];
+                    }
                     a[ia(k + 1, k + 1)] = w[iw(k + 1, k + 1)];
                     if herm {
                         lacgv(w, iw(k + 1, k), 1, n - k);
@@ -876,7 +963,7 @@ where
             }
             k += kstep;
         }
-        if herm {
+        if herm && !rk {
             let mut j = k;
             while j <= n {
                 let jb = nb.min(n - j + 1);
@@ -931,7 +1018,7 @@ where
         }
         // Put L21 in standard form by partially undoing the interchanges.
         let mut j = k as i64 - 1;
-        loop {
+        while !rk {
             let mut kstep = 1;
             let mut jp1 = 1i64;
             let mut jj = j;

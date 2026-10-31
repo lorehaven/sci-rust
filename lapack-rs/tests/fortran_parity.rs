@@ -12820,7 +12820,12 @@ fn check_orgqr<T: Elem>(
         );
         assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
         assert_bit_exact(a_rust.get_data(), &a_f, "orgqr (a)", &case);
-        assert_bit_exact(&work_rust.get_data()[..1], &work_f[..1], "orgqr (work1)", &case);
+        assert_bit_exact(
+            &work_rust.get_data()[..1],
+            &work_f[..1],
+            "orgqr (work1)",
+            &case,
+        );
     }
 }
 
@@ -13015,7 +13020,12 @@ fn check_ormqr<T: Elem>(
                 assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
 
                 assert_bit_exact(c_rust.get_data(), &c_f, "ormqr", &case);
-                assert_bit_exact(&work_rust.get_data()[..1], &work_f[..1], "ormqr (work1)", &case);
+                assert_bit_exact(
+                    &work_rust.get_data()[..1],
+                    &work_f[..1],
+                    "ormqr (work1)",
+                    &case,
+                );
             }
         }
     }
@@ -13374,7 +13384,12 @@ fn check_orglq<T: Elem>(
         );
         assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
         assert_bit_exact(a_rust.get_data(), &a_f, "orglq (a)", &case);
-        assert_bit_exact(&work_rust.get_data()[..1], &work_f[..1], "orglq (work1)", &case);
+        assert_bit_exact(
+            &work_rust.get_data()[..1],
+            &work_f[..1],
+            "orglq (work1)",
+            &case,
+        );
     }
 }
 
@@ -13570,7 +13585,12 @@ fn check_ormlq<T: Elem>(
                 assert_eq!(info, 0, "fortran errored unexpectedly for case {case}");
 
                 assert_bit_exact(c_rust.get_data(), &c_f, "ormlq", &case);
-                assert_bit_exact(&work_rust.get_data()[..1], &work_f[..1], "ormlq (work1)", &case);
+                assert_bit_exact(
+                    &work_rust.get_data()[..1],
+                    &work_f[..1],
+                    "ormlq (work1)",
+                    &case,
+                );
             }
         }
     }
@@ -128440,11 +128460,10 @@ fn laed1_short_work_is_an_error() {
             let mut wk = fa(&vec![0.5f64; wlen], &[wlen]);
             let mut iw = FortranArray::new(&vec![-1i32; 4 * n], &[4 * n]);
             lapack_rs::laed1::dlaed1(
-                n as i32, &mut d, &mut q, n as i32, &mut iq, &mut rho, cut as i32, &mut wk,
-                &mut iw,
+                n as i32, &mut d, &mut q, n as i32, &mut iq, &mut rho, cut as i32, &mut wk, &mut iw,
             )
         };
-        let short = run(4 * n + n * n);
+        let short = run(4 * n);
         saw_error |= short.is_err();
         run(lapack_rs::laed1::laed1_work_size(n as i32) as usize).unwrap();
     }

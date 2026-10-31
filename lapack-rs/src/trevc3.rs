@@ -1080,7 +1080,10 @@ fn trevc3<R: RealScalar>(
                         }
                         wd[wi_(j, iv)] = x11;
                         wd[wi_(j + 1, iv)] = x21;
-                        vmax = wd[wi_(j, iv)].abs().gmax(wd[wi_(j + 1, iv)].abs()).gmax(vmax);
+                        vmax = wd[wi_(j, iv)]
+                            .abs()
+                            .gmax(wd[wi_(j + 1, iv)].abs())
+                            .gmax(vmax);
                         vcrit = bignum / vmax;
                     }
                 }
@@ -1236,7 +1239,10 @@ fn trevc3<R: RealScalar>(
                         }
                         wd[wi_(j, iv)] = x11;
                         wd[wi_(j, iv + 1)] = x12;
-                        vmax = wd[wi_(j, iv)].abs().gmax(wd[wi_(j, iv + 1)].abs()).gmax(vmax);
+                        vmax = wd[wi_(j, iv)]
+                            .abs()
+                            .gmax(wd[wi_(j, iv + 1)].abs())
+                            .gmax(vmax);
                         vcrit = bignum / vmax;
                     } else {
                         // 2-by-2 diagonal block

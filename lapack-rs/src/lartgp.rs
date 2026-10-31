@@ -30,7 +30,6 @@
 //! is part of the LAPACK library.
 use crate::helpers::GfMaxMin;
 
-
 /// Real Single Precision implementation of lartgp
 pub fn slartgp(f: f32, g: f32, cs: &mut f32, sn: &mut f32, r: &mut f32) {
     let (c, s, rr) = lartgp(f, g);

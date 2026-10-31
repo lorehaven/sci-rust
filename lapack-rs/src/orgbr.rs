@@ -56,8 +56,8 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
-use crate::options::Vect;
 use crate::helpers::set_work1;
+use crate::options::Vect;
 use crate::orglq::{
     cunglq, cunglq_work_size, dorglq, dorglq_work_size, sorglq, sorglq_work_size, zunglq,
     zunglq_work_size,

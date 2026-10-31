@@ -688,8 +688,8 @@ mod real {
     use fortran_array::prelude::*;
 
     use crate::blas::trsv::trsv;
-    use crate::helpers::GfMaxMin;
     use crate::error::{LapackError, Result};
+    use crate::helpers::GfMaxMin;
     use crate::helpers::blocks::{block, vector};
     use crate::helpers::jacobi::Ops;
     use crate::options::{Diag, Trans, Uplo};

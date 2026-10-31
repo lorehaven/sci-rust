@@ -43,7 +43,10 @@ pub(crate) mod win;
 
 /// Stores the integer `v` in `WORK(1)` the way the reference reports its
 /// optimal/used workspace; a zero-length `work` is left alone.
-pub fn set_work1<T: fortran_array::prelude::Scalar<Real = R>, R: fortran_array::prelude::RealScalar>(
+pub fn set_work1<
+    T: fortran_array::prelude::Scalar<Real = R>,
+    R: fortran_array::prelude::RealScalar,
+>(
     work: &mut fortran_array::prelude::FortranArray<T>,
     v: i32,
 ) {

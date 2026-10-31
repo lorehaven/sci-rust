@@ -28069,6 +28069,138 @@ mod ffi_gen {
     use std::os::raw::c_char;
 
     unsafe extern "C" {
+        pub fn ssytri2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut f32,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn ssytri2x_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f32,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut f32,
+            nb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytri2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut f64,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn dsytri2x_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut f64,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut f64,
+            nb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csytri2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn csytri2x_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f32>,
+            nb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetri2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f32>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn chetri2x_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f32>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f32>,
+            nb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsytri2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zsytri2x_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f64>,
+            nb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetri2_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f64>,
+            lwork: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
+        pub fn zhetri2x_(
+            uplo: *const c_char,
+            n: *const i32,
+            a: *mut Complex<f64>,
+            lda: *const i32,
+            ipiv: *const i32,
+            work: *mut Complex<f64>,
+            nb: *const i32,
+            info: *mut i32,
+            l1: usize,
+        );
         pub fn ssytrf_aa_2stage_(
             uplo: *const c_char,
             n: *const i32,
@@ -88000,5 +88132,192 @@ fn parity_aasen_2stage() {
         t::zhesv_aa_2stage,
         ffi_gen::zhesv_aa_2stage_,
         28005,
+    );
+}
+
+type Tri2x<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &FortranArray<i32>,
+    &mut FortranArray<T>,
+    i32,
+) -> lapack_rs::error::Result<i32>;
+type FTri2x<T> = unsafe extern "C" fn(
+    *const i8,
+    *const i32,
+    *mut T,
+    *const i32,
+    *const i32,
+    *mut T,
+    *const i32,
+    *mut i32,
+    usize,
+);
+type Tri2<T> = fn(
+    lapack_rs::options::Uplo,
+    i32,
+    &mut FortranArray<T>,
+    i32,
+    &FortranArray<i32>,
+    &mut FortranArray<T>,
+) -> lapack_rs::error::Result<i32>;
+
+#[allow(clippy::too_many_arguments)]
+fn check_tri2<T: Elem + Scalar<Real = R>, R: Elem + RealScalar>(
+    name: &str,
+    ftrf: FSyTrf<T>,
+    tri2x: Tri2x<T>,
+    ftri2x: FTri2x<T>,
+    tri2: Tri2<T>,
+    size: fn(lapack_rs::options::Uplo, i32) -> usize,
+    ftri2: FTri2x<T>,
+    seed: u64,
+) {
+    use lapack_rs::options::Uplo;
+    for n in [1usize, 2, 3, 5, 9, 20, 40, 75, 140] {
+        for uplo in [Uplo::Upper, Uplo::Lower] {
+            for kind in 0..5usize {
+                let mut rng = Rng::new(seed + (n * 31 + kind) as u64);
+                let lda = n + 1;
+                let a0: Vec<T> = sy_matrix::<T, R>(&mut rng, n, lda, kind);
+                let (ni, ldai) = (n as i32, lda as i32);
+                let uc = uplo.to_char() as i8;
+                let mut fac = a0.clone();
+                let mut ip = vec![0i32; n];
+                let mut wk = vec![T::zero(); n * 64];
+                let (mut info, lw) = (0, (n * 64) as i32);
+                unsafe {
+                    ftrf(
+                        &uc,
+                        &ni,
+                        fac.as_mut_ptr(),
+                        &ldai,
+                        ip.as_mut_ptr(),
+                        wk.as_mut_ptr(),
+                        &lw,
+                        &mut info,
+                        1,
+                    )
+                };
+                let ipa = FortranArray::new(&ip, &[n]);
+                for nb in [1usize, 2, 3, 4, 8, 16] {
+                    let lwx = (n + nb + 1) * (nb + 3);
+                    let w0 = vec![T::from_f64(0.5); lwx];
+                    let mut a_r = fa(&fac, &[lda, n]);
+                    let mut w_r = FortranArray::new(&w0, &[lwx]);
+                    let info_r =
+                        tri2x(uplo, ni, &mut a_r, ldai, &ipa, &mut w_r, nb as i32).unwrap();
+                    let (mut a_f, mut w_f, mut info_f) = (fac.clone(), w0.clone(), 0);
+                    let nbi = nb as i32;
+                    unsafe {
+                        ftri2x(
+                            &uc,
+                            &ni,
+                            a_f.as_mut_ptr(),
+                            &ldai,
+                            ip.as_ptr(),
+                            w_f.as_mut_ptr(),
+                            &nbi,
+                            &mut info_f,
+                            1,
+                        )
+                    };
+                    let c = format!("n={n} {uplo:?} kind={kind} nb={nb}");
+                    assert_eq!(info_r, info_f, "{name}tri2x info {c}");
+                    assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}tri2x a"), &c);
+                    assert_bit_exact(w_r.get_data(), &w_f, &format!("{name}tri2x w"), &c);
+                }
+                let lwx = size(uplo, ni).max(1);
+                let w0 = vec![T::from_f64(0.5); lwx];
+                let mut a_r = fa(&fac, &[lda, n]);
+                let mut w_r = FortranArray::new(&w0, &[lwx]);
+                let info_r = tri2(uplo, ni, &mut a_r, ldai, &ipa, &mut w_r).unwrap();
+                let (mut a_f, mut w_f, mut info_f) = (fac.clone(), w0.clone(), 0);
+                let lwi = lwx as i32;
+                unsafe {
+                    ftri2(
+                        &uc,
+                        &ni,
+                        a_f.as_mut_ptr(),
+                        &ldai,
+                        ip.as_ptr(),
+                        w_f.as_mut_ptr(),
+                        &lwi,
+                        &mut info_f,
+                        1,
+                    )
+                };
+                let c = format!("n={n} {uplo:?} kind={kind}");
+                assert_eq!(info_r, info_f, "{name}tri2 info {c}");
+                assert_bit_exact(a_r.get_data(), &a_f, &format!("{name}tri2 a"), &c);
+            }
+        }
+    }
+}
+
+#[test]
+fn parity_sytri2() {
+    use lapack_rs::sytri2 as t;
+    check_tri2::<f32, f32>(
+        "ssy",
+        ffi_gen::ssytrf_,
+        t::ssytri2x,
+        ffi_gen::ssytri2x_,
+        t::ssytri2,
+        t::ssytri2_work_size,
+        ffi_gen::ssytri2_,
+        29000,
+    );
+    check_tri2::<f64, f64>(
+        "dsy",
+        ffi_gen::dsytrf_,
+        t::dsytri2x,
+        ffi_gen::dsytri2x_,
+        t::dsytri2,
+        t::dsytri2_work_size,
+        ffi_gen::dsytri2_,
+        29001,
+    );
+    check_tri2::<Complex<f32>, f32>(
+        "csy",
+        ffi_gen::csytrf_,
+        t::csytri2x,
+        ffi_gen::csytri2x_,
+        t::csytri2,
+        t::csytri2_work_size,
+        ffi_gen::csytri2_,
+        29002,
+    );
+    check_tri2::<Complex<f64>, f64>(
+        "zsy",
+        ffi_gen::zsytrf_,
+        t::zsytri2x,
+        ffi_gen::zsytri2x_,
+        t::zsytri2,
+        t::zsytri2_work_size,
+        ffi_gen::zsytri2_,
+        29003,
+    );
+    check_tri2::<Complex<f32>, f32>(
+        "che",
+        ffi_gen::chetrf_,
+        t::chetri2x,
+        ffi_gen::chetri2x_,
+        t::chetri2,
+        t::chetri2_work_size,
+        ffi_gen::chetri2_,
+        29004,
+    );
+    check_tri2::<Complex<f64>, f64>(
+        "zhe",
+        ffi_gen::zhetrf_,
+        t::zhetri2x,
+        ffi_gen::zhetri2x_,
+        t::zhetri2,
+        t::zhetri2_work_size,
+        ffi_gen::zhetri2_,
+        29005,
     );
 }

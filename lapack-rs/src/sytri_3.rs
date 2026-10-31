@@ -48,7 +48,7 @@ use crate::pttrf::PtElem;
 use crate::syswapr::{csyswapr, dsyswapr, ssyswapr, zsyswapr};
 use crate::trtri::trtri;
 
-type Swapr<T> = fn(Uplo, i32, &mut FortranArray<T>, i32, i32, i32);
+pub(crate) type Swapr<T> = fn(Uplo, i32, &mut FortranArray<T>, i32, i32, i32);
 
 macro_rules! sytri_3_wrapper {
     ($(#[$doc:meta])* $name:ident, $namex:ident, $size:ident, $t:ty, $herm:expr, $sname:literal,
@@ -87,7 +87,7 @@ macro_rules! sytri_3_wrapper {
             }
             let info = sytri_3x::<$t>(
                 $herm, uplo, n as usize, a, lda as usize, e.get_data(), ipiv.get_data(),
-                work.get_data_mut(), nb as usize, $swapr, $trname,
+                work.get_data_mut(), nb as usize, $swapr, $trname, None,
             );
             work.get_data_mut()[0] = <$t as Scalar>::from_real(
                 <<$t as Scalar>::Real as num::NumCast>::from(lwkopt).unwrap(),
@@ -115,7 +115,7 @@ macro_rules! sytri_3_wrapper {
             }
             Ok(sytri_3x::<$t>(
                 $herm, uplo, n as usize, a, lda as usize, e.get_data(), ipiv.get_data(),
-                work.get_data_mut(), nb.max(1) as usize, $swapr, $trname,
+                work.get_data_mut(), nb.max(1) as usize, $swapr, $trname, None,
             ))
         }
 
@@ -169,6 +169,7 @@ pub(crate) fn sytri_3x<T: PtElem>(
     nb: usize,
     swapr: Swapr<T>,
     trname: &str,
+    v2: Option<bool>,
 ) -> i32 {
     let (zero, one) = (T::zero(), T::one());
     let rone = <T::Real as num::One>::one();
@@ -183,8 +184,10 @@ pub(crate) fn sytri_3x<T: PtElem>(
     } else {
         Trans::Transpose
     };
-    for k in 1..=n {
-        work[wi(k, 1)] = e[k - 1];
+    if v2.is_none() {
+        for k in 1..=n {
+            work[wi(k, 1)] = e[k - 1];
+        }
     }
     let diag_zero =
         |a: &FortranArray<T>, i: usize| ipiv[i - 1] > 0 && a.get_data()[ia(i, i)] == zero;
@@ -414,14 +417,34 @@ pub(crate) fn sytri_3x<T: PtElem>(
                 }
             }
         }
-        for i in 1..=n {
-            let ip = ipiv[i - 1].unsigned_abs() as usize;
-            if ip != i {
-                if i < ip {
-                    swapr(uplo, n as i32, a, lda as i32, i as i32, ip as i32);
+        if v2.is_some() {
+            let mut i = 1;
+            while i <= n {
+                let ip = ipiv[i - 1].unsigned_abs() as usize;
+                let at = if ipiv[i - 1] > 0 {
+                    i
+                } else {
+                    i += 1;
+                    i - 1
+                };
+                if at < ip {
+                    swapr(uplo, n as i32, a, lda as i32, at as i32, ip as i32);
                 }
-                if i > ip {
-                    swapr(uplo, n as i32, a, lda as i32, ip as i32, i as i32);
+                if at > ip {
+                    swapr(uplo, n as i32, a, lda as i32, ip as i32, at as i32);
+                }
+                i += 1;
+            }
+        } else {
+            for i in 1..=n {
+                let ip = ipiv[i - 1].unsigned_abs() as usize;
+                if ip != i {
+                    if i < ip {
+                        swapr(uplo, n as i32, a, lda as i32, i as i32, ip as i32);
+                    }
+                    if i > ip {
+                        swapr(uplo, n as i32, a, lda as i32, ip as i32, i as i32);
+                    }
                 }
             }
         }
@@ -445,7 +468,7 @@ pub(crate) fn sytri_3x<T: PtElem>(
         let mut cut = 0usize;
         while cut < n {
             let mut nnb = nb;
-            if cut + nnb > n {
+            if cut + nnb > n || (v2 == Some(true) && cut + nnb == n) {
                 nnb = n - cut;
             } else {
                 let icount = (cut + 1..=cut + nnb).filter(|&i| ipiv[i - 1] < 0).count();
@@ -601,14 +624,34 @@ pub(crate) fn sytri_3x<T: PtElem>(
             }
             cut += nnb;
         }
-        for i in (1..=n).rev() {
-            let ip = ipiv[i - 1].unsigned_abs() as usize;
-            if ip != i {
+        if v2.is_some() {
+            let mut i = n;
+            while i >= 1 {
+                let ip = ipiv[i - 1].unsigned_abs() as usize;
                 if i < ip {
                     swapr(uplo, n as i32, a, lda as i32, i as i32, ip as i32);
                 }
                 if i > ip {
                     swapr(uplo, n as i32, a, lda as i32, ip as i32, i as i32);
+                }
+                if ipiv[i - 1] < 0 {
+                    i -= 1;
+                }
+                if i <= 1 {
+                    break;
+                }
+                i -= 1;
+            }
+        } else {
+            for i in (1..=n).rev() {
+                let ip = ipiv[i - 1].unsigned_abs() as usize;
+                if ip != i {
+                    if i < ip {
+                        swapr(uplo, n as i32, a, lda as i32, i as i32, ip as i32);
+                    }
+                    if i > ip {
+                        swapr(uplo, n as i32, a, lda as i32, ip as i32, i as i32);
+                    }
                 }
             }
         }

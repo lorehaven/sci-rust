@@ -325,6 +325,8 @@ pub mod sytrf_aa;
 pub mod sytrf_aa_2stage;
 /// sytrf_rook / hetrf_rook (blocked rook-pivoting Bunch-Kaufman)
 pub mod sytrf_rook;
+/// sytri2 / sytri2x / hetri2 / hetri2x (blocked inverse from a Bunch-Kaufman factorization)
+pub mod sytri2;
 /// sytri_3 / hetri_3 and the blocked kernels (inverse from the rk factorization)
 pub mod sytri_3;
 /// sytri_rook / hetri_rook (inverse from the rook Bunch-Kaufman factorization)

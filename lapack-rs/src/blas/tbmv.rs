@@ -125,7 +125,7 @@ pub fn ztbmv(
     tbmv(uplo, trans, diag, n, k, a, lda, x, incx)
 }
 
-fn tbmv<N: Number + Scalar>(
+pub(crate) fn tbmv<N: Number + Scalar>(
     uplo: Uplo,
     trans: Trans,
     diag: Diag,

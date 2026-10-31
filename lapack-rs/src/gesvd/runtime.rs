@@ -174,25 +174,33 @@ pub(crate) trait SvdCtx {
     fn get_mat(&mut self, h: H, rows: i32, cols: i32, ld: i32) -> Fa<Self::T> {
         let (rows, cols, ld) = (dim(rows), dim(cols), dim(ld).max(1));
         let mut v = vec![Self::T::zero(); ld * cols.max(1)];
-        if h.buf != Buf::Dum {
+        if h.buf != Buf::Dum && rows > 0 {
             let src = self.tb(h.buf);
+            // a block the routine never references may be a short dummy array
             for j in 0..cols {
-                v[j * ld..j * ld + rows]
-                    .copy_from_slice(&src[h.off + j * ld..h.off + j * ld + rows]);
+                let (lo, hi) = (h.off + j * ld, h.off + j * ld + rows);
+                if hi > src.len() {
+                    break;
+                }
+                v[j * ld..j * ld + rows].copy_from_slice(&src[lo..hi]);
             }
         }
         Fa::new(&v, &[ld, cols.max(1)])
     }
 
     fn put_mat(&mut self, h: H, rows: i32, cols: i32, ld: i32, m: &Fa<Self::T>) {
-        if h.buf == Buf::Dum {
+        if h.buf == Buf::Dum || rows <= 0 {
             return;
         }
         let (rows, cols, ld) = (dim(rows), dim(cols), dim(ld).max(1));
         let src = m.get_data();
         let dst = self.tb(h.buf);
         for j in 0..cols {
-            dst[h.off + j * ld..h.off + j * ld + rows].copy_from_slice(&src[j * ld..j * ld + rows]);
+            let (lo, hi) = (h.off + j * ld, h.off + j * ld + rows);
+            if hi > dst.len() {
+                break;
+            }
+            dst[lo..hi].copy_from_slice(&src[j * ld..j * ld + rows]);
         }
     }
 

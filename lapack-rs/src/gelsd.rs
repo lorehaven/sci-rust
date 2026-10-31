@@ -1,0 +1,3718 @@
+//! Minimum-norm least squares by the divide-and-conquer SVD: `gelsd`.
+//!
+//! # [Original] Online Documentation
+//! - [LAPACK Documentation](http://www.netlib.org/lapack/explore-html/)
+//!
+//! # Purpose
+//! Computes the minimum-norm solution to `min ||A*X - B||` using the singular value decomposition of `A` by divide and conquer, with singular values below `rcond * s(1)` treated as zero.
+//!
+//! # Arguments
+//! The matrices, `s`, `rcond`, `work` (whose length is `lwork`), `rwork` (complex) and `iwork`.
+//!
+//! # Errors
+//! The dimension arguments and the length of `work`.
+//!
+//! # Returns
+//! `Ok((rank, info))`: the effective rank, and a positive `info` when the SVD did not converge.
+
+#![allow(
+    redundant_semicolons,
+    clippy::all,
+    clippy::pedantic,
+    clippy::nursery,
+    unused_imports,
+    dead_code,
+    clippy::wildcard_imports,
+    unreachable_code,
+    clippy::assign_op_pattern,
+    clippy::branches_sharing_code,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    clippy::cognitive_complexity,
+    clippy::float_cmp,
+    clippy::if_not_else,
+    clippy::if_same_then_else,
+    clippy::many_single_char_names,
+    clippy::missing_const_for_fn,
+    clippy::needless_late_init,
+    clippy::needless_range_loop,
+    clippy::range_minus_one,
+    clippy::range_plus_one,
+    clippy::semicolon_if_nothing_returned,
+    clippy::similar_names,
+    clippy::suboptimal_flops,
+    clippy::too_many_arguments,
+    clippy::too_many_lines,
+    clippy::type_complexity,
+    clippy::unnecessary_wraps,
+    clippy::useless_let_if_seq
+)]
+
+use fortran_array::prelude::*;
+use num::complex::Complex;
+use num::{One, Zero};
+
+use crate::error::{LapackError, Result};
+use crate::gebrd::{cgebrd, dgebrd, sgebrd, zgebrd};
+use crate::gelqf::{cgelqf, dgelqf, sgelqf, zgelqf};
+use crate::geqrf::{cgeqrf, dgeqrf, sgeqrf, zgeqrf};
+use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::ilaenv::ilaenv;
+use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
+use crate::lals::{clalsd, dlalsd, slalsd, zlalsd};
+use crate::lamch::MachineParam;
+use crate::lamch::{dlamch, slamch};
+use crate::lange::{clange, dlange, slange, zlange};
+use crate::lascl::{clascl, dlascl, slascl, zlascl};
+use crate::laset::{claset, dlaset, slaset, zlaset};
+use crate::options::*;
+use crate::ormbr::{cunmbr, dormbr, sormbr, zunmbr};
+use crate::ormlq::{cunmlq, dormlq, sormlq, zunmlq};
+use crate::ormqr::{cunmqr, dormqr, sormqr, zunmqr};
+use crate::roundup_lwork::sroundup_lwork;
+
+type Fa<T> = FortranArray<T>;
+
+/// Fortran `MAX(a, b)`.
+#[allow(dead_code)]
+fn fmax<X: PartialOrd>(a: X, b: X) -> X {
+    if b > a { b } else { a }
+}
+
+/// Fortran `MIN(a, b)`.
+#[allow(dead_code)]
+fn fmin<X: PartialOrd>(a: X, b: X) -> X {
+    if b < a { b } else { a }
+}
+
+#[allow(dead_code)]
+const fn imax(a: i32, b: i32) -> i32 {
+    if b > a { b } else { a }
+}
+
+#[allow(dead_code)]
+const fn imin(a: i32, b: i32) -> i32 {
+    if b < a { b } else { a }
+}
+
+#[allow(dead_code)]
+fn fsign<R: RealScalar>(a: R, b: R) -> R {
+    a.abs().copysign(b)
+}
+
+/// Fortran `INT(x)` of a real.
+#[allow(dead_code)]
+fn toi<R: RealScalar>(x: R) -> i32 {
+    num::ToPrimitive::to_i32(&x).unwrap_or(0)
+}
+
+#[allow(dead_code)]
+fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
+    x.scale_real(-R::one())
+}
+
+/// Real Single Precision implementation of `sgelsd`
+///
+/// # Errors
+///
+/// Returns an error when an argument is invalid.
+#[allow(
+    unused_variables,
+    unused_assignments,
+    unused_mut,
+    unused_parens,
+    unused_imports,
+    clippy::too_many_arguments,
+    clippy::cognitive_complexity,
+    clippy::needless_late_init,
+    unreachable_code
+)]
+pub fn sgelsd(
+    m: i32,
+    n: i32,
+    nrhs: i32,
+    mut a: &mut Fa<f32>,
+    lda: i32,
+    mut b: &mut Fa<f32>,
+    ldb: i32,
+    mut s: &mut Fa<f32>,
+    rcond: f32,
+    mut work: &mut Fa<f32>,
+    mut iwork: &mut Fa<i32>,
+) -> Result<(i32, i32)> {
+    type R = f32;
+    type T = f32;
+    let (zero, one) = (R::zero(), R::one());
+    let (czero, cone) = (T::zero(), T::one());
+    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let mut info: i32 = 0;
+    let mut lwork: i32 = 0;
+    let mut rank: i32 = 0;
+    let mut lquery: bool = false;
+    let mut iascl: i32 = 0;
+    let mut ibscl: i32 = 0;
+    let mut ie: i32 = 0;
+    let mut il: i32 = 0;
+    let mut itau: i32 = 0;
+    let mut itaup: i32 = 0;
+    let mut itauq: i32 = 0;
+    let mut ldwork: i32 = 0;
+    let mut liwork: i32 = 0;
+    let mut maxmn: i32 = 0;
+    let mut maxwrk: i32 = 0;
+    let mut minmn: i32 = 0;
+    let mut minwrk: i32 = 0;
+    let mut mm: i32 = 0;
+    let mut mnthr: i32 = 0;
+    let mut nlvl: i32 = 0;
+    let mut nwork: i32 = 0;
+    let mut smlsiz: i32 = 0;
+    let mut wlalsd: i32 = 0;
+    let mut anrm: f32 = zero;
+    let mut bignum: f32 = zero;
+    let mut bnrm: f32 = zero;
+    let mut eps: f32 = zero;
+    let mut sfmin: f32 = zero;
+    let mut smlnum: f32 = zero;
+    lwork = work.len() as i32;
+    info = 0;
+    minmn = imin(m, n);
+    maxmn = imax(m, n);
+    lquery = (lwork == -(1));
+    if (m < 0) {
+        info = -(1);
+    } else if (n < 0) {
+        info = -(2);
+    } else if (nrhs < 0) {
+        info = -(3);
+    } else if (lda < imax(1, m)) {
+        info = -(5);
+    } else if (ldb < imax(1, maxmn)) {
+        info = -(7);
+    }
+    if (info == 0) {
+        minwrk = 1;
+        maxwrk = 1;
+        liwork = 1;
+        if (minmn > 0) {
+            smlsiz = ilaenv(9, "SGELSD", " ", 0, 0, 0, 0);
+            mnthr = ilaenv(6, "SGELSD", " ", m, n, nrhs, -(1));
+            nlvl = imax(
+                (toi(((fr(minmn) / fr((smlsiz + 1))).ln() / (lit(2.0)).ln())) + 1),
+                0,
+            );
+            liwork = (((3 * minmn) * nlvl) + (11 * minmn));
+            mm = m;
+            if ((m >= n) && (m >= mnthr)) {
+                mm = n;
+                maxwrk = imax(
+                    maxwrk,
+                    (n + (n * ilaenv(1, "SGEQRF", " ", m, n, -(1), -(1)))),
+                );
+                maxwrk = imax(
+                    maxwrk,
+                    (n + (nrhs * ilaenv(1, "SORMQR", "LT", m, nrhs, n, -(1)))),
+                );
+            }
+            if (m >= n) {
+                maxwrk = imax(
+                    maxwrk,
+                    ((3 * n) + ((mm + n) * ilaenv(1, "SGEBRD", " ", mm, n, -(1), -(1)))),
+                );
+                maxwrk = imax(
+                    maxwrk,
+                    ((3 * n) + (nrhs * ilaenv(1, "SORMBR", "QLT", mm, nrhs, n, -(1)))),
+                );
+                maxwrk = imax(
+                    maxwrk,
+                    ((3 * n) + ((n - 1) * ilaenv(1, "SORMBR", "PLN", n, nrhs, n, -(1)))),
+                );
+                wlalsd = (((((9 * n) + ((2 * n) * smlsiz)) + ((8 * n) * nlvl)) + (n * nrhs))
+                    + ((smlsiz + 1) * (smlsiz + 1)));
+                maxwrk = imax(maxwrk, ((3 * n) + wlalsd));
+                minwrk = imax(imax(((3 * n) + mm), ((3 * n) + nrhs)), ((3 * n) + wlalsd));
+            }
+            if (n > m) {
+                wlalsd = (((((9 * m) + ((2 * m) * smlsiz)) + ((8 * m) * nlvl)) + (m * nrhs))
+                    + ((smlsiz + 1) * (smlsiz + 1)));
+                if (n >= mnthr) {
+                    maxwrk = (m + (m * ilaenv(1, "SGELQF", " ", m, n, -(1), -(1))));
+                    maxwrk = imax(
+                        maxwrk,
+                        (((m * m) + (4 * m))
+                            + ((2 * m) * ilaenv(1, "SGEBRD", " ", m, m, -(1), -(1)))),
+                    );
+                    maxwrk = imax(
+                        maxwrk,
+                        (((m * m) + (4 * m))
+                            + (nrhs * ilaenv(1, "SORMBR", "QLT", m, nrhs, m, -(1)))),
+                    );
+                    maxwrk = imax(
+                        maxwrk,
+                        (((m * m) + (4 * m))
+                            + ((m - 1) * ilaenv(1, "SORMBR", "PLN", m, nrhs, m, -(1)))),
+                    );
+                    if (nrhs > 1) {
+                        maxwrk = imax(maxwrk, (((m * m) + m) + (m * nrhs)));
+                    } else {
+                        maxwrk = imax(maxwrk, ((m * m) + (2 * m)));
+                    }
+                    maxwrk = imax(
+                        maxwrk,
+                        (m + (nrhs * ilaenv(1, "SORMLQ", "LT", n, nrhs, m, -(1)))),
+                    );
+                    maxwrk = imax(maxwrk, (((m * m) + (4 * m)) + wlalsd));
+                    maxwrk = imax(
+                        maxwrk,
+                        (((4 * m) + (m * m))
+                            + imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m)))),
+                    );
+                } else {
+                    maxwrk = ((3 * m) + ((n + m) * ilaenv(1, "SGEBRD", " ", m, n, -(1), -(1))));
+                    maxwrk = imax(
+                        maxwrk,
+                        ((3 * m) + (nrhs * ilaenv(1, "SORMBR", "QLT", m, nrhs, n, -(1)))),
+                    );
+                    maxwrk = imax(
+                        maxwrk,
+                        ((3 * m) + (m * ilaenv(1, "SORMBR", "PLN", n, nrhs, m, -(1)))),
+                    );
+                    maxwrk = imax(maxwrk, ((3 * m) + wlalsd));
+                }
+                minwrk = imax(imax(((3 * m) + nrhs), ((3 * m) + m)), ((3 * m) + wlalsd));
+            }
+        }
+        minwrk = imin(minwrk, maxwrk);
+        work[1_i32] = {
+            let r_ = sroundup_lwork(maxwrk);
+            r_
+        };
+        iwork[1_i32] = liwork;
+        if ((lwork < minwrk) && !(lquery)) {
+            info = -(12);
+        }
+    }
+    if (info != 0) {
+        return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+        {
+            return Ok((rank, info));
+        }
+    } else if lquery {
+        {
+            return Ok((rank, info));
+        }
+    }
+    if ((m == 0) || (n == 0)) {
+        rank = 0;
+        {
+            return Ok((rank, info));
+        }
+    }
+    eps = slamch(MachineParam::Precision);
+    sfmin = slamch(MachineParam::SafeMin);
+    smlnum = (sfmin / eps);
+    bignum = (one / smlnum);
+    anrm = {
+        let w2_n = (imax(1, lwork)).max(1);
+        let mut w2_ = vwin(work, 0, w2_n);
+        let w2_o = w2_.clone();
+        let r_ = slange(Norm::Max, m, n, a, lda, &mut w2_);
+        vput_(work, 0, w2_n, &w2_, &w2_o);
+        r_
+    };
+    iascl = 0;
+    'l10: {
+        if ((anrm > zero) && (anrm < smlnum)) {
+            {
+                slascl(MatrixType::General, 0, 0, anrm, smlnum, m, n, a, lda)?;
+                info = 0;
+            }
+            iascl = 1;
+        } else if (anrm > bignum) {
+            {
+                slascl(MatrixType::General, 0, 0, anrm, bignum, m, n, a, lda)?;
+                info = 0;
+            }
+            iascl = 2;
+        } else if (anrm == zero) {
+            {
+                slaset(None, imax(m, n), nrhs, zero, zero, b, ldb);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (1).max(1),
+                    (((s.len() as i32 - 0).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                slaset(None, minmn, 1, zero, zero, &mut w2_, 1);
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+            rank = 0;
+            break 'l10;
+        }
+        bnrm = {
+            let w2_n = (imax(1, lwork)).max(1);
+            let mut w2_ = vwin(work, 0, w2_n);
+            let w2_o = w2_.clone();
+            let r_ = slange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
+            vput_(work, 0, w2_n, &w2_, &w2_o);
+            r_
+        };
+        ibscl = 0;
+        if ((bnrm > zero) && (bnrm < smlnum)) {
+            {
+                slascl(MatrixType::General, 0, 0, bnrm, smlnum, m, nrhs, b, ldb)?;
+                info = 0;
+            }
+            ibscl = 1;
+        } else if (bnrm > bignum) {
+            {
+                slascl(MatrixType::General, 0, 0, bnrm, bignum, m, nrhs, b, ldb)?;
+                info = 0;
+            }
+            ibscl = 2;
+        }
+        if (m < n) {
+            {
+                let (w2_ld, w2_c) = (
+                    (ldb).max(1),
+                    (((b.len() as i32 - ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                        .max(1)
+                        + (ldb).max(1)
+                        - 1)
+                        / (ldb).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                );
+                let w2_o = w2_.clone();
+                slaset(None, (n - m), nrhs, zero, zero, &mut w2_, ldb);
+                mput_(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                    &w2_,
+                    &w2_o,
+                );
+            }
+        }
+        if (m >= n) {
+            mm = m;
+            if (m >= mnthr) {
+                mm = n;
+                itau = 1;
+                nwork = (itau + n);
+                {
+                    let w2_n = (imin((m), (n))).max(1);
+                    let mut w2_ = vwin(work, (itau - 1), w2_n);
+                    let w2_o = w2_.clone();
+                    let w4_n = ((lwork - nwork) + 1).max(1);
+                    let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                    let w4_o = w4_.clone();
+                    sgeqrf(m, n, a, lda, &mut w2_, &mut w4_)?;
+                    info = 0;
+                    vput_(work, (itau - 1), w2_n, &w2_, &w2_o);
+                    vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                }
+                {
+                    let w2_ = vwin(work, (itau - 1), work.len() as i32 - (itau - 1));
+                    let w4_n = ((lwork - nwork) + 1).max(1);
+                    let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                    let w4_o = w4_.clone();
+                    sormqr(
+                        Side::Left,
+                        Trans::Transpose,
+                        m,
+                        nrhs,
+                        n,
+                        a,
+                        lda,
+                        &w2_,
+                        b,
+                        ldb,
+                        &mut w4_,
+                    )?;
+                    info = 0;
+                    vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                }
+                if (n > 1) {
+                    {
+                        let (w2_ld, w2_c) = (
+                            (lda).max(1),
+                            (((a.len() as i32 - (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
+                                .max(1)
+                                + (lda).max(1)
+                                - 1)
+                                / (lda).max(1))
+                            .max(1),
+                        );
+                        let mut w2_ = mwin(
+                            a,
+                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            w2_ld,
+                            w2_c,
+                        );
+                        let w2_o = w2_.clone();
+                        slaset(
+                            Some(Uplo::Lower),
+                            (n - 1),
+                            (n - 1),
+                            zero,
+                            zero,
+                            &mut w2_,
+                            lda,
+                        );
+                        mput_(
+                            a,
+                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            w2_ld,
+                            w2_c,
+                            &w2_,
+                            &w2_o,
+                        );
+                    }
+                }
+            }
+            ie = 1;
+            itauq = (ie + n);
+            itaup = (itauq + n);
+            nwork = (itaup + n);
+            {
+                let w2_n = (imin((mm), (n)) - 1).max(1);
+                let mut w2_ = vwin(work, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((mm), (n))).max(1);
+                let mut w4_ = vwin(work, (itauq - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((mm), (n))).max(1);
+                let mut w6_ = vwin(work, (itaup - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = ((lwork - nwork) + 1).max(1);
+                let mut w8_ = vwin(work, (nwork - 1), w8_n);
+                let w8_o = w8_.clone();
+                sgebrd(mm, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
+                info = 0;
+                vput_(work, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (itauq - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itaup - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (nwork - 1), w8_n, &w8_, &w8_o);
+            }
+            {
+                let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                sormbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::Transpose,
+                    mm,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            {
+                let w2_n = ((n) - 1).max(1);
+                let mut w2_ = vwin(work, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (((((9 * (n)) + ((2 * (n)) * (smlsiz))) + ((8 * (n)) * nlvl))
+                    + ((n) * (nrhs)))
+                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
+                    .max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (((3 * (n)) * nlvl) + (11 * (n))).max(1);
+                let mut w6_ = vwin(iwork, 0, w6_n);
+                let w6_o = w6_.clone();
+                let t_ = slalsd(
+                    Uplo::Upper,
+                    smlsiz,
+                    n,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(work, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(iwork, 0, w6_n, &w6_, &w6_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                sormbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    n,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        } else if ((n >= mnthr)
+            && (lwork
+                >= (((4 * m) + (m * m))
+                    + imax(
+                        imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m))),
+                        wlalsd,
+                    ))))
+        {
+            ldwork = m;
+            if (lwork
+                >= imax(
+                    imax(
+                        (((4 * m) + (m * lda))
+                            + imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m)))),
+                        (((m * lda) + m) + (m * nrhs)),
+                    ),
+                    (((4 * m) + (m * lda)) + wlalsd),
+                ))
+            {
+                ldwork = lda;
+            }
+            itau = 1;
+            nwork = (m + 1);
+            {
+                let w2_n = (imin((m), (n))).max(1);
+                let mut w2_ = vwin(work, (itau - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                sgelqf(m, n, a, lda, &mut w2_, &mut w4_)?;
+                info = 0;
+                vput_(work, (itau - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            il = nwork;
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - (il - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, (il - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                slacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, ldwork);
+                mput_(work, (il - 1), w2_ld, w2_c, &w2_, &w2_o);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - ((il + ldwork) - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, ((il + ldwork) - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                slaset(
+                    Some(Uplo::Upper),
+                    (m - 1),
+                    (m - 1),
+                    zero,
+                    zero,
+                    &mut w2_,
+                    ldwork,
+                );
+                mput_(work, ((il + ldwork) - 1), w2_ld, w2_c, &w2_, &w2_o);
+            }
+            ie = (il + (ldwork * m));
+            itauq = (ie + m);
+            itaup = (itauq + m);
+            nwork = (itaup + m);
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - (il - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, (il - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((m), (m)) - 1).max(1);
+                let mut w4_ = vwin(work, (ie - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((m), (m))).max(1);
+                let mut w6_ = vwin(work, (itauq - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = (imin((m), (m))).max(1);
+                let mut w8_ = vwin(work, (itaup - 1), w8_n);
+                let w8_o = w8_.clone();
+                let w10_n = ((lwork - nwork) + 1).max(1);
+                let mut w10_ = vwin(work, (nwork - 1), w10_n);
+                let w10_o = w10_.clone();
+                sgebrd(
+                    m, m, &mut w2_, ldwork, s, &mut w4_, &mut w6_, &mut w8_, &mut w10_,
+                )?;
+                info = 0;
+                mput_(work, (il - 1), w2_ld, w2_c, &w2_, &w2_o);
+                vput_(work, (ie - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itauq - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (itaup - 1), w8_n, &w8_, &w8_o);
+                vput_(work, (nwork - 1), w10_n, &w10_, &w10_o);
+            }
+            {
+                let w2_ld = (ldwork).max(1);
+                let w2_ = mwin(
+                    work,
+                    (il - 1),
+                    w2_ld,
+                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                );
+                let w4_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w6_n = ((lwork - nwork) + 1).max(1);
+                let mut w6_ = vwin(work, (nwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                sormbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::Transpose,
+                    m,
+                    nrhs,
+                    m,
+                    &w2_,
+                    ldwork,
+                    &w4_,
+                    b,
+                    ldb,
+                    &mut w6_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w6_n, &w6_, &w6_o);
+            }
+            {
+                let w2_n = ((m) - 1).max(1);
+                let mut w2_ = vwin(work, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
+                    + ((m) * (nrhs)))
+                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
+                    .max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let mut w6_ = vwin(iwork, 0, w6_n);
+                let w6_o = w6_.clone();
+                let t_ = slalsd(
+                    Uplo::Upper,
+                    smlsiz,
+                    m,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(work, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(iwork, 0, w6_n, &w6_, &w6_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ld = (ldwork).max(1);
+                let w2_ = mwin(
+                    work,
+                    (il - 1),
+                    w2_ld,
+                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                );
+                let w4_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w6_n = ((lwork - nwork) + 1).max(1);
+                let mut w6_ = vwin(work, (nwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                sormbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    m,
+                    nrhs,
+                    m,
+                    &w2_,
+                    ldwork,
+                    &w4_,
+                    b,
+                    ldb,
+                    &mut w6_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w6_n, &w6_, &w6_o);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (ldb).max(1),
+                    (((b.len() as i32 - ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                        .max(1)
+                        + (ldb).max(1)
+                        - 1)
+                        / (ldb).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                );
+                let w2_o = w2_.clone();
+                slaset(None, (n - m), nrhs, zero, zero, &mut w2_, ldb);
+                mput_(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                    &w2_,
+                    &w2_o,
+                );
+            }
+            nwork = (itau + m);
+            {
+                let w2_ = vwin(work, (itau - 1), work.len() as i32 - (itau - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                sormlq(
+                    Side::Left,
+                    Trans::Transpose,
+                    n,
+                    nrhs,
+                    m,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        } else {
+            ie = 1;
+            itauq = (ie + m);
+            itaup = (itauq + m);
+            nwork = (itaup + m);
+            {
+                let w2_n = (imin((m), (n)) - 1).max(1);
+                let mut w2_ = vwin(work, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((m), (n))).max(1);
+                let mut w4_ = vwin(work, (itauq - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((m), (n))).max(1);
+                let mut w6_ = vwin(work, (itaup - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = ((lwork - nwork) + 1).max(1);
+                let mut w8_ = vwin(work, (nwork - 1), w8_n);
+                let w8_o = w8_.clone();
+                sgebrd(m, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
+                info = 0;
+                vput_(work, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (itauq - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itaup - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (nwork - 1), w8_n, &w8_, &w8_o);
+            }
+            {
+                let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                sormbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::Transpose,
+                    m,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            {
+                let w2_n = ((m) - 1).max(1);
+                let mut w2_ = vwin(work, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
+                    + ((m) * (nrhs)))
+                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
+                    .max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let mut w6_ = vwin(iwork, 0, w6_n);
+                let w6_o = w6_.clone();
+                let t_ = slalsd(
+                    Uplo::Lower,
+                    smlsiz,
+                    m,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(work, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(iwork, 0, w6_n, &w6_, &w6_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                sormbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    n,
+                    nrhs,
+                    m,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        }
+        if (iascl == 1) {
+            {
+                slascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (minmn).max(1),
+                    (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                slascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    smlnum,
+                    anrm,
+                    minmn,
+                    1,
+                    &mut w2_,
+                    minmn,
+                )?;
+                info = 0;
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+        } else if (iascl == 2) {
+            {
+                slascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (minmn).max(1),
+                    (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                slascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    bignum,
+                    anrm,
+                    minmn,
+                    1,
+                    &mut w2_,
+                    minmn,
+                )?;
+                info = 0;
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+        }
+        if (ibscl == 1) {
+            {
+                slascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+        } else if (ibscl == 2) {
+            {
+                slascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+        }
+    }
+
+    work[1_i32] = {
+        let r_ = sroundup_lwork(maxwrk);
+        r_
+    };
+    iwork[1_i32] = liwork;
+    {
+        return Ok((rank, info));
+    }
+
+    Ok((rank, info))
+}
+
+/// Real Double Precision implementation of `dgelsd`
+///
+/// # Errors
+///
+/// Returns an error when an argument is invalid.
+#[allow(
+    unused_variables,
+    unused_assignments,
+    unused_mut,
+    unused_parens,
+    unused_imports,
+    clippy::too_many_arguments,
+    clippy::cognitive_complexity,
+    clippy::needless_late_init,
+    unreachable_code
+)]
+pub fn dgelsd(
+    m: i32,
+    n: i32,
+    nrhs: i32,
+    mut a: &mut Fa<f64>,
+    lda: i32,
+    mut b: &mut Fa<f64>,
+    ldb: i32,
+    mut s: &mut Fa<f64>,
+    rcond: f64,
+    mut work: &mut Fa<f64>,
+    mut iwork: &mut Fa<i32>,
+) -> Result<(i32, i32)> {
+    type R = f64;
+    type T = f64;
+    let (zero, one) = (R::zero(), R::one());
+    let (czero, cone) = (T::zero(), T::one());
+    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let mut info: i32 = 0;
+    let mut lwork: i32 = 0;
+    let mut rank: i32 = 0;
+    let mut lquery: bool = false;
+    let mut iascl: i32 = 0;
+    let mut ibscl: i32 = 0;
+    let mut ie: i32 = 0;
+    let mut il: i32 = 0;
+    let mut itau: i32 = 0;
+    let mut itaup: i32 = 0;
+    let mut itauq: i32 = 0;
+    let mut ldwork: i32 = 0;
+    let mut liwork: i32 = 0;
+    let mut maxmn: i32 = 0;
+    let mut maxwrk: i32 = 0;
+    let mut minmn: i32 = 0;
+    let mut minwrk: i32 = 0;
+    let mut mm: i32 = 0;
+    let mut mnthr: i32 = 0;
+    let mut nlvl: i32 = 0;
+    let mut nwork: i32 = 0;
+    let mut smlsiz: i32 = 0;
+    let mut wlalsd: i32 = 0;
+    let mut anrm: f64 = zero;
+    let mut bignum: f64 = zero;
+    let mut bnrm: f64 = zero;
+    let mut eps: f64 = zero;
+    let mut sfmin: f64 = zero;
+    let mut smlnum: f64 = zero;
+    lwork = work.len() as i32;
+    info = 0;
+    minmn = imin(m, n);
+    maxmn = imax(m, n);
+    mnthr = ilaenv(6, "DGELSD", " ", m, n, nrhs, -(1));
+    lquery = (lwork == -(1));
+    if (m < 0) {
+        info = -(1);
+    } else if (n < 0) {
+        info = -(2);
+    } else if (nrhs < 0) {
+        info = -(3);
+    } else if (lda < imax(1, m)) {
+        info = -(5);
+    } else if (ldb < imax(1, maxmn)) {
+        info = -(7);
+    }
+    smlsiz = ilaenv(9, "DGELSD", " ", 0, 0, 0, 0);
+    minwrk = 1;
+    liwork = 1;
+    minmn = imax(1, minmn);
+    nlvl = imax(
+        (toi(((fr(minmn) / fr((smlsiz + 1))).ln() / (lit(2.0)).ln())) + 1),
+        0,
+    );
+    if (info == 0) {
+        maxwrk = 1;
+        liwork = (((3 * minmn) * nlvl) + (11 * minmn));
+        mm = m;
+        if ((m >= n) && (m >= mnthr)) {
+            mm = n;
+            maxwrk = imax(
+                maxwrk,
+                (n + (n * ilaenv(1, "DGEQRF", " ", m, n, -(1), -(1)))),
+            );
+            maxwrk = imax(
+                maxwrk,
+                (n + (nrhs * ilaenv(1, "DORMQR", "LT", m, nrhs, n, -(1)))),
+            );
+        }
+        if (m >= n) {
+            maxwrk = imax(
+                maxwrk,
+                ((3 * n) + ((mm + n) * ilaenv(1, "DGEBRD", " ", mm, n, -(1), -(1)))),
+            );
+            maxwrk = imax(
+                maxwrk,
+                ((3 * n) + (nrhs * ilaenv(1, "DORMBR", "QLT", mm, nrhs, n, -(1)))),
+            );
+            maxwrk = imax(
+                maxwrk,
+                ((3 * n) + ((n - 1) * ilaenv(1, "DORMBR", "PLN", n, nrhs, n, -(1)))),
+            );
+            wlalsd = (((((9 * n) + ((2 * n) * smlsiz)) + ((8 * n) * nlvl)) + (n * nrhs))
+                + ((smlsiz + 1) * (smlsiz + 1)));
+            maxwrk = imax(maxwrk, ((3 * n) + wlalsd));
+            minwrk = imax(imax(((3 * n) + mm), ((3 * n) + nrhs)), ((3 * n) + wlalsd));
+        }
+        if (n > m) {
+            wlalsd = (((((9 * m) + ((2 * m) * smlsiz)) + ((8 * m) * nlvl)) + (m * nrhs))
+                + ((smlsiz + 1) * (smlsiz + 1)));
+            if (n >= mnthr) {
+                maxwrk = (m + (m * ilaenv(1, "DGELQF", " ", m, n, -(1), -(1))));
+                maxwrk = imax(
+                    maxwrk,
+                    (((m * m) + (4 * m)) + ((2 * m) * ilaenv(1, "DGEBRD", " ", m, m, -(1), -(1)))),
+                );
+                maxwrk = imax(
+                    maxwrk,
+                    (((m * m) + (4 * m)) + (nrhs * ilaenv(1, "DORMBR", "QLT", m, nrhs, m, -(1)))),
+                );
+                maxwrk = imax(
+                    maxwrk,
+                    (((m * m) + (4 * m))
+                        + ((m - 1) * ilaenv(1, "DORMBR", "PLN", m, nrhs, m, -(1)))),
+                );
+                if (nrhs > 1) {
+                    maxwrk = imax(maxwrk, (((m * m) + m) + (m * nrhs)));
+                } else {
+                    maxwrk = imax(maxwrk, ((m * m) + (2 * m)));
+                }
+                maxwrk = imax(
+                    maxwrk,
+                    (m + (nrhs * ilaenv(1, "DORMLQ", "LT", n, nrhs, m, -(1)))),
+                );
+                maxwrk = imax(maxwrk, (((m * m) + (4 * m)) + wlalsd));
+                maxwrk = imax(
+                    maxwrk,
+                    (((4 * m) + (m * m)) + imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m)))),
+                );
+            } else {
+                maxwrk = ((3 * m) + ((n + m) * ilaenv(1, "DGEBRD", " ", m, n, -(1), -(1))));
+                maxwrk = imax(
+                    maxwrk,
+                    ((3 * m) + (nrhs * ilaenv(1, "DORMBR", "QLT", m, nrhs, n, -(1)))),
+                );
+                maxwrk = imax(
+                    maxwrk,
+                    ((3 * m) + (m * ilaenv(1, "DORMBR", "PLN", n, nrhs, m, -(1)))),
+                );
+                maxwrk = imax(maxwrk, ((3 * m) + wlalsd));
+            }
+            minwrk = imax(imax(((3 * m) + nrhs), ((3 * m) + m)), ((3 * m) + wlalsd));
+        }
+        minwrk = imin(minwrk, maxwrk);
+        work[1_i32] = fr(maxwrk);
+        iwork[1_i32] = liwork;
+        if ((lwork < minwrk) && !(lquery)) {
+            info = -(12);
+        }
+    }
+    'l10: {
+        if (info != 0) {
+            return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+            {
+                return Ok((rank, info));
+            }
+        } else if lquery {
+            break 'l10;
+        }
+        if ((m == 0) || (n == 0)) {
+            rank = 0;
+            {
+                return Ok((rank, info));
+            }
+        }
+        eps = dlamch(MachineParam::Precision);
+        sfmin = dlamch(MachineParam::SafeMin);
+        smlnum = (sfmin / eps);
+        bignum = (one / smlnum);
+        anrm = {
+            let w2_n = (imax(1, lwork)).max(1);
+            let mut w2_ = vwin(work, 0, w2_n);
+            let w2_o = w2_.clone();
+            let r_ = dlange(Norm::Max, m, n, a, lda, &mut w2_);
+            vput_(work, 0, w2_n, &w2_, &w2_o);
+            r_
+        };
+        iascl = 0;
+        if ((anrm > zero) && (anrm < smlnum)) {
+            {
+                dlascl(MatrixType::General, 0, 0, anrm, smlnum, m, n, a, lda)?;
+                info = 0;
+            }
+            iascl = 1;
+        } else if (anrm > bignum) {
+            {
+                dlascl(MatrixType::General, 0, 0, anrm, bignum, m, n, a, lda)?;
+                info = 0;
+            }
+            iascl = 2;
+        } else if (anrm == zero) {
+            {
+                dlaset(None, imax(m, n), nrhs, zero, zero, b, ldb);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (1).max(1),
+                    (((s.len() as i32 - 0).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                dlaset(None, minmn, 1, zero, zero, &mut w2_, 1);
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+            rank = 0;
+            break 'l10;
+        }
+        bnrm = {
+            let w2_n = (imax(1, lwork)).max(1);
+            let mut w2_ = vwin(work, 0, w2_n);
+            let w2_o = w2_.clone();
+            let r_ = dlange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
+            vput_(work, 0, w2_n, &w2_, &w2_o);
+            r_
+        };
+        ibscl = 0;
+        if ((bnrm > zero) && (bnrm < smlnum)) {
+            {
+                dlascl(MatrixType::General, 0, 0, bnrm, smlnum, m, nrhs, b, ldb)?;
+                info = 0;
+            }
+            ibscl = 1;
+        } else if (bnrm > bignum) {
+            {
+                dlascl(MatrixType::General, 0, 0, bnrm, bignum, m, nrhs, b, ldb)?;
+                info = 0;
+            }
+            ibscl = 2;
+        }
+        if (m < n) {
+            {
+                let (w2_ld, w2_c) = (
+                    (ldb).max(1),
+                    (((b.len() as i32 - ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                        .max(1)
+                        + (ldb).max(1)
+                        - 1)
+                        / (ldb).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                );
+                let w2_o = w2_.clone();
+                dlaset(None, (n - m), nrhs, zero, zero, &mut w2_, ldb);
+                mput_(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                    &w2_,
+                    &w2_o,
+                );
+            }
+        }
+        if (m >= n) {
+            mm = m;
+            if (m >= mnthr) {
+                mm = n;
+                itau = 1;
+                nwork = (itau + n);
+                {
+                    let w2_n = (imin((m), (n))).max(1);
+                    let mut w2_ = vwin(work, (itau - 1), w2_n);
+                    let w2_o = w2_.clone();
+                    let w4_n = ((lwork - nwork) + 1).max(1);
+                    let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                    let w4_o = w4_.clone();
+                    dgeqrf(m, n, a, lda, &mut w2_, &mut w4_)?;
+                    info = 0;
+                    vput_(work, (itau - 1), w2_n, &w2_, &w2_o);
+                    vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                }
+                {
+                    let w2_ = vwin(work, (itau - 1), work.len() as i32 - (itau - 1));
+                    let w4_n = ((lwork - nwork) + 1).max(1);
+                    let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                    let w4_o = w4_.clone();
+                    dormqr(
+                        Side::Left,
+                        Trans::Transpose,
+                        m,
+                        nrhs,
+                        n,
+                        a,
+                        lda,
+                        &w2_,
+                        b,
+                        ldb,
+                        &mut w4_,
+                    )?;
+                    info = 0;
+                    vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                }
+                if (n > 1) {
+                    {
+                        let (w2_ld, w2_c) = (
+                            (lda).max(1),
+                            (((a.len() as i32 - (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
+                                .max(1)
+                                + (lda).max(1)
+                                - 1)
+                                / (lda).max(1))
+                            .max(1),
+                        );
+                        let mut w2_ = mwin(
+                            a,
+                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            w2_ld,
+                            w2_c,
+                        );
+                        let w2_o = w2_.clone();
+                        dlaset(
+                            Some(Uplo::Lower),
+                            (n - 1),
+                            (n - 1),
+                            zero,
+                            zero,
+                            &mut w2_,
+                            lda,
+                        );
+                        mput_(
+                            a,
+                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            w2_ld,
+                            w2_c,
+                            &w2_,
+                            &w2_o,
+                        );
+                    }
+                }
+            }
+            ie = 1;
+            itauq = (ie + n);
+            itaup = (itauq + n);
+            nwork = (itaup + n);
+            {
+                let w2_n = (imin((mm), (n)) - 1).max(1);
+                let mut w2_ = vwin(work, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((mm), (n))).max(1);
+                let mut w4_ = vwin(work, (itauq - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((mm), (n))).max(1);
+                let mut w6_ = vwin(work, (itaup - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = ((lwork - nwork) + 1).max(1);
+                let mut w8_ = vwin(work, (nwork - 1), w8_n);
+                let w8_o = w8_.clone();
+                dgebrd(mm, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
+                info = 0;
+                vput_(work, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (itauq - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itaup - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (nwork - 1), w8_n, &w8_, &w8_o);
+            }
+            {
+                let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                dormbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::Transpose,
+                    mm,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            {
+                let w2_n = ((n) - 1).max(1);
+                let mut w2_ = vwin(work, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (((((9 * (n)) + ((2 * (n)) * (smlsiz))) + ((8 * (n)) * nlvl))
+                    + ((n) * (nrhs)))
+                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
+                    .max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (((3 * (n)) * nlvl) + (11 * (n))).max(1);
+                let mut w6_ = vwin(iwork, 0, w6_n);
+                let w6_o = w6_.clone();
+                let t_ = dlalsd(
+                    Uplo::Upper,
+                    smlsiz,
+                    n,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(work, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(iwork, 0, w6_n, &w6_, &w6_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                dormbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    n,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        } else if ((n >= mnthr)
+            && (lwork
+                >= (((4 * m) + (m * m))
+                    + imax(
+                        imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m))),
+                        wlalsd,
+                    ))))
+        {
+            ldwork = m;
+            if (lwork
+                >= imax(
+                    imax(
+                        (((4 * m) + (m * lda))
+                            + imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m)))),
+                        (((m * lda) + m) + (m * nrhs)),
+                    ),
+                    (((4 * m) + (m * lda)) + wlalsd),
+                ))
+            {
+                ldwork = lda;
+            }
+            itau = 1;
+            nwork = (m + 1);
+            {
+                let w2_n = (imin((m), (n))).max(1);
+                let mut w2_ = vwin(work, (itau - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                dgelqf(m, n, a, lda, &mut w2_, &mut w4_)?;
+                info = 0;
+                vput_(work, (itau - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            il = nwork;
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - (il - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, (il - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                dlacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, ldwork);
+                mput_(work, (il - 1), w2_ld, w2_c, &w2_, &w2_o);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - ((il + ldwork) - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, ((il + ldwork) - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                dlaset(
+                    Some(Uplo::Upper),
+                    (m - 1),
+                    (m - 1),
+                    zero,
+                    zero,
+                    &mut w2_,
+                    ldwork,
+                );
+                mput_(work, ((il + ldwork) - 1), w2_ld, w2_c, &w2_, &w2_o);
+            }
+            ie = (il + (ldwork * m));
+            itauq = (ie + m);
+            itaup = (itauq + m);
+            nwork = (itaup + m);
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - (il - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, (il - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((m), (m)) - 1).max(1);
+                let mut w4_ = vwin(work, (ie - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((m), (m))).max(1);
+                let mut w6_ = vwin(work, (itauq - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = (imin((m), (m))).max(1);
+                let mut w8_ = vwin(work, (itaup - 1), w8_n);
+                let w8_o = w8_.clone();
+                let w10_n = ((lwork - nwork) + 1).max(1);
+                let mut w10_ = vwin(work, (nwork - 1), w10_n);
+                let w10_o = w10_.clone();
+                dgebrd(
+                    m, m, &mut w2_, ldwork, s, &mut w4_, &mut w6_, &mut w8_, &mut w10_,
+                )?;
+                info = 0;
+                mput_(work, (il - 1), w2_ld, w2_c, &w2_, &w2_o);
+                vput_(work, (ie - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itauq - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (itaup - 1), w8_n, &w8_, &w8_o);
+                vput_(work, (nwork - 1), w10_n, &w10_, &w10_o);
+            }
+            {
+                let w2_ld = (ldwork).max(1);
+                let w2_ = mwin(
+                    work,
+                    (il - 1),
+                    w2_ld,
+                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                );
+                let w4_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w6_n = ((lwork - nwork) + 1).max(1);
+                let mut w6_ = vwin(work, (nwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                dormbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::Transpose,
+                    m,
+                    nrhs,
+                    m,
+                    &w2_,
+                    ldwork,
+                    &w4_,
+                    b,
+                    ldb,
+                    &mut w6_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w6_n, &w6_, &w6_o);
+            }
+            {
+                let w2_n = ((m) - 1).max(1);
+                let mut w2_ = vwin(work, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
+                    + ((m) * (nrhs)))
+                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
+                    .max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let mut w6_ = vwin(iwork, 0, w6_n);
+                let w6_o = w6_.clone();
+                let t_ = dlalsd(
+                    Uplo::Upper,
+                    smlsiz,
+                    m,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(work, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(iwork, 0, w6_n, &w6_, &w6_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ld = (ldwork).max(1);
+                let w2_ = mwin(
+                    work,
+                    (il - 1),
+                    w2_ld,
+                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                );
+                let w4_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w6_n = ((lwork - nwork) + 1).max(1);
+                let mut w6_ = vwin(work, (nwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                dormbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    m,
+                    nrhs,
+                    m,
+                    &w2_,
+                    ldwork,
+                    &w4_,
+                    b,
+                    ldb,
+                    &mut w6_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w6_n, &w6_, &w6_o);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (ldb).max(1),
+                    (((b.len() as i32 - ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                        .max(1)
+                        + (ldb).max(1)
+                        - 1)
+                        / (ldb).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                );
+                let w2_o = w2_.clone();
+                dlaset(None, (n - m), nrhs, zero, zero, &mut w2_, ldb);
+                mput_(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                    &w2_,
+                    &w2_o,
+                );
+            }
+            nwork = (itau + m);
+            {
+                let w2_ = vwin(work, (itau - 1), work.len() as i32 - (itau - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                dormlq(
+                    Side::Left,
+                    Trans::Transpose,
+                    n,
+                    nrhs,
+                    m,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        } else {
+            ie = 1;
+            itauq = (ie + m);
+            itaup = (itauq + m);
+            nwork = (itaup + m);
+            {
+                let w2_n = (imin((m), (n)) - 1).max(1);
+                let mut w2_ = vwin(work, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((m), (n))).max(1);
+                let mut w4_ = vwin(work, (itauq - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((m), (n))).max(1);
+                let mut w6_ = vwin(work, (itaup - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = ((lwork - nwork) + 1).max(1);
+                let mut w8_ = vwin(work, (nwork - 1), w8_n);
+                let w8_o = w8_.clone();
+                dgebrd(m, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
+                info = 0;
+                vput_(work, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (itauq - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itaup - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (nwork - 1), w8_n, &w8_, &w8_o);
+            }
+            {
+                let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                dormbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::Transpose,
+                    m,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            {
+                let w2_n = ((m) - 1).max(1);
+                let mut w2_ = vwin(work, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
+                    + ((m) * (nrhs)))
+                    + (((smlsiz) + 1) * ((smlsiz) + 1)))
+                    .max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let mut w6_ = vwin(iwork, 0, w6_n);
+                let w6_o = w6_.clone();
+                let t_ = dlalsd(
+                    Uplo::Lower,
+                    smlsiz,
+                    m,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(work, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(iwork, 0, w6_n, &w6_, &w6_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                dormbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    n,
+                    nrhs,
+                    m,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        }
+        if (iascl == 1) {
+            {
+                dlascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (minmn).max(1),
+                    (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                dlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    smlnum,
+                    anrm,
+                    minmn,
+                    1,
+                    &mut w2_,
+                    minmn,
+                )?;
+                info = 0;
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+        } else if (iascl == 2) {
+            {
+                dlascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (minmn).max(1),
+                    (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                dlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    bignum,
+                    anrm,
+                    minmn,
+                    1,
+                    &mut w2_,
+                    minmn,
+                )?;
+                info = 0;
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+        }
+        if (ibscl == 1) {
+            {
+                dlascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+        } else if (ibscl == 2) {
+            {
+                dlascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+        }
+    }
+
+    work[1_i32] = fr(maxwrk);
+    iwork[1_i32] = liwork;
+    {
+        return Ok((rank, info));
+    }
+
+    Ok((rank, info))
+}
+
+/// Complex Single Precision implementation of `cgelsd`
+///
+/// # Errors
+///
+/// Returns an error when an argument is invalid.
+#[allow(
+    unused_variables,
+    unused_assignments,
+    unused_mut,
+    unused_parens,
+    unused_imports,
+    clippy::too_many_arguments,
+    clippy::cognitive_complexity,
+    clippy::needless_late_init,
+    unreachable_code
+)]
+pub fn cgelsd(
+    m: i32,
+    n: i32,
+    nrhs: i32,
+    mut a: &mut Fa<Complex<f32>>,
+    lda: i32,
+    mut b: &mut Fa<Complex<f32>>,
+    ldb: i32,
+    mut s: &mut Fa<f32>,
+    rcond: f32,
+    mut work: &mut Fa<Complex<f32>>,
+    mut rwork: &mut Fa<f32>,
+    mut iwork: &mut Fa<i32>,
+) -> Result<(i32, i32)> {
+    type R = f32;
+    type T = Complex<f32>;
+    let (zero, one) = (R::zero(), R::one());
+    let (czero, cone) = (T::zero(), T::one());
+    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let mut info: i32 = 0;
+    let mut lwork: i32 = 0;
+    let mut rank: i32 = 0;
+    let mut lquery: bool = false;
+    let mut iascl: i32 = 0;
+    let mut ibscl: i32 = 0;
+    let mut ie: i32 = 0;
+    let mut il: i32 = 0;
+    let mut itau: i32 = 0;
+    let mut itaup: i32 = 0;
+    let mut itauq: i32 = 0;
+    let mut ldwork: i32 = 0;
+    let mut liwork: i32 = 0;
+    let mut lrwork: i32 = 0;
+    let mut maxmn: i32 = 0;
+    let mut maxwrk: i32 = 0;
+    let mut minmn: i32 = 0;
+    let mut minwrk: i32 = 0;
+    let mut mm: i32 = 0;
+    let mut mnthr: i32 = 0;
+    let mut nlvl: i32 = 0;
+    let mut nrwork: i32 = 0;
+    let mut nwork: i32 = 0;
+    let mut smlsiz: i32 = 0;
+    let mut anrm: f32 = zero;
+    let mut bignum: f32 = zero;
+    let mut bnrm: f32 = zero;
+    let mut eps: f32 = zero;
+    let mut sfmin: f32 = zero;
+    let mut smlnum: f32 = zero;
+    lwork = work.len() as i32;
+    info = 0;
+    minmn = imin(m, n);
+    maxmn = imax(m, n);
+    lquery = (lwork == -(1));
+    if (m < 0) {
+        info = -(1);
+    } else if (n < 0) {
+        info = -(2);
+    } else if (nrhs < 0) {
+        info = -(3);
+    } else if (lda < imax(1, m)) {
+        info = -(5);
+    } else if (ldb < imax(1, maxmn)) {
+        info = -(7);
+    }
+    if (info == 0) {
+        minwrk = 1;
+        maxwrk = 1;
+        liwork = 1;
+        lrwork = 1;
+        if (minmn > 0) {
+            smlsiz = ilaenv(9, "CGELSD", " ", 0, 0, 0, 0);
+            mnthr = ilaenv(6, "CGELSD", " ", m, n, nrhs, -(1));
+            nlvl = imax(
+                (toi(((fr(minmn) / fr((smlsiz + 1))).ln() / (lit(2.0)).ln())) + 1),
+                0,
+            );
+            liwork = (((3 * minmn) * nlvl) + (11 * minmn));
+            mm = m;
+            if ((m >= n) && (m >= mnthr)) {
+                mm = n;
+                maxwrk = imax(maxwrk, (n * ilaenv(1, "CGEQRF", " ", m, n, -(1), -(1))));
+                maxwrk = imax(maxwrk, (nrhs * ilaenv(1, "CUNMQR", "LC", m, nrhs, n, -(1))));
+            }
+            if (m >= n) {
+                lrwork = (((((10 * n) + ((2 * n) * smlsiz)) + ((8 * n) * nlvl))
+                    + ((3 * smlsiz) * nrhs))
+                    + imax(
+                        ((smlsiz + 1) * (smlsiz + 1)),
+                        ((n * (1 + nrhs)) + (2 * nrhs)),
+                    ));
+                maxwrk = imax(
+                    maxwrk,
+                    ((2 * n) + ((mm + n) * ilaenv(1, "CGEBRD", " ", mm, n, -(1), -(1)))),
+                );
+                maxwrk = imax(
+                    maxwrk,
+                    ((2 * n) + (nrhs * ilaenv(1, "CUNMBR", "QLC", mm, nrhs, n, -(1)))),
+                );
+                maxwrk = imax(
+                    maxwrk,
+                    ((2 * n) + ((n - 1) * ilaenv(1, "CUNMBR", "PLN", n, nrhs, n, -(1)))),
+                );
+                maxwrk = imax(maxwrk, ((2 * n) + (n * nrhs)));
+                minwrk = imax(((2 * n) + mm), ((2 * n) + (n * nrhs)));
+            }
+            if (n > m) {
+                lrwork = (((((10 * m) + ((2 * m) * smlsiz)) + ((8 * m) * nlvl))
+                    + ((3 * smlsiz) * nrhs))
+                    + imax(
+                        ((smlsiz + 1) * (smlsiz + 1)),
+                        ((n * (1 + nrhs)) + (2 * nrhs)),
+                    ));
+                if (n >= mnthr) {
+                    maxwrk = (m + (m * ilaenv(1, "CGELQF", " ", m, n, -(1), -(1))));
+                    maxwrk = imax(
+                        maxwrk,
+                        (((m * m) + (4 * m))
+                            + ((2 * m) * ilaenv(1, "CGEBRD", " ", m, m, -(1), -(1)))),
+                    );
+                    maxwrk = imax(
+                        maxwrk,
+                        (((m * m) + (4 * m))
+                            + (nrhs * ilaenv(1, "CUNMBR", "QLC", m, nrhs, m, -(1)))),
+                    );
+                    maxwrk = imax(
+                        maxwrk,
+                        (((m * m) + (4 * m))
+                            + ((m - 1) * ilaenv(1, "CUNMLQ", "LC", n, nrhs, m, -(1)))),
+                    );
+                    if (nrhs > 1) {
+                        maxwrk = imax(maxwrk, (((m * m) + m) + (m * nrhs)));
+                    } else {
+                        maxwrk = imax(maxwrk, ((m * m) + (2 * m)));
+                    }
+                    maxwrk = imax(maxwrk, (((m * m) + (4 * m)) + (m * nrhs)));
+                    maxwrk = imax(
+                        maxwrk,
+                        (((4 * m) + (m * m))
+                            + imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m)))),
+                    );
+                } else {
+                    maxwrk = ((2 * m) + ((n + m) * ilaenv(1, "CGEBRD", " ", m, n, -(1), -(1))));
+                    maxwrk = imax(
+                        maxwrk,
+                        ((2 * m) + (nrhs * ilaenv(1, "CUNMBR", "QLC", m, nrhs, m, -(1)))),
+                    );
+                    maxwrk = imax(
+                        maxwrk,
+                        ((2 * m) + (m * ilaenv(1, "CUNMBR", "PLN", n, nrhs, m, -(1)))),
+                    );
+                    maxwrk = imax(maxwrk, ((2 * m) + (m * nrhs)));
+                }
+                minwrk = imax(((2 * m) + n), ((2 * m) + (m * nrhs)));
+            }
+        }
+        minwrk = imin(minwrk, maxwrk);
+        work[1_i32] = T::from_real({
+            let r_ = sroundup_lwork(maxwrk);
+            r_
+        });
+        iwork[1_i32] = liwork;
+        rwork[1_i32] = fr(lrwork);
+        if ((lwork < minwrk) && !(lquery)) {
+            info = -(12);
+        }
+    }
+    if (info != 0) {
+        return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+        {
+            return Ok((rank, info));
+        }
+    } else if lquery {
+        {
+            return Ok((rank, info));
+        }
+    }
+    if ((m == 0) || (n == 0)) {
+        rank = 0;
+        {
+            return Ok((rank, info));
+        }
+    }
+    eps = slamch(MachineParam::Precision);
+    sfmin = slamch(MachineParam::SafeMin);
+    smlnum = (sfmin / eps);
+    bignum = (one / smlnum);
+    anrm = {
+        let w2_n = (imax(1, lwork)).max(1);
+        let mut w2_ = vwin(rwork, 0, w2_n);
+        let w2_o = w2_.clone();
+        let r_ = clange(Norm::Max, m, n, a, lda, &mut w2_);
+        vput_(rwork, 0, w2_n, &w2_, &w2_o);
+        r_
+    };
+    iascl = 0;
+    'l10: {
+        if ((anrm > zero) && (anrm < smlnum)) {
+            {
+                clascl(MatrixType::General, 0, 0, anrm, smlnum, m, n, a, lda)?;
+                info = 0;
+            }
+            iascl = 1;
+        } else if (anrm > bignum) {
+            {
+                clascl(MatrixType::General, 0, 0, anrm, bignum, m, n, a, lda)?;
+                info = 0;
+            }
+            iascl = 2;
+        } else if (anrm == zero) {
+            {
+                claset(None, imax(m, n), nrhs, czero, czero, b, ldb);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (1).max(1),
+                    (((s.len() as i32 - 0).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                slaset(None, minmn, 1, zero, zero, &mut w2_, 1);
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+            rank = 0;
+            break 'l10;
+        }
+        bnrm = {
+            let w2_n = (imax(1, lwork)).max(1);
+            let mut w2_ = vwin(rwork, 0, w2_n);
+            let w2_o = w2_.clone();
+            let r_ = clange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
+            vput_(rwork, 0, w2_n, &w2_, &w2_o);
+            r_
+        };
+        ibscl = 0;
+        if ((bnrm > zero) && (bnrm < smlnum)) {
+            {
+                clascl(MatrixType::General, 0, 0, bnrm, smlnum, m, nrhs, b, ldb)?;
+                info = 0;
+            }
+            ibscl = 1;
+        } else if (bnrm > bignum) {
+            {
+                clascl(MatrixType::General, 0, 0, bnrm, bignum, m, nrhs, b, ldb)?;
+                info = 0;
+            }
+            ibscl = 2;
+        }
+        if (m < n) {
+            {
+                let (w2_ld, w2_c) = (
+                    (ldb).max(1),
+                    (((b.len() as i32 - ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                        .max(1)
+                        + (ldb).max(1)
+                        - 1)
+                        / (ldb).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                );
+                let w2_o = w2_.clone();
+                claset(None, (n - m), nrhs, czero, czero, &mut w2_, ldb);
+                mput_(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                    &w2_,
+                    &w2_o,
+                );
+            }
+        }
+        if (m >= n) {
+            mm = m;
+            if (m >= mnthr) {
+                mm = n;
+                itau = 1;
+                nwork = (itau + n);
+                {
+                    let w2_n = (imin((m), (n))).max(1);
+                    let mut w2_ = vwin(work, (itau - 1), w2_n);
+                    let w2_o = w2_.clone();
+                    let w4_n = ((lwork - nwork) + 1).max(1);
+                    let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                    let w4_o = w4_.clone();
+                    cgeqrf(m, n, a, lda, &mut w2_, &mut w4_)?;
+                    info = 0;
+                    vput_(work, (itau - 1), w2_n, &w2_, &w2_o);
+                    vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                }
+                {
+                    let w2_ = vwin(work, (itau - 1), work.len() as i32 - (itau - 1));
+                    let w4_n = ((lwork - nwork) + 1).max(1);
+                    let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                    let w4_o = w4_.clone();
+                    cunmqr(
+                        Side::Left,
+                        Trans::ConjugateTranspose,
+                        m,
+                        nrhs,
+                        n,
+                        a,
+                        lda,
+                        &w2_,
+                        b,
+                        ldb,
+                        &mut w4_,
+                    )?;
+                    info = 0;
+                    vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                }
+                if (n > 1) {
+                    {
+                        let (w2_ld, w2_c) = (
+                            (lda).max(1),
+                            (((a.len() as i32 - (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
+                                .max(1)
+                                + (lda).max(1)
+                                - 1)
+                                / (lda).max(1))
+                            .max(1),
+                        );
+                        let mut w2_ = mwin(
+                            a,
+                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            w2_ld,
+                            w2_c,
+                        );
+                        let w2_o = w2_.clone();
+                        claset(
+                            Some(Uplo::Lower),
+                            (n - 1),
+                            (n - 1),
+                            czero,
+                            czero,
+                            &mut w2_,
+                            lda,
+                        );
+                        mput_(
+                            a,
+                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            w2_ld,
+                            w2_c,
+                            &w2_,
+                            &w2_o,
+                        );
+                    }
+                }
+            }
+            itauq = 1;
+            itaup = (itauq + n);
+            nwork = (itaup + n);
+            ie = 1;
+            nrwork = (ie + n);
+            {
+                let w2_n = (imin((mm), (n)) - 1).max(1);
+                let mut w2_ = vwin(rwork, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((mm), (n))).max(1);
+                let mut w4_ = vwin(work, (itauq - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((mm), (n))).max(1);
+                let mut w6_ = vwin(work, (itaup - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = ((lwork - nwork) + 1).max(1);
+                let mut w8_ = vwin(work, (nwork - 1), w8_n);
+                let w8_o = w8_.clone();
+                cgebrd(mm, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
+                info = 0;
+                vput_(rwork, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (itauq - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itaup - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (nwork - 1), w8_n, &w8_, &w8_o);
+            }
+            {
+                let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                cunmbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::ConjugateTranspose,
+                    mm,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            {
+                let w2_n = ((n) - 1).max(1);
+                let mut w2_ = vwin(rwork, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = ((n) * (nrhs)).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = ((((9 * (n)) + ((2 * (n)) * (smlsiz))) + ((8 * (n)) * nlvl))
+                    + ((3 * (smlsiz)) * (nrhs)))
+                    .max(1);
+                let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = (((3 * (n)) * nlvl) + (11 * (n))).max(1);
+                let mut w8_ = vwin(iwork, 0, w8_n);
+                let w8_o = w8_.clone();
+                let t_ = clalsd(
+                    Uplo::Upper,
+                    smlsiz,
+                    n,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                    &mut w8_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(rwork, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(rwork, (nrwork - 1), w6_n, &w6_, &w6_o);
+                vput_(iwork, 0, w8_n, &w8_, &w8_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                cunmbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    n,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        } else if ((n >= mnthr)
+            && (lwork
+                >= (((4 * m) + (m * m)) + imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m))))))
+        {
+            ldwork = m;
+            if (lwork
+                >= imax(
+                    (((4 * m) + (m * lda))
+                        + imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m)))),
+                    (((m * lda) + m) + (m * nrhs)),
+                ))
+            {
+                ldwork = lda;
+            }
+            itau = 1;
+            nwork = (m + 1);
+            {
+                let w2_n = (imin((m), (n))).max(1);
+                let mut w2_ = vwin(work, (itau - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                cgelqf(m, n, a, lda, &mut w2_, &mut w4_)?;
+                info = 0;
+                vput_(work, (itau - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            il = nwork;
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - (il - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, (il - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                clacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, ldwork);
+                mput_(work, (il - 1), w2_ld, w2_c, &w2_, &w2_o);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - ((il + ldwork) - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, ((il + ldwork) - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                claset(
+                    Some(Uplo::Upper),
+                    (m - 1),
+                    (m - 1),
+                    czero,
+                    czero,
+                    &mut w2_,
+                    ldwork,
+                );
+                mput_(work, ((il + ldwork) - 1), w2_ld, w2_c, &w2_, &w2_o);
+            }
+            itauq = (il + (ldwork * m));
+            itaup = (itauq + m);
+            nwork = (itaup + m);
+            ie = 1;
+            nrwork = (ie + m);
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - (il - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, (il - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((m), (m)) - 1).max(1);
+                let mut w4_ = vwin(rwork, (ie - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((m), (m))).max(1);
+                let mut w6_ = vwin(work, (itauq - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = (imin((m), (m))).max(1);
+                let mut w8_ = vwin(work, (itaup - 1), w8_n);
+                let w8_o = w8_.clone();
+                let w10_n = ((lwork - nwork) + 1).max(1);
+                let mut w10_ = vwin(work, (nwork - 1), w10_n);
+                let w10_o = w10_.clone();
+                cgebrd(
+                    m, m, &mut w2_, ldwork, s, &mut w4_, &mut w6_, &mut w8_, &mut w10_,
+                )?;
+                info = 0;
+                mput_(work, (il - 1), w2_ld, w2_c, &w2_, &w2_o);
+                vput_(rwork, (ie - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itauq - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (itaup - 1), w8_n, &w8_, &w8_o);
+                vput_(work, (nwork - 1), w10_n, &w10_, &w10_o);
+            }
+            {
+                let w2_ld = (ldwork).max(1);
+                let w2_ = mwin(
+                    work,
+                    (il - 1),
+                    w2_ld,
+                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                );
+                let w4_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w6_n = ((lwork - nwork) + 1).max(1);
+                let mut w6_ = vwin(work, (nwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                cunmbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::ConjugateTranspose,
+                    m,
+                    nrhs,
+                    m,
+                    &w2_,
+                    ldwork,
+                    &w4_,
+                    b,
+                    ldb,
+                    &mut w6_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w6_n, &w6_, &w6_o);
+            }
+            {
+                let w2_n = ((m) - 1).max(1);
+                let mut w2_ = vwin(rwork, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = ((m) * (nrhs)).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = ((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
+                    + ((3 * (smlsiz)) * (nrhs)))
+                    .max(1);
+                let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let mut w8_ = vwin(iwork, 0, w8_n);
+                let w8_o = w8_.clone();
+                let t_ = clalsd(
+                    Uplo::Upper,
+                    smlsiz,
+                    m,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                    &mut w8_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(rwork, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(rwork, (nrwork - 1), w6_n, &w6_, &w6_o);
+                vput_(iwork, 0, w8_n, &w8_, &w8_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ld = (ldwork).max(1);
+                let w2_ = mwin(
+                    work,
+                    (il - 1),
+                    w2_ld,
+                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                );
+                let w4_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w6_n = ((lwork - nwork) + 1).max(1);
+                let mut w6_ = vwin(work, (nwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                cunmbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    m,
+                    nrhs,
+                    m,
+                    &w2_,
+                    ldwork,
+                    &w4_,
+                    b,
+                    ldb,
+                    &mut w6_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w6_n, &w6_, &w6_o);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (ldb).max(1),
+                    (((b.len() as i32 - ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                        .max(1)
+                        + (ldb).max(1)
+                        - 1)
+                        / (ldb).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                );
+                let w2_o = w2_.clone();
+                claset(None, (n - m), nrhs, czero, czero, &mut w2_, ldb);
+                mput_(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                    &w2_,
+                    &w2_o,
+                );
+            }
+            nwork = (itau + m);
+            {
+                let w2_ = vwin(work, (itau - 1), work.len() as i32 - (itau - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                cunmlq(
+                    Side::Left,
+                    Trans::ConjugateTranspose,
+                    n,
+                    nrhs,
+                    m,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        } else {
+            itauq = 1;
+            itaup = (itauq + m);
+            nwork = (itaup + m);
+            ie = 1;
+            nrwork = (ie + m);
+            {
+                let w2_n = (imin((m), (n)) - 1).max(1);
+                let mut w2_ = vwin(rwork, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((m), (n))).max(1);
+                let mut w4_ = vwin(work, (itauq - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((m), (n))).max(1);
+                let mut w6_ = vwin(work, (itaup - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = ((lwork - nwork) + 1).max(1);
+                let mut w8_ = vwin(work, (nwork - 1), w8_n);
+                let w8_o = w8_.clone();
+                cgebrd(m, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
+                info = 0;
+                vput_(rwork, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (itauq - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itaup - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (nwork - 1), w8_n, &w8_, &w8_o);
+            }
+            {
+                let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                cunmbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::ConjugateTranspose,
+                    m,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            {
+                let w2_n = ((m) - 1).max(1);
+                let mut w2_ = vwin(rwork, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = ((m) * (nrhs)).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = ((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
+                    + ((3 * (smlsiz)) * (nrhs)))
+                    .max(1);
+                let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let mut w8_ = vwin(iwork, 0, w8_n);
+                let w8_o = w8_.clone();
+                let t_ = clalsd(
+                    Uplo::Lower,
+                    smlsiz,
+                    m,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                    &mut w8_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(rwork, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(rwork, (nrwork - 1), w6_n, &w6_, &w6_o);
+                vput_(iwork, 0, w8_n, &w8_, &w8_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                cunmbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    n,
+                    nrhs,
+                    m,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        }
+        if (iascl == 1) {
+            {
+                clascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (minmn).max(1),
+                    (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                slascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    smlnum,
+                    anrm,
+                    minmn,
+                    1,
+                    &mut w2_,
+                    minmn,
+                )?;
+                info = 0;
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+        } else if (iascl == 2) {
+            {
+                clascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (minmn).max(1),
+                    (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                slascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    bignum,
+                    anrm,
+                    minmn,
+                    1,
+                    &mut w2_,
+                    minmn,
+                )?;
+                info = 0;
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+        }
+        if (ibscl == 1) {
+            {
+                clascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+        } else if (ibscl == 2) {
+            {
+                clascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+        }
+    }
+
+    work[1_i32] = T::from_real({
+        let r_ = sroundup_lwork(maxwrk);
+        r_
+    });
+    iwork[1_i32] = liwork;
+    rwork[1_i32] = fr(lrwork);
+    {
+        return Ok((rank, info));
+    }
+
+    Ok((rank, info))
+}
+
+/// Complex Double Precision implementation of `zgelsd`
+///
+/// # Errors
+///
+/// Returns an error when an argument is invalid.
+#[allow(
+    unused_variables,
+    unused_assignments,
+    unused_mut,
+    unused_parens,
+    unused_imports,
+    clippy::too_many_arguments,
+    clippy::cognitive_complexity,
+    clippy::needless_late_init,
+    unreachable_code
+)]
+pub fn zgelsd(
+    m: i32,
+    n: i32,
+    nrhs: i32,
+    mut a: &mut Fa<Complex<f64>>,
+    lda: i32,
+    mut b: &mut Fa<Complex<f64>>,
+    ldb: i32,
+    mut s: &mut Fa<f64>,
+    rcond: f64,
+    mut work: &mut Fa<Complex<f64>>,
+    mut rwork: &mut Fa<f64>,
+    mut iwork: &mut Fa<i32>,
+) -> Result<(i32, i32)> {
+    type R = f64;
+    type T = Complex<f64>;
+    let (zero, one) = (R::zero(), R::one());
+    let (czero, cone) = (T::zero(), T::one());
+    let fr = |v: i32| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let lit = |v: f64| -> R { <R as num::NumCast>::from(v).unwrap_or(zero) };
+    let mut info: i32 = 0;
+    let mut lwork: i32 = 0;
+    let mut rank: i32 = 0;
+    let mut lquery: bool = false;
+    let mut iascl: i32 = 0;
+    let mut ibscl: i32 = 0;
+    let mut ie: i32 = 0;
+    let mut il: i32 = 0;
+    let mut itau: i32 = 0;
+    let mut itaup: i32 = 0;
+    let mut itauq: i32 = 0;
+    let mut ldwork: i32 = 0;
+    let mut liwork: i32 = 0;
+    let mut lrwork: i32 = 0;
+    let mut maxmn: i32 = 0;
+    let mut maxwrk: i32 = 0;
+    let mut minmn: i32 = 0;
+    let mut minwrk: i32 = 0;
+    let mut mm: i32 = 0;
+    let mut mnthr: i32 = 0;
+    let mut nlvl: i32 = 0;
+    let mut nrwork: i32 = 0;
+    let mut nwork: i32 = 0;
+    let mut smlsiz: i32 = 0;
+    let mut anrm: f64 = zero;
+    let mut bignum: f64 = zero;
+    let mut bnrm: f64 = zero;
+    let mut eps: f64 = zero;
+    let mut sfmin: f64 = zero;
+    let mut smlnum: f64 = zero;
+    lwork = work.len() as i32;
+    info = 0;
+    minmn = imin(m, n);
+    maxmn = imax(m, n);
+    lquery = (lwork == -(1));
+    if (m < 0) {
+        info = -(1);
+    } else if (n < 0) {
+        info = -(2);
+    } else if (nrhs < 0) {
+        info = -(3);
+    } else if (lda < imax(1, m)) {
+        info = -(5);
+    } else if (ldb < imax(1, maxmn)) {
+        info = -(7);
+    }
+    if (info == 0) {
+        minwrk = 1;
+        maxwrk = 1;
+        liwork = 1;
+        lrwork = 1;
+        if (minmn > 0) {
+            smlsiz = ilaenv(9, "ZGELSD", " ", 0, 0, 0, 0);
+            mnthr = ilaenv(6, "ZGELSD", " ", m, n, nrhs, -(1));
+            nlvl = imax(
+                (toi(((fr(minmn) / fr((smlsiz + 1))).ln() / (lit(2.0)).ln())) + 1),
+                0,
+            );
+            liwork = (((3 * minmn) * nlvl) + (11 * minmn));
+            mm = m;
+            if ((m >= n) && (m >= mnthr)) {
+                mm = n;
+                maxwrk = imax(maxwrk, (n * ilaenv(1, "ZGEQRF", " ", m, n, -(1), -(1))));
+                maxwrk = imax(maxwrk, (nrhs * ilaenv(1, "ZUNMQR", "LC", m, nrhs, n, -(1))));
+            }
+            if (m >= n) {
+                lrwork = (((((10 * n) + ((2 * n) * smlsiz)) + ((8 * n) * nlvl))
+                    + ((3 * smlsiz) * nrhs))
+                    + imax(
+                        ((smlsiz + 1) * (smlsiz + 1)),
+                        ((n * (1 + nrhs)) + (2 * nrhs)),
+                    ));
+                maxwrk = imax(
+                    maxwrk,
+                    ((2 * n) + ((mm + n) * ilaenv(1, "ZGEBRD", " ", mm, n, -(1), -(1)))),
+                );
+                maxwrk = imax(
+                    maxwrk,
+                    ((2 * n) + (nrhs * ilaenv(1, "ZUNMBR", "QLC", mm, nrhs, n, -(1)))),
+                );
+                maxwrk = imax(
+                    maxwrk,
+                    ((2 * n) + ((n - 1) * ilaenv(1, "ZUNMBR", "PLN", n, nrhs, n, -(1)))),
+                );
+                maxwrk = imax(maxwrk, ((2 * n) + (n * nrhs)));
+                minwrk = imax(((2 * n) + mm), ((2 * n) + (n * nrhs)));
+            }
+            if (n > m) {
+                lrwork = (((((10 * m) + ((2 * m) * smlsiz)) + ((8 * m) * nlvl))
+                    + ((3 * smlsiz) * nrhs))
+                    + imax(
+                        ((smlsiz + 1) * (smlsiz + 1)),
+                        ((n * (1 + nrhs)) + (2 * nrhs)),
+                    ));
+                if (n >= mnthr) {
+                    maxwrk = (m + (m * ilaenv(1, "ZGELQF", " ", m, n, -(1), -(1))));
+                    maxwrk = imax(
+                        maxwrk,
+                        (((m * m) + (4 * m))
+                            + ((2 * m) * ilaenv(1, "ZGEBRD", " ", m, m, -(1), -(1)))),
+                    );
+                    maxwrk = imax(
+                        maxwrk,
+                        (((m * m) + (4 * m))
+                            + (nrhs * ilaenv(1, "ZUNMBR", "QLC", m, nrhs, m, -(1)))),
+                    );
+                    maxwrk = imax(
+                        maxwrk,
+                        (((m * m) + (4 * m))
+                            + ((m - 1) * ilaenv(1, "ZUNMLQ", "LC", n, nrhs, m, -(1)))),
+                    );
+                    if (nrhs > 1) {
+                        maxwrk = imax(maxwrk, (((m * m) + m) + (m * nrhs)));
+                    } else {
+                        maxwrk = imax(maxwrk, ((m * m) + (2 * m)));
+                    }
+                    maxwrk = imax(maxwrk, (((m * m) + (4 * m)) + (m * nrhs)));
+                    maxwrk = imax(
+                        maxwrk,
+                        (((4 * m) + (m * m))
+                            + imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m)))),
+                    );
+                } else {
+                    maxwrk = ((2 * m) + ((n + m) * ilaenv(1, "ZGEBRD", " ", m, n, -(1), -(1))));
+                    maxwrk = imax(
+                        maxwrk,
+                        ((2 * m) + (nrhs * ilaenv(1, "ZUNMBR", "QLC", m, nrhs, m, -(1)))),
+                    );
+                    maxwrk = imax(
+                        maxwrk,
+                        ((2 * m) + (m * ilaenv(1, "ZUNMBR", "PLN", n, nrhs, m, -(1)))),
+                    );
+                    maxwrk = imax(maxwrk, ((2 * m) + (m * nrhs)));
+                }
+                minwrk = imax(((2 * m) + n), ((2 * m) + (m * nrhs)));
+            }
+        }
+        minwrk = imin(minwrk, maxwrk);
+        work[1_i32] = T::from_real(fr(maxwrk));
+        iwork[1_i32] = liwork;
+        rwork[1_i32] = fr(lrwork);
+        if ((lwork < minwrk) && !(lquery)) {
+            info = -(12);
+        }
+    }
+    if (info != 0) {
+        return Err(LapackError::invalid_argument(-(info), "invalid argument"));
+        {
+            return Ok((rank, info));
+        }
+    } else if lquery {
+        {
+            return Ok((rank, info));
+        }
+    }
+    if ((m == 0) || (n == 0)) {
+        rank = 0;
+        {
+            return Ok((rank, info));
+        }
+    }
+    eps = dlamch(MachineParam::Precision);
+    sfmin = dlamch(MachineParam::SafeMin);
+    smlnum = (sfmin / eps);
+    bignum = (one / smlnum);
+    anrm = {
+        let w2_n = (imax(1, lwork)).max(1);
+        let mut w2_ = vwin(rwork, 0, w2_n);
+        let w2_o = w2_.clone();
+        let r_ = zlange(Norm::Max, m, n, a, lda, &mut w2_);
+        vput_(rwork, 0, w2_n, &w2_, &w2_o);
+        r_
+    };
+    iascl = 0;
+    'l10: {
+        if ((anrm > zero) && (anrm < smlnum)) {
+            {
+                zlascl(MatrixType::General, 0, 0, anrm, smlnum, m, n, a, lda)?;
+                info = 0;
+            }
+            iascl = 1;
+        } else if (anrm > bignum) {
+            {
+                zlascl(MatrixType::General, 0, 0, anrm, bignum, m, n, a, lda)?;
+                info = 0;
+            }
+            iascl = 2;
+        } else if (anrm == zero) {
+            {
+                zlaset(None, imax(m, n), nrhs, czero, czero, b, ldb);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (1).max(1),
+                    (((s.len() as i32 - 0).max(1) + (1).max(1) - 1) / (1).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                dlaset(None, minmn, 1, zero, zero, &mut w2_, 1);
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+            rank = 0;
+            break 'l10;
+        }
+        bnrm = {
+            let w2_n = (imax(1, lwork)).max(1);
+            let mut w2_ = vwin(rwork, 0, w2_n);
+            let w2_o = w2_.clone();
+            let r_ = zlange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
+            vput_(rwork, 0, w2_n, &w2_, &w2_o);
+            r_
+        };
+        ibscl = 0;
+        if ((bnrm > zero) && (bnrm < smlnum)) {
+            {
+                zlascl(MatrixType::General, 0, 0, bnrm, smlnum, m, nrhs, b, ldb)?;
+                info = 0;
+            }
+            ibscl = 1;
+        } else if (bnrm > bignum) {
+            {
+                zlascl(MatrixType::General, 0, 0, bnrm, bignum, m, nrhs, b, ldb)?;
+                info = 0;
+            }
+            ibscl = 2;
+        }
+        if (m < n) {
+            {
+                let (w2_ld, w2_c) = (
+                    (ldb).max(1),
+                    (((b.len() as i32 - ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                        .max(1)
+                        + (ldb).max(1)
+                        - 1)
+                        / (ldb).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                );
+                let w2_o = w2_.clone();
+                zlaset(None, (n - m), nrhs, czero, czero, &mut w2_, ldb);
+                mput_(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                    &w2_,
+                    &w2_o,
+                );
+            }
+        }
+        if (m >= n) {
+            mm = m;
+            if (m >= mnthr) {
+                mm = n;
+                itau = 1;
+                nwork = (itau + n);
+                {
+                    let w2_n = (imin((m), (n))).max(1);
+                    let mut w2_ = vwin(work, (itau - 1), w2_n);
+                    let w2_o = w2_.clone();
+                    let w4_n = ((lwork - nwork) + 1).max(1);
+                    let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                    let w4_o = w4_.clone();
+                    zgeqrf(m, n, a, lda, &mut w2_, &mut w4_)?;
+                    info = 0;
+                    vput_(work, (itau - 1), w2_n, &w2_, &w2_o);
+                    vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                }
+                {
+                    let w2_ = vwin(work, (itau - 1), work.len() as i32 - (itau - 1));
+                    let w4_n = ((lwork - nwork) + 1).max(1);
+                    let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                    let w4_o = w4_.clone();
+                    zunmqr(
+                        Side::Left,
+                        Trans::ConjugateTranspose,
+                        m,
+                        nrhs,
+                        n,
+                        a,
+                        lda,
+                        &w2_,
+                        b,
+                        ldb,
+                        &mut w4_,
+                    )?;
+                    info = 0;
+                    vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                }
+                if (n > 1) {
+                    {
+                        let (w2_ld, w2_c) = (
+                            (lda).max(1),
+                            (((a.len() as i32 - (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
+                                .max(1)
+                                + (lda).max(1)
+                                - 1)
+                                / (lda).max(1))
+                            .max(1),
+                        );
+                        let mut w2_ = mwin(
+                            a,
+                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            w2_ld,
+                            w2_c,
+                        );
+                        let w2_o = w2_.clone();
+                        zlaset(
+                            Some(Uplo::Lower),
+                            (n - 1),
+                            (n - 1),
+                            czero,
+                            czero,
+                            &mut w2_,
+                            lda,
+                        );
+                        mput_(
+                            a,
+                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                            w2_ld,
+                            w2_c,
+                            &w2_,
+                            &w2_o,
+                        );
+                    }
+                }
+            }
+            itauq = 1;
+            itaup = (itauq + n);
+            nwork = (itaup + n);
+            ie = 1;
+            nrwork = (ie + n);
+            {
+                let w2_n = (imin((mm), (n)) - 1).max(1);
+                let mut w2_ = vwin(rwork, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((mm), (n))).max(1);
+                let mut w4_ = vwin(work, (itauq - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((mm), (n))).max(1);
+                let mut w6_ = vwin(work, (itaup - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = ((lwork - nwork) + 1).max(1);
+                let mut w8_ = vwin(work, (nwork - 1), w8_n);
+                let w8_o = w8_.clone();
+                zgebrd(mm, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
+                info = 0;
+                vput_(rwork, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (itauq - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itaup - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (nwork - 1), w8_n, &w8_, &w8_o);
+            }
+            {
+                let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                zunmbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::ConjugateTranspose,
+                    mm,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            {
+                let w2_n = ((n) - 1).max(1);
+                let mut w2_ = vwin(rwork, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = ((n) * (nrhs)).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = ((((9 * (n)) + ((2 * (n)) * (smlsiz))) + ((8 * (n)) * nlvl))
+                    + ((3 * (smlsiz)) * (nrhs)))
+                    .max(1);
+                let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = (((3 * (n)) * nlvl) + (11 * (n))).max(1);
+                let mut w8_ = vwin(iwork, 0, w8_n);
+                let w8_o = w8_.clone();
+                let t_ = zlalsd(
+                    Uplo::Upper,
+                    smlsiz,
+                    n,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                    &mut w8_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(rwork, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(rwork, (nrwork - 1), w6_n, &w6_, &w6_o);
+                vput_(iwork, 0, w8_n, &w8_, &w8_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                zunmbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    n,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        } else if ((n >= mnthr)
+            && (lwork
+                >= (((4 * m) + (m * m)) + imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m))))))
+        {
+            ldwork = m;
+            if (lwork
+                >= imax(
+                    (((4 * m) + (m * lda))
+                        + imax(imax(imax(m, ((2 * m) - 4)), nrhs), (n - (3 * m)))),
+                    (((m * lda) + m) + (m * nrhs)),
+                ))
+            {
+                ldwork = lda;
+            }
+            itau = 1;
+            nwork = (m + 1);
+            {
+                let w2_n = (imin((m), (n))).max(1);
+                let mut w2_ = vwin(work, (itau - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                zgelqf(m, n, a, lda, &mut w2_, &mut w4_)?;
+                info = 0;
+                vput_(work, (itau - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            il = nwork;
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - (il - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, (il - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                zlacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, ldwork);
+                mput_(work, (il - 1), w2_ld, w2_c, &w2_, &w2_o);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - ((il + ldwork) - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, ((il + ldwork) - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                zlaset(
+                    Some(Uplo::Upper),
+                    (m - 1),
+                    (m - 1),
+                    czero,
+                    czero,
+                    &mut w2_,
+                    ldwork,
+                );
+                mput_(work, ((il + ldwork) - 1), w2_ld, w2_c, &w2_, &w2_o);
+            }
+            itauq = (il + (ldwork * m));
+            itaup = (itauq + m);
+            nwork = (itaup + m);
+            ie = 1;
+            nrwork = (ie + m);
+            {
+                let (w2_ld, w2_c) = (
+                    (ldwork).max(1),
+                    (((work.len() as i32 - (il - 1)).max(1) + (ldwork).max(1) - 1)
+                        / (ldwork).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(work, (il - 1), w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((m), (m)) - 1).max(1);
+                let mut w4_ = vwin(rwork, (ie - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((m), (m))).max(1);
+                let mut w6_ = vwin(work, (itauq - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = (imin((m), (m))).max(1);
+                let mut w8_ = vwin(work, (itaup - 1), w8_n);
+                let w8_o = w8_.clone();
+                let w10_n = ((lwork - nwork) + 1).max(1);
+                let mut w10_ = vwin(work, (nwork - 1), w10_n);
+                let w10_o = w10_.clone();
+                zgebrd(
+                    m, m, &mut w2_, ldwork, s, &mut w4_, &mut w6_, &mut w8_, &mut w10_,
+                )?;
+                info = 0;
+                mput_(work, (il - 1), w2_ld, w2_c, &w2_, &w2_o);
+                vput_(rwork, (ie - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itauq - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (itaup - 1), w8_n, &w8_, &w8_o);
+                vput_(work, (nwork - 1), w10_n, &w10_, &w10_o);
+            }
+            {
+                let w2_ld = (ldwork).max(1);
+                let w2_ = mwin(
+                    work,
+                    (il - 1),
+                    w2_ld,
+                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                );
+                let w4_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w6_n = ((lwork - nwork) + 1).max(1);
+                let mut w6_ = vwin(work, (nwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                zunmbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::ConjugateTranspose,
+                    m,
+                    nrhs,
+                    m,
+                    &w2_,
+                    ldwork,
+                    &w4_,
+                    b,
+                    ldb,
+                    &mut w6_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w6_n, &w6_, &w6_o);
+            }
+            {
+                let w2_n = ((m) - 1).max(1);
+                let mut w2_ = vwin(rwork, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = ((m) * (nrhs)).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = ((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
+                    + ((3 * (smlsiz)) * (nrhs)))
+                    .max(1);
+                let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let mut w8_ = vwin(iwork, 0, w8_n);
+                let w8_o = w8_.clone();
+                let t_ = zlalsd(
+                    Uplo::Upper,
+                    smlsiz,
+                    m,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                    &mut w8_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(rwork, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(rwork, (nrwork - 1), w6_n, &w6_, &w6_o);
+                vput_(iwork, 0, w8_n, &w8_, &w8_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ld = (ldwork).max(1);
+                let w2_ = mwin(
+                    work,
+                    (il - 1),
+                    w2_ld,
+                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                );
+                let w4_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w6_n = ((lwork - nwork) + 1).max(1);
+                let mut w6_ = vwin(work, (nwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                zunmbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    m,
+                    nrhs,
+                    m,
+                    &w2_,
+                    ldwork,
+                    &w4_,
+                    b,
+                    ldb,
+                    &mut w6_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w6_n, &w6_, &w6_o);
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (ldb).max(1),
+                    (((b.len() as i32 - ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)))
+                        .max(1)
+                        + (ldb).max(1)
+                        - 1)
+                        / (ldb).max(1))
+                    .max(1),
+                );
+                let mut w2_ = mwin(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                );
+                let w2_o = w2_.clone();
+                zlaset(None, (n - m), nrhs, czero, czero, &mut w2_, ldb);
+                mput_(
+                    b,
+                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    w2_ld,
+                    w2_c,
+                    &w2_,
+                    &w2_o,
+                );
+            }
+            nwork = (itau + m);
+            {
+                let w2_ = vwin(work, (itau - 1), work.len() as i32 - (itau - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                zunmlq(
+                    Side::Left,
+                    Trans::ConjugateTranspose,
+                    n,
+                    nrhs,
+                    m,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        } else {
+            itauq = 1;
+            itaup = (itauq + m);
+            nwork = (itaup + m);
+            ie = 1;
+            nrwork = (ie + m);
+            {
+                let w2_n = (imin((m), (n)) - 1).max(1);
+                let mut w2_ = vwin(rwork, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = (imin((m), (n))).max(1);
+                let mut w4_ = vwin(work, (itauq - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = (imin((m), (n))).max(1);
+                let mut w6_ = vwin(work, (itaup - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = ((lwork - nwork) + 1).max(1);
+                let mut w8_ = vwin(work, (nwork - 1), w8_n);
+                let w8_o = w8_.clone();
+                zgebrd(m, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
+                info = 0;
+                vput_(rwork, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (itauq - 1), w4_n, &w4_, &w4_o);
+                vput_(work, (itaup - 1), w6_n, &w6_, &w6_o);
+                vput_(work, (nwork - 1), w8_n, &w8_, &w8_o);
+            }
+            {
+                let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                zunmbr(
+                    Vect::Q,
+                    Side::Left,
+                    Trans::ConjugateTranspose,
+                    m,
+                    nrhs,
+                    n,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+            {
+                let w2_n = ((m) - 1).max(1);
+                let mut w2_ = vwin(rwork, (ie - 1), w2_n);
+                let w2_o = w2_.clone();
+                let w4_n = ((m) * (nrhs)).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                let w6_n = ((((9 * (m)) + ((2 * (m)) * (smlsiz))) + ((8 * (m)) * nlvl))
+                    + ((3 * (smlsiz)) * (nrhs)))
+                    .max(1);
+                let mut w6_ = vwin(rwork, (nrwork - 1), w6_n);
+                let w6_o = w6_.clone();
+                let w8_n = (((3 * (m)) * nlvl) + (11 * (m))).max(1);
+                let mut w8_ = vwin(iwork, 0, w8_n);
+                let w8_o = w8_.clone();
+                let t_ = zlalsd(
+                    Uplo::Lower,
+                    smlsiz,
+                    m,
+                    nrhs,
+                    s,
+                    &mut w2_,
+                    b,
+                    ldb,
+                    rcond,
+                    &mut w4_,
+                    &mut w6_,
+                    &mut w8_,
+                )?;
+                rank = t_.0;
+                info = t_.1;
+                vput_(rwork, (ie - 1), w2_n, &w2_, &w2_o);
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+                vput_(rwork, (nrwork - 1), w6_n, &w6_, &w6_o);
+                vput_(iwork, 0, w8_n, &w8_, &w8_o);
+            }
+            if (info != 0) {
+                break 'l10;
+            }
+            {
+                let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
+                let w4_n = ((lwork - nwork) + 1).max(1);
+                let mut w4_ = vwin(work, (nwork - 1), w4_n);
+                let w4_o = w4_.clone();
+                zunmbr(
+                    Vect::P,
+                    Side::Left,
+                    Trans::NoTranspose,
+                    n,
+                    nrhs,
+                    m,
+                    a,
+                    lda,
+                    &w2_,
+                    b,
+                    ldb,
+                    &mut w4_,
+                )?;
+                info = 0;
+                vput_(work, (nwork - 1), w4_n, &w4_, &w4_o);
+            }
+        }
+        if (iascl == 1) {
+            {
+                zlascl(MatrixType::General, 0, 0, anrm, smlnum, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (minmn).max(1),
+                    (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                dlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    smlnum,
+                    anrm,
+                    minmn,
+                    1,
+                    &mut w2_,
+                    minmn,
+                )?;
+                info = 0;
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+        } else if (iascl == 2) {
+            {
+                zlascl(MatrixType::General, 0, 0, anrm, bignum, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+            {
+                let (w2_ld, w2_c) = (
+                    (minmn).max(1),
+                    (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
+                );
+                let mut w2_ = mwin(s, 0, w2_ld, w2_c);
+                let w2_o = w2_.clone();
+                dlascl(
+                    MatrixType::General,
+                    0,
+                    0,
+                    bignum,
+                    anrm,
+                    minmn,
+                    1,
+                    &mut w2_,
+                    minmn,
+                )?;
+                info = 0;
+                mput_(s, 0, w2_ld, w2_c, &w2_, &w2_o);
+            }
+        }
+        if (ibscl == 1) {
+            {
+                zlascl(MatrixType::General, 0, 0, smlnum, bnrm, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+        } else if (ibscl == 2) {
+            {
+                zlascl(MatrixType::General, 0, 0, bignum, bnrm, n, nrhs, b, ldb)?;
+                info = 0;
+            }
+        }
+    }
+
+    work[1_i32] = T::from_real(fr(maxwrk));
+    iwork[1_i32] = liwork;
+    rwork[1_i32] = fr(lrwork);
+    {
+        return Ok((rank, info));
+    }
+
+    Ok((rank, info))
+}

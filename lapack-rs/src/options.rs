@@ -256,6 +256,113 @@ pub enum Compz {
     Identity,
 }
 
+/// Whether a band-to-tridiagonal reduction (`sbtrd`, `hbtrd`) forms or
+/// updates the orthogonal/unitary matrix `Q`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BandVect {
+    /// Do not form `Q` (`'N'`).
+    NoQ,
+    /// Form `Q` from the identity (`'V'`).
+    Form,
+    /// Update the matrix `Q` supplied on entry (`'U'`).
+    Update,
+}
+
+impl BandVect {
+    /// The reference LAPACK character.
+    #[must_use]
+    pub const fn to_char(self) -> char {
+        match self {
+            Self::NoQ => 'N',
+            Self::Form => 'V',
+            Self::Update => 'U',
+        }
+    }
+}
+
+/// How a generalized SVD routine (`ggsvd3`, `ggsvp3`, `tgsja`) treats one of
+/// its orthogonal/unitary matrices `U`, `V`, `Q`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum GsvdVec {
+    /// The matrix is not computed (`'N'`).
+    None,
+    /// The matrix is computed (`'U'`, `'V'` or `'Q'`); `tgsja` updates the
+    /// matrix supplied on entry.
+    Compute,
+    /// The matrix is initialized to the identity first (`'I'`, `tgsja` only).
+    Identity,
+}
+
+/// The sign convention of a CS decomposition (`orbdb`, `orcsd`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Signs {
+    /// The upper-right block is made nonpositive (`'D'`).
+    Default,
+    /// The lower-left block is made nonpositive (`'O'`).
+    Other,
+}
+
+impl Signs {
+    /// The reference LAPACK character.
+    #[must_use]
+    pub const fn to_char(self) -> char {
+        match self {
+            Self::Default => 'D',
+            Self::Other => 'O',
+        }
+    }
+}
+
+/// Which orthogonal/unitary transformations a band bidiagonal reduction
+/// (`gbbrd`) forms.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BidiagVect {
+    /// Neither `Q` nor `Pᴴ` (`'N'`).
+    None,
+    /// `Q` only (`'Q'`).
+    Q,
+    /// `Pᴴ` only (`'P'`).
+    P,
+    /// Both (`'B'`).
+    Both,
+}
+
+impl BidiagVect {
+    /// The reference LAPACK character.
+    #[must_use]
+    pub const fn to_char(self) -> char {
+        match self {
+            Self::None => 'N',
+            Self::Q => 'Q',
+            Self::P => 'P',
+            Self::Both => 'B',
+        }
+    }
+}
+
+/// Which quantity `disna` computes reciprocal condition numbers for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DisnaJob {
+    /// Eigenvectors of a symmetric/Hermitian matrix (`'E'`).
+    Eigen,
+    /// Left singular vectors (`'L'`).
+    Left,
+    /// Right singular vectors (`'R'`).
+    Right,
+}
+
+impl DisnaJob {
+    /// The reference LAPACK character.
+    #[must_use]
+    pub const fn to_char(self) -> char {
+        match self {
+            Self::Eigen => 'E',
+            Self::Left => 'L',
+            Self::Right => 'R',
+        }
+    }
+}
+
 /// Whether a symmetric/Hermitian eigensolver (`syev`, `heev`, ...) computes
 /// eigenvectors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

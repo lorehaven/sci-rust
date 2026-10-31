@@ -1076,6 +1076,7 @@ pub mod bdsdc;
 /// larcm implementation
 pub mod larcm;
 
+pub mod disna;
 /// geqp3rk (truncated QR with column pivoting)
 pub mod geqp3rk;
 /// laein (inverse iteration for one Hessenberg eigenvector)
@@ -1092,3 +1093,102 @@ pub mod laqp2rk;
 pub mod laqp3rk;
 /// larmm (overflow-avoiding scale factor)
 pub mod larmm;
+/// opgtr / upgtr (generate Q from packed tridiagonal reduction)
+pub mod opgtr;
+/// opmtr / upmtr (apply Q from packed tridiagonal reduction)
+pub mod opmtr;
+/// pbstf (split Cholesky factorization of a band matrix)
+pub mod pbstf;
+/// pteqr (positive definite tridiagonal eigenproblem)
+pub mod pteqr;
+/// sbev / sbevd / sbevx and Hermitian forms (band eigenproblems)
+pub mod sbev;
+/// sbgst / hbgst (reduction of a banded generalized eigenproblem)
+pub mod sbgst;
+/// sbgv / sbgvd / sbgvx and Hermitian forms (banded generalized eigenproblems)
+pub mod sbgv;
+/// sbtrd / hbtrd (band tridiagonal reduction)
+pub mod sbtrd;
+/// spev / spevd / spevx and Hermitian forms (packed eigenproblems)
+pub mod spev;
+/// spgst / hpgst (reduction of a packed generalized eigenproblem)
+pub mod spgst;
+/// spgv / spgvd / spgvx and Hermitian forms (packed generalized eigenproblems)
+pub mod spgv;
+/// sptrd / hptrd (packed tridiagonal reduction)
+pub mod sptrd;
+/// stev / stevd (tridiagonal eigenproblems)
+pub mod stev;
+
+/// ggqrf and ggrqf (generalized QR and RQ factorizations)
+pub mod ggqrf;
+
+/// gglse and ggglm (constrained least squares, Gauss-Markov)
+pub mod gglse;
+
+/// gelsy (least squares by complete orthogonal factorization)
+pub mod gelsy;
+
+/// gelss (least squares by SVD)
+pub mod gelss;
+
+/// gelst (least squares by blocked QR or LQ)
+pub mod gelst;
+
+/// lals0, lalsa and lalsd (divide-and-conquer least squares kernels)
+pub mod lals;
+
+/// gelsd (least squares by divide-and-conquer SVD)
+pub mod gelsd;
+
+/// gbbrd (band matrix to bidiagonal form)
+pub mod gbbrd;
+
+/// orbdb, bbcsd, orcsd and the unitary forms (CS decomposition)
+pub mod csd;
+
+/// dsgesv, dsposv, zcgesv and zcposv (mixed-precision iterative refinement)
+pub mod mixed;
+
+/// trsyl3 and latrs3 (blocked Sylvester and triangular solvers)
+pub mod trsyl3;
+
+/// trevc and hsein (eigenvectors of quasi-triangular and Hessenberg matrices)
+pub mod trevc;
+
+/// tgsja, ggsvp3 and ggsvd3 (generalized SVD)
+pub mod gsvd;
+
+/// gedmd (dynamic mode decomposition)
+pub mod gedmd;
+/// gedmdq (dynamic mode decomposition with QR compression)
+pub mod gedmdq;
+/// gesvdq (SVD with QR preconditioner)
+pub mod gesvdq;
+
+/// stevr (tridiagonal eigenproblem, MRRR)
+pub mod stevr;
+/// sygvd / hegvd (generalized eigenproblem, divide and conquer)
+pub mod sygvd;
+/// sygvx / hegvx (generalized eigenproblem, selected eigenvalues)
+pub mod sygvx;
+/// tbtrs, tbcon and tbrfs (triangular band solve, condition, refinement)
+pub mod tbtrs;
+
+/// pstf2 and pstrf (Cholesky with complete pivoting)
+pub mod pstrf;
+
+/// syequb and heequb (equilibration of symmetric matrices to powers of the radix)
+pub mod syequb;
+
+/// trttf, tfttr, tpttf, tfttp, trttp and tpttr (full, packed and RFP conversions)
+pub mod rfp;
+
+/// pftrf, pftri, pftrs, tftri and tfsm (Cholesky and triangular solves in RFP format)
+pub mod rfpdrv;
+
+/// la_geamv, la_gbamv, la_syamv and la_heamv (componentwise absolute products)
+pub mod la_amv;
+
+/// la_gercond, la_gbrcond, la_porcond, la_syrcond, la_hercond (+ _c, _x forms)
+pub mod la_rcond;

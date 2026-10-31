@@ -82,6 +82,34 @@ pub fn zladiv(
     num::complex::Complex::new(p, q)
 }
 
+/// Real Single Precision implementation of `ladiv1`: the quotient
+/// `(a + i*b) / (c + i*d)` as `(p, q)`, assuming `|d| <= |c|`.
+#[must_use]
+pub fn sladiv1(a: f32, b: f32, c: f32, d: f32) -> (f32, f32) {
+    ladiv1(a, b, c, d)
+}
+
+/// Real Double Precision implementation of `ladiv1`: the quotient
+/// `(a + i*b) / (c + i*d)` as `(p, q)`, assuming `|d| <= |c|`.
+#[must_use]
+pub fn dladiv1(a: f64, b: f64, c: f64, d: f64) -> (f64, f64) {
+    ladiv1(a, b, c, d)
+}
+
+/// Real Single Precision implementation of `ladiv2`: one component of the
+/// quotient given `r = d / c` and `t = 1 / (c + d*r)`.
+#[must_use]
+pub fn sladiv2(a: f32, b: f32, c: f32, d: f32, r: f32, t: f32) -> f32 {
+    ladiv2(a, b, c, d, r, t)
+}
+
+/// Real Double Precision implementation of `ladiv2`: one component of the
+/// quotient given `r = d / c` and `t = 1 / (c + d*r)`.
+#[must_use]
+pub fn dladiv2(a: f64, b: f64, c: f64, d: f64, r: f64, t: f64) -> f64 {
+    ladiv2(a, b, c, d, r, t)
+}
+
 /// Generic kernel, shared by both precisions.
 fn ladiv<T: RealScalar>(a: T, b: T, c: T, d: T, ov: T, safmin: T, eps: T) -> (T, T) {
     let bs = T::one() + T::one();

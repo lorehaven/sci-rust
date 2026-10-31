@@ -81,7 +81,8 @@ use crate::tgexc::{dtgexc, stgexc};
 
 macro_rules! laqz_real {
     ($m:ident, $t:ty, $pfx:expr, $hgeqz:ident, $tgexc:ident, $lag2:ident, $lanhs:ident, $lam:ident,
-     $laqz0:ident, $ws:ident) => {
+     $laqz0:ident, $ws:ident, $laqz1:ident, $laqz2:ident, $laqz3:ident, $laqz3_ws:ident,
+     $laqz4:ident, $laqz4_ws:ident) => {
         mod $m {
             use super::*;
 
@@ -1220,7 +1221,14 @@ macro_rules! laqz_real {
                 (nsr, nsr + itemp1)
             }
 
-            fn laqz3_query(wants: SchurJob, n: i32, ilo: i32, ihi: i32, nw: i32, rec: i32) -> i32 {
+            pub(super) fn laqz3_query(
+                wants: SchurJob,
+                n: i32,
+                ilo: i32,
+                ihi: i32,
+                nw: i32,
+                rec: i32,
+            ) -> i32 {
                 let jw = nw.min(ihi - ilo + 1);
                 let mut req = if jw <= 1 { 1 } else { 4 * jw + 16 };
                 req = req.max(
@@ -2232,6 +2240,285 @@ macro_rules! laqz_real {
             }
             Ok(info)
         }
+
+        /// Computes the first column of the shift polynomial
+        /// `(beta2*A - sr2*B) * (beta1*A - sr1*B)^-1 ...` for a conjugate pair
+        /// of shifts, writing the 3-vector `v`.
+        ///
+        /// # Errors
+        ///
+        /// Validates `lda` (2), `ldb` (4), the array sizes and `v` (10).
+        pub fn $laqz1(
+            a: &FortranArray<$t>,
+            lda: i32,
+            b: &FortranArray<$t>,
+            ldb: i32,
+            sr1: $t,
+            sr2: $t,
+            si: $t,
+            beta1: $t,
+            beta2: $t,
+            v: &mut FortranArray<$t>,
+        ) -> Result<()> {
+            let bad = |p, r| Err(LapackError::invalid_argument(p, r));
+            if lda < 3 || a.get_data().len() < 2 * lda as usize {
+                return bad(2, "A must be at least 3x2");
+            } else if ldb < 3 || b.get_data().len() < 2 * ldb as usize {
+                return bad(4, "B must be at least 3x2");
+            } else if v.get_data().len() < 3 {
+                return bad(10, "V must have 3 elements");
+            }
+            let mut out = [0.0 as $t; 3];
+            $m::laqz1(
+                a.get_data(),
+                0,
+                lda as usize,
+                b.get_data(),
+                0,
+                ldb as usize,
+                sr1,
+                sr2,
+                si,
+                beta1,
+                beta2,
+                &mut out,
+            );
+            v.get_data_mut()[..3].copy_from_slice(&out);
+            Ok(())
+        }
+
+        /// Chases a 3x3 shift bulge in a matrix pencil down a single position.
+        ///
+        /// # Errors
+        ///
+        /// Validates `k` (3), `ihi` (6), `lda` (8), `ldb` (10), `ldq` (14) and
+        /// `ldz` (18).
+        pub fn $laqz2(
+            ilq: bool,
+            ilz: bool,
+            k: i32,
+            istartm: i32,
+            istopm: i32,
+            ihi: i32,
+            a: &mut FortranArray<$t>,
+            lda: i32,
+            b: &mut FortranArray<$t>,
+            ldb: i32,
+            nq: i32,
+            qstart: i32,
+            q: &mut FortranArray<$t>,
+            ldq: i32,
+            nz: i32,
+            zstart: i32,
+            z: &mut FortranArray<$t>,
+            ldz: i32,
+        ) -> Result<()> {
+            let bad = |p, r| Err(LapackError::invalid_argument(p, r));
+            if k < 1 || k + 2 > ihi {
+                return bad(3, "K must satisfy 1 <= K and K+2 <= IHI");
+            } else if lda < ihi || b.get_data().len() < ihi as usize {
+                return bad(8, "LDA must be at least IHI");
+            } else if ldb < ihi {
+                return bad(10, "LDB must be at least IHI");
+            } else if ilq && (ldq < nq || q.get_data().len() < (ldq * (qstart + 2)) as usize) {
+                return bad(14, "LDQ is too small");
+            } else if ilz && (ldz < nz || z.get_data().len() < (ldz * (zstart + 2)) as usize) {
+                return bad(18, "LDZ is too small");
+            }
+            $m::laqz2(
+                ilq,
+                ilz,
+                k,
+                istartm,
+                istopm,
+                ihi,
+                a.get_data_mut(),
+                lda as usize,
+                b.get_data_mut(),
+                ldb as usize,
+                nq,
+                qstart,
+                q.get_data_mut(),
+                ldq.max(1) as usize,
+                nz,
+                zstart,
+                z.get_data_mut(),
+                ldz.max(1) as usize,
+            );
+            Ok(())
+        }
+
+        /// Optimal workspace of `laqz3` (`WORK(1)` of the `LWORK = -1` query).
+        #[must_use]
+        pub fn $laqz3_ws(n: i32, ilo: i32, ihi: i32, nw: i32, rec: i32) -> i32 {
+            $m::laqz3_query(SchurJob::Schur, n, ilo, ihi, nw, rec)
+        }
+
+        /// Aggressive early deflation: returns `(ns, nd, info)`, the number
+        /// of unconverged (shift) eigenvalues, the number of deflated ones and
+        /// the status of the nested QZ iteration.
+        ///
+        /// # Errors
+        ///
+        /// Validates `lda` (9), `ldb` (11), `ldq` (13), `ldz` (15), `ldqc`
+        /// (22), `ldzc` (24) and `work` (25).
+        pub fn $laqz3(
+            ilschur: bool,
+            ilq: bool,
+            ilz: bool,
+            n: i32,
+            ilo: i32,
+            ihi: i32,
+            nw: i32,
+            a: &mut FortranArray<$t>,
+            lda: i32,
+            b: &mut FortranArray<$t>,
+            ldb: i32,
+            q: &mut FortranArray<$t>,
+            ldq: i32,
+            z: &mut FortranArray<$t>,
+            ldz: i32,
+            alphar: &mut FortranArray<$t>,
+            alphai: &mut FortranArray<$t>,
+            beta: &mut FortranArray<$t>,
+            qc: &mut FortranArray<$t>,
+            ldqc: i32,
+            zc: &mut FortranArray<$t>,
+            ldzc: i32,
+            work: &mut FortranArray<$t>,
+            rec: i32,
+        ) -> Result<(i32, i32, i32)> {
+            let bad = |p, r| Err(LapackError::invalid_argument(p, r));
+            if n < 0 {
+                return bad(4, "N must be non-negative");
+            } else if lda < n.max(1) {
+                return bad(9, "LDA must be at least N");
+            } else if ldb < n.max(1) {
+                return bad(11, "LDB must be at least N");
+            } else if ldq < 1 || (ilq && ldq < n) {
+                return bad(13, "LDQ is too small");
+            } else if ldz < 1 || (ilz && ldz < n) {
+                return bad(15, "LDZ is too small");
+            } else if ldqc < nw.min(ihi - ilo + 1).max(1) {
+                return bad(22, "LDQC must be at least the window size");
+            } else if ldzc < nw.min(ihi - ilo + 1).max(1) {
+                return bad(24, "LDZC must be at least the window size");
+            }
+            if (work.get_data().len() as i32) < $laqz3_ws(n, ilo, ihi, nw, rec) {
+                return bad(25, "WORK is too short");
+            }
+            Ok($m::laqz3(
+                ilschur,
+                ilq,
+                ilz,
+                n,
+                ilo,
+                ihi,
+                nw,
+                a.get_data_mut(),
+                lda as usize,
+                b.get_data_mut(),
+                ldb as usize,
+                q.get_data_mut(),
+                ldq as usize,
+                z.get_data_mut(),
+                ldz as usize,
+                alphar.get_data_mut(),
+                alphai.get_data_mut(),
+                beta.get_data_mut(),
+                qc.get_data_mut(),
+                ldqc as usize,
+                zc.get_data_mut(),
+                ldzc as usize,
+                work.get_data_mut(),
+                rec,
+            ))
+        }
+
+        /// Optimal workspace of `laqz4` (`WORK(1)` of the `LWORK = -1` query).
+        #[must_use]
+        pub fn $laqz4_ws(n: i32, nblock_desired: i32) -> i32 {
+            n * nblock_desired
+        }
+
+        /// One multishift QZ sweep over the active block.
+        ///
+        /// # Errors
+        ///
+        /// Validates `nblock_desired` (8), `lda` (13), `ldb` (15), `ldq` (17),
+        /// `ldz` (19), `ldqc` (21), `ldzc` (23) and `work` (24).
+        pub fn $laqz4(
+            ilschur: bool,
+            ilq: bool,
+            ilz: bool,
+            n: i32,
+            ilo: i32,
+            ihi: i32,
+            nshifts: i32,
+            nblock_desired: i32,
+            sr: &mut FortranArray<$t>,
+            si: &mut FortranArray<$t>,
+            ss: &mut FortranArray<$t>,
+            a: &mut FortranArray<$t>,
+            lda: i32,
+            b: &mut FortranArray<$t>,
+            ldb: i32,
+            q: &mut FortranArray<$t>,
+            ldq: i32,
+            z: &mut FortranArray<$t>,
+            ldz: i32,
+            qc: &mut FortranArray<$t>,
+            ldqc: i32,
+            zc: &mut FortranArray<$t>,
+            ldzc: i32,
+            work: &mut FortranArray<$t>,
+        ) -> Result<()> {
+            let bad = |p, r| Err(LapackError::invalid_argument(p, r));
+            if nblock_desired < nshifts + 1 {
+                return bad(8, "NBLOCK_DESIRED must be at least NSHIFTS+1");
+            } else if (work.get_data().len() as i32) < $laqz4_ws(n, nblock_desired) {
+                return bad(24, "WORK is too short");
+            } else if lda < n.max(1) {
+                return bad(13, "LDA must be at least N");
+            } else if ldb < n.max(1) {
+                return bad(15, "LDB must be at least N");
+            } else if ldq < 1 || (ilq && ldq < n) {
+                return bad(17, "LDQ is too small");
+            } else if ldz < 1 || (ilz && ldz < n) {
+                return bad(19, "LDZ is too small");
+            } else if ldqc < nblock_desired.max(1) {
+                return bad(21, "LDQC must be at least NBLOCK_DESIRED");
+            } else if ldzc < nblock_desired.max(1) {
+                return bad(23, "LDZC must be at least NBLOCK_DESIRED");
+            }
+            $m::laqz4(
+                ilschur,
+                ilq,
+                ilz,
+                n,
+                ilo,
+                ihi,
+                nshifts,
+                nblock_desired,
+                sr.get_data_mut(),
+                si.get_data_mut(),
+                ss.get_data_mut(),
+                a.get_data_mut(),
+                lda as usize,
+                b.get_data_mut(),
+                ldb as usize,
+                q.get_data_mut(),
+                ldq as usize,
+                z.get_data_mut(),
+                ldz as usize,
+                qc.get_data_mut(),
+                ldqc as usize,
+                zc.get_data_mut(),
+                ldzc as usize,
+                work.get_data_mut(),
+            );
+            Ok(())
+        }
     };
 }
 
@@ -2245,7 +2532,13 @@ laqz_real!(
     slanhs,
     slamch,
     slaqz0,
-    slaqz0_work_size
+    slaqz0_work_size,
+    slaqz1,
+    slaqz2,
+    slaqz3,
+    slaqz3_work_size,
+    slaqz4,
+    slaqz4_work_size
 );
 laqz_real!(
     real_d,
@@ -2257,5 +2550,11 @@ laqz_real!(
     dlanhs,
     dlamch,
     dlaqz0,
-    dlaqz0_work_size
+    dlaqz0_work_size,
+    dlaqz1,
+    dlaqz2,
+    dlaqz3,
+    dlaqz3_work_size,
+    dlaqz4,
+    dlaqz4_work_size
 );

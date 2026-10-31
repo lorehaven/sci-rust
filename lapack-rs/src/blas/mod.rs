@@ -70,6 +70,9 @@ pub mod spr;
 /// spr2 and hpr2 implementation
 pub mod spr2;
 
+/// skewsymv, skewsyr2, skewsymm and skewsyr2k implementation
+pub mod skewsym;
+
 /// symm and hemm implementation
 pub mod symm;
 

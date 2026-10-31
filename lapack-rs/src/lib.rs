@@ -774,8 +774,14 @@ pub mod larfb;
 /// lacn2 implementation
 pub mod lacn2;
 
+/// lamc1..lamc5 implementation
+pub mod lamc;
 /// lamc3 implementation
 pub mod lamc3;
+/// second / dsecnd timers
+pub mod second;
+/// xerbla / xerbla_array messages
+pub mod xerbla;
 
 /// iparmq implementation
 pub mod iparmq;

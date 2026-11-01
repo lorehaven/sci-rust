@@ -112,11 +112,12 @@ pub(crate) fn trsv<N: Number + Scalar>(
     trans: Trans,
     diag: Diag,
     n: i32,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
     x: &mut FortranArray<N>,
     incx: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
     // Argument validation. The reference also checks UPLO, TRANS and DIAG
     // (arguments 1, 2 and 3); those checks are absent because the enums make an
     // invalid option impossible to construct. Positions of the remaining checks
@@ -222,15 +223,20 @@ pub(crate) fn trsv<N: Number + Scalar>(
 
         if uplo == Uplo::Upper {
             if incx == 1 {
-                for j in 1..=n {
-                    let mut temp = x[j];
-                    for i in 1..j {
-                        temp -= ca(a[(i, j)]) * x[i];
+                let (ldau, nu) = (lda.unsigned_abs() as usize, n.unsigned_abs() as usize);
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
+                for jj in 0..nu {
+                    let ja = jj * ldau;
+                    let (x_head, x_rest) = x_data.split_at_mut(jj);
+                    let mut temp = x_rest[0];
+                    for (&aij, &xi) in a_data[ja..ja + jj].iter().zip(x_head.iter()) {
+                        temp -= ca(aij) * xi;
                     }
                     if nounit {
-                        temp = temp.fortran_div(ca(a[(j, j)]));
+                        temp = temp.fortran_div(ca(a_data[ja + jj]));
                     }
-                    x[j] = temp;
+                    x_rest[0] = temp;
                 }
             } else {
                 let mut jx = kx;
@@ -250,15 +256,21 @@ pub(crate) fn trsv<N: Number + Scalar>(
             }
         } else {
             if incx == 1 {
-                for j in (1..=n).rev() {
-                    let mut temp = x[j];
-                    for i in (j + 1..=n).rev() {
-                        temp -= ca(a[(i, j)]) * x[i];
+                let (ldau, nu) = (lda.unsigned_abs() as usize, n.unsigned_abs() as usize);
+                let a_data = a.get_data();
+                let x_data = x.get_data_mut();
+                for jj in (0..nu).rev() {
+                    let ja = jj * ldau;
+                    let (x_lo, x_tail) = x_data.split_at_mut(jj + 1);
+                    let mut temp = x_lo[jj];
+                    let a_tail = &a_data[ja + jj + 1..ja + nu];
+                    for (&aij, &xi) in a_tail.iter().zip(x_tail.iter()).rev() {
+                        temp -= ca(aij) * xi;
                     }
                     if nounit {
-                        temp = temp.fortran_div(ca(a[(j, j)]));
+                        temp = temp.fortran_div(ca(a_data[ja + jj]));
                     }
-                    x[j] = temp;
+                    x_lo[jj] = temp;
                 }
             } else {
                 kx += (n - 1) * incx;

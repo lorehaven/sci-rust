@@ -714,7 +714,7 @@ mod real {
     use crate::blas::trsv::trsv;
     use crate::error::{LapackError, Result};
     use crate::helpers::GfMaxMin;
-    use crate::helpers::blocks::{block, vector};
+    use crate::helpers::blocks::vector;
     use crate::helpers::jacobi::Ops;
     use crate::options::{Diag, Trans, Uplo};
 
@@ -1129,18 +1129,9 @@ mod real {
         ld: usize,
         x: &mut [R],
     ) {
-        let am = block(a, 0, ld, n, n);
+        let am = MatRef::new(a, ld, n, n);
         let mut xv = vector(&x[..n]);
-        let _ = trsv(
-            uplo,
-            trans,
-            diag,
-            n as i32,
-            &am,
-            n.max(1) as i32,
-            &mut xv,
-            1,
-        );
+        let _ = trsv(uplo, trans, diag, n as i32, &am, ld as i32, &mut xv, 1);
         x[..n].copy_from_slice(&xv.get_data()[..n]);
     }
 }

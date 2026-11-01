@@ -46,12 +46,12 @@
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
-use crate::blas::gemv::gemv;
-use crate::blas::ger::ger;
+use crate::blas::gemv::gemv_s;
+use crate::blas::ger::ger_s;
 use crate::blas::trmv::trmv;
 use crate::error::{LapackError, Result};
 use crate::geqrt::Larfg;
-use crate::helpers::blocks::{block, put_block, vget, vput};
+use crate::helpers::blocks::{vget, vput};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
 use crate::options::{Diag, Side, Trans, Uplo};
 use crate::tprfb::{conj_trans, tprfb};
@@ -76,20 +76,22 @@ pub(crate) fn gemv_w<T: Scalar + Number>(
     if m == 0 || n == 0 {
         return;
     }
-    let am = block(a.0, a.1, a.2, m, n);
     let xv = vget(x.0, x.1, x.2, xl);
     let mut yv = vget(y.0, y.1, y.2, yl);
-    let _ = gemv(
+    let _ = gemv_s(
         tr,
         m as i32,
         n as i32,
         alpha,
-        &am,
-        m.max(1) as i32,
-        &xv,
+        a.0,
+        a.1,
+        a.2 as i32,
+        xv.get_data(),
+        0,
         1,
         beta,
-        &mut yv,
+        yv.get_data_mut(),
+        0,
         1,
     );
     vput(y.0, y.1, y.2, yl, &yv);
@@ -106,7 +108,7 @@ pub(crate) fn trmv_w<T: Scalar + Number>(
     if n == 0 {
         return;
     }
-    let am = block(a.0, a.1, a.2, n, n);
+    let am = MatRef::new(&a.0[a.1..], a.2, n, n);
     let mut xv = vget(x.0, x.1, x.2, n);
     let _ = trmv(
         uplo,
@@ -114,7 +116,7 @@ pub(crate) fn trmv_w<T: Scalar + Number>(
         Diag::NonUnit,
         n as i32,
         &am,
-        n.max(1) as i32,
+        a.2 as i32,
         &mut xv,
         1,
     );
@@ -172,20 +174,21 @@ fn tpqrt2<T: Scalar + Number>(
             }
             let xv = vget(b, ib(1, i), 1, p);
             let yv = vget(t, it(1, n), 1, n - i);
-            let mut cm = block(b, ib(1, i + 1), ldb, p, n - i);
-            let _ = ger(
+            let _ = ger_s(
                 true,
                 p as i32,
                 (n - i) as i32,
                 alpha,
-                &xv,
+                xv.get_data(),
+                0,
                 1,
-                &yv,
+                yv.get_data(),
+                0,
                 1,
-                &mut cm,
-                p.max(1) as i32,
+                b,
+                ib(1, i + 1),
+                ldb as i32,
             );
-            put_block(b, ib(1, i + 1), ldb, p, n - i, &cm);
         }
     }
     for i in 2..=n {

@@ -315,7 +315,18 @@ macro_rules! impl_jsv {
                 }
             }
             fn iamax(x: &[Self]) -> usize {
-                $iamax(x.len() as i32, &fa(x), 1) as usize
+                let v = MatRef::new(x, x.len(), x.len(), 1);
+                let n = x.len() as i32;
+                if $complex {
+                    crate::blas::iamax::iamax_complex(
+                        n,
+                        &v,
+                        1,
+                        <$r as num_core::Float>::max_value(),
+                    ) as usize
+                } else {
+                    crate::blas::iamax::iamax_real(n, &v, 1) as usize
+                }
             }
             fn geqrf(
                 m: i32,

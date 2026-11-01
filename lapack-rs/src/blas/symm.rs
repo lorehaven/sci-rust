@@ -176,66 +176,51 @@ pub fn zhemm(
     symm(true, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
 }
 
-/// Computes one entry `C(i,j)` of the left-side product `alpha*A*B + beta*C`,
-/// also accumulating this row's contribution into the reflected entries.
+/// Computes entry `C(i, j)` of the left-side product `alpha*A*B + beta*C` for
+/// `W` columns `j` at once, accumulating row `i`'s contribution into the
+/// reflected entries. The `W` columns are independent, so their sequential
+/// reductions run side by side; each keeps the reference's order.
 #[allow(clippy::too_many_arguments)]
-fn left_element<N: Number + Scalar>(
+fn left_cols<N: Number + Scalar, const W: usize>(
     hermitian: bool,
-    i: i32,
-    j: i32,
-    m: i32,
+    i: usize,
+    m: usize,
     upper: bool,
     alpha: N,
-    a: &FortranArray<N>,
-    b: &FortranArray<N>,
+    a_col: &[N],
+    b_cols: [&[N]; W],
     beta: N,
-    c: &mut FortranArray<N>,
+    c_cols: &mut [&mut [N]; W],
 ) {
     let off = |v: N| if hermitian { v.conjugate() } else { v };
-    let diag = |v: N| {
-        if hermitian {
-            N::from_real(v.real_part())
-        } else {
-            v
-        }
+    let aii = if hermitian {
+        N::from_real(a_col[i].real_part())
+    } else {
+        a_col[i]
     };
-    // Columns j of B/C and column i of A are contiguous over the referenced
-    // rows, so the inner update is an element-wise AXPY into C plus a sequential
-    // reduction into `temp2`; both keep the reference's order (bit-exact).
-    let lda = a.get_shape()[0];
-    let ldb = b.get_shape()[0];
-    let ldc = c.get_shape()[0];
-    let ii = (i - 1).unsigned_abs() as usize;
-    let jj = (j - 1).unsigned_abs() as usize;
-    let a_data = a.get_data();
-    let b_data = b.get_data();
-    let c_data = c.get_data_mut();
-
-    let temp1 = alpha * b_data[ii + jj * ldb];
-    let mut temp2 = N::zero();
-    let (lo, hi) = if upper { (1, i - 1) } else { (i + 1, m) };
-    if hi >= lo {
-        let lo0 = (lo - 1).unsigned_abs() as usize;
-        let cnt = (hi - lo + 1).unsigned_abs() as usize;
-        let a_off = ii * lda + lo0;
-        let b_off = jj * ldb + lo0;
-        let c_off = jj * ldc + lo0;
-        for ((ci, &ak), &bk) in c_data[c_off..c_off + cnt]
-            .iter_mut()
-            .zip(&a_data[a_off..a_off + cnt])
-            .zip(&b_data[b_off..b_off + cnt])
-        {
-            *ci += temp1 * ak;
-            temp2 += bk * off(ak);
+    let mut temp1 = [N::zero(); W];
+    for (t, b) in temp1.iter_mut().zip(&b_cols) {
+        *t = alpha * b[i];
+    }
+    let mut temp2 = [N::zero(); W];
+    let (lo, hi) = if upper { (0, i) } else { (i + 1, m) };
+    for k in lo..hi {
+        let ak = a_col[k];
+        let oak = off(ak);
+        for w in 0..W {
+            c_cols[w][k] += temp1[w] * ak;
+            temp2[w] += b_cols[w][k] * oak;
         }
     }
-    let diag_term = temp1 * diag(a_data[ii + ii * lda]);
-    let cij = ii + jj * ldc;
-    c_data[cij] = if beta == N::zero() {
-        diag_term + alpha * temp2
-    } else {
-        beta * c_data[cij] + diag_term + alpha * temp2
-    };
+    for w in 0..W {
+        let diag_term = temp1[w] * aii;
+        let c = &mut c_cols[w][i];
+        *c = if beta == N::zero() {
+            diag_term + alpha * temp2[w]
+        } else {
+            beta * *c + diag_term + alpha * temp2[w]
+        };
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -315,46 +300,81 @@ pub(crate) fn symm<N: Number + Scalar>(
         // accumulates the reflected term from rows above; lower walks
         // descending and accumulates from rows below, matching the reference so
         // each C(i,j) is still holding its original value when beta-scaled.
-        for j in 1..=n {
-            if upper {
-                for i in 1..=m {
-                    left_element(hermitian, i, j, m, upper, alpha, a, b, beta, c);
-                }
-            } else {
-                for i in (1..=m).rev() {
-                    left_element(hermitian, i, j, m, upper, alpha, a, b, beta, c);
-                }
+        let (mu, nu) = (m.unsigned_abs() as usize, n.unsigned_abs() as usize);
+        let (lda_s, ldb_s, ldc_s) = (a.get_shape()[0], b.get_shape()[0], c.get_shape()[0]);
+        let a_data = a.get_data();
+        let b_data = b.get_data();
+        let c_data = c.get_data_mut();
+        let mut j = 0;
+        while j + 4 <= nu {
+            let g = &mut c_data[j * ldc_s..];
+            let (c0, r) = g.split_at_mut(ldc_s);
+            let (c1, r) = r.split_at_mut(ldc_s);
+            let (c2, c3) = r.split_at_mut(ldc_s);
+            let mut cols = [&mut c0[..mu], &mut c1[..mu], &mut c2[..mu], &mut c3[..mu]];
+            let bcols: [&[N]; 4] = core::array::from_fn(|w| &b_data[(j + w) * ldb_s..][..mu]);
+            for step in 0..mu {
+                let i = if upper { step } else { mu - 1 - step };
+                let a_col = &a_data[i * lda_s..][..mu];
+                left_cols(
+                    hermitian, i, mu, upper, alpha, a_col, bcols, beta, &mut cols,
+                );
             }
+            j += 4;
+        }
+        while j < nu {
+            let mut cols = [&mut c_data[j * ldc_s..][..mu]];
+            let bcols = [&b_data[j * ldb_s..][..mu]];
+            for step in 0..mu {
+                let i = if upper { step } else { mu - 1 - step };
+                let a_col = &a_data[i * lda_s..][..mu];
+                left_cols(
+                    hermitian, i, mu, upper, alpha, a_col, bcols, beta, &mut cols,
+                );
+            }
+            j += 1;
         }
     } else {
-        // Form C := alpha*B*A + beta*C.
+        // Form C := alpha*B*A + beta*C. Whole columns of C and B are updated
+        // element-wise.
+        let (mu, ldb_s, ldc_s) = (
+            m.unsigned_abs() as usize,
+            b.get_shape()[0],
+            c.get_shape()[0],
+        );
         for j in 1..=n {
+            let ju = (j - 1).unsigned_abs() as usize;
             let temp1 = alpha * diag(a[(j, j)]);
-            for i in 1..=m {
-                c[(i, j)] = if beta == N::zero() {
-                    temp1 * b[(i, j)]
+            {
+                let b_col = &b.get_data()[ju * ldb_s..][..mu];
+                let c_col = &mut c.get_data_mut()[ju * ldc_s..][..mu];
+                if beta == N::zero() {
+                    for (ci, &bi) in c_col.iter_mut().zip(b_col) {
+                        *ci = temp1 * bi;
+                    }
                 } else {
-                    beta * c[(i, j)] + temp1 * b[(i, j)]
-                };
-            }
-            for kk in 1..j {
-                let t = if upper {
-                    alpha * a[(kk, j)]
-                } else {
-                    alpha * off(a[(j, kk)])
-                };
-                for i in 1..=m {
-                    c[(i, j)] += t * b[(i, kk)];
+                    for (ci, &bi) in c_col.iter_mut().zip(b_col) {
+                        *ci = beta * *ci + temp1 * bi;
+                    }
                 }
             }
-            for kk in j + 1..=n {
-                let t = if upper {
+            for kk in (1..j).chain(j + 1..=n) {
+                let t = if kk < j {
+                    if upper {
+                        alpha * a[(kk, j)]
+                    } else {
+                        alpha * off(a[(j, kk)])
+                    }
+                } else if upper {
                     alpha * off(a[(j, kk)])
                 } else {
                     alpha * a[(kk, j)]
                 };
-                for i in 1..=m {
-                    c[(i, j)] += t * b[(i, kk)];
+                let ku = (kk - 1).unsigned_abs() as usize;
+                let b_col = &b.get_data()[ku * ldb_s..][..mu];
+                let c_col = &mut c.get_data_mut()[ju * ldc_s..][..mu];
+                for (ci, &bi) in c_col.iter_mut().zip(b_col) {
+                    *ci += t * bi;
                 }
             }
         }

@@ -63,10 +63,11 @@ pub fn izamax(n: i32, cx: &FortranArray<num_core::complex::Complex<f64>>, incx: 
     iamax_complex(n, cx, incx, f64::MAX)
 }
 
-pub(crate) fn iamax_real<N>(n: i32, sx: &FortranArray<N>, incx: i32) -> i32
+pub(crate) fn iamax_real<N>(n: i32, sx: &impl AsMat<N>, incx: i32) -> i32
 where
     N: Number + Scalar,
 {
+    let sx = &sx.as_mat();
     if n < 1 || incx <= 0 {
         return 0;
     }
@@ -97,10 +98,11 @@ where
     index
 }
 
-pub(crate) fn iamax_complex<N>(n: i32, cx: &FortranArray<N>, incx: i32, huge: N::Real) -> i32
+pub(crate) fn iamax_complex<N>(n: i32, cx: &impl AsMat<N>, incx: i32, huge: N::Real) -> i32
 where
     N: Number + Scalar,
 {
+    let cx = &cx.as_mat();
     if n < 1 || incx < 1 {
         return 0;
     }

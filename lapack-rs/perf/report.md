@@ -1,113 +1,113 @@
 # lapack-rs vs reference LAPACK (gfortran -O3)
 
 - routines timed on both sides with agreeing results: **1607** of 2073 cases (336 failed, 14 mismatch, 116 untimed)
-- geometric mean of rust/fortran time: **1.45x**, median **1.37x** (below 1 = Rust faster)
+- geometric mean of rust/fortran time: **1.42x**, median **1.35x** (below 1 = Rust faster)
 
 | band | routines |
 |---|---:|
-| faster | 194 |
-| within 5% | 218 |
-| 1.05-2x | 833 |
-| 2-4x | 337 |
-| 4-10x | 25 |
+| faster | 192 |
+| within 5% | 208 |
+| 1.05-2x | 883 |
+| 2-4x | 302 |
+| 4-10x | 22 |
 | >10x | 0 |
 
 ## By group
 
 | group | routines | geo-mean | median | best | worst |
 |---|---:|---:|---:|---:|---:|
-| BLAS level 1 | 39 | 1.00x | 1.00x | 0.69x | 1.29x |
-| BLAS level 2 | 54 | 1.14x | 1.01x | 0.67x | 2.80x |
-| BLAS level 3 | 38 | 1.06x | 1.02x | 0.56x | 2.13x |
-| LAPACK Hermitian (he) | 94 | 1.46x | 1.53x | 0.84x | 2.43x |
-| LAPACK Hermitian band (hb) | 18 | 1.80x | 1.87x | 1.23x | 2.73x |
-| LAPACK Hermitian packed (hp) | 30 | 1.66x | 1.65x | 1.06x | 3.18x |
-| LAPACK Hessenberg (hs) | 4 | 1.43x | 1.55x | 0.85x | 2.13x |
-| LAPACK RFP (hf) | 2 | 0.97x | 0.97x | 0.95x | 1.00x |
-| LAPACK RFP (pf) | 8 | 1.23x | 1.16x | 0.92x | 1.76x |
-| LAPACK RFP (tf) | 14 | 1.45x | 1.23x | 0.77x | 6.15x |
-| LAPACK SPD band (pb) | 36 | 1.26x | 1.24x | 0.82x | 2.50x |
-| LAPACK SPD packed (pp) | 28 | 2.05x | 1.93x | 1.17x | 5.04x |
-| LAPACK SPD tridiagonal (pt) | 30 | 1.57x | 1.49x | 1.10x | 3.19x |
-| LAPACK SPD/HPD (po) | 44 | 1.40x | 1.42x | 0.51x | 3.53x |
-| LAPACK auxiliary | 415 | 1.33x | 1.26x | 0.14x | 8.33x |
-| LAPACK bidiagonal (bd) | 2 | 2.05x | 2.05x | 1.98x | 2.13x |
-| LAPACK general (ge) | 176 | 1.45x | 1.44x | 0.78x | 3.22x |
-| LAPACK general band (gb) | 40 | 2.29x | 2.30x | 1.14x | 4.53x |
-| LAPACK general tridiagonal (gt) | 26 | 1.18x | 1.22x | 0.85x | 1.94x |
-| LAPACK generalized (gg) | 36 | 1.95x | 1.61x | 0.96x | 6.00x |
-| LAPACK orthogonal (or) | 55 | 1.52x | 1.33x | 0.66x | 7.67x |
-| LAPACK orthogonal packed (op) | 2 | 1.15x | 1.16x | 1.09x | 1.23x |
-| LAPACK other | 20 | 1.41x | 1.31x | 0.90x | 3.31x |
-| LAPACK symmetric (sy) | 156 | 1.64x | 1.71x | 0.54x | 4.18x |
-| LAPACK symmetric band (sb) | 18 | 2.50x | 2.49x | 1.77x | 3.11x |
-| LAPACK symmetric packed (sp) | 44 | 2.12x | 2.30x | 1.02x | 3.77x |
-| LAPACK symmetric tridiagonal (st) | 26 | 1.56x | 1.44x | 1.02x | 2.76x |
-| LAPACK triangular (tr) | 34 | 1.34x | 1.27x | 0.66x | 2.83x |
-| LAPACK triangular band (tb) | 12 | 1.17x | 1.21x | 0.75x | 1.43x |
-| LAPACK triangular packed (tp) | 48 | 1.61x | 1.49x | 0.84x | 5.34x |
-| LAPACK unitary (un) | 56 | 1.17x | 1.05x | 0.71x | 3.79x |
-| LAPACK unitary packed (up) | 2 | 1.05x | 1.06x | 0.92x | 1.20x |
+| BLAS level 1 | 39 | 0.98x | 0.99x | 0.68x | 1.31x |
+| BLAS level 2 | 54 | 1.14x | 1.03x | 0.62x | 2.82x |
+| BLAS level 3 | 38 | 1.02x | 0.97x | 0.56x | 2.99x |
+| LAPACK Hermitian (he) | 94 | 1.49x | 1.54x | 0.84x | 2.52x |
+| LAPACK Hermitian band (hb) | 18 | 1.80x | 1.82x | 1.24x | 2.62x |
+| LAPACK Hermitian packed (hp) | 30 | 1.73x | 1.63x | 1.01x | 3.00x |
+| LAPACK Hessenberg (hs) | 4 | 1.41x | 1.51x | 0.84x | 2.11x |
+| LAPACK RFP (hf) | 2 | 0.94x | 0.94x | 0.92x | 0.97x |
+| LAPACK RFP (pf) | 8 | 1.21x | 1.14x | 0.88x | 1.73x |
+| LAPACK RFP (tf) | 14 | 1.46x | 1.28x | 0.75x | 6.69x |
+| LAPACK SPD band (pb) | 36 | 1.28x | 1.25x | 0.82x | 1.98x |
+| LAPACK SPD packed (pp) | 28 | 2.02x | 1.84x | 1.18x | 5.14x |
+| LAPACK SPD tridiagonal (pt) | 30 | 1.54x | 1.50x | 0.97x | 2.80x |
+| LAPACK SPD/HPD (po) | 44 | 1.41x | 1.43x | 0.51x | 3.53x |
+| LAPACK auxiliary | 415 | 1.30x | 1.22x | 0.14x | 8.82x |
+| LAPACK bidiagonal (bd) | 2 | 1.92x | 1.92x | 1.86x | 1.98x |
+| LAPACK general (ge) | 176 | 1.47x | 1.45x | 0.77x | 4.59x |
+| LAPACK general band (gb) | 40 | 1.67x | 1.66x | 1.03x | 2.86x |
+| LAPACK general tridiagonal (gt) | 26 | 1.18x | 1.23x | 0.85x | 1.89x |
+| LAPACK generalized (gg) | 36 | 1.88x | 1.56x | 0.98x | 5.47x |
+| LAPACK orthogonal (or) | 55 | 1.43x | 1.20x | 0.64x | 7.38x |
+| LAPACK orthogonal packed (op) | 2 | 1.16x | 1.17x | 1.09x | 1.24x |
+| LAPACK other | 20 | 1.40x | 1.26x | 0.89x | 3.31x |
+| LAPACK symmetric (sy) | 156 | 1.62x | 1.71x | 0.57x | 3.42x |
+| LAPACK symmetric band (sb) | 18 | 2.58x | 2.54x | 1.88x | 3.40x |
+| LAPACK symmetric packed (sp) | 44 | 2.14x | 2.28x | 1.01x | 3.82x |
+| LAPACK symmetric tridiagonal (st) | 26 | 1.55x | 1.43x | 0.99x | 2.75x |
+| LAPACK triangular (tr) | 34 | 1.36x | 1.28x | 0.66x | 2.84x |
+| LAPACK triangular band (tb) | 12 | 1.17x | 1.19x | 0.76x | 1.40x |
+| LAPACK triangular packed (tp) | 48 | 1.50x | 1.40x | 0.81x | 5.54x |
+| LAPACK unitary (un) | 56 | 1.21x | 1.14x | 0.66x | 3.54x |
+| LAPACK unitary packed (up) | 2 | 1.18x | 1.18x | 1.16x | 1.21x |
 
 ## Slowest relative to Fortran
 
 | routine | n | Fortran | Rust | ratio |
 |---|---:|---:|---:|---:|
-| sla_porpvgrw | 128 | 5.05 µs | 42.10 µs | 8.33x |
-| sorbdb4 | 128 | 95.99 µs | 736.50 µs | 7.67x |
-| sorcsd | 128 | 91.20 µs | 614.61 µs | 6.74x |
-| stfttp | 128 | 1.49 µs | 9.16 µs | 6.15x |
-| sgghrd | 64 | 149.14 µs | 894.87 µs | 6.00x |
-| zlaror | 128 | 1.23 ms | 7.24 ms | 5.90x |
-| dorcsd | 128 | 167.41 µs | 936.25 µs | 5.59x |
-| dorbdb4 | 128 | 177.30 µs | 987.00 µs | 5.57x |
-| dtpqrt2 | 128 | 235.44 µs | 1.26 ms | 5.34x |
-| slall2 | 128 | 22.31 µs | 116.81 µs | 5.24x |
-| stpttf | 128 | 1.77 µs | 9.16 µs | 5.17x |
-| dpptri | 128 | 123.77 µs | 623.27 µs | 5.04x |
-| dla_porpvgrw | 128 | 8.84 µs | 44.18 µs | 5.00x |
-| clalsd | 128 | 105.03 µs | 511.92 µs | 4.87x |
-| dgghrd | 64 | 189.25 µs | 878.90 µs | 4.64x |
-| zlalsd | 128 | 182.22 µs | 839.31 µs | 4.61x |
-| sgbtf2 | 128 | 2.38 µs | 10.78 µs | 4.53x |
-| sggevx | 64 | 341.69 µs | 1.54 ms | 4.50x |
-| dlall2 | 128 | 36.83 µs | 165.09 µs | 4.48x |
-| sgbtrf | 128 | 2.39 µs | 10.68 µs | 4.47x |
-| sggev | 64 | 344.74 µs | 1.53 ms | 4.43x |
-| dgbtrf | 128 | 2.62 µs | 11.41 µs | 4.35x |
-| cla_porpvgrw | 128 | 10.26 µs | 44.32 µs | 4.32x |
-| dgbtf2 | 128 | 2.60 µs | 11.15 µs | 4.30x |
-| ssygst | 128 | 126.82 µs | 529.90 µs | 4.18x |
+| sla_porpvgrw | 128 | 4.80 µs | 42.39 µs | 8.82x |
+| sorbdb4 | 128 | 94.89 µs | 700.44 µs | 7.38x |
+| stfttp | 128 | 1.37 µs | 9.19 µs | 6.69x |
+| sorcsd | 128 | 91.65 µs | 613.20 µs | 6.69x |
+| zlaror | 128 | 1.23 ms | 7.24 ms | 5.89x |
+| stpttf | 128 | 1.66 µs | 9.18 µs | 5.54x |
+| sgghrd | 64 | 147.55 µs | 807.53 µs | 5.47x |
+| slall2 | 128 | 22.25 µs | 118.59 µs | 5.33x |
+| dorcsd | 128 | 168.60 µs | 883.77 µs | 5.24x |
+| dorbdb4 | 128 | 176.64 µs | 911.90 µs | 5.16x |
+| dpptri | 128 | 120.52 µs | 619.20 µs | 5.14x |
+| dgghrd | 64 | 189.68 µs | 972.05 µs | 5.12x |
+| dla_porpvgrw | 128 | 9.02 µs | 44.16 µs | 4.89x |
+| sla_gerpvgrw | 128 | 3.35 µs | 15.64 µs | 4.67x |
+| sgesc2 | 128 | 5.40 µs | 24.81 µs | 4.59x |
+| cla_porpvgrw | 128 | 9.82 µs | 44.39 µs | 4.52x |
+| dlall2 | 128 | 36.51 µs | 164.54 µs | 4.51x |
+| clalsd | 128 | 105.50 µs | 464.50 µs | 4.40x |
+| sggev | 64 | 340.76 µs | 1.46 ms | 4.28x |
+| zlalsd | 128 | 186.45 µs | 789.97 µs | 4.24x |
+| sggevx | 64 | 349.07 µs | 1.42 ms | 4.07x |
+| dggevx | 64 | 419.92 µs | 1.68 ms | 4.01x |
+| dggev | 64 | 417.44 µs | 1.66 ms | 3.98x |
+| dsptrd | 128 | 161.44 µs | 616.66 µs | 3.82x |
+| dlagsy | 128 | 400.54 µs | 1.53 ms | 3.82x |
 
 ## Fastest relative to Fortran
 
 | routine | n | Fortran | Rust | ratio |
 |---|---:|---:|---:|---:|
-| zla_porfsx_extended | 128 | 39.89 ms | 5.72 ms | 0.14x |
-| zla_herfsx_extended | 128 | 37.50 ms | 5.85 ms | 0.16x |
-| zla_syrfsx_extended | 128 | 36.97 ms | 5.86 ms | 0.16x |
-| cla_porfsx_extended | 128 | 27.27 ms | 4.58 ms | 0.17x |
-| cla_herfsx_extended | 128 | 24.69 ms | 4.67 ms | 0.19x |
-| cla_syrfsx_extended | 128 | 24.33 ms | 4.70 ms | 0.19x |
-| dla_porfsx_extended | 128 | 12.75 ms | 5.47 ms | 0.43x |
-| sla_porfsx_extended | 128 | 8.92 ms | 4.04 ms | 0.45x |
-| slanst | 128 | 204 ns | 94 ns | 0.46x |
-| slangt | 128 | 215 ns | 99 ns | 0.46x |
-| dlanst | 128 | 218 ns | 102 ns | 0.47x |
-| dlangt | 128 | 208 ns | 98 ns | 0.47x |
-| dla_syrfsx_extended | 128 | 11.51 ms | 5.65 ms | 0.49x |
-| clatm5 | 128 | 2.79 ms | 1.40 ms | 0.50x |
-| zlarscl2 | 128 | 23.91 µs | 12.14 µs | 0.51x |
-| spotrs | 128 | 36.53 µs | 18.62 µs | 0.51x |
-| sla_syrfsx_extended | 128 | 7.69 ms | 4.15 ms | 0.54x |
-| dsytrs2 | 128 | 70.42 µs | 38.16 µs | 0.54x |
-| ssytrs_3 | 128 | 33.27 µs | 18.30 µs | 0.55x |
-| ssytf2_rk | 128 | 85.99 µs | 47.89 µs | 0.56x |
-| cgemm | 200 | 2.22 ms | 1.25 ms | 0.56x |
-| dlasdq | 128 | 9.82 ms | 5.78 ms | 0.59x |
-| clarscl2 | 128 | 8.38 µs | 5.10 µs | 0.61x |
-| zgemm | 200 | 3.97 ms | 2.45 ms | 0.62x |
-| dsytrs_3 | 128 | 36.19 µs | 22.61 µs | 0.62x |
+| zla_porfsx_extended | 128 | 39.72 ms | 5.73 ms | 0.14x |
+| zla_herfsx_extended | 128 | 37.22 ms | 5.99 ms | 0.16x |
+| zla_syrfsx_extended | 128 | 37.10 ms | 5.98 ms | 0.16x |
+| cla_porfsx_extended | 128 | 27.05 ms | 4.54 ms | 0.17x |
+| cla_syrfsx_extended | 128 | 24.74 ms | 4.54 ms | 0.18x |
+| cla_herfsx_extended | 128 | 24.40 ms | 4.64 ms | 0.19x |
+| dla_porfsx_extended | 128 | 12.76 ms | 5.49 ms | 0.43x |
+| slanst | 128 | 218 ns | 96 ns | 0.44x |
+| sla_porfsx_extended | 128 | 8.82 ms | 3.98 ms | 0.45x |
+| dlangt | 128 | 215 ns | 98 ns | 0.46x |
+| slangt | 128 | 207 ns | 98 ns | 0.47x |
+| dlanst | 128 | 216 ns | 103 ns | 0.48x |
+| dla_syrfsx_extended | 128 | 11.45 ms | 5.65 ms | 0.49x |
+| clatm5 | 128 | 2.82 ms | 1.41 ms | 0.50x |
+| zlarscl2 | 128 | 23.95 µs | 12.05 µs | 0.50x |
+| spotrs | 128 | 36.26 µs | 18.47 µs | 0.51x |
+| sla_syrfsx_extended | 128 | 7.65 ms | 4.14 ms | 0.54x |
+| dlasdq | 128 | 9.92 ms | 5.46 ms | 0.55x |
+| cgemm | 200 | 2.20 ms | 1.24 ms | 0.56x |
+| ssytrs_3 | 128 | 33.11 µs | 19.01 µs | 0.57x |
+| dsytrs2 | 128 | 71.97 µs | 42.62 µs | 0.59x |
+| zgemv | 1000 | 867.38 µs | 534.39 µs | 0.62x |
+| zgemm | 200 | 3.97 ms | 2.51 ms | 0.63x |
+| dsytrs_3 | 128 | 36.65 µs | 23.17 µs | 0.63x |
+| dormr2 | 128 | 994.59 µs | 637.05 µs | 0.64x |
 
 ## Not compared
 

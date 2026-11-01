@@ -67,11 +67,10 @@
 
 use fortran_array::prelude::*;
 
-use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
-use crate::blas::trmm::{ctrmm, dtrmm, strmm, ztrmm};
+use crate::blas::gemm::gemm;
+use crate::blas::trmm::trmm;
 use crate::error::Result;
 use crate::ilaenv::ilaenv;
-use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::larft_lvl2::{check_larft_flags, view, view2d};
 use crate::larft_lvl2::{clarft_lvl2, dlarft_lvl2, slarft_lvl2, zlarft_lvl2};
 use crate::options::{Diag, Direct, Side, Storev, Trans, Uplo};
@@ -105,9 +104,6 @@ pub fn slarft(
         "SLARFT",
         Trans::Transpose,
         slarft_lvl2,
-        strmm,
-        sgemm,
-        slacpy,
     )
 }
 
@@ -140,9 +136,6 @@ pub fn dlarft(
         "DLARFT",
         Trans::Transpose,
         dlarft_lvl2,
-        dtrmm,
-        dgemm,
-        dlacpy,
     )
 }
 
@@ -176,9 +169,6 @@ pub fn clarft(
         "CLARFT",
         Trans::ConjugateTranspose,
         clarft_lvl2,
-        ctrmm,
-        cgemm,
-        clacpy,
     )
 }
 
@@ -212,9 +202,6 @@ pub fn zlarft(
         "ZLARFT",
         Trans::ConjugateTranspose,
         zlarft_lvl2,
-        ztrmm,
-        zgemm,
-        zlacpy,
     )
 }
 
@@ -229,36 +216,25 @@ type LarftLvl2<T> = fn(
     &mut FortranArray<T>,
     i32,
 ) -> Result<()>;
-type Trmm<T> = fn(
-    Side,
-    Uplo,
-    Trans,
-    Diag,
-    i32,
-    i32,
-    T,
-    &FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-    i32,
-) -> Result<()>;
-#[allow(clippy::type_complexity)]
-type Gemm<T> = fn(
-    Trans,
-    Trans,
-    i32,
-    i32,
-    i32,
-    T,
-    &FortranArray<T>,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-) -> Result<()>;
-type Lacpy<T> = fn(Option<Uplo>, i32, i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32);
+
+/// A read-only matrix view of `data` from 0-based `offset`, `ld` rows apart.
+fn vmat<T: Number>(data: &[T], offset: usize, ld: usize, cols: i32) -> MatRef<'_, T> {
+    MatRef::new(
+        &data[offset.min(data.len())..],
+        ld,
+        ld,
+        cols.max(0).unsigned_abs() as usize,
+    )
+}
+
+/// `dst(1:rows, 1:cols) := src(1:rows, 1:cols)`.
+fn copy_block<T: Number>(rows: usize, cols: usize, src: &MatRef<'_, T>, dst: &mut FortranArray<T>) {
+    for j in 1..=cols {
+        for i in 1..=rows {
+            dst[(i, j)] = src[(i, j)];
+        }
+    }
+}
 
 /// Applies `f` to the `(ld, cols)`-shaped sub-block of `data` starting at
 /// 0-based `offset`, through a copy, writing the result back afterward — the
@@ -308,9 +284,6 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
     name: &str,
     trans: Trans,
     larft_lvl2: LarftLvl2<T>,
-    trmm: Trmm<T>,
-    gemm: Gemm<T>,
-    lacpy: Lacpy<T>,
 ) -> Result<()> {
     check_larft_flags(direct, storev)?;
     if n == 0 || k == 0 {
@@ -368,7 +341,7 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
         // QR: forward direction, column storage. T = [T11 T12; 0 T22].
         larft(
             direct, storev, n, l as i32, v_data, ldv, tau_data, t_data, ldt, name, trans,
-            larft_lvl2, trmm, gemm, lacpy,
+            larft_lvl2,
         )?;
         let voff2 = vidx(l, l);
         let toff2 = tidx(l, l);
@@ -385,16 +358,13 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
             name,
             trans,
             larft_lvl2,
-            trmm,
-            gemm,
-            lacpy,
         )?;
 
         let a11 = view2d(t_data, tidx(0, 0), ldtu, l as i32);
         let a22 = view2d(t_data, tidx(l, l), ldtu, kl as i32);
-        let v22 = view2d(v_data, vidx(l, l), ldvu, kl as i32);
-        let v31 = view2d(v_data, vidx(ku, 0), ldvu, l as i32);
-        let v32 = view2d(v_data, vidx(ku, l), ldvu, kl as i32);
+        let v22 = vmat(v_data, vidx(l, l), ldvu, kl as i32);
+        let v31 = vmat(v_data, vidx(ku, 0), ldvu, l as i32);
+        let v32 = vmat(v_data, vidx(ku, l), ldvu, kl as i32);
         with_slice_mut2d(t_data, tidx(0, l), ldtu, kl as i32, |t12| {
             for jj in 0..l {
                 for ii in 0..kl {
@@ -460,7 +430,7 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
         // LQ: forward direction, row storage. T = [T11 T12; 0 T22].
         larft(
             direct, storev, n, l as i32, v_data, ldv, tau_data, t_data, ldt, name, trans,
-            larft_lvl2, trmm, gemm, lacpy,
+            larft_lvl2,
         )?;
         let voff2 = vidx(l, l);
         let toff2 = tidx(l, l);
@@ -477,19 +447,16 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
             name,
             trans,
             larft_lvl2,
-            trmm,
-            gemm,
-            lacpy,
         )?;
 
         let a11 = view2d(t_data, tidx(0, 0), ldtu, l as i32);
         let a22 = view2d(t_data, tidx(l, l), ldtu, kl as i32);
-        let v_lacpy = view2d(v_data, vidx(0, l), ldvu, kl as i32);
-        let v22 = view2d(v_data, vidx(l, l), ldvu, kl as i32);
-        let v13 = view2d(v_data, vidx(0, ku), ldvu, nk as i32);
-        let v23 = view2d(v_data, vidx(l, ku), ldvu, nk as i32);
+        let v_lacpy = vmat(v_data, vidx(0, l), ldvu, kl as i32);
+        let v22 = vmat(v_data, vidx(l, l), ldvu, kl as i32);
+        let v13 = vmat(v_data, vidx(0, ku), ldvu, nk as i32);
+        let v23 = vmat(v_data, vidx(l, ku), ldvu, nk as i32);
         with_slice_mut2d(t_data, tidx(0, l), ldtu, kl as i32, |t12| {
-            lacpy(None, l as i32, kl as i32, &v_lacpy, ldv, t12, ldt);
+            copy_block(l, kl, &v_lacpy, t12);
             trmm(
                 Side::Right,
                 Uplo::Upper,
@@ -560,9 +527,6 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
             name,
             trans,
             larft_lvl2,
-            trmm,
-            gemm,
-            lacpy,
         )?;
         let voff2 = vidx(0, kl);
         let toff2 = tidx(kl, kl);
@@ -579,16 +543,13 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
             name,
             trans,
             larft_lvl2,
-            trmm,
-            gemm,
-            lacpy,
         )?;
 
         let a11 = view2d(t_data, 0, ldtu, kl as i32);
         let a22 = view2d(t_data, tidx(kl, kl), ldtu, l as i32);
-        let v21 = view2d(v_data, vidx(nk, 0), ldvu, kl as i32);
-        let v12 = view2d(v_data, vidx(0, kl), ldvu, l as i32);
-        let v11 = view2d(v_data, 0, ldvu, kl as i32);
+        let v21 = vmat(v_data, vidx(nk, 0), ldvu, kl as i32);
+        let v12 = vmat(v_data, vidx(0, kl), ldvu, l as i32);
+        let v11 = vmat(v_data, 0, ldvu, kl as i32);
         with_slice_mut2d(t_data, tidx(kl, 0), ldtu, kl as i32, |t21| {
             for jj in 0..kl {
                 for ii in 0..l {
@@ -665,9 +626,6 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
             name,
             trans,
             larft_lvl2,
-            trmm,
-            gemm,
-            lacpy,
         )?;
         let voff2 = vidx(kl, 0);
         let toff2 = tidx(kl, kl);
@@ -684,19 +642,16 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
             name,
             trans,
             larft_lvl2,
-            trmm,
-            gemm,
-            lacpy,
         )?;
 
         let a11 = view2d(t_data, 0, ldtu, kl as i32);
         let a22 = view2d(t_data, tidx(kl, kl), ldtu, l as i32);
-        let v_lacpy = view2d(v_data, vidx(kl, nk), ldvu, kl as i32);
-        let v12 = view2d(v_data, vidx(0, nk), ldvu, kl as i32);
-        let v21 = view2d(v_data, vidx(kl, 0), ldvu, nk as i32);
-        let v11 = view2d(v_data, 0, ldvu, nk as i32);
+        let v_lacpy = vmat(v_data, vidx(kl, nk), ldvu, kl as i32);
+        let v12 = vmat(v_data, vidx(0, nk), ldvu, kl as i32);
+        let v21 = vmat(v_data, vidx(kl, 0), ldvu, nk as i32);
+        let v11 = vmat(v_data, 0, ldvu, nk as i32);
         with_slice_mut2d(t_data, tidx(kl, 0), ldtu, kl as i32, |t21| {
-            lacpy(None, l as i32, kl as i32, &v_lacpy, ldv, t21, ldt);
+            copy_block(l, kl, &v_lacpy, t21);
             trmm(
                 Side::Right,
                 Uplo::Lower,
@@ -756,7 +711,7 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
         // LQT: forward direction, row storage, transposed T. T = [T11 0; T21 T22].
         larft(
             direct, storev, n, l as i32, v_data, ldv, tau_data, t_data, ldt, name, trans,
-            larft_lvl2, trmm, gemm, lacpy,
+            larft_lvl2,
         )?;
         let voff2 = vidx(l, l);
         let toff2 = tidx(l, l);
@@ -773,15 +728,12 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
             name,
             trans,
             larft_lvl2,
-            trmm,
-            gemm,
-            lacpy,
         )?;
         let a11 = view2d(t_data, 0, ldtu, l as i32);
         let a22 = view2d(t_data, tidx(l, l), ldtu, kl as i32);
-        let v22 = view2d(v_data, vidx(l, l), ldvu, kl as i32);
-        let v23 = view2d(v_data, vidx(l, ku), ldvu, nk as i32);
-        let v13 = view2d(v_data, vidx(0, ku), ldvu, nk as i32);
+        let v22 = vmat(v_data, vidx(l, l), ldvu, kl as i32);
+        let v23 = vmat(v_data, vidx(l, ku), ldvu, nk as i32);
+        let v13 = vmat(v_data, vidx(0, ku), ldvu, nk as i32);
         with_slice_mut2d(t_data, tidx(l, 0), ldtu, l as i32, |t21| {
             for ii in 0..kl {
                 for jj in 0..l {
@@ -858,9 +810,6 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
             name,
             trans,
             larft_lvl2,
-            trmm,
-            gemm,
-            lacpy,
         )?;
         let voff2 = vidx(kl, 0);
         let toff2 = tidx(kl, kl);
@@ -877,15 +826,12 @@ fn larft<T: Scalar<Real = R> + Number, R: RealScalar>(
             name,
             trans,
             larft_lvl2,
-            trmm,
-            gemm,
-            lacpy,
         )?;
         let a11 = view2d(t_data, 0, ldtu, kl as i32);
         let a22 = view2d(t_data, tidx(kl, kl), ldtu, l as i32);
-        let v12 = view2d(v_data, vidx(0, nk), ldvu, kl as i32);
-        let v11 = view2d(v_data, 0, ldvu, nk as i32);
-        let v21 = view2d(v_data, vidx(kl, 0), ldvu, nk as i32);
+        let v12 = vmat(v_data, vidx(0, nk), ldvu, kl as i32);
+        let v11 = vmat(v_data, 0, ldvu, nk as i32);
+        let v21 = vmat(v_data, vidx(kl, 0), ldvu, nk as i32);
         with_slice_mut2d(t_data, tidx(0, kl), ldtu, l as i32, |t12| {
             for ii in 0..kl {
                 for jj in 0..l {

@@ -181,8 +181,7 @@ where
                 }
             }
             let km = kl.min(m - jj);
-            let col: Vec<T> = ab[ix(kv + 1, jj)..=ix(kv + 1, jj) + km].to_vec();
-            let jp = T::iamax(&col);
+            let jp = T::iamax(&ab[ix(kv + 1, jj)..=ix(kv + 1, jj) + km]);
             ipiv[jj - 1] = (jp + jj - j) as i32;
             if ab[ix(kv + jp, jj)] != zero {
                 ju = ju.max((jj + ku + jp - 1).min(n));

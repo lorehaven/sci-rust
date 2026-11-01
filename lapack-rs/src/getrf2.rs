@@ -121,8 +121,7 @@ where
         }
     } else if n == 1 {
         let sfmin = <T::Real as Ops>::safe_min();
-        let col: Vec<T> = a[off..off + m].to_vec();
-        let i = T::iamax(&col);
+        let i = T::iamax(&a[off..off + m]);
         ipiv[0] = i as i32;
         if a[off + i - 1] != zero {
             if i != 1 {

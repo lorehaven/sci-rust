@@ -42,9 +42,9 @@
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
-use crate::blas::ger::ger;
+use crate::blas::ger::ger_s;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block, vector, vget};
+use crate::helpers::blocks::{vector, vget};
 use crate::helpers::jacobi::Ops;
 use crate::helpers::jsv::Jsv;
 use crate::helpers::lu::scal_window;
@@ -125,20 +125,21 @@ pub(crate) fn ger_band<T: Scalar + Number>(
 ) {
     let x = vector(&ab[xo..xo + km]);
     let y = vget(ab, yo, s, nc);
-    let mut am = block(ab, ao, s, km, nc);
-    let _ = ger(
+    let _ = ger_s(
         false,
         km as i32,
         nc as i32,
         T::one().scale_real(-<T::Real as num_core::One>::one()),
-        &x,
+        x.get_data(),
+        0,
         1,
-        &y,
+        y.get_data(),
+        0,
         1,
-        &mut am,
-        km.max(1) as i32,
+        ab,
+        ao,
+        s as i32,
     );
-    put_block(ab, ao, s, km, nc, &am);
 }
 
 /// The factorization; returns `INFO`.
@@ -185,8 +186,7 @@ where
             }
         }
         let km = kl.min(m - j);
-        let col: Vec<T> = ab[ix(kv + 1, j)..=ix(kv + 1, j) + km].to_vec();
-        let jp = T::iamax(&col);
+        let jp = T::iamax(&ab[ix(kv + 1, j)..=ix(kv + 1, j) + km]);
         ipiv[j - 1] = (jp + j - 1) as i32;
         if ab[ix(kv + jp, j)] != zero {
             ju = ju.max((j + ku + jp - 1).min(n));

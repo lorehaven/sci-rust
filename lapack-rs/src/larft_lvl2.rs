@@ -60,9 +60,9 @@
 
 use fortran_array::prelude::*;
 
-use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
-use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
-use crate::blas::trmv::{ctrmv, dtrmv, strmv, ztrmv};
+use crate::blas::gemm::gemm;
+use crate::blas::gemv::gemv_s;
+use crate::blas::trmv::trmv;
 use crate::error::{LapackError, Result};
 use crate::options::{Diag, Direct, Storev, Trans, Uplo};
 
@@ -94,9 +94,6 @@ pub fn slarft_lvl2(
         ldt,
         Trans::Transpose,
         false,
-        sgemv,
-        strmv,
-        sgemm,
     )
 }
 
@@ -128,9 +125,6 @@ pub fn dlarft_lvl2(
         ldt,
         Trans::Transpose,
         false,
-        dgemv,
-        dtrmv,
-        dgemm,
     )
 }
 
@@ -163,9 +157,6 @@ pub fn clarft_lvl2(
         ldt,
         Trans::ConjugateTranspose,
         true,
-        cgemv,
-        ctrmv,
-        cgemm,
     )
 }
 
@@ -198,9 +189,6 @@ pub fn zlarft_lvl2(
         ldt,
         Trans::ConjugateTranspose,
         true,
-        zgemv,
-        ztrmv,
-        zgemm,
     )
 }
 
@@ -225,18 +213,6 @@ pub(crate) fn view<T: Number>(data: &[T], offset: usize, len: usize) -> FortranA
     let offset = offset.min(data.len());
     let end = (offset + len).min(data.len());
     FortranArray::new(&data[offset..end], &[end - offset])
-}
-
-/// The number of elements spanned by `count` entries spaced `stride` apart,
-/// starting from the first — i.e. how much of the backing buffer a strided
-/// vector access of `(count, stride)` actually reaches, for sizing [`view`].
-#[allow(clippy::cast_sign_loss)]
-pub(crate) const fn strided_len(count: i32, stride: usize) -> usize {
-    if count <= 0 {
-        0
-    } else {
-        (count as usize - 1) * stride + 1
-    }
 }
 
 /// Gathers `count` elements from `data`, spaced `stride` apart starting at
@@ -308,6 +284,18 @@ pub(crate) fn view2d<T: Number>(
     FortranArray::new(&data[offset..end], &[lda, cols.max(1)])
 }
 
+/// A read-only matrix view of `data` from 0-based `offset`, `ld` rows apart,
+/// with `cols` columns (the offset is clamped like [`view`]'s).
+#[allow(clippy::cast_sign_loss)]
+pub(crate) fn vm<T: Number>(data: &[T], offset: usize, ld: usize, cols: i32) -> MatRef<'_, T> {
+    MatRef::new(
+        &data[offset.min(data.len())..],
+        ld,
+        ld,
+        cols.max(0) as usize,
+    )
+}
+
 /// Applies `f` to the length-`len` contiguous slice of `data` starting at
 /// 0-based `offset`, through a copy (since `trmv`'s `x` and `gemv`'s `y` both
 /// need to be `&mut FortranArray`, and `FortranArray::new` can only ever
@@ -329,38 +317,6 @@ pub(crate) fn with_slice_mut<T: Number>(
     data[offset..][..len].copy_from_slice(buf.get_data());
     Ok(())
 }
-
-type Gemv<T> = fn(
-    Trans,
-    i32,
-    i32,
-    T,
-    &FortranArray<T>,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-) -> Result<()>;
-type Trmv<T> =
-    fn(Uplo, Trans, Diag, i32, &FortranArray<T>, i32, &mut FortranArray<T>, i32) -> Result<()>;
-#[allow(clippy::type_complexity)]
-type Gemm<T> = fn(
-    Trans,
-    Trans,
-    i32,
-    i32,
-    i32,
-    T,
-    &FortranArray<T>,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-) -> Result<()>;
 
 /// Validates the `DIRECT`/`STOREV` pair the way the reference does, giving the
 /// 1-based position of the offending argument.
@@ -404,9 +360,6 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
     ldt: i32,
     trans: Trans,
     complex: bool,
-    gemv: Gemv<T>,
-    trmv: Trmv<T>,
-    gemm: Gemm<T>,
 ) -> Result<()> {
     check_larft_flags(direct, storev)?;
     if n == 0 || k == 0 {
@@ -475,10 +428,14 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
         if cnt == 0 {
             return Ok(());
         }
-        let snap = tb.clone();
-        let a = view2d(&snap, a_off, ldtu, cnt as i32);
+        // only the `cnt x cnt` block is read: copy it compactly
+        let mut dense = Vec::with_capacity(cnt * cnt);
+        for j in 0..cnt {
+            dense.extend_from_slice(&tb[a_off + j * ldtu..][..cnt]);
+        }
+        let a = FortranArray::from_vec(dense, &[cnt, cnt]);
         with_strided_slice_mut(tb, x_off, cnt, x_stride, |x: &mut FortranArray<T>| {
-            trmv(uplo, tr, Diag::NonUnit, cnt as i32, &a, ldt, x, 1)
+            trmv(uplo, tr, Diag::NonUnit, cnt as i32, &a, cnt as i32, x, 1)
         })
     };
 
@@ -490,11 +447,26 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                 tb[tix(jj, ii)] = neg(taud[ii] * vd[vix(ii, jj)].conjugate());
             }
             if m > 0 {
-                let a = view2d(vd, vix(ii + 1, 0), ldvu, ii as i32);
-                let x = view(vd, vix(ii + 1, ii), strided_len(m, 1));
+                let a = vm(vd, vix(ii + 1, 0), ldvu, ii as i32);
+                let x = &vd[vix(ii + 1, ii).min(vd.len())..];
                 let alpha = neg(taud[ii]);
                 upd(&mut tb, ii, tix(0, ii), 1, &|y| {
-                    gemv(trans, m, ii as i32, alpha, &a, ldv, &x, 1, one, y, 1)
+                    gemv_s(
+                        trans,
+                        m,
+                        ii as i32,
+                        alpha,
+                        a.get_data(),
+                        0,
+                        ldv,
+                        x,
+                        0,
+                        1,
+                        one,
+                        y.get_data_mut(),
+                        0,
+                        1,
+                    )
                 })?;
             }
             tri(
@@ -516,10 +488,10 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                 tb[tix(jj, ii)] = neg(taud[ii] * vd[vix(jj, ii)]);
             }
             if m > 0 {
-                let a = view2d(vd, vix(0, ii + 1), ldvu, m);
+                let a = vm(vd, vix(0, ii + 1), ldvu, m);
                 let alpha = neg(taud[ii]);
                 if complex {
-                    let b = view2d(vd, vix(ii, ii + 1), ldvu, m);
+                    let b = vm(vd, vix(ii, ii + 1), ldvu, m);
                     let mut cbuf: Vec<T> = (0..ii).map(|jj| tb[tix(jj, ii)]).collect();
                     let mut c = FortranArray::new(&cbuf, &[ii, 1]);
                     gemm(
@@ -542,19 +514,22 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                         tb[tix(jj, ii)] = val;
                     }
                 } else {
-                    let x = view(vd, vix(ii, ii + 1), strided_len(m, ldvu));
+                    let x = &vd[vix(ii, ii + 1).min(vd.len())..];
                     upd(&mut tb, ii, tix(0, ii), 1, &|y| {
-                        gemv(
+                        gemv_s(
                             Trans::NoTranspose,
                             ii as i32,
                             m,
                             alpha,
-                            &a,
+                            a.get_data(),
+                            0,
                             ldv,
-                            &x,
+                            x,
+                            0,
                             ldv,
                             one,
-                            y,
+                            y.get_data_mut(),
+                            0,
                             1,
                         )
                     })?;
@@ -581,8 +556,8 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
             if m > 0 {
                 let alpha = neg(taud[ii].conjugate());
                 if complex {
-                    let a = view2d(vd, vix(ii, ii + 1), ldvu, m);
-                    let b = view2d(vd, vix(0, ii + 1), ldvu, m);
+                    let a = vm(vd, vix(ii, ii + 1), ldvu, m);
+                    let b = vm(vd, vix(0, ii + 1), ldvu, m);
                     let cbuf: Vec<T> = (0..ii).map(|jj| tb[tix(ii, jj)]).collect();
                     let mut c = FortranArray::new(&cbuf, &[1, ii]);
                     gemm(
@@ -604,20 +579,23 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                         tb[tix(ii, jj)] = val;
                     }
                 } else {
-                    let a = view2d(vd, vix(0, ii + 1), ldvu, m);
-                    let x = view(vd, vix(ii, ii + 1), strided_len(m, ldvu));
+                    let a = vm(vd, vix(0, ii + 1), ldvu, m);
+                    let x = &vd[vix(ii, ii + 1).min(vd.len())..];
                     upd(&mut tb, ii, tix(ii, 0), ldtu, &|y| {
-                        gemv(
+                        gemv_s(
                             Trans::NoTranspose,
                             ii as i32,
                             m,
                             alpha,
-                            &a,
+                            a.get_data(),
+                            0,
                             ldv,
-                            &x,
+                            x,
+                            0,
                             ldv,
                             one,
-                            y,
+                            y.get_data_mut(),
+                            0,
                             1,
                         )
                     })?;
@@ -644,11 +622,26 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
             }
             let m = (nu - i) as i32;
             if m > 0 {
-                let a = view2d(vd, vix(0, kmi + 1), ldvu, (i - 1) as i32);
-                let x = view(vd, vix(0, kmi), strided_len(m, 1));
+                let a = vm(vd, vix(0, kmi + 1), ldvu, (i - 1) as i32);
+                let x = &vd[vix(0, kmi).min(vd.len())..];
                 let alpha = neg(taud[kmi]);
                 upd(&mut tb, i - 1, tix(kmi + 1, kmi), 1, &|y| {
-                    gemv(trans, m, (i - 1) as i32, alpha, &a, ldv, &x, 1, one, y, 1)
+                    gemv_s(
+                        trans,
+                        m,
+                        (i - 1) as i32,
+                        alpha,
+                        a.get_data(),
+                        0,
+                        ldv,
+                        x,
+                        0,
+                        1,
+                        one,
+                        y.get_data_mut(),
+                        0,
+                        1,
+                    )
                 })?;
             }
             tri(
@@ -671,10 +664,10 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
             }
             let m = (nu - i) as i32;
             if m > 0 {
-                let a = view2d(vd, vix(kmi + 1, 0), ldvu, m);
+                let a = vm(vd, vix(kmi + 1, 0), ldvu, m);
                 let alpha = neg(taud[kmi]);
                 if complex {
-                    let b = view2d(vd, vix(kmi, 0), ldvu, m);
+                    let b = vm(vd, vix(kmi, 0), ldvu, m);
                     let cbuf: Vec<T> = (1..i).map(|j| tb[tix(kmi + j, kmi)]).collect();
                     let mut c = FortranArray::new(&cbuf, &[i - 1, 1]);
                     gemm(
@@ -696,19 +689,22 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                         tb[tix(kmi + 1 + j, kmi)] = val;
                     }
                 } else {
-                    let x = view(vd, vix(kmi, 0), strided_len(m, ldvu));
+                    let x = &vd[vix(kmi, 0).min(vd.len())..];
                     upd(&mut tb, i - 1, tix(kmi + 1, kmi), 1, &|y| {
-                        gemv(
+                        gemv_s(
                             Trans::NoTranspose,
                             (i - 1) as i32,
                             m,
                             alpha,
-                            &a,
+                            a.get_data(),
+                            0,
                             ldv,
-                            &x,
+                            x,
+                            0,
                             ldv,
                             one,
-                            y,
+                            y.get_data_mut(),
+                            0,
                             1,
                         )
                     })?;
@@ -736,8 +732,8 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
             if m > 0 {
                 let alpha = neg(taud[kmi].conjugate());
                 if complex {
-                    let a = view2d(vd, vix(kmi, 0), ldvu, m);
-                    let b = view2d(vd, vix(kmi + 1, 0), ldvu, m);
+                    let a = vm(vd, vix(kmi, 0), ldvu, m);
+                    let b = vm(vd, vix(kmi + 1, 0), ldvu, m);
                     let cbuf: Vec<T> = (1..i).map(|j| tb[tix(kmi, kmi + j)]).collect();
                     let mut c = FortranArray::new(&cbuf, &[1, i - 1]);
                     gemm(
@@ -759,20 +755,23 @@ fn larft_lvl2<T: Scalar<Real = R> + Number, R: RealScalar>(
                         tb[tix(kmi, kmi + 1 + j)] = val;
                     }
                 } else {
-                    let a = view2d(vd, vix(kmi + 1, 0), ldvu, m);
-                    let x = view(vd, vix(kmi, 0), strided_len(m, ldvu));
+                    let a = vm(vd, vix(kmi + 1, 0), ldvu, m);
+                    let x = &vd[vix(kmi, 0).min(vd.len())..];
                     upd(&mut tb, i - 1, tix(kmi, kmi + 1), ldtu, &|y| {
-                        gemv(
+                        gemv_s(
                             Trans::NoTranspose,
                             (i - 1) as i32,
                             m,
                             alpha,
-                            &a,
+                            a.get_data(),
+                            0,
                             ldv,
-                            &x,
+                            x,
+                            0,
                             ldv,
                             one,
-                            y,
+                            y.get_data_mut(),
+                            0,
                             1,
                         )
                     })?;

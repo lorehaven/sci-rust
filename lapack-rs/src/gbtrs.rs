@@ -38,11 +38,11 @@
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
-use crate::blas::gemv::gemv;
-use crate::blas::ger::ger;
+use crate::blas::gemv::gemv_s;
+use crate::blas::ger::ger_s;
 use crate::blas::tbsv::tbsv;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block, vector, vget, vput};
+use crate::helpers::blocks::{vector, vget, vput};
 use crate::options::{Diag, Trans, Uplo};
 
 pub(crate) fn check(
@@ -186,22 +186,22 @@ pub(crate) fn gbtrs<T: Scalar + Number>(
                 if l != j {
                     swap_rows(b, l, j);
                 }
-                let x = vector(&ab[(kd) + (j - 1) * ldabu..(kd) + (j - 1) * ldabu + lm]);
                 let y = vget(b, j - 1, ldbu, rh);
-                let mut a = block(b, j, ldbu, lm, rh);
-                let _ = ger(
+                let _ = ger_s(
                     false,
                     lm as i32,
                     nrhs,
                     mone,
-                    &x,
+                    ab,
+                    kd + (j - 1) * ldabu,
                     1,
-                    &y,
+                    y.get_data(),
+                    0,
                     1,
-                    &mut a,
-                    lm.max(1) as i32,
+                    b,
+                    j,
+                    ldbu as i32,
                 );
-                put_block(b, j, ldbu, lm, rh, &a);
             }
         }
         solve(Trans::NoTranspose, b);
@@ -222,19 +222,20 @@ pub(crate) fn gbtrs<T: Scalar + Number>(
                         *v = v.conjugate();
                     }
                 }
-                let a = block(b, j, ldbu, lm, rh);
-                let x = vector(&ab[(kd) + (j - 1) * ldabu..(kd) + (j - 1) * ldabu + lm]);
-                let _ = gemv(
+                let _ = gemv_s(
                     tr,
                     lm as i32,
                     nrhs,
                     mone,
-                    &a,
-                    lm.max(1) as i32,
-                    &x,
+                    b,
+                    j,
+                    ldbu as i32,
+                    ab,
+                    kd + (j - 1) * ldabu,
                     1,
                     T::one(),
-                    &mut y,
+                    y.get_data_mut(),
+                    0,
                     1,
                 );
                 if conj {

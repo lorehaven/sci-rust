@@ -115,11 +115,12 @@ pub(crate) fn trmv<N: Number + Scalar>(
     trans: Trans,
     diag: Diag,
     n: i32,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
     x: &mut FortranArray<N>,
     incx: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
     // Argument validation. The reference also checks UPLO, TRANS and DIAG
     // (arguments 1, 2 and 3); those checks are absent because the enums make an
     // invalid option impossible to construct. Positions of the remaining checks

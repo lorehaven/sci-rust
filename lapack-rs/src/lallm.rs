@@ -54,8 +54,9 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
 
+use crate::blas::gemm::gemm;
 use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
-use crate::blas::gemv::{dgemv, sgemv};
+use crate::blas::gemv::{dgemv, gemv_s, sgemv};
 use crate::blas::herk::{cherk, zherk};
 use crate::blas::lsame::lsame;
 use crate::blas::scal::{cscal, dscal, sscal, zscal};
@@ -115,6 +116,113 @@ fn toi<R: RealScalar>(x: R) -> i32 {
 #[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
+}
+
+/// Row `j` of the upper product step: `A(j, j:n) = ajj·A(j, j:n) + A(1:j-1, j)ᴴ·A(1:j-1, j:n)`.
+/// The row is interleaved with the block it reads, so only the row is copied.
+fn lall2_upper_step<T: Scalar + Number>(
+    cx: bool,
+    n: i32,
+    j: i32,
+    lda: i32,
+    ajj: T,
+    a: &mut [T],
+) -> Result<()> {
+    let (ld, ju, cnt) = (lda.max(1) as usize, (j - 1) as usize, (n - j + 1) as usize);
+    let mut y: Vec<T> = (0..cnt).map(|c| a[ju + (ju + c) * ld]).collect();
+    let one = T::one();
+    if cx {
+        let src = &a[ju * ld..];
+        let (x, b) = (MatRef::new(src, ld, ju, 1), MatRef::new(src, ld, ju, cnt));
+        gemm(
+            Trans::ConjugateTranspose,
+            Trans::NoTranspose,
+            1,
+            cnt as i32,
+            j - 1,
+            one,
+            &x,
+            lda,
+            &b,
+            lda,
+            ajj,
+            &mut MatMut::new(&mut y, 1, 1, cnt),
+            1,
+        )?;
+    } else {
+        gemv_s(
+            Trans::Transpose,
+            j - 1,
+            cnt as i32,
+            one,
+            a,
+            ju * ld,
+            lda,
+            a,
+            ju * ld,
+            1,
+            ajj,
+            &mut y,
+            0,
+            1,
+        )?;
+    }
+    for (c, v) in y.into_iter().enumerate() {
+        a[ju + (ju + c) * ld] = v;
+    }
+    Ok(())
+}
+
+/// Column `i` of the lower product step: `A(i:n, i) = aii·A(i:n, i) + A(i:n, 1:i-1)·A(i, 1:i-1)ᴴ`.
+/// The column lies right of everything it reads, so `a` is split.
+fn lall2_lower_step<T: Scalar + Number>(
+    cx: bool,
+    n: i32,
+    i: i32,
+    lda: i32,
+    aii: T,
+    a: &mut [T],
+) -> Result<()> {
+    let (ld, iu, cnt) = (lda.max(1) as usize, (i - 1) as usize, (n - i + 1) as usize);
+    let (left, right) = a.split_at_mut(iu * ld);
+    let one = T::one();
+    if cx {
+        let b = MatRef::new(&left[iu..], ld, 1, iu);
+        let blk = MatRef::new(&left[iu..], ld, cnt, iu);
+        gemm(
+            Trans::NoTranspose,
+            Trans::ConjugateTranspose,
+            cnt as i32,
+            1,
+            i - 1,
+            one,
+            &blk,
+            lda,
+            &b,
+            lda,
+            aii,
+            &mut MatMut::new(&mut right[iu..], ld, cnt, 1),
+            lda,
+        )?;
+    } else {
+        gemv_s(
+            Trans::NoTranspose,
+            cnt as i32,
+            i - 1,
+            one,
+            left,
+            iu,
+            lda,
+            left,
+            iu,
+            lda,
+            aii,
+            right,
+            iu,
+            1,
+        )?;
+    }
+    Ok(())
 }
 
 /// Real Single Precision implementation of `slall2`
@@ -181,60 +289,7 @@ pub fn slall2(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
                         sput_(a, 0, n, lda, &w2_, &w2_o);
                     }
                 } else {
-                    {
-                        let w2_ld = (lda).max(1);
-                        let w2_ = mwin(
-                            a,
-                            (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((a.len() as i32 - (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, ((n - j) + 1)),
-                            ),
-                        );
-                        let w4_ = vwin(
-                            a,
-                            (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            i32::min(
-                                a.len() as i32 - (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w6_n =
-                            (1 + ((imax((j - 1), ((n - j) + 1)) - 1) * i32::abs((lda)))).max(1);
-                        let mut w6_ = swin(
-                            a,
-                            (j - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            ((n - j) + 1),
-                            lda,
-                        );
-                        let w6_o = w6_.clone();
-                        sgemv(
-                            Trans::Transpose,
-                            (j - 1),
-                            ((n - j) + 1),
-                            one,
-                            &w2_,
-                            lda,
-                            &w4_,
-                            1,
-                            ajj,
-                            &mut w6_,
-                            i32::signum(lda),
-                        )?;
-                        sput_(
-                            a,
-                            (j - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            ((n - j) + 1),
-                            lda,
-                            &w6_,
-                            &w6_o,
-                        );
-                    }
+                    lall2_upper_step(false, n, j, lda, ajj, a.get_data_mut())?;
                 }
                 j += st_;
             }
@@ -264,56 +319,7 @@ pub fn slall2(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
                         );
                     }
                 } else {
-                    {
-                        let w2_ld = (lda).max(1);
-                        let w2_ = mwin(
-                            a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, (i - 1)),
-                            ),
-                        );
-                        let w4_ = swin(
-                            a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            (i - 1),
-                            lda,
-                        );
-                        let w6_n =
-                            (1 + ((imax(((n - i) + 1), (i - 1)) - 1) * i32::abs((1)))).max(1);
-                        let mut w6_ = vwin(
-                            a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                            i32::min(w6_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w6_o = w6_.clone();
-                        sgemv(
-                            Trans::NoTranspose,
-                            ((n - i) + 1),
-                            (i - 1),
-                            one,
-                            &w2_,
-                            lda,
-                            &w4_,
-                            i32::signum(lda),
-                            aii,
-                            &mut w6_,
-                            1,
-                        )?;
-                        vput_(
-                            a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                            i32::min(w6_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
-                            &w6_,
-                            &w6_o,
-                        );
-                    }
+                    lall2_lower_step(false, n, i, lda, aii, a.get_data_mut())?;
                 }
                 i += st_;
             }
@@ -387,60 +393,7 @@ pub fn dlall2(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
                         sput_(a, 0, n, lda, &w2_, &w2_o);
                     }
                 } else {
-                    {
-                        let w2_ld = (lda).max(1);
-                        let w2_ = mwin(
-                            a,
-                            (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((a.len() as i32 - (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, ((n - j) + 1)),
-                            ),
-                        );
-                        let w4_ = vwin(
-                            a,
-                            (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            i32::min(
-                                a.len() as i32 - (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::max(1, 1 + ((j - 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w6_n =
-                            (1 + ((imax((j - 1), ((n - j) + 1)) - 1) * i32::abs((lda)))).max(1);
-                        let mut w6_ = swin(
-                            a,
-                            (j - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            ((n - j) + 1),
-                            lda,
-                        );
-                        let w6_o = w6_.clone();
-                        dgemv(
-                            Trans::Transpose,
-                            (j - 1),
-                            ((n - j) + 1),
-                            one,
-                            &w2_,
-                            lda,
-                            &w4_,
-                            1,
-                            ajj,
-                            &mut w6_,
-                            i32::signum(lda),
-                        )?;
-                        sput_(
-                            a,
-                            (j - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            ((n - j) + 1),
-                            lda,
-                            &w6_,
-                            &w6_o,
-                        );
-                    }
+                    lall2_upper_step(false, n, j, lda, ajj, a.get_data_mut())?;
                 }
                 j += st_;
             }
@@ -470,56 +423,7 @@ pub fn dlall2(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
                         );
                     }
                 } else {
-                    {
-                        let w2_ld = (lda).max(1);
-                        let w2_ = mwin(
-                            a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, (i - 1)),
-                            ),
-                        );
-                        let w4_ = swin(
-                            a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            (i - 1),
-                            lda,
-                        );
-                        let w6_n =
-                            (1 + ((imax(((n - i) + 1), (i - 1)) - 1) * i32::abs((1)))).max(1);
-                        let mut w6_ = vwin(
-                            a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                            i32::min(w6_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w6_o = w6_.clone();
-                        dgemv(
-                            Trans::NoTranspose,
-                            ((n - i) + 1),
-                            (i - 1),
-                            one,
-                            &w2_,
-                            lda,
-                            &w4_,
-                            i32::signum(lda),
-                            aii,
-                            &mut w6_,
-                            1,
-                        )?;
-                        vput_(
-                            a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                            i32::min(w6_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
-                            &w6_,
-                            &w6_o,
-                        );
-                    }
+                    lall2_lower_step(false, n, i, lda, aii, a.get_data_mut())?;
                 }
                 i += st_;
             }
@@ -593,75 +497,7 @@ pub fn clall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Res
                         sput_(a, 0, n, lda, &w2_, &w2_o);
                     }
                 } else {
-                    {
-                        let w2_ld = (lda).max(1);
-                        let w2_ = mwin(
-                            a,
-                            (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((a.len() as i32 - (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, i32::max((1), (j - 1))),
-                            ),
-                        );
-                        let w4_ld = (lda).max(1);
-                        let w4_ = mwin(
-                            a,
-                            (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            w4_ld,
-                            i32::min(
-                                ((a.len() as i32 - (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w4_ld
-                                    - 1)
-                                    / w4_ld,
-                                i32::max(1, i32::max(((n - j) + 1), (j - 1))),
-                            ),
-                        );
-                        let (w6_ld, w6_c) = (
-                            (lda).max(1),
-                            (((a.len() as i32 - (j - 1 + (j - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + (lda).max(1)
-                                - 1)
-                                / (lda).max(1))
-                            .max(1),
-                        );
-                        let mut w6_ = mwin(
-                            a,
-                            (j - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, ((n - j) + 1))),
-                        );
-                        let w6_o = w6_.clone();
-                        cgemm(
-                            Trans::ConjugateTranspose,
-                            Trans::NoTranspose,
-                            1,
-                            ((n - j) + 1),
-                            (j - 1),
-                            T::from_real(one),
-                            &w2_,
-                            lda,
-                            &w4_,
-                            lda,
-                            ajj,
-                            &mut w6_,
-                            lda,
-                        )?;
-                        mput_(
-                            a,
-                            (j - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, ((n - j) + 1))),
-                            &w6_,
-                            &w6_o,
-                        );
-                    }
+                    lall2_upper_step(true, n, j, lda, ajj, a.get_data_mut())?;
                 }
                 a[(j, j)] = T::from_real((a[(j, j)]).real_part());
                 j += st_;
@@ -692,75 +528,7 @@ pub fn clall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Res
                         );
                     }
                 } else {
-                    {
-                        let w2_ld = (lda).max(1);
-                        let w2_ = mwin(
-                            a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, i32::max(((n - i) + 1), (i - 1))),
-                            ),
-                        );
-                        let w4_ld = (lda).max(1);
-                        let w4_ = mwin(
-                            a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w4_ld,
-                            i32::min(
-                                ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w4_ld
-                                    - 1)
-                                    / w4_ld,
-                                i32::max(1, i32::max((1), (i - 1))),
-                            ),
-                        );
-                        let (w6_ld, w6_c) = (
-                            (lda).max(1),
-                            (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + (lda).max(1)
-                                - 1)
-                                / (lda).max(1))
-                            .max(1),
-                        );
-                        let mut w6_ = mwin(
-                            a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (1))),
-                        );
-                        let w6_o = w6_.clone();
-                        cgemm(
-                            Trans::NoTranspose,
-                            Trans::ConjugateTranspose,
-                            ((n - i) + 1),
-                            1,
-                            (i - 1),
-                            T::from_real(one),
-                            &w2_,
-                            lda,
-                            &w4_,
-                            lda,
-                            aii,
-                            &mut w6_,
-                            lda,
-                        )?;
-                        mput_(
-                            a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (1))),
-                            &w6_,
-                            &w6_o,
-                        );
-                    }
+                    lall2_lower_step(true, n, i, lda, aii, a.get_data_mut())?;
                 }
                 a[(i, i)] = T::from_real((a[(i, i)]).real_part());
                 i += st_;
@@ -835,75 +603,7 @@ pub fn zlall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Res
                         sput_(a, 0, n, lda, &w2_, &w2_o);
                     }
                 } else {
-                    {
-                        let w2_ld = (lda).max(1);
-                        let w2_ = mwin(
-                            a,
-                            (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((a.len() as i32 - (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, i32::max((1), (j - 1))),
-                            ),
-                        );
-                        let w4_ld = (lda).max(1);
-                        let w4_ = mwin(
-                            a,
-                            (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            w4_ld,
-                            i32::min(
-                                ((a.len() as i32 - (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w4_ld
-                                    - 1)
-                                    / w4_ld,
-                                i32::max(1, i32::max(((n - j) + 1), (j - 1))),
-                            ),
-                        );
-                        let (w6_ld, w6_c) = (
-                            (lda).max(1),
-                            (((a.len() as i32 - (j - 1 + (j - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + (lda).max(1)
-                                - 1)
-                                / (lda).max(1))
-                            .max(1),
-                        );
-                        let mut w6_ = mwin(
-                            a,
-                            (j - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, ((n - j) + 1))),
-                        );
-                        let w6_o = w6_.clone();
-                        zgemm(
-                            Trans::ConjugateTranspose,
-                            Trans::NoTranspose,
-                            1,
-                            ((n - j) + 1),
-                            (j - 1),
-                            T::from_real(one),
-                            &w2_,
-                            lda,
-                            &w4_,
-                            lda,
-                            ajj,
-                            &mut w6_,
-                            lda,
-                        )?;
-                        mput_(
-                            a,
-                            (j - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, ((n - j) + 1))),
-                            &w6_,
-                            &w6_o,
-                        );
-                    }
+                    lall2_upper_step(true, n, j, lda, ajj, a.get_data_mut())?;
                 }
                 a[(j, j)] = T::from_real((a[(j, j)]).real_part());
                 j += st_;
@@ -934,75 +634,7 @@ pub fn zlall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Res
                         );
                     }
                 } else {
-                    {
-                        let w2_ld = (lda).max(1);
-                        let w2_ = mwin(
-                            a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, i32::max(((n - i) + 1), (i - 1))),
-                            ),
-                        );
-                        let w4_ld = (lda).max(1);
-                        let w4_ = mwin(
-                            a,
-                            (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w4_ld,
-                            i32::min(
-                                ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w4_ld
-                                    - 1)
-                                    / w4_ld,
-                                i32::max(1, i32::max((1), (i - 1))),
-                            ),
-                        );
-                        let (w6_ld, w6_c) = (
-                            (lda).max(1),
-                            (((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + (lda).max(1)
-                                - 1)
-                                / (lda).max(1))
-                            .max(1),
-                        );
-                        let mut w6_ = mwin(
-                            a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (1))),
-                        );
-                        let w6_o = w6_.clone();
-                        zgemm(
-                            Trans::NoTranspose,
-                            Trans::ConjugateTranspose,
-                            ((n - i) + 1),
-                            1,
-                            (i - 1),
-                            T::from_real(one),
-                            &w2_,
-                            lda,
-                            &w4_,
-                            lda,
-                            aii,
-                            &mut w6_,
-                            lda,
-                        )?;
-                        mput_(
-                            a,
-                            (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (1))),
-                            &w6_,
-                            &w6_o,
-                        );
-                    }
+                    lall2_lower_step(true, n, i, lda, aii, a.get_data_mut())?;
                 }
                 a[(i, i)] = T::from_real((a[(i, i)]).real_part());
                 i += st_;

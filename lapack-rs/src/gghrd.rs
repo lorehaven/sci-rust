@@ -42,18 +42,15 @@
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
-use crate::blas::rot::{crot, drot, srot, zrot};
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{vget, vput};
 use crate::helpers::jsv::laset;
 use crate::lartg::{clartg, dlartg, slartg, zlartg};
 use crate::options::Compz;
 
 type Lartg<T, R> = fn(T, T, &mut R, &mut T, &mut T);
-type Rot<T, R> = fn(i32, &mut FortranArray<T>, i32, &mut FortranArray<T>, i32, R, T);
 
 macro_rules! gghrd_wrapper {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty, $lartg:expr, $rot:ident) => {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty, $lartg:expr) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -64,7 +61,7 @@ macro_rules! gghrd_wrapper {
             b: &mut FortranArray<$t>, ldb: i32, q: &mut FortranArray<$t>, ldq: i32, z: &mut FortranArray<$t>,
             ldz: i32,
         ) -> Result<()> {
-            gghrd::<$t, $r>(compq, compz, n, ilo, ihi, a, lda, b, ldb, q, ldq, z, ldz, $lartg, $rot)
+            gghrd::<$t, $r>(compq, compz, n, ilo, ihi, a, lda, b, ldb, q, ldq, z, ldz, $lartg)
         }
     };
 }
@@ -81,38 +78,33 @@ gghrd_wrapper!(
     sgghrd,
     f32,
     f32,
-    real_lartg_s,
-    srot
+    real_lartg_s
 );
 gghrd_wrapper!(
     /// Real Double Precision implementation of gghrd
     dgghrd,
     f64,
     f64,
-    real_lartg_d,
-    drot
+    real_lartg_d
 );
 gghrd_wrapper!(
     /// Complex Single Precision implementation of gghrd
     cgghrd,
     Complex<f32>,
     f32,
-    clartg,
-    crot
+    clartg
 );
 gghrd_wrapper!(
     /// Complex Double Precision implementation of gghrd
     zgghrd,
     Complex<f64>,
     f64,
-    zlartg,
-    zrot
+    zlartg
 );
 
-/// Rotates the strided vectors starting at `x` and `y` (`DROT` / `ZROT`).
+/// Rotates the strided vectors starting at `x` and `y` in place (`DROT` / `ZROT`).
 fn rotate<T: Scalar<Real = R> + Number, R: RealScalar>(
     d: &mut [T],
-    rot: Rot<T, R>,
     len: i32,
     x: usize,
     incx: usize,
@@ -121,14 +113,15 @@ fn rotate<T: Scalar<Real = R> + Number, R: RealScalar>(
     c: R,
     s: T,
 ) {
-    if len <= 0 {
-        return;
+    let cc = T::from_real(c);
+    let sconj = s.conjugate();
+    for k in 0..len.max(0) as usize {
+        let (ix, iy) = (x + k * incx, y + k * incy);
+        let (xi, yi) = (d[ix], d[iy]);
+        let temp = cc * xi + s * yi;
+        d[iy] = cc * yi - sconj * xi;
+        d[ix] = temp;
     }
-    let mut xv = vget(d, x, incx, len as usize);
-    let mut yv = vget(d, y, incy, len as usize);
-    rot(len, &mut xv, 1, &mut yv, 1, c, s);
-    vput(d, x, incx, len as usize, &xv);
-    vput(d, y, incy, len as usize, &yv);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -147,7 +140,6 @@ fn gghrd<T: Scalar<Real = R> + Number, R: RealScalar>(
     z: &mut FortranArray<T>,
     ldz: i32,
     lartg: Lartg<T, R>,
-    rot: Rot<T, R>,
 ) -> Result<()> {
     let ilq = compq != Compz::NoVectors;
     let ilz = compz != Compz::NoVectors;
@@ -210,7 +202,6 @@ fn gghrd<T: Scalar<Real = R> + Number, R: RealScalar>(
             ad[ia(jrow, jcol)] = zero;
             rotate(
                 ad,
-                rot,
                 n - jcol,
                 ia(jrow - 1, jcol + 1),
                 lda_u,
@@ -221,7 +212,6 @@ fn gghrd<T: Scalar<Real = R> + Number, R: RealScalar>(
             );
             rotate(
                 bd,
-                rot,
                 n + 2 - jrow,
                 ib(jrow - 1, jrow - 1),
                 ldb_u,
@@ -231,27 +221,17 @@ fn gghrd<T: Scalar<Real = R> + Number, R: RealScalar>(
                 s,
             );
             if ilq {
-                rotate(
-                    qd,
-                    rot,
-                    n,
-                    iq(1, jrow - 1),
-                    1,
-                    iq(1, jrow),
-                    1,
-                    c,
-                    s.conjugate(),
-                );
+                rotate(qd, n, iq(1, jrow - 1), 1, iq(1, jrow), 1, c, s.conjugate());
             }
             // rotate columns jrow, jrow-1 to kill B(jrow, jrow-1)
             let temp = bd[ib(jrow, jrow)];
             lartg(temp, bd[ib(jrow, jrow - 1)], &mut c, &mut s, &mut r);
             bd[ib(jrow, jrow)] = r;
             bd[ib(jrow, jrow - 1)] = zero;
-            rotate(ad, rot, ihi, ia(1, jrow), 1, ia(1, jrow - 1), 1, c, s);
-            rotate(bd, rot, jrow - 1, ib(1, jrow), 1, ib(1, jrow - 1), 1, c, s);
+            rotate(ad, ihi, ia(1, jrow), 1, ia(1, jrow - 1), 1, c, s);
+            rotate(bd, jrow - 1, ib(1, jrow), 1, ib(1, jrow - 1), 1, c, s);
             if ilz {
-                rotate(zd, rot, n, iz(1, jrow), 1, iz(1, jrow - 1), 1, c, s);
+                rotate(zd, n, iz(1, jrow), 1, iz(1, jrow - 1), 1, c, s);
             }
             jrow -= 1;
         }

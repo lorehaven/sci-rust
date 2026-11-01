@@ -175,9 +175,19 @@ fn gesc2<T: Scalar<Real = R> + Number, R: RealScalar>(
     laswp(1, rhs, lda, 1, n - 1, ipiv, 1);
 
     // Solve for the L part.
-    for i in 1..n {
-        for j in (i + 1)..=n {
-            rhs[j] = rhs[j] - a[(j, i)] * rhs[i];
+    let (nu, ld) = (
+        n.max(0).unsigned_abs() as usize,
+        lda.max(1).unsigned_abs() as usize,
+    );
+    {
+        let ad = a.get_data();
+        let r = rhs.get_data_mut();
+        for i in 0..nu.saturating_sub(1) {
+            let ri = r[i];
+            let col = &ad[i * ld + i + 1..i * ld + nu];
+            for (x, &l) in r[i + 1..nu].iter_mut().zip(col) {
+                *x -= l * ri;
+            }
         }
     }
 
@@ -191,11 +201,16 @@ fn gesc2<T: Scalar<Real = R> + Number, R: RealScalar>(
         scale *= temp_real;
     }
 
-    for i in (1..=n).rev() {
-        let temp = T::one().fortran_div(a[(i, i)]);
-        rhs[i] *= temp;
-        for j in (i + 1)..=n {
-            rhs[i] = rhs[i] - rhs[j] * (a[(i, j)] * temp);
+    {
+        let ad = a.get_data();
+        let r = rhs.get_data_mut();
+        for i in (0..nu).rev() {
+            let temp = T::one().fortran_div(ad[i * ld + i]);
+            let mut ri = r[i] * temp;
+            for j in i + 1..nu {
+                ri -= r[j] * (ad[j * ld + i] * temp);
+            }
+            r[i] = ri;
         }
     }
 

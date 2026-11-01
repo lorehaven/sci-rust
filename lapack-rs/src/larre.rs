@@ -55,8 +55,9 @@ use crate::options::EigRange;
 
 /// Copies `len` elements starting at the 1-based `start` into a new array.
 pub(crate) fn sub<T: Number>(a: &FortranArray<T>, start: i32, len: i32) -> FortranArray<T> {
-    let v = a.get_data()[(start - 1) as usize..][..len as usize].to_vec();
-    FortranArray::new(&v, &[len.max(1) as usize])
+    let mut v = a.get_data()[(start - 1) as usize..][..len as usize].to_vec();
+    v.resize(len.max(1) as usize, T::zero());
+    FortranArray::from_vec(v, &[len.max(1) as usize])
 }
 
 /// Writes `src` back over the part of `a` it was copied from.

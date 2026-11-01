@@ -95,24 +95,62 @@ type Lar1v<T, R> = fn(
     i32,
     i32,
     R,
-    &FortranArray<R>,
-    &FortranArray<R>,
-    &FortranArray<R>,
-    &FortranArray<R>,
+    &MatRef<'_, R>,
+    &MatRef<'_, R>,
+    &MatRef<'_, R>,
+    &MatRef<'_, R>,
     R,
     R,
-    &mut FortranArray<T>,
+    &mut MatMut<'_, T>,
     bool,
     &mut i32,
     &mut R,
     &mut R,
     &mut i32,
-    &mut FortranArray<i32>,
+    &mut MatMut<'_, i32>,
     &mut R,
     &mut R,
     &mut R,
-    &mut FortranArray<R>,
+    &mut MatMut<'_, R>,
 ) -> ();
+
+/// Non-generic forms of the `lar1v` routines, so they coerce to the higher-ranked [`Lar1v`].
+macro_rules! lar1v_view {
+    ($name:ident, $inner:ident, $t:ty, $r:ty) => {
+        fn $name(
+            n: i32,
+            b1: i32,
+            bn: i32,
+            lambda: $r,
+            d: &MatRef<'_, $r>,
+            l: &MatRef<'_, $r>,
+            ld: &MatRef<'_, $r>,
+            lld: &MatRef<'_, $r>,
+            pivmin: $r,
+            gaptol: $r,
+            z: &mut MatMut<'_, $t>,
+            wantnc: bool,
+            negcnt: &mut i32,
+            ztz: &mut $r,
+            mingma: &mut $r,
+            r: &mut i32,
+            isuppz: &mut MatMut<'_, i32>,
+            nrminv: &mut $r,
+            resid: &mut $r,
+            rqcorr: &mut $r,
+            work: &mut MatMut<'_, $r>,
+        ) {
+            $inner(
+                n, b1, bn, lambda, d, l, ld, lld, pivmin, gaptol, z, wantnc, negcnt, ztz, mingma, r,
+                isuppz, nrminv, resid, rqcorr, work,
+            );
+        }
+    };
+}
+lar1v_view!(slar1v_m, slar1v, f32, f32);
+lar1v_view!(dlar1v_m, dlar1v, f64, f64);
+lar1v_view!(clar1v_m, clar1v, Complex<f32>, f32);
+lar1v_view!(zlar1v_m, zlar1v, Complex<f64>, f64);
 
 macro_rules! larrv_wrapper {
     ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty, $lam:ident, $larrb:ident, $larrf:ident,
@@ -165,7 +203,7 @@ larrv_wrapper!(
     slamch,
     slarrb,
     slarrf,
-    slar1v,
+    slar1v_m,
     false
 );
 larrv_wrapper!(
@@ -176,7 +214,7 @@ larrv_wrapper!(
     dlamch,
     dlarrb,
     dlarrf,
-    dlar1v,
+    dlar1v_m,
     false
 );
 larrv_wrapper!(
@@ -187,7 +225,7 @@ larrv_wrapper!(
     slamch,
     slarrb,
     slarrf,
-    clar1v,
+    clar1v_m,
     true
 );
 larrv_wrapper!(
@@ -198,7 +236,7 @@ larrv_wrapper!(
     dlamch,
     dlarrb,
     dlarrf,
-    zlar1v,
+    zlar1v_m,
     true
 );
 
@@ -871,16 +909,19 @@ fn call_lar1v<T: Scalar<Real = R> + Number, R: RealScalar>(
     rqcorr: &mut R,
     indwrk: i32,
 ) {
-    let d_s = sub(d, ibegin, inn);
-    let l_s = sub(l, ibegin, inn);
-    let ld_s = sub(work, indld + ibegin - 1, inn);
-    let lld_s = sub(work, indlld + ibegin - 1, inn);
-    let zv: Vec<T> = (0..inn)
-        .map(|k| z.get_data()[zi(ibegin + k, windex)])
-        .collect();
-    let mut z_s = FortranArray::new(&zv, &[inn.max(1) as usize]);
-    let mut isup_s = sub(isuppz, 2 * windex - 1, 2);
-    let mut wk_s = sub(work, indwrk, 4 * inn);
+    let inu = inn.max(0) as usize;
+    let at = |start: i32| (start - 1) as usize;
+    let d_s = MatRef::new(&d.get_data()[at(ibegin)..], inu, inu, 1);
+    let l_s = MatRef::new(&l.get_data()[at(ibegin)..], inu, inu, 1);
+    // `ld` and `lld` precede the scratch space in `work`, so one split gives both reads and the write.
+    let (head, tail) = work.get_data_mut().split_at_mut(at(indwrk));
+    let ld_s = MatRef::new(&head[at(indld + ibegin - 1)..], inu, inu, 1);
+    let lld_s = MatRef::new(&head[at(indlld + ibegin - 1)..], inu, inu, 1);
+    let mut wk_s = MatMut::new(&mut tail[..4 * inu], 4 * inu, 4 * inu, 1);
+    let zo = zi(ibegin, windex);
+    let mut z_s = MatMut::new(&mut z.get_data_mut()[zo..zo + inu], inu, inu, 1);
+    let io = at(2 * windex - 1);
+    let mut isup_s = MatMut::new(&mut isuppz.get_data_mut()[io..io + 2], 2, 2, 1);
     let mut r = iwork[iindr + windex];
     lar1v(
         inn,
@@ -905,10 +946,5 @@ fn call_lar1v<T: Scalar<Real = R> + Number, R: RealScalar>(
         rqcorr,
         &mut wk_s,
     );
-    for (k, v) in z_s.get_data().iter().enumerate() {
-        z.get_data_mut()[zi(ibegin + k as i32, windex)] = *v;
-    }
-    put(isuppz, 2 * windex - 1, &isup_s);
-    put(work, indwrk, &wk_s);
     iwork[iindr + windex] = r;
 }

@@ -84,3 +84,41 @@ impl<T: Copy + Default> Vec1<T> for CellView<'_, T> {
         }
     }
 }
+
+/// Whether the `n` elements `off, off + inc, ...` (0-based) all lie inside an array of `len`.
+#[must_use]
+pub fn inside(len: usize, off: i32, inc: i32, n: i32) -> bool {
+    if n <= 0 {
+        return true;
+    }
+    let first = i64::from(off);
+    let last = first + i64::from(n - 1) * i64::from(inc);
+    first.min(last) >= 0 && first.max(last) < len as i64
+}
+
+/// [`CellView`] for vectors known to lie inside the array: plain indexing, no defaults.
+pub struct FastView<'a, T> {
+    cells: &'a [Cell<T>],
+    off: isize,
+}
+
+impl<'a, T> FastView<'a, T> {
+    #[must_use]
+    pub const fn new(cells: &'a [Cell<T>], off: i32) -> Self {
+        Self {
+            cells,
+            off: off as isize,
+        }
+    }
+}
+
+impl<T: Copy> Vec1<T> for FastView<'_, T> {
+    #[inline]
+    fn at(&self, i: i32) -> T {
+        self.cells[(self.off + i as isize - 1) as usize].get()
+    }
+    #[inline]
+    fn put(&mut self, i: i32, v: T) {
+        self.cells[(self.off + i as isize - 1) as usize].set(v);
+    }
+}

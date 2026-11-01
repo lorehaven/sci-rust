@@ -181,24 +181,36 @@ pub(crate) fn lasr_at<T, R>(
         let ((r1, c1), (r2, c2)) = (at(p, 1), at(q, 1));
         let lin =
             |r: i32, c: i32| (r - 1).unsigned_abs() as usize + (c - 1).unsigned_abs() as usize * ld;
-        let (mut ip, mut iq) = (lin(r1, c1), lin(r2, c2));
-        let step = if side == Side::Left { ld } else { 1 };
+        let (ip, iq) = (lin(r1, c1), lin(r2, c2));
         let data = a.get_data_mut();
-        for _ in 1..=len {
-            match pivot {
-                Pivot::Variable | Pivot::Top => {
-                    let temp = data[iq];
-                    data[iq] = cc * temp - ss * data[ip];
-                    data[ip] = ss * temp + cc * data[ip];
-                }
-                Pivot::Bottom => {
-                    let temp = data[ip];
-                    data[ip] = ss * data[iq] + cc * temp;
-                    data[iq] = cc * data[iq] - ss * temp;
-                }
+        let len = len.unsigned_abs() as usize;
+        let rotate = |x: &mut T, y: &mut T| match pivot {
+            Pivot::Variable | Pivot::Top => {
+                let (xp, temp) = (*x, *y);
+                *y = cc * temp - ss * xp;
+                *x = ss * temp + cc * xp;
             }
-            ip += step;
-            iq += step;
+            Pivot::Bottom => {
+                let (temp, yq) = (*x, *y);
+                *x = ss * yq + cc * temp;
+                *y = cc * yq - ss * temp;
+            }
+        };
+        if side == Side::Right {
+            // Lines are contiguous columns, and `p < q` always: two disjoint slices.
+            let (xs, ys) = (ip, iq);
+            let (lo, hi) = data.split_at_mut(ys);
+            for (x, y) in lo[xs..xs + len].iter_mut().zip(hi[..len].iter_mut()) {
+                rotate(x, y);
+            }
+        } else {
+            for k in 0..len {
+                let (i1, i2) = (ip + k * ld, iq + k * ld);
+                let (mut x, mut y) = (data[i1], data[i2]);
+                rotate(&mut x, &mut y);
+                data[i1] = x;
+                data[i2] = y;
+            }
         }
     }
 }

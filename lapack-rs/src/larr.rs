@@ -767,12 +767,14 @@ macro_rules! lar1v_impl {
         ///
         /// Outputs: `negcnt`, `ztz`, `mingma`, `r` (in/out), `isuppz`, `nrminv`, `resid`, `rqcorr`.
         pub fn $name(
-            n: i32, b1: i32, bn: i32, lambda: $r, d: &FortranArray<$r>, l: &FortranArray<$r>,
-            ld: &FortranArray<$r>, lld: &FortranArray<$r>, pivmin: $r, gaptol: $r, z: &mut FortranArray<$zt>,
+            n: i32, b1: i32, bn: i32, lambda: $r, d: &impl AsMat<$r>, l: &impl AsMat<$r>,
+            ld: &impl AsMat<$r>, lld: &impl AsMat<$r>, pivmin: $r, gaptol: $r, z: &mut impl AsMatMut<$zt>,
             wantnc: bool, negcnt: &mut i32, ztz: &mut $r, mingma: &mut $r, r: &mut i32,
-            isuppz: &mut FortranArray<i32>, nrminv: &mut $r, resid: &mut $r, rqcorr: &mut $r,
-            work: &mut FortranArray<$r>,
+            isuppz: &mut impl AsMatMut<i32>, nrminv: &mut $r, resid: &mut $r, rqcorr: &mut $r,
+            work: &mut impl AsMatMut<$r>,
         ) {
+            let (d, l, ld, lld) = (&d.as_mat(), &l.as_mat(), &ld.as_mat(), &lld.as_mat());
+            let (z, isuppz, work) = (&mut z.as_mat_mut(), &mut isuppz.as_mat_mut(), &mut work.as_mat_mut());
             let (zero, one) = (0.0 as $r, 1.0 as $r);
             let eps = $lam(MachineParam::Precision);
             let (r1, r2);

@@ -154,24 +154,36 @@ fn larfx<N: Number + Scalar>(
         return;
     }
 
+    let ord = order.unsigned_abs() as usize;
+    let ldu = ldc.unsigned_abs() as usize;
+    let vd = &v.get_data()[..ord];
+    let cd = c.get_data_mut();
     if side == Side::Left {
-        for j in 1..=n {
+        // `tau * v(i)` is the same for every column.
+        let tv: Vec<N> = vd.iter().map(|&x| tau * x).collect();
+        for j in 0..n.unsigned_abs() as usize {
+            let col = &mut cd[j * ldu..j * ldu + ord];
             let mut sum = N::zero();
-            for i in 1..=order {
-                sum += v[i].conjugate() * c[(i, j)];
+            for (&vi, &ci) in vd.iter().zip(col.iter()) {
+                sum += vi.conjugate() * ci;
             }
-            for i in 1..=order {
-                c[(i, j)] -= sum * (tau * v[i]);
+            for (ci, &t) in col.iter_mut().zip(&tv) {
+                *ci -= sum * t;
             }
         }
     } else {
-        for j in 1..=m {
-            let mut sum = N::zero();
-            for i in 1..=order {
-                sum += v[i] * c[(j, i)];
+        // Row sums accumulate over the columns in order, so each row keeps the reference's order.
+        let mu = m.unsigned_abs() as usize;
+        let tv: Vec<N> = vd.iter().map(|&x| tau * x.conjugate()).collect();
+        let mut sums = vec![N::zero(); mu];
+        for (i, &vi) in vd.iter().enumerate() {
+            for (sj, &cj) in sums.iter_mut().zip(&cd[i * ldu..i * ldu + mu]) {
+                *sj += vi * cj;
             }
-            for i in 1..=order {
-                c[(j, i)] -= sum * (tau * v[i].conjugate());
+        }
+        for (i, &t) in tv.iter().enumerate() {
+            for (cj, &sj) in cd[i * ldu..i * ldu + mu].iter_mut().zip(&sums) {
+                *cj -= sj * t;
             }
         }
     }

@@ -237,7 +237,23 @@ pub(crate) fn rot_cells<N: Number + Scalar + Default>(
     c: N::Real,
     s: N,
 ) {
-    use crate::helpers::cells::CellView;
+    use crate::helpers::cells::{CellView, inside};
+    // Both vectors inside the array (the usual case): plain strided access. Otherwise the cell
+    // view supplies defaults for reads past the ends and drops writes there, as the window copies did.
+    if inside(a.len(), xo, incx, n) && inside(a.len(), yo, incy, n) {
+        let cc = N::from_real(c);
+        let sconj = s.conjugate();
+        let (mut ix, mut iy) = (xo as isize, yo as isize);
+        for _ in 0..n.max(0) {
+            let (xi, yi) = (a[ix.unsigned_abs()].get(), a[iy.unsigned_abs()].get());
+            let temp = cc * xi + s * yi;
+            a[iy.unsigned_abs()].set(cc * yi - sconj * xi);
+            a[ix.unsigned_abs()].set(temp);
+            ix += incx as isize;
+            iy += incy as isize;
+        }
+        return;
+    }
     rot_v(
         n,
         &mut CellView::new(a, xo),

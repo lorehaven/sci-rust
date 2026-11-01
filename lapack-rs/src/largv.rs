@@ -36,7 +36,7 @@
 )]
 
 use crate::helpers::GfMaxMin;
-use crate::helpers::cells::{CellView, Vec1};
+use crate::helpers::cells::{CellView, FastView, Vec1, inside};
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use std::cell::Cell;
@@ -128,8 +128,9 @@ macro_rules! real_rot {
             for _ in 0..n.max(0) {
                 let xi = x.at(ix);
                 let yi = y.at(iy);
-                x.put(ix, c.at(ic) * xi + s.at(ic) * yi);
-                y.put(iy, c.at(ic) * yi - s.at(ic) * xi);
+                let (ci, si) = (c.at(ic), s.at(ic));
+                x.put(ix, ci * xi + si * yi);
+                y.put(iy, ci * yi - si * xi);
                 ix += incx;
                 iy += incy;
                 ic += incc;
@@ -435,6 +436,21 @@ macro_rules! cell_kernels {
             (y, yo, incy): (&[Cell<$t>], i32, i32),
             (c, co, incc): (&[Cell<$r>], i32, i32),
         ) {
+            if inside(x.len(), xo, incx, n)
+                && inside(y.len(), yo, incy, n)
+                && inside(c.len(), co, incc, n)
+            {
+                $largv_k(
+                    n,
+                    &mut FastView::new(x, xo),
+                    incx,
+                    &mut FastView::new(y, yo),
+                    incy,
+                    &mut FastView::new(c, co),
+                    incc,
+                );
+                return;
+            }
             $largv_k(
                 n,
                 &mut CellView::new(x, xo),
@@ -455,6 +471,23 @@ macro_rules! cell_kernels {
             (s, so): (&[Cell<$t>], i32),
             incc: i32,
         ) {
+            if inside(x.len(), xo, incx, n)
+                && inside(y.len(), yo, incy, n)
+                && inside(c.len(), co, incc, n)
+                && inside(s.len(), so, incc, n)
+            {
+                $lartv_k(
+                    n,
+                    &mut FastView::new(x, xo),
+                    incx,
+                    &mut FastView::new(y, yo),
+                    incy,
+                    &FastView::new(c, co),
+                    &FastView::new(s, so),
+                    incc,
+                );
+                return;
+            }
             $lartv_k(
                 n,
                 &mut CellView::new(x, xo),
@@ -478,6 +511,24 @@ macro_rules! cell_kernels {
             (s, so): (&[Cell<$t>], i32),
             incc: i32,
         ) {
+            if inside(x.len(), xo, incx, n)
+                && inside(y.len(), yo, incx, n)
+                && inside(z.len(), zo, incx, n)
+                && inside(c.len(), co, incc, n)
+                && inside(s.len(), so, incc, n)
+            {
+                $lar2v_k(
+                    n,
+                    &mut FastView::new(x, xo),
+                    &mut FastView::new(y, yo),
+                    &mut FastView::new(z, zo),
+                    incx,
+                    &FastView::new(c, co),
+                    &FastView::new(s, so),
+                    incc,
+                );
+                return;
+            }
             $lar2v_k(
                 n,
                 &mut CellView::new(x, xo),

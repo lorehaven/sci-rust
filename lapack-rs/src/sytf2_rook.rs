@@ -55,7 +55,7 @@ use num_core::complex::Complex;
 
 use crate::blas::syr::syr;
 use crate::error::Result;
-use crate::helpers::blocks::{block, put_block, vget};
+use crate::helpers::blocks::vget;
 use crate::helpers::jsv::Jsv;
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::lapy2::lapy2;
@@ -493,18 +493,8 @@ where
                         }
                     }
                     let x = vget(a, xo, 1, cnt);
-                    let mut w = block(a, ao, lda, cnt, cnt);
-                    let _ = syr(
-                        herm,
-                        uplo,
-                        cnt as i32,
-                        neg(d11),
-                        &x,
-                        1,
-                        &mut w,
-                        cnt.max(1) as i32,
-                    );
-                    put_block(a, ao, lda, cnt, cnt, &w);
+                    let mut w = MatMut::new(&mut a[ao..], lda, cnt, cnt);
+                    let _ = syr(herm, uplo, cnt as i32, neg(d11), &x, 1, &mut w, lda as i32);
                     if big {
                         for t in 0..cnt {
                             a[xo + t] = if herm {

@@ -149,21 +149,8 @@ fn pbstf<T: Scalar<Real = R> + Number, R: RealScalar + Number>(
         }
         let k = km as usize;
         let x = vget(a, xoff, xinc, k);
-        let mut vals = vec![T::zero(); k * k];
-        for c in 0..k {
-            let (lo, hi) = if upper { (0, c + 1) } else { (c, k) };
-            for r in lo..hi {
-                vals[r + c * k] = a[aoff + r + c * kld];
-            }
-        }
-        let mut w = FortranArray::new(&vals, &[k, k]);
-        let _ = syr(herm, uplo, km, alpha, &x, 1, &mut w, km);
-        for c in 0..k {
-            let (lo, hi) = if upper { (0, c + 1) } else { (c, k) };
-            for r in lo..hi {
-                a[aoff + r + c * kld] = w.get_data()[r + c * k];
-            }
-        }
+        let mut w = MatMut::new(&mut a[aoff..], kld, k, k);
+        let _ = syr(herm, uplo, km, alpha, &x, 1, &mut w, kld as i32);
     };
     let diag_row = if upper { kd + 1 } else { 1 };
     // the standard-direction sweep from j = n down to m + 1

@@ -48,7 +48,7 @@ use fortran_array::prelude::*;
 use num_core::Float;
 use num_core::complex::Complex;
 
-use crate::blas::gemv::gemv;
+use crate::blas::gemv::gemv_s;
 use crate::helpers::blocks::{block, vget, vput};
 use crate::helpers::jsv::Jsv;
 use crate::options::{Trans, Uplo};
@@ -148,20 +148,22 @@ pub(crate) fn gemv_sub<T: Scalar + Number>(
         return;
     }
     let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
-    let am = block(a, ao, lda, m, n);
     let x = vget(w, xo, xinc, n);
     let mut y = vget(w, yo, 1, m);
-    let _ = gemv(
+    let _ = gemv_s(
         Trans::NoTranspose,
         m as i32,
         n as i32,
         mone,
-        &am,
-        m.max(1) as i32,
-        &x,
+        a,
+        ao,
+        lda as i32,
+        x.get_data(),
+        0,
         1,
         T::one(),
-        &mut y,
+        y.get_data_mut(),
+        0,
         1,
     );
     vput(w, yo, 1, m, &y);
@@ -433,7 +435,6 @@ where
         let kw = (nbi + k as i64 - ni) as usize;
         if k > 0 && n > k {
             let ac = block(a, ia(1, k + 1), lda, k, n - k);
-            let wc = block(w, iw(1, kw + 1), ldw, k, n - k);
             gemmtr_nt(
                 true,
                 k,
@@ -441,9 +442,9 @@ where
                 ac.get_data(),
                 0,
                 k,
-                wc.get_data(),
-                0,
-                k,
+                w,
+                iw(1, kw + 1),
+                ldw,
                 a,
                 ia(1, 1),
                 lda,
@@ -675,7 +676,6 @@ where
         }
         if k > 1 {
             let ac = block(a, ia(k, 1), lda, n - k + 1, k - 1);
-            let wc = block(w, iw(k, 1), ldw, n - k + 1, k - 1);
             gemmtr_nt(
                 false,
                 n - k + 1,
@@ -683,9 +683,9 @@ where
                 ac.get_data(),
                 0,
                 n - k + 1,
-                wc.get_data(),
-                0,
-                n - k + 1,
+                w,
+                iw(k, 1),
+                ldw,
                 a,
                 ia(k, k),
                 lda,

@@ -50,7 +50,7 @@ use num_core::complex::Complex;
 
 use crate::blas::syr::syr;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block, vget};
+use crate::helpers::blocks::vget;
 use crate::helpers::jsv::Jsv;
 use crate::lapy2::lapy2;
 use crate::options::Uplo;
@@ -307,18 +307,8 @@ where
                         cone.fortran_div(a[ix(k, k)])
                     };
                     let x = vget(a, xo, 1, cnt);
-                    let mut w = block(a, ao, lda, cnt, cnt);
-                    let _ = syr(
-                        herm,
-                        uplo,
-                        cnt as i32,
-                        neg(r1),
-                        &x,
-                        1,
-                        &mut w,
-                        cnt.max(1) as i32,
-                    );
-                    put_block(a, ao, lda, cnt, cnt, &w);
+                    let mut w = MatMut::new(&mut a[ao..], lda, cnt, cnt);
+                    let _ = syr(herm, uplo, cnt as i32, neg(r1), &x, 1, &mut w, lda as i32);
                     for t in 0..cnt {
                         a[xo + t] = if herm {
                             a[xo + t].scale_real(re(r1))

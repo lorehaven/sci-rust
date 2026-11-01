@@ -40,14 +40,14 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
-use crate::geql2::{Larf1l, Larfg};
-use crate::helpers::blocks::{block, put_block, vget, vput};
-use crate::larf1l::{clarf1l, dlarf1l, slarf1l, zlarf1l};
+use crate::geql2::Larfg;
+use crate::helpers::blocks::{vget, vput};
+use crate::larf1l::larf1l_s;
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
-use crate::options::Side;
+use crate::options::{Side, Trans};
 
 macro_rules! gerq2_wrapper {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $larfg:ident, $larf1l:ident) => {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $larfg:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -64,7 +64,7 @@ macro_rules! gerq2_wrapper {
             } else if lda < 1.max(m) {
                 return Err(LapackError::invalid_argument(4, "LDA must be at least max(1, M)"));
             }
-            gerq2(m, n, a.get_data_mut(), lda, tau.get_data_mut(), work, $larfg, $larf1l)
+            gerq2(m, n, a.get_data_mut(), lda, tau.get_data_mut(), work, $larfg)
         }
     };
 }
@@ -73,29 +73,25 @@ gerq2_wrapper!(
     /// Real Single Precision implementation of gerq2
     sgerq2,
     f32,
-    slarfg,
-    slarf1l
+    slarfg
 );
 gerq2_wrapper!(
     /// Real Double Precision implementation of gerq2
     dgerq2,
     f64,
-    dlarfg,
-    dlarf1l
+    dlarfg
 );
 gerq2_wrapper!(
     /// Complex Single Precision implementation of gerq2
     cgerq2,
     Complex<f32>,
-    clarfg,
-    clarf1l
+    clarfg
 );
 gerq2_wrapper!(
     /// Complex Double Precision implementation of gerq2
     zgerq2,
     Complex<f64>,
-    zlarfg,
-    zlarf1l
+    zlarfg
 );
 
 /// The kernel on raw slices (so the blocked driver can call it on a window).
@@ -107,7 +103,6 @@ pub(crate) fn gerq2<T: Scalar + Number>(
     tau: &mut [T],
     work: &mut FortranArray<T>,
     larfg: Larfg<T>,
-    larf1l: Larf1l<T>,
 ) -> Result<()> {
     let (mu, nu, ld) = (m as usize, n as usize, lda as usize);
     let k = mu.min(nu);
@@ -126,19 +121,26 @@ pub(crate) fn gerq2<T: Scalar + Number>(
         tau[i - 1] = taui;
         if row > 1 {
             let v = vget(a, ro, ld, col);
-            let mut c = block(a, 0, ld, row - 1, col);
-            larf1l(
+            let trans = if size_of::<T>() == size_of::<<T as Scalar>::Real>() {
+                Trans::Transpose
+            } else {
+                Trans::ConjugateTranspose
+            };
+            larf1l_s(
                 Side::Right,
                 (row - 1) as i32,
                 col as i32,
-                &v,
+                v.get_data(),
+                0,
                 1,
                 taui,
-                &mut c,
-                (row - 1).max(1) as i32,
-                work,
+                a,
+                0,
+                ld as i32,
+                work.get_data_mut(),
+                trans,
+                true,
             )?;
-            put_block(a, 0, ld, row - 1, col, &c);
         }
         for t in 0..col - 1 {
             a[ro + t * ld] = a[ro + t * ld].conjugate();

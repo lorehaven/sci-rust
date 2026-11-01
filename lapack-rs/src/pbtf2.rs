@@ -43,7 +43,7 @@ use num_core::complex::Complex;
 
 use crate::blas::syr::syr;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block, vget};
+use crate::helpers::blocks::vget;
 use crate::options::Uplo;
 
 pub(crate) const fn check(n: i32, kd: i32, ldab: i32, pos: i32) -> Result<()> {
@@ -146,18 +146,8 @@ pub(crate) fn pbtf2<T: Scalar + Number>(
                 }
                 let x = vget(ab, xo, kld, kn);
                 let ao = ix(kd + 1, j + 1);
-                let mut a = block(ab, ao, kld, kn, kn);
-                let _ = syr(
-                    cx,
-                    Uplo::Upper,
-                    kn as i32,
-                    mone,
-                    &x,
-                    1,
-                    &mut a,
-                    kn.max(1) as i32,
-                );
-                put_block(ab, ao, kld, kn, kn, &a);
+                let mut a = MatMut::new(&mut ab[ao..], kld, kn, kn);
+                let _ = syr(cx, Uplo::Upper, kn as i32, mone, &x, 1, &mut a, kld as i32);
                 if cx {
                     for t in 0..kn {
                         ab[xo + t * kld] = ab[xo + t * kld].conjugate();
@@ -170,18 +160,8 @@ pub(crate) fn pbtf2<T: Scalar + Number>(
                 }
                 let x = vget(ab, xo, 1, kn);
                 let ao = ix(1, j + 1);
-                let mut a = block(ab, ao, kld, kn, kn);
-                let _ = syr(
-                    cx,
-                    Uplo::Lower,
-                    kn as i32,
-                    mone,
-                    &x,
-                    1,
-                    &mut a,
-                    kn.max(1) as i32,
-                );
-                put_block(ab, ao, kld, kn, kn, &a);
+                let mut a = MatMut::new(&mut ab[ao..], kld, kn, kn);
+                let _ = syr(cx, Uplo::Lower, kn as i32, mone, &x, 1, &mut a, kld as i32);
             }
         }
     }

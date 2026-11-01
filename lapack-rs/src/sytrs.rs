@@ -44,10 +44,10 @@
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
-use crate::blas::gemv::gemv;
-use crate::blas::ger::ger;
+use crate::blas::gemv::gemv_s;
+use crate::blas::ger::ger_s;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block, vector, vget, vput};
+use crate::helpers::blocks::{vget, vput};
 use crate::options::{Trans, Uplo};
 use crate::pttrf::PtElem;
 
@@ -142,22 +142,22 @@ pub(crate) fn ger_sub<T: Scalar + Number>(
         return;
     }
     let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
-    let xv = vector(x);
     let y = vget(b, yrow - 1, ldb, nrhs);
-    let mut a = block(b, arow - 1, ldb, m, nrhs);
-    let _ = ger(
+    let _ = ger_s(
         false,
         m as i32,
         nrhs as i32,
         mone,
-        &xv,
+        x,
+        0,
         1,
-        &y,
+        y.get_data(),
+        0,
         1,
-        &mut a,
-        m.max(1) as i32,
+        b,
+        arow - 1,
+        ldb as i32,
     );
-    put_block(b, arow - 1, ldb, m, nrhs, &a);
 }
 
 /// `B(yrow, :) -= B(arow.., :)ᵀ(ᴴ) · x`.
@@ -175,8 +175,6 @@ pub(crate) fn gemv_sub<T: Scalar + Number>(
         return;
     }
     let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
-    let a = block(b, arow - 1, ldb, m, nrhs);
-    let xv = vector(x);
     let mut y = vget(b, yrow - 1, ldb, nrhs);
     if herm {
         for v in y.get_data_mut().iter_mut().take(nrhs) {
@@ -188,17 +186,20 @@ pub(crate) fn gemv_sub<T: Scalar + Number>(
     } else {
         Trans::Transpose
     };
-    let _ = gemv(
+    let _ = gemv_s(
         tr,
         m as i32,
         nrhs as i32,
         mone,
-        &a,
-        m.max(1) as i32,
-        &xv,
+        b,
+        arow - 1,
+        ldb as i32,
+        x,
+        0,
         1,
         T::one(),
-        &mut y,
+        y.get_data_mut(),
+        0,
         1,
     );
     if herm {

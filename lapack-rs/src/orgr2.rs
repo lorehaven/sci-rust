@@ -42,13 +42,12 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
-use crate::geql2::Larf1l;
-use crate::helpers::blocks::{block, put_block, vget};
-use crate::larf1l::{clarf1l, dlarf1l, slarf1l, zlarf1l};
-use crate::options::Side;
+use crate::helpers::blocks::vget;
+use crate::larf1l::larf1l_s;
+use crate::options::{Side, Trans};
 
 macro_rules! orgr2_wrapper {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $larf1l:ident) => {
+    ($(#[$doc:meta])* $name:ident, $t:ty) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -59,7 +58,7 @@ macro_rules! orgr2_wrapper {
             work: &mut FortranArray<$t>,
         ) -> Result<()> {
             check(m, n, k, lda)?;
-            orgr2(m, n, k, a.get_data_mut(), lda, tau.get_data(), work, $larf1l)
+            orgr2(m, n, k, a.get_data_mut(), lda, tau.get_data(), work)
         }
     };
 }
@@ -67,26 +66,22 @@ macro_rules! orgr2_wrapper {
 orgr2_wrapper!(
     /// Real Single Precision implementation of orgr2
     sorgr2,
-    f32,
-    slarf1l
+    f32
 );
 orgr2_wrapper!(
     /// Real Double Precision implementation of orgr2
     dorgr2,
-    f64,
-    dlarf1l
+    f64
 );
 orgr2_wrapper!(
     /// Complex Single Precision implementation of ungr2
     cungr2,
-    Complex<f32>,
-    clarf1l
+    Complex<f32>
 );
 orgr2_wrapper!(
     /// Complex Double Precision implementation of ungr2
     zungr2,
-    Complex<f64>,
-    zlarf1l
+    Complex<f64>
 );
 
 pub(crate) fn check(m: i32, n: i32, k: i32, lda: i32) -> Result<()> {
@@ -114,7 +109,6 @@ pub(crate) fn orgr2<T: Scalar + Number>(
     lda: i32,
     tau: &[T],
     work: &mut FortranArray<T>,
-    larf1l: Larf1l<T>,
 ) -> Result<()> {
     if m <= 0 {
         return Ok(());
@@ -142,19 +136,26 @@ pub(crate) fn orgr2<T: Scalar + Number>(
         }
         if ii > 1 {
             let v = vget(a, ix(ii, 1), ld, cols);
-            let mut c = block(a, 0, ld, ii - 1, cols);
-            larf1l(
+            let trans = if size_of::<T>() == size_of::<<T as Scalar>::Real>() {
+                Trans::Transpose
+            } else {
+                Trans::ConjugateTranspose
+            };
+            larf1l_s(
                 Side::Right,
                 (ii - 1) as i32,
                 cols as i32,
-                &v,
+                v.get_data(),
+                0,
                 1,
                 taui.conjugate(),
-                &mut c,
-                (ii - 1) as i32,
-                work,
+                a,
+                0,
+                ld as i32,
+                work.get_data_mut(),
+                trans,
+                true,
             )?;
-            put_block(a, 0, ld, ii - 1, cols, &c);
         }
         let negtau = taui.scale_real(-<T::Real as num_core::One>::one());
         for t in 0..cols - 1 {

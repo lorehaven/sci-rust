@@ -211,6 +211,30 @@ impl<'a, N: Number> MatMut<'a, N> {
 
 macro_rules! impl_view_index {
     ($t:ty) => {
+        // a single index addresses the storage as a vector, 1-based
+        impl<N: Number> std::ops::Index<$t> for MatRef<'_, N> {
+            type Output = N;
+            #[inline]
+            #[allow(clippy::cast_sign_loss)]
+            fn index(&self, i: $t) -> &N {
+                &self.data[(i as usize).wrapping_sub(1)]
+            }
+        }
+        impl<N: Number> std::ops::Index<$t> for MatMut<'_, N> {
+            type Output = N;
+            #[inline]
+            #[allow(clippy::cast_sign_loss)]
+            fn index(&self, i: $t) -> &N {
+                &self.data[(i as usize).wrapping_sub(1)]
+            }
+        }
+        impl<N: Number> std::ops::IndexMut<$t> for MatMut<'_, N> {
+            #[inline]
+            #[allow(clippy::cast_sign_loss)]
+            fn index_mut(&mut self, i: $t) -> &mut N {
+                &mut self.data[(i as usize).wrapping_sub(1)]
+            }
+        }
         impl<N: Number> std::ops::Index<($t, $t)> for MatRef<'_, N> {
             type Output = N;
             #[inline]

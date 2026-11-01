@@ -33,24 +33,11 @@
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
-use crate::larf1l::{clarf1l, dlarf1l, slarf1l, zlarf1l};
-use crate::larft_lvl2::view;
-use crate::options::Side;
-
-type Larf1l<T> = fn(
-    Side,
-    i32,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-) -> Result<()>;
+use crate::larf1l::larf1l_s;
+use crate::options::{Side, Trans};
 
 macro_rules! org2l_wrapper {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $larf1l:ident) => {
+    ($(#[$doc:meta])* $name:ident, $t:ty) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -65,7 +52,7 @@ macro_rules! org2l_wrapper {
             tau: &FortranArray<$t>,
             work: &mut FortranArray<$t>,
         ) -> Result<()> {
-            org2l(m, n, k, a, lda, tau, work, $larf1l)
+            org2l(m, n, k, a, lda, tau, work)
         }
     };
 }
@@ -73,26 +60,22 @@ macro_rules! org2l_wrapper {
 org2l_wrapper!(
     /// Real Single Precision implementation of `org2l`
     sorg2l,
-    f32,
-    slarf1l
+    f32
 );
 org2l_wrapper!(
     /// Real Double Precision implementation of `org2l`
     dorg2l,
-    f64,
-    dlarf1l
+    f64
 );
 org2l_wrapper!(
     /// Complex Single Precision implementation of `ung2l`
     cung2l,
-    num_core::complex::Complex<f32>,
-    clarf1l
+    num_core::complex::Complex<f32>
 );
 org2l_wrapper!(
     /// Complex Double Precision implementation of `ung2l`
     zung2l,
-    num_core::complex::Complex<f64>,
-    zlarf1l
+    num_core::complex::Complex<f64>
 );
 
 #[allow(
@@ -109,7 +92,6 @@ fn org2l<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
     lda: i32,
     tau: &FortranArray<T>,
     work: &mut FortranArray<T>,
-    larf1l: Larf1l<T>,
 ) -> Result<()> {
     if m < 0 {
         return Err(LapackError::invalid_argument(1, "M must be non-negative"));
@@ -151,11 +133,28 @@ fn org2l<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
         let taui = tau_data[(i - 1) as usize];
         if ii > 1 {
             let rows = m - n + ii;
-            let v = view(a.get_data(), idx(1, ii), rows as usize);
-            let span = ldau * (ii as usize - 2) + rows as usize;
-            let mut c = FortranArray::new(&a.get_data()[..span], &[ldau, (ii - 1) as usize]);
-            larf1l(Side::Left, rows, ii - 1, &v, 1, taui, &mut c, lda, work)?;
-            a.get_data_mut()[..span].copy_from_slice(c.get_data());
+            let trans = if size_of::<T>() == size_of::<<T as Scalar>::Real>() {
+                Trans::Transpose
+            } else {
+                Trans::ConjugateTranspose
+            };
+            // the reflector's column lies wholly after the columns it is applied to
+            let (head, tail) = a.get_data_mut().split_at_mut(idx(1, ii));
+            larf1l_s(
+                Side::Left,
+                rows,
+                ii - 1,
+                tail,
+                0,
+                1,
+                taui,
+                head,
+                0,
+                lda,
+                work.get_data_mut(),
+                trans,
+                true,
+            )?;
         }
         let ad = a.get_data_mut();
         // Unary negation, not `zero - taui` (see `org2r`): it matters when

@@ -42,6 +42,7 @@
 
 use fortran_array::prelude::*;
 
+use crate::blas::dots::for_each_dot;
 use crate::error::{LapackError, Result};
 use crate::options::Trans;
 
@@ -218,7 +219,6 @@ pub(crate) fn gemm<N: Number + Scalar>(
     // Conjugation folded into the operand access, exactly as the reference's
     // CONJG does. For real element types both closures are the identity, so
     // this generic kernel reduces to the real reference bit for bit.
-    let ca = |v: N| if conja { v.conjugate() } else { v };
     let cb = |v: N| if conjb { v.conjugate() } else { v };
 
     if notb {
@@ -247,58 +247,113 @@ pub(crate) fn gemm<N: Number + Scalar>(
                         *ci = beta * *ci;
                     }
                 }
-                for l in 1..=k {
+                // Four values of `l` are applied per pass over the column, each
+                // element taking its four updates in `l` order while it sits in
+                // a register: the same additions in the same order as one
+                // `l` at a time, with a quarter of the loads and stores of C.
+                let mut l = 1;
+                while l + 3 <= k {
+                    let temps = [
+                        alpha * b[(l, j)],
+                        alpha * b[(l + 1, j)],
+                        alpha * b[(l + 2, j)],
+                        alpha * b[(l + 3, j)],
+                    ];
+                    let lu = (l - 1).unsigned_abs() as usize;
+                    let a0 = &a_data[lu * ldau..][..mu];
+                    let a1 = &a_data[(lu + 1) * ldau..][..mu];
+                    let a2 = &a_data[(lu + 2) * ldau..][..mu];
+                    let a3 = &a_data[(lu + 3) * ldau..][..mu];
+                    for i in 0..mu {
+                        let mut x = c_col[i];
+                        x += temps[0] * a0[i];
+                        x += temps[1] * a1[i];
+                        x += temps[2] * a2[i];
+                        x += temps[3] * a3[i];
+                        c_col[i] = x;
+                    }
+                    l += 4;
+                }
+                while l <= k {
                     let temp = alpha * b[(l, j)];
                     let lu = (l - 1).unsigned_abs() as usize;
                     let a_col = &a_data[lu * ldau..][..mu];
-                    // Manual 8-wide unroll of the AXPY. Each c[i] is independent,
-                    // so this is bit-identical to the element loop; the explicit
-                    // width helps the vectoriser schedule the store/load stream.
-                    let (c_chunks, c_rem) = c_col.as_chunks_mut::<8>();
-                    let (a_chunks, a_rem) = a_col.as_chunks::<8>();
-                    for (c8, a8) in c_chunks.iter_mut().zip(a_chunks) {
-                        for lane in 0..8 {
-                            c8[lane] += temp * a8[lane];
-                        }
-                    }
-                    for (ci, &ail) in c_rem.iter_mut().zip(a_rem) {
+                    for (ci, &ail) in c_col.iter_mut().zip(a_col) {
                         *ci += temp * ail;
                     }
+                    l += 1;
                 }
             }
         } else {
-            // C := alpha*op(A)*B + beta*C.
+            // C := alpha*op(A)*B + beta*C. Each entry is a dot product down a
+            // column of A and a column of B (see `dots`).
+            let (mu, ku) = (m.unsigned_abs() as usize, k.unsigned_abs() as usize);
+            let (ldau, ldbu) = (lda.unsigned_abs() as usize, ldb.unsigned_abs() as usize);
+            let (a_data, b_data) = (a.get_data(), b.get_data());
             for j in 1..=n {
-                for i in 1..=m {
-                    let mut temp = N::zero();
-                    for l in 1..=k {
-                        temp += ca(a[(l, i)]) * b[(l, j)];
-                    }
-                    c[(i, j)] = combine(alpha, temp, beta, c[(i, j)]);
-                }
+                let bo = (j - 1).unsigned_abs() as usize * ldbu;
+                for_each_dot(
+                    a_data,
+                    ldau,
+                    ku,
+                    conja,
+                    b_data,
+                    bo,
+                    1,
+                    false,
+                    0,
+                    mu,
+                    |i, temp| {
+                        let ij = (i + 1, j.unsigned_abs() as usize);
+                        c[ij] = combine(alpha, temp, beta, c[ij]);
+                    },
+                );
             }
         }
     } else if nota {
-        // C := alpha*A*op(B) + beta*C.
+        // C := alpha*A*op(B) + beta*C. Columns of C and A are contiguous, so
+        // the update is an element-wise AXPY.
+        let (mu, ldau, ldcu) = (
+            m.unsigned_abs() as usize,
+            lda.unsigned_abs() as usize,
+            ldc.unsigned_abs() as usize,
+        );
         for j in 1..=n {
             scale_column(c, m, j, beta);
+            let ju = (j - 1).unsigned_abs() as usize;
             for l in 1..=k {
                 let temp = alpha * cb(b[(j, l)]);
-                for i in 1..=m {
-                    c[(i, j)] += temp * a[(i, l)];
+                let lu = (l - 1).unsigned_abs() as usize;
+                let a_col = &a.get_data()[lu * ldau..][..mu];
+                let c_col = &mut c.get_data_mut()[ju * ldcu..][..mu];
+                for (ci, &ail) in c_col.iter_mut().zip(a_col) {
+                    *ci += temp * ail;
                 }
             }
         }
     } else {
-        // C := alpha*op(A)*op(B) + beta*C.
+        // C := alpha*op(A)*op(B) + beta*C. B is read along a row (see `dots`).
+        let (mu, ku) = (m.unsigned_abs() as usize, k.unsigned_abs() as usize);
+        let (ldau, ldbu) = (lda.unsigned_abs() as usize, ldb.unsigned_abs() as usize);
+        let (a_data, b_data) = (a.get_data(), b.get_data());
         for j in 1..=n {
-            for i in 1..=m {
-                let mut temp = N::zero();
-                for l in 1..=k {
-                    temp += ca(a[(l, i)]) * cb(b[(j, l)]);
-                }
-                c[(i, j)] = combine(alpha, temp, beta, c[(i, j)]);
-            }
+            let bo = (j - 1).unsigned_abs() as usize;
+            for_each_dot(
+                a_data,
+                ldau,
+                ku,
+                conja,
+                b_data,
+                bo,
+                ldbu,
+                conjb,
+                0,
+                mu,
+                |i, temp| {
+                    let ij = (i + 1, j.unsigned_abs() as usize);
+                    c[ij] = combine(alpha, temp, beta, c[ij]);
+                },
+            );
         }
     }
 

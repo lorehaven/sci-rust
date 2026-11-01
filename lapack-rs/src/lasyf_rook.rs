@@ -53,8 +53,8 @@ use num_core::Float;
 use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
-use crate::blas::gemv::gemv;
-use crate::helpers::blocks::{block, put_block, vget, vput};
+use crate::blas::gemv::gemv_s;
+use crate::helpers::blocks::{block, vget, vput};
 use crate::helpers::jsv::Jsv;
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::lasyf::{gemmtr_nt, gemv_sub};
@@ -196,20 +196,22 @@ fn gemv_sub_a<T: Scalar + Number>(
         return;
     }
     let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
-    let am = block(a, ao, lda, m, n);
     let x = vget(w, xo, xinc, n);
     let mut y = vget(a, yo, 1, m);
-    let _ = gemv(
+    let _ = gemv_s(
         Trans::NoTranspose,
         m as i32,
         n as i32,
         mone,
-        &am,
-        m.max(1) as i32,
-        &x,
+        a,
+        ao,
+        lda as i32,
+        x.get_data(),
+        0,
         1,
         T::one(),
-        &mut y,
+        y.get_data_mut(),
+        0,
         1,
     );
     vput(a, yo, 1, m, &y);
@@ -229,9 +231,10 @@ fn gemm_sub_nt<T: Scalar + Number>(
     co: usize,
 ) {
     let mone = T::one().scale_real(-<T::Real as num_core::One>::one());
+    // the update is applied where `C` lives; only the (read) `A` panel is copied
     let am = block(a, ao, lda, m, k);
-    let wm = block(w, wo, ldw, n, k);
-    let mut cm = block(a, co, lda, m, n);
+    let wm = MatRef::new(&w[wo..], ldw, n, k);
+    let mut cm = MatMut::new(&mut a[co..], lda, m, n);
     let _ = gemm(
         Trans::NoTranspose,
         Trans::Transpose,
@@ -242,12 +245,11 @@ fn gemm_sub_nt<T: Scalar + Number>(
         &am,
         m.max(1) as i32,
         &wm,
-        n.max(1) as i32,
+        ldw as i32,
         T::one(),
         &mut cm,
-        m.max(1) as i32,
+        lda as i32,
     );
-    put_block(a, co, lda, m, n, &cm);
 }
 
 pub(crate) fn lasyf_rook<T>(
@@ -638,7 +640,6 @@ where
             }
         } else if k > 0 && n > k {
             let ac = block(a, ia(1, k + 1), lda, k, n - k);
-            let wc = block(w, iw(1, kw + 1), ldw, k, n - k);
             gemmtr_nt(
                 true,
                 k,
@@ -646,9 +647,9 @@ where
                 ac.get_data(),
                 0,
                 k,
-                wc.get_data(),
-                0,
-                k,
+                w,
+                iw(1, kw + 1),
+                ldw,
                 a,
                 ia(1, 1),
                 lda,
@@ -1036,7 +1037,6 @@ where
             }
         } else if k > 1 && k <= n {
             let ac = block(a, ia(k, 1), lda, n - k + 1, k - 1);
-            let wc = block(w, iw(k, 1), ldw, n - k + 1, k - 1);
             gemmtr_nt(
                 false,
                 n - k + 1,
@@ -1044,9 +1044,9 @@ where
                 ac.get_data(),
                 0,
                 n - k + 1,
-                wc.get_data(),
-                0,
-                n - k + 1,
+                w,
+                iw(k, 1),
+                ldw,
                 a,
                 ia(k, k),
                 lda,

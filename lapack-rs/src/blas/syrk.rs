@@ -35,6 +35,7 @@
 
 use fortran_array::prelude::*;
 
+use crate::blas::dots::for_each_dot;
 use crate::error::{LapackError, Result};
 use crate::options::{Trans, Uplo};
 
@@ -257,7 +258,48 @@ pub(crate) fn syrk<N: Number + Scalar>(
                     *ci = beta * *ci;
                 }
             }
-            for l in 1..=k {
+            // Four values of `l` per pass over the column when none of them is
+            // skipped: each element takes its updates in `l` order while it is
+            // in a register, as one `l` at a time would apply them.
+            let len = hi0 - lo0;
+            let mut l = 1;
+            while l + 3 <= k {
+                let ja = (l - 1).unsigned_abs() as usize * ldau;
+                let ajl = [
+                    a_data[ja + j0],
+                    a_data[ja + ldau + j0],
+                    a_data[ja + 2 * ldau + j0],
+                    a_data[ja + 3 * ldau + j0],
+                ];
+                if ajl.iter().all(|&v| v != N::zero()) {
+                    let temps = ajl.map(|v| alpha * v);
+                    let a0 = &a_data[ja + lo0..][..len];
+                    let a1 = &a_data[ja + ldau + lo0..][..len];
+                    let a2 = &a_data[ja + 2 * ldau + lo0..][..len];
+                    let a3 = &a_data[ja + 3 * ldau + lo0..][..len];
+                    for i in 0..len {
+                        let mut x = c_col[i];
+                        x += temps[0] * a0[i];
+                        x += temps[1] * a1[i];
+                        x += temps[2] * a2[i];
+                        x += temps[3] * a3[i];
+                        c_col[i] = x;
+                    }
+                    l += 4;
+                    continue;
+                }
+                // a zero among them: take one `l` and re-test from the next
+                let ajl0 = ajl[0];
+                if ajl0 != N::zero() {
+                    let temp = alpha * ajl0;
+                    let a_col = &a_data[ja + lo0..ja + hi0];
+                    for (ci, &ail) in c_col.iter_mut().zip(a_col) {
+                        *ci += temp * ail;
+                    }
+                }
+                l += 1;
+            }
+            while l <= k {
                 let ja = (l - 1).unsigned_abs() as usize * ldau;
                 // Guard as the reference does: skipping preserves a stored
                 // `-0.0` that `c + temp*0` would flip.
@@ -269,23 +311,37 @@ pub(crate) fn syrk<N: Number + Scalar>(
                         *ci += temp * ail;
                     }
                 }
+                l += 1;
             }
         }
     } else {
-        // C := alpha*Aᵀ*A + beta*C.
+        // C := alpha*Aᵀ*A + beta*C. Each entry is a dot product of two columns
+        // of A (see `dots`).
+        let (ku, ldau) = (k.unsigned_abs() as usize, lda.unsigned_abs() as usize);
+        let a_data = a.get_data();
         for j in 1..=n {
             let (lo, hi) = rng(j);
-            for i in lo..=hi {
-                let mut temp = N::zero();
-                for l in 1..=k {
-                    temp += a[(l, i)] * a[(l, j)];
-                }
-                c[(i, j)] = if beta == N::zero() {
-                    alpha * temp
-                } else {
-                    alpha * temp + beta * c[(i, j)]
-                };
-            }
+            let bo = (j - 1).unsigned_abs() as usize * ldau;
+            for_each_dot(
+                a_data,
+                ldau,
+                ku,
+                false,
+                a_data,
+                bo,
+                1,
+                false,
+                (lo - 1).unsigned_abs() as usize,
+                hi.unsigned_abs() as usize,
+                |i, temp| {
+                    let ij = (i + 1, j.unsigned_abs() as usize);
+                    c[ij] = if beta == N::zero() {
+                        alpha * temp
+                    } else {
+                        alpha * temp + beta * c[ij]
+                    };
+                },
+            );
         }
     }
 

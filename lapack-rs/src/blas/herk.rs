@@ -34,6 +34,7 @@
 
 use fortran_array::prelude::*;
 
+use crate::blas::dots::for_each_dot;
 use crate::error::{LapackError, Result};
 use crate::options::{Trans, Uplo};
 
@@ -252,18 +253,33 @@ pub(crate) fn herk<N: Number + Scalar>(
             }
         }
     } else {
-        // C := alpha*Aᴴ*A + beta*C.
+        // C := alpha*Aᴴ*A + beta*C. The off-diagonal entries are dot products
+        // of two columns of A (see `dots`).
+        let (ku, ldau) = (k.unsigned_abs() as usize, lda.unsigned_abs() as usize);
+        let a_data = a.get_data();
         for j in 1..=n {
-            let off = |c: &mut MatMut<'_, N>, i: i32| {
-                let mut temp = N::zero();
-                for l in 1..=k {
-                    temp += a[(l, i)].conjugate() * a[(l, j)];
-                }
-                c[(i, j)] = if beta == zero_r {
-                    alpha_c * temp
-                } else {
-                    alpha_c * temp + beta_c * c[(i, j)]
-                };
+            let bo = (j - 1).unsigned_abs() as usize * ldau;
+            let off = |c: &mut MatMut<'_, N>, lo: i32, hi: i32| {
+                for_each_dot(
+                    a_data,
+                    ldau,
+                    ku,
+                    true,
+                    a_data,
+                    bo,
+                    1,
+                    false,
+                    (lo - 1).unsigned_abs() as usize,
+                    hi.unsigned_abs() as usize,
+                    |i, temp| {
+                        let ij = (i + 1, j.unsigned_abs() as usize);
+                        c[ij] = if beta == zero_r {
+                            alpha_c * temp
+                        } else {
+                            alpha_c * temp + beta_c * c[ij]
+                        };
+                    },
+                );
             };
             let diag = |c: &mut MatMut<'_, N>| {
                 let mut rtemp = zero_r;
@@ -277,15 +293,11 @@ pub(crate) fn herk<N: Number + Scalar>(
                 };
             };
             if upper {
-                for i in 1..j {
-                    off(c, i);
-                }
+                off(c, 1, j - 1);
                 diag(c);
             } else {
                 diag(c);
-                for i in j + 1..=n {
-                    off(c, i);
-                }
+                off(c, j + 1, n);
             }
         }
     }

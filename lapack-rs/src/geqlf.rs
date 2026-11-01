@@ -45,11 +45,10 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
-use crate::geql2::{Larf1l, Larfg, geql2};
+use crate::geql2::{Larfg, geql2};
 use crate::gerq2::gerq2;
 use crate::helpers::blocks::{block, put_block};
 use crate::ilaenv::ilaenv;
-use crate::larf1l::{clarf1l, dlarf1l, slarf1l, zlarf1l};
 use crate::larfb::{clarfb, dlarfb, slarfb, zlarfb};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
 use crate::larft::{clarft, dlarft, slarft, zlarft};
@@ -87,7 +86,7 @@ type Larfb<T> = fn(
 
 macro_rules! geqlf_wrapper {
     ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $rq:expr, $sname:expr, $trans:expr, $larfg:ident,
-     $larf1l:ident, $larft:ident, $larfb:ident) => {
+     $larft:ident, $larfb:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -97,7 +96,7 @@ macro_rules! geqlf_wrapper {
             m: i32, n: i32, a: &mut FortranArray<$t>, lda: i32, tau: &mut FortranArray<$t>,
             work: &mut FortranArray<$t>,
         ) -> Result<()> {
-            geqlf($rq, $sname, $trans, m, n, a, lda, tau, work, $larfg, $larf1l, $larft, $larfb)
+            geqlf($rq, $sname, $trans, m, n, a, lda, tau, work, $larfg, $larft, $larfb)
         }
 
         /// The `work` length of the reference's workspace query.
@@ -122,7 +121,6 @@ geqlf_wrapper!(
     "SGEQLF",
     Trans::Transpose,
     slarfg,
-    slarf1l,
     slarft,
     slarfb
 );
@@ -135,7 +133,6 @@ geqlf_wrapper!(
     "DGEQLF",
     Trans::Transpose,
     dlarfg,
-    dlarf1l,
     dlarft,
     dlarfb
 );
@@ -148,7 +145,6 @@ geqlf_wrapper!(
     "CGEQLF",
     Trans::ConjugateTranspose,
     clarfg,
-    clarf1l,
     clarft,
     clarfb
 );
@@ -161,7 +157,6 @@ geqlf_wrapper!(
     "ZGEQLF",
     Trans::ConjugateTranspose,
     zlarfg,
-    zlarf1l,
     zlarft,
     zlarfb
 );
@@ -174,7 +169,6 @@ geqlf_wrapper!(
     "SGERQF",
     Trans::NoTranspose,
     slarfg,
-    slarf1l,
     slarft,
     slarfb
 );
@@ -187,7 +181,6 @@ geqlf_wrapper!(
     "DGERQF",
     Trans::NoTranspose,
     dlarfg,
-    dlarf1l,
     dlarft,
     dlarfb
 );
@@ -200,7 +193,6 @@ geqlf_wrapper!(
     "CGERQF",
     Trans::NoTranspose,
     clarfg,
-    clarf1l,
     clarft,
     clarfb
 );
@@ -213,7 +205,6 @@ geqlf_wrapper!(
     "ZGERQF",
     Trans::NoTranspose,
     zlarfg,
-    zlarf1l,
     zlarft,
     zlarfb
 );
@@ -230,7 +221,6 @@ fn geqlf<T: Scalar + Number>(
     tau: &mut FortranArray<T>,
     work: &mut FortranArray<T>,
     larfg: Larfg<T>,
-    larf1l: Larf1l<T>,
     larft: Larft<T>,
     larfb: Larfb<T>,
 ) -> Result<()> {
@@ -304,7 +294,6 @@ fn geqlf<T: Scalar + Number>(
                     &mut tau.get_data_mut()[tau_off..],
                     work,
                     larfg,
-                    larf1l,
                 )?;
             } else {
                 geql2(
@@ -315,7 +304,6 @@ fn geqlf<T: Scalar + Number>(
                     &mut tau.get_data_mut()[tau_off..],
                     work,
                     larfg,
-                    larf1l,
                 )?;
             }
             let trail = if rq { m - k + i - 1 } else { n - k + i - 1 };
@@ -394,7 +382,6 @@ fn geqlf<T: Scalar + Number>(
                 tau.get_data_mut(),
                 work,
                 larfg,
-                larf1l,
             )?;
         } else {
             geql2(
@@ -405,7 +392,6 @@ fn geqlf<T: Scalar + Number>(
                 tau.get_data_mut(),
                 work,
                 larfg,
-                larf1l,
             )?;
         }
     }

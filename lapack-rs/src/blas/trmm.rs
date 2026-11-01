@@ -139,6 +139,54 @@ fn axpy_cols<N: Number>(b: &mut [N], ld: usize, m: usize, dst: usize, src: usize
     }
 }
 
+/// `B := alpha*op(A)*B` on `W` columns at once, `op` a transpose (conjugated
+/// unless `noconj`). Each column runs the reference's dot-product recurrence
+/// unchanged; the `W` chains are independent.
+#[allow(clippy::too_many_arguments)]
+fn mul_left_t<N: Number + Scalar, const W: usize>(
+    a: &[N],
+    lda: usize,
+    m: usize,
+    upper: bool,
+    nounit: bool,
+    noconj: bool,
+    alpha: N,
+    mut cols: [&mut [N]; W],
+) {
+    let ca = |v: N| if noconj { v } else { v.conjugate() };
+    let mut step = |i: usize, range: core::ops::Range<usize>| {
+        let a_col = &a[i * lda..i * lda + m];
+        let mut temp = [N::zero(); W];
+        for (t, c) in temp.iter_mut().zip(cols.iter()) {
+            *t = c[i];
+        }
+        if nounit {
+            let aii = ca(a_col[i]);
+            for t in &mut temp {
+                *t *= aii;
+            }
+        }
+        for k in range {
+            let aki = ca(a_col[k]);
+            for (t, c) in temp.iter_mut().zip(cols.iter()) {
+                *t += aki * c[k];
+            }
+        }
+        for (t, c) in temp.iter().zip(cols.iter_mut()) {
+            c[i] = alpha * *t;
+        }
+    };
+    if upper {
+        for i in (0..m).rev() {
+            step(i, 0..i);
+        }
+    } else {
+        for i in 0..m {
+            step(i, i + 1..m);
+        }
+    }
+}
+
 #[allow(clippy::cast_sign_loss)]
 pub(crate) fn trmm<N: Number + Scalar>(
     side: Side,
@@ -252,35 +300,35 @@ pub(crate) fn trmm<N: Number + Scalar>(
                 }
             }
         } else {
-            // Form B := alpha*op(A)*B: each B(i,j) is a dot product of two columns.
-            let (ldau, ldbu, mu) = (lda as usize, ldb as usize, m as usize);
+            // Form B := alpha*op(A)*B: each B(i,j) is a dot product of two
+            // columns. The columns of B are independent, so four run side by
+            // side (each in its own order) to hide the add latency.
+            let (ldau, ldbu, mu, nu) = (lda as usize, ldb as usize, m as usize, n as usize);
             let a_data = a.get_data();
             let b_data = b.get_data_mut();
-            for j in 0..n as usize {
-                let col = &mut b_data[j * ldbu..j * ldbu + mu];
-                if upper {
-                    for i in (0..mu).rev() {
-                        let mut temp = col[i];
-                        if nounit {
-                            temp *= ca(a_data[i + i * ldau]);
-                        }
-                        for (k, &bk) in col[..i].iter().enumerate() {
-                            temp += ca(a_data[k + i * ldau]) * bk;
-                        }
-                        col[i] = alpha * temp;
-                    }
-                } else {
-                    for i in 0..mu {
-                        let mut temp = col[i];
-                        if nounit {
-                            temp *= ca(a_data[i + i * ldau]);
-                        }
-                        for k in i + 1..mu {
-                            temp += ca(a_data[k + i * ldau]) * col[k];
-                        }
-                        col[i] = alpha * temp;
-                    }
-                }
+            let noconj = transa == Trans::Transpose;
+            let mut j = 0;
+            while j + 4 <= nu {
+                let g = &mut b_data[j * ldbu..];
+                let (c0, r) = g.split_at_mut(ldbu);
+                let (c1, r) = r.split_at_mut(ldbu);
+                let (c2, c3) = r.split_at_mut(ldbu);
+                mul_left_t(
+                    a_data,
+                    ldau,
+                    mu,
+                    upper,
+                    nounit,
+                    noconj,
+                    alpha,
+                    [&mut c0[..mu], &mut c1[..mu], &mut c2[..mu], &mut c3[..mu]],
+                );
+                j += 4;
+            }
+            while j < nu {
+                let c = &mut b_data[j * ldbu..j * ldbu + mu];
+                mul_left_t(a_data, ldau, mu, upper, nounit, noconj, alpha, [c]);
+                j += 1;
             }
         }
     } else {

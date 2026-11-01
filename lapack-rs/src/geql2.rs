@@ -40,26 +40,14 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block, vget, vput};
-use crate::larf1l::{clarf1l, dlarf1l, slarf1l, zlarf1l};
+use crate::helpers::blocks::{vget, vput};
+use crate::larf1l::larf1l_s;
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
-use crate::options::Side;
+use crate::options::{Side, Trans};
 
 pub(crate) type Larfg<T> = fn(i32, &mut T, &mut FortranArray<T>, i32, &mut T);
-pub(crate) type Larf1l<T> = fn(
-    Side,
-    i32,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-) -> Result<()>;
-
 macro_rules! geql2_wrapper {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $larfg:ident, $larf1l:ident) => {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $larfg:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -76,7 +64,7 @@ macro_rules! geql2_wrapper {
             } else if lda < 1.max(m) {
                 return Err(LapackError::invalid_argument(4, "LDA must be at least max(1, M)"));
             }
-            geql2(m, n, a.get_data_mut(), lda, tau.get_data_mut(), work, $larfg, $larf1l)
+            geql2(m, n, a.get_data_mut(), lda, tau.get_data_mut(), work, $larfg)
         }
     };
 }
@@ -85,29 +73,25 @@ geql2_wrapper!(
     /// Real Single Precision implementation of geql2
     sgeql2,
     f32,
-    slarfg,
-    slarf1l
+    slarfg
 );
 geql2_wrapper!(
     /// Real Double Precision implementation of geql2
     dgeql2,
     f64,
-    dlarfg,
-    dlarf1l
+    dlarfg
 );
 geql2_wrapper!(
     /// Complex Single Precision implementation of geql2
     cgeql2,
     Complex<f32>,
-    clarfg,
-    clarf1l
+    clarfg
 );
 geql2_wrapper!(
     /// Complex Double Precision implementation of geql2
     zgeql2,
     Complex<f64>,
-    zlarfg,
-    zlarf1l
+    zlarfg
 );
 
 /// The kernel on raw slices (so the blocked driver can call it on a window).
@@ -119,7 +103,6 @@ pub(crate) fn geql2<T: Scalar + Number>(
     tau: &mut [T],
     work: &mut FortranArray<T>,
     larfg: Larfg<T>,
-    larf1l: Larf1l<T>,
 ) -> Result<()> {
     let (mu, nu, ld) = (m as usize, n as usize, lda as usize);
     let k = mu.min(nu);
@@ -135,19 +118,26 @@ pub(crate) fn geql2<T: Scalar + Number>(
         tau[i - 1] = taui;
         if col > 1 {
             let v = vget(a, ix, 1, row);
-            let mut c = block(a, 0, ld, row, col - 1);
-            larf1l(
+            let trans = if size_of::<T>() == size_of::<<T as Scalar>::Real>() {
+                Trans::Transpose
+            } else {
+                Trans::ConjugateTranspose
+            };
+            larf1l_s(
                 Side::Left,
                 row as i32,
                 (col - 1) as i32,
-                &v,
+                v.get_data(),
+                0,
                 1,
                 taui.conjugate(),
-                &mut c,
-                row.max(1) as i32,
-                work,
+                a,
+                0,
+                ld as i32,
+                work.get_data_mut(),
+                trans,
+                true,
             )?;
-            put_block(a, 0, ld, row, col - 1, &c);
         }
     }
     Ok(())

@@ -153,11 +153,13 @@ pub(crate) fn syr<N: Number + Scalar>(
     uplo: Uplo,
     n: i32,
     alpha: N,
-    x: &FortranArray<N>,
+    x: &impl AsMat<N>,
     incx: i32,
-    a: &mut FortranArray<N>,
+    a: &mut impl AsMatMut<N>,
     lda: i32,
 ) -> Result<()> {
+    let x = &x.as_mat();
+    let a = &mut a.as_mat_mut();
     // Argument validation. UPLO (argument 1) is unconstructible via the enum.
     if n < 0 {
         return Err(LapackError::invalid_argument(2, "N must be non-negative"));

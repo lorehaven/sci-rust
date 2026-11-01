@@ -44,10 +44,8 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
-use crate::geql2::Larf1l;
 use crate::helpers::blocks::{block, put_block};
 use crate::ilaenv::ilaenv;
-use crate::larf1l::{clarf1l, dlarf1l, slarf1l, zlarf1l};
 use crate::larfb::{clarfb, dlarfb, slarfb, zlarfb};
 use crate::larft::{clarft, dlarft, slarft, zlarft};
 use crate::options::{Direct, Side, Storev, Trans};
@@ -84,7 +82,7 @@ type Larfb<T> = fn(
 ) -> Result<()>;
 
 macro_rules! orgrq_wrapper {
-    ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $sname:expr, $trans:expr, $larf1l:ident, $larft:ident,
+    ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $sname:expr, $trans:expr, $larft:ident,
      $larfb:ident) => {
         $(#[$doc])*
         ///
@@ -95,7 +93,7 @@ macro_rules! orgrq_wrapper {
             m: i32, n: i32, k: i32, a: &mut FortranArray<$t>, lda: i32, tau: &FortranArray<$t>,
             work: &mut FortranArray<$t>,
         ) -> Result<()> {
-            orgrq($sname, $trans, m, n, k, a, lda, tau, work, $larf1l, $larft, $larfb)
+            orgrq($sname, $trans, m, n, k, a, lda, tau, work, $larft, $larfb)
         }
 
         /// The `work` length of the reference's workspace query.
@@ -116,7 +114,6 @@ orgrq_wrapper!(
     f32,
     "SORGRQ",
     Trans::Transpose,
-    slarf1l,
     slarft,
     slarfb
 );
@@ -127,7 +124,6 @@ orgrq_wrapper!(
     f64,
     "DORGRQ",
     Trans::Transpose,
-    dlarf1l,
     dlarft,
     dlarfb
 );
@@ -138,7 +134,6 @@ orgrq_wrapper!(
     Complex<f32>,
     "CUNGRQ",
     Trans::ConjugateTranspose,
-    clarf1l,
     clarft,
     clarfb
 );
@@ -149,7 +144,6 @@ orgrq_wrapper!(
     Complex<f64>,
     "ZUNGRQ",
     Trans::ConjugateTranspose,
-    zlarf1l,
     zlarft,
     zlarfb
 );
@@ -165,7 +159,6 @@ fn orgrq<T: Scalar + Number>(
     lda: i32,
     tau: &FortranArray<T>,
     work: &mut FortranArray<T>,
-    larf1l: Larf1l<T>,
     larft: Larft<T>,
     larfb: Larfb<T>,
 ) -> Result<()> {
@@ -220,7 +213,6 @@ fn orgrq<T: Scalar + Number>(
         lda,
         tau.get_data(),
         work,
-        larf1l,
     )?;
     if kk > 0 {
         let mut i = k - kk + 1;
@@ -279,7 +271,6 @@ fn orgrq<T: Scalar + Number>(
                 lda,
                 &tau.get_data()[(i - 1) as usize..],
                 work,
-                larf1l,
             )?;
             let ad = a.get_data_mut();
             for l in n - k + i + ib..=n {

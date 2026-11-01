@@ -169,7 +169,7 @@ pub(crate) fn symv<N: Number + Scalar>(
     uplo: Uplo,
     n: i32,
     alpha: N,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
     x: &FortranArray<N>,
     incx: i32,
@@ -177,6 +177,7 @@ pub(crate) fn symv<N: Number + Scalar>(
     y: &mut FortranArray<N>,
     incy: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
     // Argument validation. The reference also checks UPLO (argument 1); that
     // check is absent because the `Uplo` enum makes it unconstructible.
     if n < 0 {

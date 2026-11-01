@@ -124,9 +124,10 @@ pub(crate) fn syr2<N: Number + Scalar>(
     incx: i32,
     y: &FortranArray<N>,
     incy: i32,
-    a: &mut FortranArray<N>,
+    a: &mut impl AsMatMut<N>,
     lda: i32,
 ) -> Result<()> {
+    let a = &mut a.as_mat_mut();
     if n < 0 {
         return Err(LapackError::invalid_argument(2, "N must be non-negative"));
     }

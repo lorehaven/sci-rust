@@ -83,12 +83,16 @@ use num_core::{One, Zero};
 
 use crate::blas::axpy::{caxpy, daxpy, saxpy, zaxpy};
 use crate::blas::dot::{cdotc, ddot, sdot, zdotc};
+use crate::blas::gemv::gemv_s;
 use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
+use crate::blas::ger::ger_s;
 use crate::blas::ger::{cgerc, dger, sger, zgerc};
 use crate::blas::lsame::lsame;
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
 use crate::blas::scal::{cscal, dscal, sscal, zscal};
+use crate::blas::symv::symv;
 use crate::blas::symv::{csymv, dsymv, ssymv, zsymv};
+use crate::blas::syr2::syr2;
 use crate::blas::syr2::{dsyr2, ssyr2};
 use crate::error::{LapackError, Result};
 use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
@@ -281,18 +285,7 @@ pub fn slagsy(
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, ((n - i) + 1)),
-                    ),
-                );
+
                 let w4_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
                 let mut w4_ = vwin(
                     work,
@@ -300,18 +293,27 @@ pub fn slagsy(
                     i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
                 );
                 let w4_o = w4_.clone();
-                ssymv(
-                    Uplo::Lower,
-                    ((n - i) + 1),
-                    tau,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    zero,
-                    &mut w4_,
-                    1,
-                )?;
+                {
+                    let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    symv(
+                        false,
+                        Uplo::Lower,
+                        ((n - i) + 1),
+                        tau,
+                        &MatRef::new(
+                            &a.get_data()[ao_..],
+                            (w2_ld) as usize,
+                            ((n - i) + 1) as usize,
+                            ((n - i) + 1) as usize,
+                        ),
+                        lda,
+                        work,
+                        1,
+                        zero,
+                        &mut w4_,
+                        1,
+                    )?;
+                }
                 vput_(
                     work,
                     ((n + 1) - 1),
@@ -366,32 +368,27 @@ pub fn slagsy(
                         / (lda).max(1))
                     .max(1),
                 );
-                let mut w4_ = mwin(
-                    a,
-                    (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                );
-                let w4_o = w4_.clone();
-                ssyr2(
-                    Uplo::Lower,
-                    ((n - i) + 1),
-                    -(one),
-                    work,
-                    1,
-                    &w2_,
-                    1,
-                    &mut w4_,
-                    lda,
-                )?;
-                mput_(
-                    a,
-                    (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                    &w4_,
-                    &w4_o,
-                );
+
+                {
+                    let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    syr2(
+                        false,
+                        Uplo::Lower,
+                        ((n - i) + 1),
+                        -(one),
+                        work,
+                        1,
+                        &w2_,
+                        1,
+                        &mut MatMut::new(
+                            &mut a.get_data_mut()[ao_..],
+                            (w4_ld) as usize,
+                            ((n - i) + 1) as usize,
+                            ((n - i) + 1) as usize,
+                        ),
+                        lda,
+                    )?;
+                }
             }
 
             i += st_;
@@ -440,20 +437,7 @@ pub fn slagsy(
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32
-                            - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (k - 1)),
-                    ),
-                );
+
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -462,19 +446,26 @@ pub fn slagsy(
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
                     ),
                 );
-                sgemv(
-                    Trans::Transpose,
-                    (((n - k) - i) + 1),
-                    (k - 1),
-                    one,
-                    &w2_,
-                    lda,
-                    &w4_,
-                    1,
-                    zero,
-                    work,
-                    1,
-                )?;
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    gemv_s(
+                        Trans::Transpose,
+                        (((n - k) - i) + 1),
+                        (k - 1),
+                        one,
+                        a.get_data(),
+                        ao_,
+                        lda,
+                        w4_.get_data(),
+                        0,
+                        1,
+                        zero,
+                        work.get_data_mut(),
+                        0,
+                        1,
+                    )?;
+                }
             }
             {
                 let w2_ = vwin(
@@ -495,49 +486,30 @@ pub fn slagsy(
                         / (lda).max(1))
                     .max(1),
                 );
-                let mut w4_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (k - 1))),
-                );
-                let w4_o = w4_.clone();
-                sger(
-                    (((n - k) - i) + 1),
-                    (k - 1),
-                    -(tau),
-                    &w2_,
-                    1,
-                    work,
-                    1,
-                    &mut w4_,
-                    lda,
-                )?;
-                mput_(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (k - 1))),
-                    &w4_,
-                    &w4_o,
-                );
+
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    ger_s(
+                        false,
+                        (((n - k) - i) + 1),
+                        (k - 1),
+                        -(tau),
+                        w2_.get_data(),
+                        0,
+                        1,
+                        work.get_data(),
+                        0,
+                        1,
+                        a.get_data_mut(),
+                        ao_,
+                        lda,
+                    )?;
+                }
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32
-                            - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (((n - k) - i) + 1)),
-                    ),
-                );
+
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -546,18 +518,28 @@ pub fn slagsy(
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
                     ),
                 );
-                ssymv(
-                    Uplo::Lower,
-                    (((n - k) - i) + 1),
-                    tau,
-                    &w2_,
-                    lda,
-                    &w4_,
-                    1,
-                    zero,
-                    work,
-                    1,
-                )?;
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    symv(
+                        false,
+                        Uplo::Lower,
+                        (((n - k) - i) + 1),
+                        tau,
+                        &MatRef::new(
+                            &a.get_data()[ao_..],
+                            (w2_ld) as usize,
+                            (((n - k) - i) + 1) as usize,
+                            (((n - k) - i) + 1) as usize,
+                        ),
+                        lda,
+                        &w4_,
+                        1,
+                        zero,
+                        work,
+                        1,
+                    )?;
+                }
             }
             alpha = -((lit(0.5) * tau) * {
                 let w2_ = vwin(
@@ -601,32 +583,28 @@ pub fn slagsy(
                         / (lda).max(1))
                     .max(1),
                 );
-                let mut w4_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (((n - k) - i) + 1))),
-                );
-                let w4_o = w4_.clone();
-                ssyr2(
-                    Uplo::Lower,
-                    (((n - k) - i) + 1),
-                    -(one),
-                    &w2_,
-                    1,
-                    work,
-                    1,
-                    &mut w4_,
-                    lda,
-                )?;
-                mput_(
-                    a,
-                    ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (((n - k) - i) + 1))),
-                    &w4_,
-                    &w4_o,
-                );
+
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    syr2(
+                        false,
+                        Uplo::Lower,
+                        (((n - k) - i) + 1),
+                        -(one),
+                        &w2_,
+                        1,
+                        work,
+                        1,
+                        &mut MatMut::new(
+                            &mut a.get_data_mut()[ao_..],
+                            (w4_ld) as usize,
+                            (((n - k) - i) + 1) as usize,
+                            (((n - k) - i) + 1) as usize,
+                        ),
+                        lda,
+                    )?;
+                }
             }
             a[((k + i), i)] = -(wa);
             {
@@ -791,18 +769,7 @@ pub fn dlagsy(
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, ((n - i) + 1)),
-                    ),
-                );
+
                 let w4_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
                 let mut w4_ = vwin(
                     work,
@@ -810,18 +777,27 @@ pub fn dlagsy(
                     i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
                 );
                 let w4_o = w4_.clone();
-                dsymv(
-                    Uplo::Lower,
-                    ((n - i) + 1),
-                    tau,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    zero,
-                    &mut w4_,
-                    1,
-                )?;
+                {
+                    let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    symv(
+                        false,
+                        Uplo::Lower,
+                        ((n - i) + 1),
+                        tau,
+                        &MatRef::new(
+                            &a.get_data()[ao_..],
+                            (w2_ld) as usize,
+                            ((n - i) + 1) as usize,
+                            ((n - i) + 1) as usize,
+                        ),
+                        lda,
+                        work,
+                        1,
+                        zero,
+                        &mut w4_,
+                        1,
+                    )?;
+                }
                 vput_(
                     work,
                     ((n + 1) - 1),
@@ -876,32 +852,27 @@ pub fn dlagsy(
                         / (lda).max(1))
                     .max(1),
                 );
-                let mut w4_ = mwin(
-                    a,
-                    (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                );
-                let w4_o = w4_.clone();
-                dsyr2(
-                    Uplo::Lower,
-                    ((n - i) + 1),
-                    -(one),
-                    work,
-                    1,
-                    &w2_,
-                    1,
-                    &mut w4_,
-                    lda,
-                )?;
-                mput_(
-                    a,
-                    (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                    &w4_,
-                    &w4_o,
-                );
+
+                {
+                    let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    syr2(
+                        false,
+                        Uplo::Lower,
+                        ((n - i) + 1),
+                        -(one),
+                        work,
+                        1,
+                        &w2_,
+                        1,
+                        &mut MatMut::new(
+                            &mut a.get_data_mut()[ao_..],
+                            (w4_ld) as usize,
+                            ((n - i) + 1) as usize,
+                            ((n - i) + 1) as usize,
+                        ),
+                        lda,
+                    )?;
+                }
             }
 
             i += st_;
@@ -950,20 +921,7 @@ pub fn dlagsy(
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32
-                            - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (k - 1)),
-                    ),
-                );
+
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -972,19 +930,26 @@ pub fn dlagsy(
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
                     ),
                 );
-                dgemv(
-                    Trans::Transpose,
-                    (((n - k) - i) + 1),
-                    (k - 1),
-                    one,
-                    &w2_,
-                    lda,
-                    &w4_,
-                    1,
-                    zero,
-                    work,
-                    1,
-                )?;
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    gemv_s(
+                        Trans::Transpose,
+                        (((n - k) - i) + 1),
+                        (k - 1),
+                        one,
+                        a.get_data(),
+                        ao_,
+                        lda,
+                        w4_.get_data(),
+                        0,
+                        1,
+                        zero,
+                        work.get_data_mut(),
+                        0,
+                        1,
+                    )?;
+                }
             }
             {
                 let w2_ = vwin(
@@ -1005,49 +970,30 @@ pub fn dlagsy(
                         / (lda).max(1))
                     .max(1),
                 );
-                let mut w4_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (k - 1))),
-                );
-                let w4_o = w4_.clone();
-                dger(
-                    (((n - k) - i) + 1),
-                    (k - 1),
-                    -(tau),
-                    &w2_,
-                    1,
-                    work,
-                    1,
-                    &mut w4_,
-                    lda,
-                )?;
-                mput_(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (k - 1))),
-                    &w4_,
-                    &w4_o,
-                );
+
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    ger_s(
+                        false,
+                        (((n - k) - i) + 1),
+                        (k - 1),
+                        -(tau),
+                        w2_.get_data(),
+                        0,
+                        1,
+                        work.get_data(),
+                        0,
+                        1,
+                        a.get_data_mut(),
+                        ao_,
+                        lda,
+                    )?;
+                }
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32
-                            - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (((n - k) - i) + 1)),
-                    ),
-                );
+
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -1056,18 +1002,28 @@ pub fn dlagsy(
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
                     ),
                 );
-                dsymv(
-                    Uplo::Lower,
-                    (((n - k) - i) + 1),
-                    tau,
-                    &w2_,
-                    lda,
-                    &w4_,
-                    1,
-                    zero,
-                    work,
-                    1,
-                )?;
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    symv(
+                        false,
+                        Uplo::Lower,
+                        (((n - k) - i) + 1),
+                        tau,
+                        &MatRef::new(
+                            &a.get_data()[ao_..],
+                            (w2_ld) as usize,
+                            (((n - k) - i) + 1) as usize,
+                            (((n - k) - i) + 1) as usize,
+                        ),
+                        lda,
+                        &w4_,
+                        1,
+                        zero,
+                        work,
+                        1,
+                    )?;
+                }
             }
             alpha = -((lit(0.5) * tau) * {
                 let w2_ = vwin(
@@ -1111,32 +1067,28 @@ pub fn dlagsy(
                         / (lda).max(1))
                     .max(1),
                 );
-                let mut w4_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (((n - k) - i) + 1))),
-                );
-                let w4_o = w4_.clone();
-                dsyr2(
-                    Uplo::Lower,
-                    (((n - k) - i) + 1),
-                    -(one),
-                    &w2_,
-                    1,
-                    work,
-                    1,
-                    &mut w4_,
-                    lda,
-                )?;
-                mput_(
-                    a,
-                    ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (((n - k) - i) + 1))),
-                    &w4_,
-                    &w4_o,
-                );
+
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    syr2(
+                        false,
+                        Uplo::Lower,
+                        (((n - k) - i) + 1),
+                        -(one),
+                        &w2_,
+                        1,
+                        work,
+                        1,
+                        &mut MatMut::new(
+                            &mut a.get_data_mut()[ao_..],
+                            (w4_ld) as usize,
+                            (((n - k) - i) + 1) as usize,
+                            (((n - k) - i) + 1) as usize,
+                        ),
+                        lda,
+                    )?;
+                }
             }
             a[((k + i), i)] = -(wa);
             {
@@ -1306,18 +1258,7 @@ pub fn clagsy(
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, ((n - i) + 1)),
-                    ),
-                );
+
                 let w4_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
                 let mut w4_ = vwin(
                     work,
@@ -1325,18 +1266,27 @@ pub fn clagsy(
                     i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
                 );
                 let w4_o = w4_.clone();
-                csymv(
-                    Uplo::Lower,
-                    ((n - i) + 1),
-                    tau,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    czero,
-                    &mut w4_,
-                    1,
-                )?;
+                {
+                    let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    symv(
+                        false,
+                        Uplo::Lower,
+                        ((n - i) + 1),
+                        tau,
+                        &MatRef::new(
+                            &a.get_data()[ao_..],
+                            (w2_ld) as usize,
+                            ((n - i) + 1) as usize,
+                            ((n - i) + 1) as usize,
+                        ),
+                        lda,
+                        work,
+                        1,
+                        czero,
+                        &mut w4_,
+                        1,
+                    )?;
+                }
                 vput_(
                     work,
                     ((n + 1) - 1),
@@ -1443,20 +1393,7 @@ pub fn clagsy(
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32
-                            - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (k - 1)),
-                    ),
-                );
+
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -1465,19 +1402,26 @@ pub fn clagsy(
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
                     ),
                 );
-                cgemv(
-                    Trans::ConjugateTranspose,
-                    (((n - k) - i) + 1),
-                    (k - 1),
-                    cone,
-                    &w2_,
-                    lda,
-                    &w4_,
-                    1,
-                    czero,
-                    work,
-                    1,
-                )?;
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    gemv_s(
+                        Trans::ConjugateTranspose,
+                        (((n - k) - i) + 1),
+                        (k - 1),
+                        cone,
+                        a.get_data(),
+                        ao_,
+                        lda,
+                        w4_.get_data(),
+                        0,
+                        1,
+                        czero,
+                        work.get_data_mut(),
+                        0,
+                        1,
+                    )?;
+                }
             }
             {
                 let w2_ = vwin(
@@ -1498,32 +1442,26 @@ pub fn clagsy(
                         / (lda).max(1))
                     .max(1),
                 );
-                let mut w4_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (k - 1))),
-                );
-                let w4_o = w4_.clone();
-                cgerc(
-                    (((n - k) - i) + 1),
-                    (k - 1),
-                    neg(tau),
-                    &w2_,
-                    1,
-                    work,
-                    1,
-                    &mut w4_,
-                    lda,
-                )?;
-                mput_(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (k - 1))),
-                    &w4_,
-                    &w4_o,
-                );
+
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    ger_s(
+                        true,
+                        (((n - k) - i) + 1),
+                        (k - 1),
+                        neg(tau),
+                        w2_.get_data(),
+                        0,
+                        1,
+                        work.get_data(),
+                        0,
+                        1,
+                        a.get_data_mut(),
+                        ao_,
+                        lda,
+                    )?;
+                }
             }
             {
                 let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
@@ -1550,20 +1488,7 @@ pub fn clagsy(
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32
-                            - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (((n - k) - i) + 1)),
-                    ),
-                );
+
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -1572,18 +1497,28 @@ pub fn clagsy(
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
                     ),
                 );
-                csymv(
-                    Uplo::Lower,
-                    (((n - k) - i) + 1),
-                    tau,
-                    &w2_,
-                    lda,
-                    &w4_,
-                    1,
-                    czero,
-                    work,
-                    1,
-                )?;
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    symv(
+                        false,
+                        Uplo::Lower,
+                        (((n - k) - i) + 1),
+                        tau,
+                        &MatRef::new(
+                            &a.get_data()[ao_..],
+                            (w2_ld) as usize,
+                            (((n - k) - i) + 1) as usize,
+                            (((n - k) - i) + 1) as usize,
+                        ),
+                        lda,
+                        &w4_,
+                        1,
+                        czero,
+                        work,
+                        1,
+                    )?;
+                }
             }
             {
                 let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
@@ -1818,18 +1753,7 @@ pub fn zlagsy(
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (i - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (i - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, ((n - i) + 1)),
-                    ),
-                );
+
                 let w4_n = (1 + ((((n - i) + 1) - 1) * i32::abs((1)))).max(1);
                 let mut w4_ = vwin(
                     work,
@@ -1837,18 +1761,27 @@ pub fn zlagsy(
                     i32::min(w4_n, i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1)))),
                 );
                 let w4_o = w4_.clone();
-                zsymv(
-                    Uplo::Lower,
-                    ((n - i) + 1),
-                    tau,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    czero,
-                    &mut w4_,
-                    1,
-                )?;
+                {
+                    let ao_ = (i - 1 + (i - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    symv(
+                        false,
+                        Uplo::Lower,
+                        ((n - i) + 1),
+                        tau,
+                        &MatRef::new(
+                            &a.get_data()[ao_..],
+                            (w2_ld) as usize,
+                            ((n - i) + 1) as usize,
+                            ((n - i) + 1) as usize,
+                        ),
+                        lda,
+                        work,
+                        1,
+                        czero,
+                        &mut w4_,
+                        1,
+                    )?;
+                }
                 vput_(
                     work,
                     ((n + 1) - 1),
@@ -1955,20 +1888,7 @@ pub fn zlagsy(
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32
-                            - ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (k - 1)),
-                    ),
-                );
+
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -1977,19 +1897,26 @@ pub fn zlagsy(
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
                     ),
                 );
-                zgemv(
-                    Trans::ConjugateTranspose,
-                    (((n - k) - i) + 1),
-                    (k - 1),
-                    cone,
-                    &w2_,
-                    lda,
-                    &w4_,
-                    1,
-                    czero,
-                    work,
-                    1,
-                )?;
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    gemv_s(
+                        Trans::ConjugateTranspose,
+                        (((n - k) - i) + 1),
+                        (k - 1),
+                        cone,
+                        a.get_data(),
+                        ao_,
+                        lda,
+                        w4_.get_data(),
+                        0,
+                        1,
+                        czero,
+                        work.get_data_mut(),
+                        0,
+                        1,
+                    )?;
+                }
             }
             {
                 let w2_ = vwin(
@@ -2010,32 +1937,26 @@ pub fn zlagsy(
                         / (lda).max(1))
                     .max(1),
                 );
-                let mut w4_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (k - 1))),
-                );
-                let w4_o = w4_.clone();
-                zgerc(
-                    (((n - k) - i) + 1),
-                    (k - 1),
-                    neg(tau),
-                    &w2_,
-                    1,
-                    work,
-                    1,
-                    &mut w4_,
-                    lda,
-                )?;
-                mput_(
-                    a,
-                    ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (k - 1))),
-                    &w4_,
-                    &w4_o,
-                );
+
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((i + 1) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    ger_s(
+                        true,
+                        (((n - k) - i) + 1),
+                        (k - 1),
+                        neg(tau),
+                        w2_.get_data(),
+                        0,
+                        1,
+                        work.get_data(),
+                        0,
+                        1,
+                        a.get_data_mut(),
+                        ao_,
+                        lda,
+                    )?;
+                }
             }
             {
                 let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
@@ -2062,20 +1983,7 @@ pub fn zlagsy(
             }
             {
                 let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32
-                            - ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (((n - k) - i) + 1)),
-                    ),
-                );
+
                 let w4_ = vwin(
                     a,
                     ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
@@ -2084,18 +1992,28 @@ pub fn zlagsy(
                         i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
                     ),
                 );
-                zsymv(
-                    Uplo::Lower,
-                    (((n - k) - i) + 1),
-                    tau,
-                    &w2_,
-                    lda,
-                    &w4_,
-                    1,
-                    czero,
-                    work,
-                    1,
-                )?;
+                {
+                    let ao_ =
+                        ((k + i) - 1 + ((k + i) - 1) * (a.get_shape()[0] as i32)).max(0) as usize;
+                    symv(
+                        false,
+                        Uplo::Lower,
+                        (((n - k) - i) + 1),
+                        tau,
+                        &MatRef::new(
+                            &a.get_data()[ao_..],
+                            (w2_ld) as usize,
+                            (((n - k) - i) + 1) as usize,
+                            (((n - k) - i) + 1) as usize,
+                        ),
+                        lda,
+                        &w4_,
+                        1,
+                        czero,
+                        work,
+                        1,
+                    )?;
+                }
             }
             {
                 let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);

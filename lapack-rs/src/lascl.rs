@@ -54,7 +54,7 @@ pub fn slascl(
     cto: f32,
     m: i32,
     n: i32,
-    a: &mut FortranArray<f32>,
+    a: &mut impl AsMatMut<f32>,
     lda: i32,
 ) -> Result<()> {
     lascl(
@@ -84,7 +84,7 @@ pub fn dlascl(
     cto: f64,
     m: i32,
     n: i32,
-    a: &mut FortranArray<f64>,
+    a: &mut impl AsMatMut<f64>,
     lda: i32,
 ) -> Result<()> {
     lascl(
@@ -114,7 +114,7 @@ pub fn clascl(
     cto: f32,
     m: i32,
     n: i32,
-    a: &mut FortranArray<num_core::complex::Complex<f32>>,
+    a: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     lda: i32,
 ) -> Result<()> {
     lascl(
@@ -144,7 +144,7 @@ pub fn zlascl(
     cto: f64,
     m: i32,
     n: i32,
-    a: &mut FortranArray<num_core::complex::Complex<f64>>,
+    a: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     lda: i32,
 ) -> Result<()> {
     lascl(
@@ -170,7 +170,7 @@ pub(crate) fn lascl<T, R>(
     cto: R,
     m: i32,
     n: i32,
-    a: &mut FortranArray<T>,
+    a: &mut impl AsMatMut<T>,
     lda: i32,
     smlnum: R,
 ) -> Result<()>
@@ -182,6 +182,7 @@ where
         Band, General, LowerTriangular, SymmetricBandLower, SymmetricBandUpper, UpperHessenberg,
         UpperTriangular,
     };
+    let a = &mut a.as_mat_mut();
     let zero = R::zero();
     let one = R::one();
     let is_nan = |x: R| x.is_nan();

@@ -45,7 +45,7 @@ pub fn slaset(
     n: i32,
     alpha: f32,
     beta: f32,
-    a: &mut FortranArray<f32>,
+    a: &mut impl AsMatMut<f32>,
     lda: i32,
 ) {
     laset(uplo, m, n, alpha, beta, a, lda);
@@ -58,7 +58,7 @@ pub fn dlaset(
     n: i32,
     alpha: f64,
     beta: f64,
-    a: &mut FortranArray<f64>,
+    a: &mut impl AsMatMut<f64>,
     lda: i32,
 ) {
     laset(uplo, m, n, alpha, beta, a, lda);
@@ -71,7 +71,7 @@ pub fn claset(
     n: i32,
     alpha: num_core::complex::Complex<f32>,
     beta: num_core::complex::Complex<f32>,
-    a: &mut FortranArray<num_core::complex::Complex<f32>>,
+    a: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     lda: i32,
 ) {
     laset(uplo, m, n, alpha, beta, a, lda);
@@ -84,7 +84,7 @@ pub fn zlaset(
     n: i32,
     alpha: num_core::complex::Complex<f64>,
     beta: num_core::complex::Complex<f64>,
-    a: &mut FortranArray<num_core::complex::Complex<f64>>,
+    a: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     lda: i32,
 ) {
     laset(uplo, m, n, alpha, beta, a, lda);
@@ -96,9 +96,10 @@ fn laset<N: Number>(
     n: i32,
     alpha: N,
     beta: N,
-    a: &mut FortranArray<N>,
+    a: &mut impl AsMatMut<N>,
     lda: i32,
 ) {
+    let a = &mut a.as_mat_mut();
     // Each column's referenced entries are contiguous, so `fill` (a vectorised
     // store) replaces the per-element indexing; the values written are unchanged.
     let mu = m.unsigned_abs() as usize;

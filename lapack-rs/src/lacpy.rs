@@ -37,9 +37,9 @@ pub fn slacpy(
     uplo: Option<Uplo>,
     m: i32,
     n: i32,
-    a: &FortranArray<f32>,
+    a: &impl AsMat<f32>,
     lda: i32,
-    b: &mut FortranArray<f32>,
+    b: &mut impl AsMatMut<f32>,
     ldb: i32,
 ) {
     lacpy(uplo, m, n, a, lda, b, ldb);
@@ -50,9 +50,9 @@ pub fn dlacpy(
     uplo: Option<Uplo>,
     m: i32,
     n: i32,
-    a: &FortranArray<f64>,
+    a: &impl AsMat<f64>,
     lda: i32,
-    b: &mut FortranArray<f64>,
+    b: &mut impl AsMatMut<f64>,
     ldb: i32,
 ) {
     lacpy(uplo, m, n, a, lda, b, ldb);
@@ -63,9 +63,9 @@ pub fn clacpy(
     uplo: Option<Uplo>,
     m: i32,
     n: i32,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &mut FortranArray<num_core::complex::Complex<f32>>,
+    b: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     ldb: i32,
 ) {
     lacpy(uplo, m, n, a, lda, b, ldb);
@@ -76,9 +76,9 @@ pub fn zlacpy(
     uplo: Option<Uplo>,
     m: i32,
     n: i32,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &mut FortranArray<num_core::complex::Complex<f64>>,
+    b: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     ldb: i32,
 ) {
     lacpy(uplo, m, n, a, lda, b, ldb);
@@ -88,11 +88,12 @@ fn lacpy<N: Number>(
     uplo: Option<Uplo>,
     m: i32,
     n: i32,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
-    b: &mut FortranArray<N>,
+    b: &mut impl AsMatMut<N>,
     ldb: i32,
 ) {
+    let (a, b) = (&a.as_mat(), &mut b.as_mat_mut());
     // Each column's referenced entries are contiguous in both matrices, so the
     // per-element indexing is replaced by `copy_from_slice` (a `memcpy`).
     // Distinct leading dimensions are handled by separate column offsets, so

@@ -58,12 +58,12 @@ pub fn sgemm(
     n: i32,
     k: i32,
     alpha: f32,
-    a: &FortranArray<f32>,
+    a: &impl AsMat<f32>,
     lda: i32,
-    b: &FortranArray<f32>,
+    b: &impl AsMat<f32>,
     ldb: i32,
     beta: f32,
-    c: &mut FortranArray<f32>,
+    c: &mut impl AsMatMut<f32>,
     ldc: i32,
 ) -> Result<()> {
     gemm(transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -81,12 +81,12 @@ pub fn dgemm(
     n: i32,
     k: i32,
     alpha: f64,
-    a: &FortranArray<f64>,
+    a: &impl AsMat<f64>,
     lda: i32,
-    b: &FortranArray<f64>,
+    b: &impl AsMat<f64>,
     ldb: i32,
     beta: f64,
-    c: &mut FortranArray<f64>,
+    c: &mut impl AsMatMut<f64>,
     ldc: i32,
 ) -> Result<()> {
     gemm(transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -104,12 +104,12 @@ pub fn cgemm(
     n: i32,
     k: i32,
     alpha: num_core::complex::Complex<f32>,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &FortranArray<num_core::complex::Complex<f32>>,
+    b: &impl AsMat<num_core::complex::Complex<f32>>,
     ldb: i32,
     beta: num_core::complex::Complex<f32>,
-    c: &mut FortranArray<num_core::complex::Complex<f32>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
     gemm(transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -127,12 +127,12 @@ pub fn zgemm(
     n: i32,
     k: i32,
     alpha: num_core::complex::Complex<f64>,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &FortranArray<num_core::complex::Complex<f64>>,
+    b: &impl AsMat<num_core::complex::Complex<f64>>,
     ldb: i32,
     beta: num_core::complex::Complex<f64>,
-    c: &mut FortranArray<num_core::complex::Complex<f64>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
     gemm(transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc)

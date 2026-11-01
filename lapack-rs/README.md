@@ -119,5 +119,11 @@ Together with inline array indexing and an allocation-free shape in
 `fortran_array`, `dgbbrd` went from about 17,000x to 2.4x the reference time
 (`zgbbrd` 1.3x), `dlalsd` from about 380x to 3.4x, and the 61 routines of the
 affected families from a geometric mean of 55x to 3.7x. `perf/` holds the full run after these
-changes: 1607 of 2073 cases compared, geometric mean 1.67x (was 2.5x), no routine
-above 10x (was 100), the slowest being `sla_porpvgrw` at about 8x.
+changes: 1607 of 2073 cases compared, geometric mean 1.66x (was 2.5x), no routine
+above 10x (was 100), the slowest being `sla_porpvgrw` at about 8x (`sorbdb4` and `sorcsd` follow at 7x).
+
+Applying reflectors and the triangular solves in place (slice-level `gemv`, `ger`,
+`larf1f`; column-slice `trsm`) brought the QR family to about 1.1x
+(`dgeqr2` 1.08x, `dgeqrf` 1.18x, `dorgqr` 1.08x), `dpotrf2` to 1.28x and `dtrtri` to
+1.55x. What remains above 2x is mostly the recursive and packed routines (`dlauum`
+3.4x, `dsptrf` 4.4x, `dlarft` 2.4x, the `?orbdb`/`?orcsd` family 5-7x).

@@ -42,7 +42,7 @@ use crate::blas::spr2::spr2;
 use crate::error::{LapackError, Result};
 use crate::gebd2::{Larfg, larfg_strided};
 use crate::helpers::blocks::vget;
-use crate::labrd::{get, put};
+use crate::labrd::put;
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
 use crate::options::Uplo;
 use crate::sytd2::dotc_loop;
@@ -131,19 +131,37 @@ fn sptrd<T: Scalar<Real = R> + Number, R: RealScalar>(
             e[i as i32] = alpha.real_part();
             if taui != zero {
                 apd[p(i1 + i - 1)] = one;
-                let mat = FortranArray::new(&get(apd, 0, 1, i * (i + 1) / 2), &[i * (i + 1) / 2]);
-                let x = FortranArray::new(&get(apd, p(i1), 1, i), &[i]);
+                let mlen = i * (i + 1) / 2;
+                let (left, right) = apd.split_at_mut(mlen);
+                let x = MatRef::new(&right[..i], i, i, 1);
                 let mut y = FortranArray::new(&vec![zero; i], &[i]);
-                spmv(herm, uplo, i as i32, taui, &mat, &x, 1, zero, &mut y, 1)?;
+                spmv(
+                    herm,
+                    uplo,
+                    i as i32,
+                    taui,
+                    &MatRef::new(left, mlen, mlen, 1),
+                    &x,
+                    1,
+                    zero,
+                    &mut y,
+                    1,
+                )?;
                 let mut yv = y.get_data().to_vec();
-                let xv = x.get_data().to_vec();
-                let alpha2 = neg_half * taui * dotc_loop(&yv, &xv);
-                axpy_loop(alpha2, &xv, &mut yv);
+                let alpha2 = neg_half * taui * dotc_loop(&yv, x.get_data());
+                axpy_loop(alpha2, x.get_data(), &mut yv);
                 let y2 = FortranArray::new(&yv, &[i]);
-                let mut mat2 =
-                    FortranArray::new(&get(apd, 0, 1, i * (i + 1) / 2), &[i * (i + 1) / 2]);
-                spr2(herm, uplo, i as i32, neg_one, &x, 1, &y2, 1, &mut mat2)?;
-                put(apd, 0, 1, mat2.get_data());
+                spr2(
+                    herm,
+                    uplo,
+                    i as i32,
+                    neg_one,
+                    &x,
+                    1,
+                    &y2,
+                    1,
+                    &mut MatMut::new(left, mlen, mlen, 1),
+                )?;
                 put(td, 0, 1, &yv);
             }
             apd[p(i1 + i - 1)] = T::from_real(e[i as i32]);
@@ -176,18 +194,37 @@ fn sptrd<T: Scalar<Real = R> + Number, R: RealScalar>(
                 apd[p(ii + 1)] = one;
                 let len = nu - i;
                 let mlen = len * (len + 1) / 2;
-                let mat = FortranArray::new(&get(apd, p(i1i1), 1, mlen), &[mlen]);
-                let x = FortranArray::new(&get(apd, p(ii + 1), 1, len), &[len]);
+                let (left, right) = apd.split_at_mut(p(i1i1));
+                let x = MatRef::new(&left[p(ii + 1)..p(ii + 1) + len], len, len, 1);
+                let right = &mut right[..mlen];
                 let mut y = FortranArray::new(&vec![zero; len], &[len]);
-                spmv(herm, uplo, len as i32, taui, &mat, &x, 1, zero, &mut y, 1)?;
+                spmv(
+                    herm,
+                    uplo,
+                    len as i32,
+                    taui,
+                    &MatRef::new(right, mlen, mlen, 1),
+                    &x,
+                    1,
+                    zero,
+                    &mut y,
+                    1,
+                )?;
                 let mut yv = y.get_data().to_vec();
-                let xv = x.get_data().to_vec();
-                let alpha2 = neg_half * taui * dotc_loop(&yv, &xv);
-                axpy_loop(alpha2, &xv, &mut yv);
+                let alpha2 = neg_half * taui * dotc_loop(&yv, x.get_data());
+                axpy_loop(alpha2, x.get_data(), &mut yv);
                 let y2 = FortranArray::new(&yv, &[len]);
-                let mut mat2 = FortranArray::new(&get(apd, p(i1i1), 1, mlen), &[mlen]);
-                spr2(herm, uplo, len as i32, neg_one, &x, 1, &y2, 1, &mut mat2)?;
-                put(apd, p(i1i1), 1, mat2.get_data());
+                spr2(
+                    herm,
+                    uplo,
+                    len as i32,
+                    neg_one,
+                    &x,
+                    1,
+                    &y2,
+                    1,
+                    &mut MatMut::new(right, mlen, mlen, 1),
+                )?;
                 put(td, i - 1, 1, &yv);
             }
             apd[p(ii + 1)] = T::from_real(e[i as i32]);

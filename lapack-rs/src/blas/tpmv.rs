@@ -214,17 +214,22 @@ pub(crate) fn tpmv<N: Number + Scalar>(
         let ca = |v: N| if noconj { v } else { v.conjugate() };
 
         if uplo == Uplo::Upper {
-            let mut kk = n * (n + 1) / 2;
+            let mut kk: i32 = n * (n + 1) / 2;
             if incx == 1 {
+                let ap_data = ap.get_data();
+                let x_data = x.get_data_mut();
                 for j in (1..=n).rev() {
-                    let mut temp = x[j];
+                    let ju = j.unsigned_abs() as usize;
+                    let kku = kk.unsigned_abs() as usize;
+                    let (x_head, x_rest) = x_data.split_at_mut(ju - 1);
+                    let mut temp = x_rest[0];
                     if nounit {
-                        temp *= ca(ap[kk]);
+                        temp *= ca(ap_data[kku - 1]);
                     }
-                    for i in (1..j).rev() {
-                        temp += ca(ap[kk - j + i]) * x[i];
+                    for (&aik, &xi) in ap_data[kku - ju..kku - 1].iter().zip(x_head.iter()).rev() {
+                        temp += ca(aik) * xi;
                     }
-                    x[j] = temp;
+                    x_rest[0] = temp;
                     kk -= j;
                 }
             } else {
@@ -245,17 +250,22 @@ pub(crate) fn tpmv<N: Number + Scalar>(
                 }
             }
         } else {
-            let mut kk = 1;
+            let mut kk: i32 = 1;
             if incx == 1 {
+                let ap_data = ap.get_data();
+                let x_data = x.get_data_mut();
                 for j in 1..=n {
-                    let mut temp = x[j];
+                    let (ju, nu) = (j.unsigned_abs() as usize, n.unsigned_abs() as usize);
+                    let kku = kk.unsigned_abs() as usize;
+                    let (x_lo, x_tail) = x_data.split_at_mut(ju);
+                    let mut temp = x_lo[ju - 1];
                     if nounit {
-                        temp *= ca(ap[kk]);
+                        temp *= ca(ap_data[kku - 1]);
                     }
-                    for i in j + 1..=n {
-                        temp += ca(ap[kk + i - j]) * x[i];
+                    for (&aik, &xi) in ap_data[kku..kku + nu - ju].iter().zip(x_tail.iter()) {
+                        temp += ca(aik) * xi;
                     }
-                    x[j] = temp;
+                    x_lo[ju - 1] = temp;
                     kk += n - j + 1;
                 }
             } else {

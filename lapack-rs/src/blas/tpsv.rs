@@ -217,17 +217,22 @@ pub(crate) fn tpsv<N: Number + Scalar>(
         let ca = |v: N| if noconj { v } else { v.conjugate() };
 
         if uplo == Uplo::Upper {
-            let mut kk = 1;
+            let mut kk: i32 = 1;
             if incx == 1 {
+                let ap_data = ap.get_data();
+                let x_data = x.get_data_mut();
                 for j in 1..=n {
-                    let mut temp = x[j];
-                    for i in 1..j {
-                        temp -= ca(ap[kk + i - 1]) * x[i];
+                    let ju = j.unsigned_abs() as usize;
+                    let kku = kk.unsigned_abs() as usize;
+                    let (x_head, x_rest) = x_data.split_at_mut(ju - 1);
+                    let mut temp = x_rest[0];
+                    for (&aik, &xi) in ap_data[kku - 1..kku + ju - 2].iter().zip(x_head.iter()) {
+                        temp -= ca(aik) * xi;
                     }
                     if nounit {
-                        temp = temp.fortran_div(ca(ap[kk + j - 1]));
+                        temp = temp.fortran_div(ca(ap_data[kku + ju - 2]));
                     }
-                    x[j] = temp;
+                    x_rest[0] = temp;
                     kk += j;
                 }
             } else {
@@ -250,15 +255,25 @@ pub(crate) fn tpsv<N: Number + Scalar>(
         } else {
             let mut kk = n * (n + 1) / 2;
             if incx == 1 {
+                let ap_data = ap.get_data();
+                let x_data = x.get_data_mut();
                 for j in (1..=n).rev() {
-                    let mut temp = x[j];
-                    for i in (j + 1..=n).rev() {
-                        temp -= ca(ap[kk - n + i]) * x[i];
+                    let ju = j.unsigned_abs() as usize;
+                    let nu = n.unsigned_abs() as usize;
+                    let base = kk.unsigned_abs() as usize + ju - nu - 1;
+                    let (x_lo, x_tail) = x_data.split_at_mut(ju);
+                    let mut temp = x_lo[ju - 1];
+                    for (&aik, &xi) in ap_data[base + 1..base + 1 + nu - ju]
+                        .iter()
+                        .zip(x_tail.iter())
+                        .rev()
+                    {
+                        temp -= ca(aik) * xi;
                     }
                     if nounit {
-                        temp = temp.fortran_div(ca(ap[kk - n + j]));
+                        temp = temp.fortran_div(ca(ap_data[base]));
                     }
-                    x[j] = temp;
+                    x_lo[ju - 1] = temp;
                     kk -= n - j + 1;
                 }
             } else {

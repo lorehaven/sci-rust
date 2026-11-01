@@ -114,12 +114,14 @@ pub(crate) fn spr2<N: Number + Scalar>(
     uplo: Uplo,
     n: i32,
     alpha: N,
-    x: &FortranArray<N>,
+    x: &impl AsMat<N>,
     incx: i32,
-    y: &FortranArray<N>,
+    y: &impl AsMat<N>,
     incy: i32,
-    ap: &mut FortranArray<N>,
+    ap: &mut impl AsMatMut<N>,
 ) -> Result<()> {
+    let (x, y) = (&x.as_mat(), &y.as_mat());
+    let ap = &mut ap.as_mat_mut();
     if n < 0 {
         return Err(LapackError::invalid_argument(2, "N must be non-negative"));
     }

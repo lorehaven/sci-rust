@@ -154,13 +154,14 @@ pub(crate) fn spmv<N: Number + Scalar>(
     uplo: Uplo,
     n: i32,
     alpha: N,
-    ap: &FortranArray<N>,
-    x: &FortranArray<N>,
+    ap: &impl AsMat<N>,
+    x: &impl AsMat<N>,
     incx: i32,
     beta: N,
     y: &mut FortranArray<N>,
     incy: i32,
 ) -> Result<()> {
+    let (ap, x) = (&ap.as_mat(), &x.as_mat());
     if n < 0 {
         return Err(LapackError::invalid_argument(2, "N must be non-negative"));
     }

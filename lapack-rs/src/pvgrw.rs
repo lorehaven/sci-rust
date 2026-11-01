@@ -112,15 +112,13 @@ fn porpvgrw_kernel<T: Scalar + Number>(
     }
     for j in 0..ncols {
         let (lo, hi) = if upper { (0, j) } else { (j, ncols - 1) };
-        for i in lo..=hi {
-            work[ncols + j] = work[ncols + j].max(a[i + j * lda].abs1());
-        }
+        let col = &a[lo + j * lda..=hi + j * lda];
+        work[ncols + j] = col.iter().fold(work[ncols + j], |m, v| m.max(v.abs1()));
     }
     for j in 0..ncols {
         let (lo, hi) = if upper { (0, j) } else { (j, ncols - 1) };
-        for i in lo..=hi {
-            work[j] = work[j].max(af[i + j * ldaf].abs1());
-        }
+        let col = &af[lo + j * ldaf..=hi + j * ldaf];
+        work[j] = col.iter().fold(work[j], |m, v| m.max(v.abs1()));
     }
     for i in 0..ncols {
         let umax = work[i];

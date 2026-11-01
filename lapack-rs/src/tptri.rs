@@ -34,7 +34,7 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
-use crate::helpers::packed::{plen, scal_t, tpmv_s, tpsv_x};
+use crate::helpers::packed::{scal_t, tpmv_s, tpsv_x};
 use crate::options::{Diag, Trans, Uplo};
 
 fn neg<T: Scalar + Number>(x: T) -> T {
@@ -82,20 +82,7 @@ pub(crate) fn tptri_kernel<T: Scalar + Number>(
             }
             // DTPMV('Upper', 'No transpose', DIAG, J-1, AP, AP(JC), 1)
             if j > 1 {
-                let a = ap[..plen(j - 1)].to_vec();
-                let mut buf = a;
-                let xo = buf.len();
-                buf.extend_from_slice(&ap[jc - 1..jc - 1 + j - 1]);
-                tpmv_s(
-                    Uplo::Upper,
-                    Trans::NoTranspose,
-                    diag,
-                    j - 1,
-                    &mut buf,
-                    0,
-                    xo,
-                );
-                ap[jc - 1..jc - 1 + j - 1].copy_from_slice(&buf[xo..xo + j - 1]);
+                tpmv_s(Uplo::Upper, Trans::NoTranspose, diag, j - 1, ap, 0, jc - 1);
             }
             scal_t(ap, jc - 1, j - 1, ajj);
             jc += j;
@@ -113,19 +100,15 @@ pub(crate) fn tptri_kernel<T: Scalar + Number>(
                 ajj = neg(one);
             }
             if j < n {
-                let mut buf = ap[jclast - 1..jclast - 1 + plen(n - j)].to_vec();
-                let xo = buf.len();
-                buf.extend_from_slice(&ap[jcu..jcu + n - j]);
                 tpmv_s(
                     Uplo::Lower,
                     Trans::NoTranspose,
                     diag,
                     n - j,
-                    &mut buf,
-                    0,
-                    xo,
+                    ap,
+                    jclast - 1,
+                    jcu,
                 );
-                ap[jcu..jcu + n - j].copy_from_slice(&buf[xo..xo + n - j]);
                 scal_t(ap, jcu, n - j, ajj);
             }
             jclast = jcu;

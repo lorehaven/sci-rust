@@ -105,10 +105,11 @@ pub(crate) fn tpmv<N: Number + Scalar>(
     trans: Trans,
     diag: Diag,
     n: i32,
-    ap: &FortranArray<N>,
+    ap: &impl AsMat<N>,
     x: &mut FortranArray<N>,
     incx: i32,
 ) -> Result<()> {
+    let ap = &ap.as_mat();
     // UPLO, TRANS and DIAG (arguments 1-3) are unconstructible via the enums.
     if n < 0 {
         return Err(LapackError::invalid_argument(4, "N must be non-negative"));

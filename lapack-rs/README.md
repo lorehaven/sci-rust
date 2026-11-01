@@ -119,14 +119,16 @@ Together with inline array indexing and an allocation-free shape in
 `fortran_array`, `dgbbrd` went from about 17,000x to 2.4x the reference time
 (`zgbbrd` 1.3x), `dlalsd` from about 380x to 3.4x, and the 61 routines of the
 affected families from a geometric mean of 55x to 3.7x. `perf/` holds the full run after these
-changes: 1607 of 2073 cases compared, geometric mean 1.42x (was 2.5x), no routine
-above 10x (was 100), the slowest being `sla_porpvgrw` at about 9x (`sorbdb4` and `sorcsd` follow at 7x).
+changes: 1607 of 2073 cases compared, geometric mean 1.36x (was 2.5x), no routine
+above 10x (was 100), the slowest being `sla_porpvgrw` at about 8x.
 
 Applying reflectors and the triangular solves in place (slice-level `gemv`, `ger`,
 `larf1f`/`larf1l`; column-slice `trsm`), running four dot products side by side in the
 transposed `gemm`/`syrk`/`herk`/`trmm`/`trsm` kernels (same operations, same order), and
 updating in place instead of copying blocks around `syr`, `gemv` and `gemm` brought the
 QR family to about 1.1x (`dgeqr2` 1.08x, `dorgqr` 1.08x), `dgemm`/`sgemm` to 0.9x,
-`dpotrf2` to 1.3x, `dlauum` to 1.4x, `dormqr` to 1.35x and `dsptrf` to 1.5x. `dsygst` (1.5x), `dgbtrf` (2.2x), `dlarft` (1.4x) and `dtpqrt2` (2.2x) followed. The median is
-now 1.35x and 22 routines remain between 4x and 10x, mostly the `?orbdb`/`?orcsd` family
-(5-8x), `sla_porpvgrw`, the packed-format conversions (`?tfttp`, `?tpttf`) and `dpptri`.
+`dpotrf2` to 1.3x, `dlauum` to 1.4x, `dormqr` to 1.35x and `dsptrf` to 1.5x. `dsygst` (1.5x), `dgbtrf` (2.2x), `dlarft` (1.4x) and `dtpqrt2` (2.2x)
+followed, then the packed routines (`?pptrf` 1.1x, `?tptri` 0.95x, `?tfttp`/`?tpttf` 0.8-1.8x,
+`dsycon` 1.3x, `dspcon` 1.5x) once they stopped copying the packed triangle at every step.
+The median is now 1.29x and 16 routines remain between 4x and 10x: `sla_porpvgrw`, `?gghrd`,
+`?lall2`, `?lalsd`, `zlaror` and `?gesc2`.

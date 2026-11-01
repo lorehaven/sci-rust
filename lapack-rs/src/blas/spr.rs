@@ -141,8 +141,9 @@ pub(crate) fn spr<N: Number + Scalar>(
     alpha: N,
     x: &FortranArray<N>,
     incx: i32,
-    ap: &mut FortranArray<N>,
+    ap: &mut impl AsMatMut<N>,
 ) -> Result<()> {
+    let ap = &mut ap.as_mat_mut();
     if n < 0 {
         return Err(LapackError::invalid_argument(2, "N must be non-negative"));
     }

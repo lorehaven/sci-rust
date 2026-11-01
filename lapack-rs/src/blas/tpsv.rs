@@ -109,10 +109,11 @@ pub(crate) fn tpsv<N: Number + Scalar>(
     trans: Trans,
     diag: Diag,
     n: i32,
-    ap: &FortranArray<N>,
+    ap: &impl AsMat<N>,
     x: &mut FortranArray<N>,
     incx: i32,
 ) -> Result<()> {
+    let ap = &ap.as_mat();
     // Argument validation. The reference also checks UPLO, TRANS and DIAG
     // (arguments 1, 2 and 3); those checks are absent because the enums make an
     // invalid option impossible to construct.

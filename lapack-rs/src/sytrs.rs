@@ -217,6 +217,11 @@ pub(crate) fn swap_rows<T: Copy>(b: &mut [T], r1: usize, r2: usize, nrhs: usize,
 }
 
 /// The solve kernel.
+/// `cnt` entries of column `j` of `a` from row `i` (1-based), without a copy.
+pub(crate) fn column<T>(a: &[T], lda: usize, i: usize, j: usize, cnt: usize) -> &[T] {
+    &a[(i - 1) + (j - 1) * lda..][..cnt]
+}
+
 pub(crate) fn sytrs<T: PtElem>(
     herm: bool,
     uplo: Uplo,
@@ -233,9 +238,7 @@ pub(crate) fn sytrs<T: PtElem>(
     }
     let one = T::one();
     let ra = |i: usize, j: usize| a[(i - 1) + (j - 1) * lda];
-    let col = |i: usize, j: usize, cnt: usize| -> Vec<T> {
-        (0..cnt).map(|t| a[(i - 1) + t + (j - 1) * lda]).collect()
-    };
+    let col = |i: usize, j: usize, cnt: usize| column(a, lda, i, j, cnt);
     let scale_row = |b: &mut [T], row: usize, a_kk: T| {
         if herm {
             let s = <T::Real as num_core::One>::one() / a_kk.real_part();
@@ -258,7 +261,7 @@ pub(crate) fn sytrs<T: PtElem>(
                 if kp != k {
                     swap_rows(b, k, kp, nrhs, ldb);
                 }
-                ger_sub(k - 1, nrhs, &col(1, k, k - 1), b, k, 1, ldb);
+                ger_sub(k - 1, nrhs, col(1, k, k - 1), b, k, 1, ldb);
                 scale_row(b, k, ra(k, k));
                 k -= 1;
             } else {
@@ -267,8 +270,8 @@ pub(crate) fn sytrs<T: PtElem>(
                     swap_rows(b, k - 1, kp, nrhs, ldb);
                 }
                 if k > 2 {
-                    ger_sub(k - 2, nrhs, &col(1, k, k - 2), b, k, 1, ldb);
-                    ger_sub(k - 2, nrhs, &col(1, k - 1, k - 2), b, k - 1, 1, ldb);
+                    ger_sub(k - 2, nrhs, col(1, k, k - 2), b, k, 1, ldb);
+                    ger_sub(k - 2, nrhs, col(1, k - 1, k - 2), b, k - 1, 1, ldb);
                 }
                 let akm1k = ra(k - 1, k);
                 let akm1 = ra(k - 1, k - 1).fortran_div(if herm { akm1k } else { akm1k });
@@ -291,7 +294,7 @@ pub(crate) fn sytrs<T: PtElem>(
         while k <= n {
             if ipiv[k - 1] > 0 {
                 if !herm || k > 1 {
-                    gemv_sub(herm, k - 1, nrhs, &col(1, k, k - 1), b, k, 1, ldb);
+                    gemv_sub(herm, k - 1, nrhs, col(1, k, k - 1), b, k, 1, ldb);
                 }
                 let kp = ipiv[k - 1] as usize;
                 if kp != k {
@@ -300,8 +303,8 @@ pub(crate) fn sytrs<T: PtElem>(
                 k += 1;
             } else {
                 if !herm || k > 1 {
-                    gemv_sub(herm, k - 1, nrhs, &col(1, k, k - 1), b, k, 1, ldb);
-                    gemv_sub(herm, k - 1, nrhs, &col(1, k + 1, k - 1), b, k + 1, 1, ldb);
+                    gemv_sub(herm, k - 1, nrhs, col(1, k, k - 1), b, k, 1, ldb);
+                    gemv_sub(herm, k - 1, nrhs, col(1, k + 1, k - 1), b, k + 1, 1, ldb);
                 }
                 let kp = (-ipiv[k - 1]) as usize;
                 if kp != k {
@@ -319,7 +322,7 @@ pub(crate) fn sytrs<T: PtElem>(
                     swap_rows(b, k, kp, nrhs, ldb);
                 }
                 if k < n {
-                    ger_sub(n - k, nrhs, &col(k + 1, k, n - k), b, k, k + 1, ldb);
+                    ger_sub(n - k, nrhs, col(k + 1, k, n - k), b, k, k + 1, ldb);
                 }
                 scale_row(b, k, ra(k, k));
                 k += 1;
@@ -329,11 +332,11 @@ pub(crate) fn sytrs<T: PtElem>(
                     swap_rows(b, k + 1, kp, nrhs, ldb);
                 }
                 if k + 1 < n {
-                    ger_sub(n - k - 1, nrhs, &col(k + 2, k, n - k - 1), b, k, k + 2, ldb);
+                    ger_sub(n - k - 1, nrhs, col(k + 2, k, n - k - 1), b, k, k + 2, ldb);
                     ger_sub(
                         n - k - 1,
                         nrhs,
-                        &col(k + 2, k + 1, n - k - 1),
+                        col(k + 2, k + 1, n - k - 1),
                         b,
                         k + 1,
                         k + 2,
@@ -358,7 +361,7 @@ pub(crate) fn sytrs<T: PtElem>(
         while k >= 1 {
             if ipiv[k - 1] > 0 {
                 if k < n {
-                    gemv_sub(herm, n - k, nrhs, &col(k + 1, k, n - k), b, k, k + 1, ldb);
+                    gemv_sub(herm, n - k, nrhs, col(k + 1, k, n - k), b, k, k + 1, ldb);
                 }
                 let kp = ipiv[k - 1] as usize;
                 if kp != k {
@@ -367,12 +370,12 @@ pub(crate) fn sytrs<T: PtElem>(
                 k -= 1;
             } else {
                 if k < n {
-                    gemv_sub(herm, n - k, nrhs, &col(k + 1, k, n - k), b, k, k + 1, ldb);
+                    gemv_sub(herm, n - k, nrhs, col(k + 1, k, n - k), b, k, k + 1, ldb);
                     gemv_sub(
                         herm,
                         n - k,
                         nrhs,
-                        &col(k + 1, k - 1, n - k),
+                        col(k + 1, k - 1, n - k),
                         b,
                         k - 1,
                         k + 1,

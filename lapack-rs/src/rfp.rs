@@ -52,23 +52,20 @@ use num_core::complex::Complex;
 use crate::error::{LapackError, Result};
 use crate::options::{Trans, Uplo};
 
-/// One RFP array entry: its position, the full-matrix element it holds and
+/// Calls `f(ij, row, col, conjugate)` for each entry of the RFP layout of an
+/// order-`n` triangle (`n >= 2`), in the order of the reference's loops: its
+/// 0-based position in the RFP array, the full-matrix element it holds and
 /// whether complex conversions conjugate it.
-type Entry = (isize, usize, usize, bool);
-
-/// The RFP layout of an order-`n` triangle (`n >= 2`), in the order of the
-/// reference's loops (`ij` as 0-based position).
-fn rfp_entries(normal: bool, lower: bool, n: usize) -> Vec<Entry> {
+fn rfp_each(normal: bool, lower: bool, n: usize, mut f: impl FnMut(isize, usize, usize, bool)) {
     let (ni, nt) = (n as isize, (n * (n + 1) / 2) as isize);
     let (n1, n2) = if lower {
         (n - n / 2, n / 2)
     } else {
         (n / 2, n - n / 2)
     };
-    let mut out: Vec<Entry> = Vec::with_capacity(n * (n + 1) / 2);
     let mut ij: isize = 0;
     let mut push = |ij: &mut isize, r: usize, c: usize, cj: bool| {
-        out.push((*ij, r, c, cj));
+        f(*ij, r, c, cj);
         *ij += 1;
     };
     if n % 2 == 1 {
@@ -184,7 +181,6 @@ fn rfp_entries(normal: bool, lower: bool, n: usize) -> Vec<Entry> {
             }
         }
     }
-    out
 }
 
 /// 0-based position of element `(i, j)` in the packed triangle.
@@ -233,9 +229,9 @@ macro_rules! rfp_wrapper {
             if nu == 1 {
                 rf[0] = conj_if($cx, !normal, ad[0]);
             } else if nu > 1 {
-                for (ij, i, j, c) in rfp_entries(normal, uplo == Uplo::Lower, nu) {
+                rfp_each(normal, uplo == Uplo::Lower, nu, |ij, i, j, c| {
                     rf[ij as usize] = conj_if($cx, c, ad[i + j * ld]);
-                }
+                });
             }
             Ok(())
         }
@@ -259,9 +255,9 @@ macro_rules! rfp_wrapper {
             if nu == 1 {
                 ad[0] = conj_if($cx, !normal, rf[0]);
             } else if nu > 1 {
-                for (ij, i, j, c) in rfp_entries(normal, uplo == Uplo::Lower, nu) {
+                rfp_each(normal, uplo == Uplo::Lower, nu, |ij, i, j, c| {
                     ad[i + j * ld] = conj_if($cx, c, rf[ij as usize]);
-                }
+                });
             }
             Ok(())
         }
@@ -284,9 +280,9 @@ macro_rules! rfp_wrapper {
                 rf[0] = conj_if($cx, !normal, p[0]);
             } else if nu > 1 {
                 let upper = uplo == Uplo::Upper;
-                for (ij, i, j, c) in rfp_entries(normal, !upper, nu) {
+                rfp_each(normal, !upper, nu, |ij, i, j, c| {
                     rf[ij as usize] = conj_if($cx, c, p[packed(upper, nu, i, j)]);
-                }
+                });
             }
             Ok(())
         }
@@ -309,9 +305,9 @@ macro_rules! rfp_wrapper {
                 p[0] = conj_if($cx, !normal, rf[0]);
             } else if nu > 1 {
                 let upper = uplo == Uplo::Upper;
-                for (ij, i, j, c) in rfp_entries(normal, !upper, nu) {
+                rfp_each(normal, !upper, nu, |ij, i, j, c| {
                     p[packed(upper, nu, i, j)] = conj_if($cx, c, rf[ij as usize]);
-                }
+                });
             }
             Ok(())
         }

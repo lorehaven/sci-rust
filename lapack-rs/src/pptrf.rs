@@ -42,7 +42,7 @@ use num_core::complex::Complex;
 use crate::blas::dot::dot;
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::vector;
-use crate::helpers::packed::{plen, scal_real, spr_s, tpmv_s, tpsv_s, tpsv_x};
+use crate::helpers::packed::{scal_real, spr_s, tpmv_s, tpsv_s, tpsv_x};
 use crate::options::{Diag, Trans, Uplo};
 use crate::tptri::tptri_kernel;
 
@@ -77,11 +77,7 @@ where
             jj += j;
             if j > 1 {
                 // DTPSV('Upper', ct, 'Non-unit', J-1, AP, AP(JC), 1)
-                let mut buf = ap[..plen(j - 1)].to_vec();
-                let xo = buf.len();
-                buf.extend_from_slice(&ap[jc - 1..jc - 1 + j - 1]);
-                tpsv_s(Uplo::Upper, ct, Diag::NonUnit, j - 1, &mut buf, 0, xo);
-                ap[jc - 1..jc - 1 + j - 1].copy_from_slice(&buf[xo..xo + j - 1]);
+                tpsv_s(Uplo::Upper, ct, Diag::NonUnit, j - 1, ap, 0, jc - 1);
             }
             let d = if j > 1 {
                 dotself(cx, ap, jc - 1, j - 1)
@@ -172,12 +168,7 @@ pub(crate) fn pptri_kernel<T: Scalar + Number>(
             jj += j;
             if j > 1 {
                 // DSPR('Upper', J-1, ONE, AP(JC), 1, AP)
-                let x = ap[jc - 1..jc - 1 + j - 1].to_vec();
-                let mut buf = ap[..plen(j - 1)].to_vec();
-                let xo = buf.len();
-                buf.extend_from_slice(&x);
-                spr_s(cx, Uplo::Upper, j - 1, T::from_real(one), &mut buf, xo, 0);
-                ap[..plen(j - 1)].copy_from_slice(&buf[..plen(j - 1)]);
+                spr_s(cx, Uplo::Upper, j - 1, T::from_real(one), ap, jc - 1, 0);
             }
             let ajj = ap[jj - 1].real_part();
             scal_real(ap, jc - 1, j, ajj);
@@ -189,11 +180,7 @@ pub(crate) fn pptri_kernel<T: Scalar + Number>(
             let d = dotself(cx, ap, jj - 1, n - j + 1);
             ap[jj - 1] = T::from_real(d.real_part());
             if j < n {
-                let mut buf = ap[jjn - 1..jjn - 1 + plen(n - j)].to_vec();
-                let xo = buf.len();
-                buf.extend_from_slice(&ap[jj..jj + n - j]);
-                tpmv_s(Uplo::Lower, ct, Diag::NonUnit, n - j, &mut buf, 0, xo);
-                ap[jj..jj + n - j].copy_from_slice(&buf[xo..xo + n - j]);
+                tpmv_s(Uplo::Lower, ct, Diag::NonUnit, n - j, ap, jjn - 1, jj);
             }
             jj = jjn;
         }

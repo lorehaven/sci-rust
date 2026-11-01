@@ -22,6 +22,11 @@ pub(crate) const fn plen(n: usize) -> usize {
     n * (n + 1) / 2
 }
 
+/// A packed triangle as a read-only vector view, without a copy.
+fn vec_view<T: Number>(s: &[T]) -> MatRef<'_, T> {
+    MatRef::new(s, s.len().max(1), s.len().max(1), 1)
+}
+
 fn fa<T: Number>(s: &[T]) -> FortranArray<T> {
     FortranArray::new(s, &[s.len().max(1)])
 }
@@ -39,7 +44,7 @@ pub(crate) fn tpsv_s<T: Scalar + Number>(
     if n == 0 {
         return;
     }
-    let ap = fa(&buf[ao..ao + plen(n)]);
+    let ap = vec_view(&buf[ao..ao + plen(n)]);
     let mut x = fa(&buf[xo..xo + n]);
     let _ = tpsv(uplo, trans, diag, n as i32, &ap, &mut x, 1);
     buf[xo..xo + n].copy_from_slice(x.get_data());
@@ -60,7 +65,7 @@ pub(crate) fn tpsv_x<T: Scalar + Number>(
     if n == 0 {
         return;
     }
-    let ap = fa(&a[ao..ao + plen(n)]);
+    let ap = vec_view(&a[ao..ao + plen(n)]);
     let mut xv = FortranArray::new(&(0..n).map(|i| x[xo + i * incx]).collect::<Vec<_>>(), &[n]);
     let _ = tpsv(uplo, trans, diag, n as i32, &ap, &mut xv, 1);
     for i in 0..n {
@@ -81,7 +86,7 @@ pub(crate) fn tpmv_s<T: Scalar + Number>(
     if n == 0 {
         return;
     }
-    let ap = fa(&buf[ao..ao + plen(n)]);
+    let ap = vec_view(&buf[ao..ao + plen(n)]);
     let mut x = fa(&buf[xo..xo + n]);
     let _ = tpmv(uplo, trans, diag, n as i32, &ap, &mut x, 1);
     buf[xo..xo + n].copy_from_slice(x.get_data());
@@ -101,9 +106,9 @@ pub(crate) fn spr_s<T: Scalar + Number>(
         return;
     }
     let x = fa(&buf[xo..xo + n]);
-    let mut ap = fa(&buf[apo..apo + plen(n)]);
+    let len = plen(n);
+    let mut ap = MatMut::new(&mut buf[apo..apo + len], len, len, 1);
     let _ = spr(cx, uplo, n as i32, alpha, &x, 1, &mut ap);
-    buf[apo..apo + plen(n)].copy_from_slice(ap.get_data());
 }
 
 /// `xSCAL`/`xDSCAL` by a real factor on `buf[off..off+n]` (no-op for a factor of exactly one).

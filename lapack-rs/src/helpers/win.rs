@@ -185,3 +185,17 @@ pub(crate) fn orm_query(
     ));
     nw * nb + 65 * nb
 }
+
+/// Two disjoint tails of one slice, starting at `o1` and `o2`: each runs up to the start of the
+/// other (the last to the end), so callers that need two blocks of one array at once can hold
+/// both mutably. `o1` and `o2` must differ.
+pub(crate) fn split2_mut<X>(d: &mut [X], o1: usize, o2: usize) -> (&mut [X], &mut [X]) {
+    assert_ne!(o1, o2, "blocks must not start at the same place");
+    if o1 < o2 {
+        let (lo, hi) = d.split_at_mut(o2);
+        (&mut lo[o1..], hi)
+    } else {
+        let (lo, hi) = d.split_at_mut(o1);
+        (hi, &mut lo[o2..])
+    }
+}

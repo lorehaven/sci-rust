@@ -92,53 +92,73 @@ def process(text):
         if not ok:
             continue
         parents = [i[4][0] for i in infos]
-        if len(set(parents)) != len(parents):
+        groups = {}
+        for k, par in enumerate(parents):
+            groups.setdefault(par, []).append(k)
+        if any(len(g) > 2 for g in groups.values()):
             continue
         if any(re.fullmatch(r"(&(mut )?)?(" + "|".join(parents) + r")", a) for k, a in enumerate(args) if k not in wins):
             continue
-        # written windows: mput_ right after the call
+        # written windows: the mput_ follows the call (possibly after a few unrelated statements)
         new_pos = call_end
-        drop = []
+        puts = []
         for idx, write, var, d, dargs, dend2, clone_end in infos:
-            if write:
-                mm = re.compile(r"\s*mput_\(").match(text, new_pos)
-                if not mm:
-                    ok = False
-                    break
-                mend = balanced(text, mm.end() - 1)
-                margs = split_top(text[mm.end() : mend - 1])
-                if margs[0] != dargs[0] or margs[4] != "&" + var or margs[5] != "&" + var + "o":
-                    ok = False
-                    break
-                ms = re.match(r"\s*;", text[mend:])
-                if not ms:
-                    ok = False
-                    break
-                new_pos = mend + ms.end()
+            if not write:
+                continue
+            pm = re.compile(
+                r"\s*mput_\(\s*" + re.escape(dargs[0]) + r",[^;]*?&" + var + r",\s*&" + var + r"o,?\s*\);"
+            ).search(text, call_end, call_end + 700)
+            if not pm or re.search(r"\b" + var + r"\b", text[call_end : pm.start()]):
+                ok = False
+                break
+            puts.append((pm.start(), pm.end()))
         if not ok:
             continue
         binds, newargs = [], list(args)
-        for n, (idx, write, var, d, dargs, dend2, clone_end) in enumerate(infos):
+        views = {}
+
+        def view(k, data):
+            idx, write, var, d, dargs, dend2, clone_end = infos[k]
             parent, off, ld, cols = dargs
-            binds.append(f"let a{n}_ = ({off}).max(0) as usize; ")
-            if write:
-                newargs[idx] = (
-                    f"&mut MatMut::new(&mut {parent}.get_data_mut()[a{n}_..], ({ld}) as usize, ({ld}) as usize, ({cols}) as usize)"
-                )
+            dims = f"l{k}_, l{k}_, c{k}_"
+            return f"&mut MatMut::new({data}, {dims})" if write else f"&MatRef::new({data}, {dims})"
+
+        for k, info in enumerate(infos):
+            dargs = info[4]
+            binds.append(
+                f"let (o{k}_, l{k}_, c{k}_) = (({dargs[1]}).max(0) as usize, ({dargs[2]}) as usize, ({dargs[3]}) as usize); "
+            )
+        for par, g in groups.items():
+            if len(g) == 1:
+                k = g[0]
+                idx, write, var, d, dargs, dend2, clone_end = infos[k]
+                parent, off = dargs[0], dargs[1]
+                data = f"&mut {parent}.get_data_mut()[o{k}_..]" if write else f"&{parent}.get_data()[o{k}_..]"
+                newargs[idx] = view(k, data)
             else:
-                newargs[idx] = (
-                    f"&MatRef::new(&{parent}.get_data()[a{n}_..], ({ld}) as usize, ({ld}) as usize, ({cols}) as usize)"
+                k1, k2 = g
+                parent = par
+                binds.append(
+                    f"let (s{k1}_, s{k2}_) = crate::helpers::win::split2_mut({parent}.get_data_mut(), "
+                    f"o{k1}_, o{k2}_); "
                 )
+                for k in (k1, k2):
+                    write = infos[k][1]
+                    newargs[infos[k][0]] = view(k, f"s{k}_" if write else f"&*s{k}_")
         new = f"{{ {''.join(binds)}{m.group(0)}{', '.join(newargs)}){tail} }}"
         # splice: drop each definition (and clone), keep the text between them
-        spans = sorted((d.start(), clone_end) for _i, _w, _v, d, _a, _e, clone_end in infos)
+        spans = sorted([(d.start(), clone_end) for _i, _w, _v, d, _a, _e, clone_end in infos])
         cur = pos
         for a, b in spans:
             out.append(text[cur:a])
             cur = b
         out.append(text[cur : m.start()])
         out.append(new)
-        pos = new_pos
+        cur = call_end
+        for a, b in sorted(puts):
+            out.append(text[cur:a])
+            cur = b
+        pos = cur
         changed += 1
     out.append(text[pos:])
     return "".join(out), changed

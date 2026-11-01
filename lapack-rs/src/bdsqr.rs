@@ -102,11 +102,11 @@ macro_rules! bdsqr_wrapper {
             ncc: i32,
             d: &mut FortranArray<$r>,
             e: &mut FortranArray<$r>,
-            vt: &mut FortranArray<$t>,
+            vt: &mut impl AsMatMut<$t>,
             ldvt: i32,
-            u: &mut FortranArray<$t>,
+            u: &mut impl AsMatMut<$t>,
             ldu: i32,
-            c: &mut FortranArray<$t>,
+            c: &mut impl AsMatMut<$t>,
             ldc: i32,
             work: &mut FortranArray<$r>,
         ) -> Result<i32> {
@@ -207,7 +207,7 @@ fn dlasv2_t(
 }
 
 /// `DROT` on rows `r1`, `r2` of `a` over columns `1..=ncols`.
-fn rot_rows<T, R>(a: &mut FortranArray<T>, ncols: i32, r1: i32, r2: i32, c: R, s: R)
+fn rot_rows<T, R>(a: &mut MatMut<'_, T>, ncols: i32, r1: i32, r2: i32, c: R, s: R)
 where
     T: Scalar<Real = R> + Number,
     R: RealScalar,
@@ -224,7 +224,7 @@ where
 }
 
 /// `DROT` on columns `c1`, `c2` of `a` over rows `1..=nrows`.
-fn rot_cols<T, R>(a: &mut FortranArray<T>, nrows: i32, c1: i32, c2: i32, c: R, s: R)
+fn rot_cols<T, R>(a: &mut MatMut<'_, T>, nrows: i32, c1: i32, c2: i32, c: R, s: R)
 where
     T: Scalar<Real = R> + Number,
     R: RealScalar,
@@ -237,7 +237,7 @@ where
     }
 }
 
-fn swap_rows<T: Number>(a: &mut FortranArray<T>, ncols: i32, r1: i32, r2: i32) {
+fn swap_rows<T: Number>(a: &mut MatMut<'_, T>, ncols: i32, r1: i32, r2: i32) {
     for j in 1..=ncols {
         let t = a[(r1, j)];
         a[(r1, j)] = a[(r2, j)];
@@ -245,7 +245,7 @@ fn swap_rows<T: Number>(a: &mut FortranArray<T>, ncols: i32, r1: i32, r2: i32) {
     }
 }
 
-fn swap_cols<T: Number>(a: &mut FortranArray<T>, nrows: i32, c1: i32, c2: i32) {
+fn swap_cols<T: Number>(a: &mut MatMut<'_, T>, nrows: i32, c1: i32, c2: i32) {
     for i in 1..=nrows {
         let t = a[(i, c1)];
         a[(i, c1)] = a[(i, c2)];
@@ -276,11 +276,11 @@ fn bdsqr<T, R>(
     ncc: i32,
     d: &mut FortranArray<R>,
     e: &mut FortranArray<R>,
-    vt: &mut FortranArray<T>,
+    vt: &mut impl AsMatMut<T>,
     ldvt: i32,
-    u: &mut FortranArray<T>,
+    u: &mut impl AsMatMut<T>,
     ldu: i32,
-    c: &mut FortranArray<T>,
+    c: &mut impl AsMatMut<T>,
     ldc: i32,
     work: &mut FortranArray<R>,
     ops: &Ops<R>,
@@ -289,6 +289,11 @@ where
     T: Scalar<Real = R> + Number,
     R: RealScalar,
 {
+    let (vt, u, c) = (
+        &mut vt.as_mat_mut(),
+        &mut u.as_mat_mut(),
+        &mut c.as_mat_mut(),
+    );
     let zero = R::zero();
     let one = R::one();
     let cst = |x: f64| R::from(x).expect("constant fits every Float");
@@ -1004,4 +1009,48 @@ where
         }
     }
     Ok(0)
+}
+
+/// [`sbdsqr`] on views, for callers that hold the factors as blocks of larger arrays.
+pub(crate) fn sbdsqr_m(
+    uplo: Uplo,
+    n: i32,
+    ncvt: i32,
+    nru: i32,
+    ncc: i32,
+    d: &mut FortranArray<f32>,
+    e: &mut FortranArray<f32>,
+    vt: &mut MatMut<'_, f32>,
+    ldvt: i32,
+    u: &mut MatMut<'_, f32>,
+    ldu: i32,
+    c: &mut MatMut<'_, f32>,
+    ldc: i32,
+    work: &mut FortranArray<f32>,
+) -> Result<i32> {
+    sbdsqr(
+        uplo, n, ncvt, nru, ncc, d, e, vt, ldvt, u, ldu, c, ldc, work,
+    )
+}
+
+/// [`dbdsqr`] on views.
+pub(crate) fn dbdsqr_m(
+    uplo: Uplo,
+    n: i32,
+    ncvt: i32,
+    nru: i32,
+    ncc: i32,
+    d: &mut FortranArray<f64>,
+    e: &mut FortranArray<f64>,
+    vt: &mut MatMut<'_, f64>,
+    ldvt: i32,
+    u: &mut MatMut<'_, f64>,
+    ldu: i32,
+    c: &mut MatMut<'_, f64>,
+    ldc: i32,
+    work: &mut FortranArray<f64>,
+) -> Result<i32> {
+    dbdsqr(
+        uplo, n, ncvt, nru, ncc, d, e, vt, ldvt, u, ldu, c, ldc, work,
+    )
 }

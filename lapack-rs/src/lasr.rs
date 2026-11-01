@@ -135,13 +135,15 @@ pub(crate) fn lasr_at<T, R>(
     n: i32,
     c_at: impl Fn(i32) -> R,
     s_at: impl Fn(i32) -> R,
-    a: &mut FortranArray<T>,
+    a: &mut impl AsMatMut<T>,
     row0: i32,
     col0: i32,
 ) where
     T: Scalar<Real = R> + Number,
     R: RealScalar,
 {
+    let a = &mut a.as_mat_mut();
+    let ld = a.ld();
     if m == 0 || n == 0 {
         return;
     }
@@ -176,20 +178,27 @@ pub(crate) fn lasr_at<T, R>(
         // Mixed-mode real*complex in the reference promotes the real
         // operand to complex, so these are full complex multiplies.
         let (cc, ss) = (T::from_real(ct), T::from_real(st));
-        for i in 1..=len {
-            let (ip, iq) = (at(p, i), at(q, i));
+        let ((r1, c1), (r2, c2)) = (at(p, 1), at(q, 1));
+        let lin =
+            |r: i32, c: i32| (r - 1).unsigned_abs() as usize + (c - 1).unsigned_abs() as usize * ld;
+        let (mut ip, mut iq) = (lin(r1, c1), lin(r2, c2));
+        let step = if side == Side::Left { ld } else { 1 };
+        let data = a.get_data_mut();
+        for _ in 1..=len {
             match pivot {
                 Pivot::Variable | Pivot::Top => {
-                    let temp = a[iq];
-                    a[iq] = cc * temp - ss * a[ip];
-                    a[ip] = ss * temp + cc * a[ip];
+                    let temp = data[iq];
+                    data[iq] = cc * temp - ss * data[ip];
+                    data[ip] = ss * temp + cc * data[ip];
                 }
                 Pivot::Bottom => {
-                    let temp = a[ip];
-                    a[ip] = ss * a[iq] + cc * temp;
-                    a[iq] = cc * a[iq] - ss * temp;
+                    let temp = data[ip];
+                    data[ip] = ss * data[iq] + cc * temp;
+                    data[iq] = cc * data[iq] - ss * temp;
                 }
             }
+            ip += step;
+            iq += step;
         }
     }
 }

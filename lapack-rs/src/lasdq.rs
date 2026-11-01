@@ -51,7 +51,7 @@
 
 use fortran_array::prelude::*;
 
-use crate::bdsqr::{dbdsqr, sbdsqr};
+use crate::bdsqr::{dbdsqr_m, sbdsqr_m};
 use crate::error::{LapackError, Result};
 use crate::lartg::{dlartg, slartg};
 use crate::lasr::lasr_at;
@@ -65,11 +65,11 @@ type BdsqrFn<R> = fn(
     i32,
     &mut FortranArray<R>,
     &mut FortranArray<R>,
-    &mut FortranArray<R>,
+    &mut MatMut<'_, R>,
     i32,
-    &mut FortranArray<R>,
+    &mut MatMut<'_, R>,
     i32,
-    &mut FortranArray<R>,
+    &mut MatMut<'_, R>,
     i32,
     &mut FortranArray<R>,
 ) -> Result<i32>;
@@ -95,11 +95,11 @@ macro_rules! lasdq_wrapper {
             ncc: i32,
             d: &mut FortranArray<$r>,
             e: &mut FortranArray<$r>,
-            vt: &mut FortranArray<$r>,
+            vt: &mut impl AsMatMut<$r>,
             ldvt: i32,
-            u: &mut FortranArray<$r>,
+            u: &mut impl AsMatMut<$r>,
             ldu: i32,
-            c: &mut FortranArray<$r>,
+            c: &mut impl AsMatMut<$r>,
             ldc: i32,
             work: &mut FortranArray<$r>,
         ) -> Result<i32> {
@@ -124,14 +124,14 @@ lasdq_wrapper!(
     slasdq,
     f32,
     slartg_t,
-    sbdsqr
+    sbdsqr_m
 );
 lasdq_wrapper!(
     /// Real Double Precision implementation of `lasdq`
     dlasdq,
     f64,
     dlartg_t,
-    dbdsqr
+    dbdsqr_m
 );
 
 #[allow(
@@ -148,15 +148,20 @@ fn lasdq<R: RealScalar>(
     ncc: i32,
     d: &mut FortranArray<R>,
     e: &mut FortranArray<R>,
-    vt: &mut FortranArray<R>,
+    vt: &mut impl AsMatMut<R>,
     ldvt: i32,
-    u: &mut FortranArray<R>,
+    u: &mut impl AsMatMut<R>,
     ldu: i32,
-    c: &mut FortranArray<R>,
+    c: &mut impl AsMatMut<R>,
     ldc: i32,
     work: &mut FortranArray<R>,
     kit: &Kit<R>,
 ) -> Result<i32> {
+    let (vt, u, c) = (
+        &mut vt.as_mat_mut(),
+        &mut u.as_mat_mut(),
+        &mut c.as_mat_mut(),
+    );
     let mut iuplo = if uplo == Uplo::Upper { 1 } else { 2 };
     if !(0..=1).contains(&sqre) {
         return Err(LapackError::invalid_argument(2, "SQRE must be 0 or 1"));

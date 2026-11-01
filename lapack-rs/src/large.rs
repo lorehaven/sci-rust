@@ -73,7 +73,8 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
 
-use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
+use crate::blas::gemv::{cgemv, dgemv, gemv_s, sgemv, zgemv};
+use crate::blas::ger::ger_s;
 use crate::blas::ger::{cgerc, dger, sger, zgerc};
 use crate::blas::lsame::lsame;
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
@@ -141,6 +142,47 @@ fn toi<R: RealScalar>(x: R) -> i32 {
 #[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
+}
+
+/// One reflector of `?large`, `A := H·A·Hᴴ` with `v = work(1..n-i+1)` and the work vector at
+/// `work(n+1..)`, applied in place.
+fn large_reflect<T: Scalar + Number>(
+    cx: bool,
+    n: i32,
+    i: i32,
+    lda: i32,
+    tau: T,
+    a: &mut [T],
+    work: &mut [T],
+) -> Result<()> {
+    let (zero, one) = (T::zero(), T::one());
+    let alpha = tau.scale_real(-<T::Real as num_core::One>::one());
+    let ct = if cx {
+        Trans::ConjugateTranspose
+    } else {
+        Trans::Transpose
+    };
+    let (ao, co) = ((i - 1) as usize, (i - 1) as usize * lda.max(1) as usize);
+    let (v, w) = work.split_at_mut(n as usize);
+    gemv_s(ct, n - i + 1, n, one, a, ao, lda, v, 0, 1, zero, w, 0, 1)?;
+    ger_s(cx, n - i + 1, n, alpha, v, 0, 1, w, 0, 1, a, ao, lda)?;
+    gemv_s(
+        Trans::NoTranspose,
+        n,
+        n - i + 1,
+        one,
+        a,
+        co,
+        lda,
+        v,
+        0,
+        1,
+        zero,
+        w,
+        0,
+        1,
+    )?;
+    ger_s(cx, n, n - i + 1, alpha, w, 0, 1, v, 0, 1, a, co, lda)
 }
 
 /// Real Single Precision implementation of `slarge`
@@ -234,158 +276,7 @@ pub fn slarge(
                 work[1_i32] = one;
                 tau = (wb / wa);
             }
-            {
-                let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (n)),
-                    ),
-                );
-                let w4_n = (1 + ((imax(((n - i) + 1), (n)) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                );
-                let w4_o = w4_.clone();
-                sgemv(
-                    Trans::Transpose,
-                    ((n - i) + 1),
-                    n,
-                    one,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    zero,
-                    &mut w4_,
-                    1,
-                )?;
-                vput_(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(
-                        work.len() as i32 - ((n + 1) - 1),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                let (w4_ld, w4_c) = (
-                    (lda).max(1),
-                    (((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + (lda).max(1)
-                        - 1)
-                        / (lda).max(1))
-                    .max(1),
-                );
-                let mut w4_ = mwin(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (n))),
-                );
-                let w4_o = w4_.clone();
-                sger(((n - i) + 1), n, -(tau), work, 1, &w2_, 1, &mut w4_, lda)?;
-                mput_(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (n))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, ((n - i) + 1)),
-                    ),
-                );
-                let w4_n = (1 + ((imax((n), ((n - i) + 1)) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                );
-                let w4_o = w4_.clone();
-                sgemv(
-                    Trans::NoTranspose,
-                    n,
-                    ((n - i) + 1),
-                    one,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    zero,
-                    &mut w4_,
-                    1,
-                )?;
-                vput_(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(
-                        work.len() as i32 - ((n + 1) - 1),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                let (w4_ld, w4_c) = (
-                    (lda).max(1),
-                    (((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + (lda).max(1)
-                        - 1)
-                        / (lda).max(1))
-                    .max(1),
-                );
-                let mut w4_ = mwin(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                );
-                let w4_o = w4_.clone();
-                sger(n, ((n - i) + 1), -(tau), &w2_, 1, work, 1, &mut w4_, lda)?;
-                mput_(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
+            large_reflect(false, n, i, lda, tau, a.get_data_mut(), work.get_data_mut())?;
 
             i += st_;
         }
@@ -488,158 +379,7 @@ pub fn dlarge(
                 work[1_i32] = one;
                 tau = (wb / wa);
             }
-            {
-                let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (n)),
-                    ),
-                );
-                let w4_n = (1 + ((imax(((n - i) + 1), (n)) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                );
-                let w4_o = w4_.clone();
-                dgemv(
-                    Trans::Transpose,
-                    ((n - i) + 1),
-                    n,
-                    one,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    zero,
-                    &mut w4_,
-                    1,
-                )?;
-                vput_(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(
-                        work.len() as i32 - ((n + 1) - 1),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                let (w4_ld, w4_c) = (
-                    (lda).max(1),
-                    (((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + (lda).max(1)
-                        - 1)
-                        / (lda).max(1))
-                    .max(1),
-                );
-                let mut w4_ = mwin(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (n))),
-                );
-                let w4_o = w4_.clone();
-                dger(((n - i) + 1), n, -(tau), work, 1, &w2_, 1, &mut w4_, lda)?;
-                mput_(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (n))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, ((n - i) + 1)),
-                    ),
-                );
-                let w4_n = (1 + ((imax((n), ((n - i) + 1)) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                );
-                let w4_o = w4_.clone();
-                dgemv(
-                    Trans::NoTranspose,
-                    n,
-                    ((n - i) + 1),
-                    one,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    zero,
-                    &mut w4_,
-                    1,
-                )?;
-                vput_(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(
-                        work.len() as i32 - ((n + 1) - 1),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                let (w4_ld, w4_c) = (
-                    (lda).max(1),
-                    (((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + (lda).max(1)
-                        - 1)
-                        / (lda).max(1))
-                    .max(1),
-                );
-                let mut w4_ = mwin(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                );
-                let w4_o = w4_.clone();
-                dger(n, ((n - i) + 1), -(tau), &w2_, 1, work, 1, &mut w4_, lda)?;
-                mput_(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
+            large_reflect(false, n, i, lda, tau, a.get_data_mut(), work.get_data_mut())?;
 
             i += st_;
         }
@@ -742,158 +482,7 @@ pub fn clarge(
                 work[1_i32] = cone;
                 tau = T::from_real((wb.fortran_div(wa)).real_part());
             }
-            {
-                let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (n)),
-                    ),
-                );
-                let w4_n = (1 + ((imax(((n - i) + 1), (n)) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                );
-                let w4_o = w4_.clone();
-                cgemv(
-                    Trans::ConjugateTranspose,
-                    ((n - i) + 1),
-                    n,
-                    cone,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    czero,
-                    &mut w4_,
-                    1,
-                )?;
-                vput_(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(
-                        work.len() as i32 - ((n + 1) - 1),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                let (w4_ld, w4_c) = (
-                    (lda).max(1),
-                    (((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + (lda).max(1)
-                        - 1)
-                        / (lda).max(1))
-                    .max(1),
-                );
-                let mut w4_ = mwin(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (n))),
-                );
-                let w4_o = w4_.clone();
-                cgerc(((n - i) + 1), n, neg(tau), work, 1, &w2_, 1, &mut w4_, lda)?;
-                mput_(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (n))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, ((n - i) + 1)),
-                    ),
-                );
-                let w4_n = (1 + ((imax((n), ((n - i) + 1)) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                );
-                let w4_o = w4_.clone();
-                cgemv(
-                    Trans::NoTranspose,
-                    n,
-                    ((n - i) + 1),
-                    cone,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    czero,
-                    &mut w4_,
-                    1,
-                )?;
-                vput_(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(
-                        work.len() as i32 - ((n + 1) - 1),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                let (w4_ld, w4_c) = (
-                    (lda).max(1),
-                    (((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + (lda).max(1)
-                        - 1)
-                        / (lda).max(1))
-                    .max(1),
-                );
-                let mut w4_ = mwin(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                );
-                let w4_o = w4_.clone();
-                cgerc(n, ((n - i) + 1), neg(tau), &w2_, 1, work, 1, &mut w4_, lda)?;
-                mput_(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
+            large_reflect(true, n, i, lda, tau, a.get_data_mut(), work.get_data_mut())?;
 
             i += st_;
         }
@@ -996,158 +585,7 @@ pub fn zlarge(
                 work[1_i32] = cone;
                 tau = T::from_real((wb.fortran_div(wa)).real_part());
             }
-            {
-                let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, (n)),
-                    ),
-                );
-                let w4_n = (1 + ((imax(((n - i) + 1), (n)) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                );
-                let w4_o = w4_.clone();
-                zgemv(
-                    Trans::ConjugateTranspose,
-                    ((n - i) + 1),
-                    n,
-                    cone,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    czero,
-                    &mut w4_,
-                    1,
-                )?;
-                vput_(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(
-                        work.len() as i32 - ((n + 1) - 1),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                let (w4_ld, w4_c) = (
-                    (lda).max(1),
-                    (((a.len() as i32 - (i - 1 + (1 - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + (lda).max(1)
-                        - 1)
-                        / (lda).max(1))
-                    .max(1),
-                );
-                let mut w4_ = mwin(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (n))),
-                );
-                let w4_o = w4_.clone();
-                zgerc(((n - i) + 1), n, neg(tau), work, 1, &w2_, 1, &mut w4_, lda)?;
-                mput_(
-                    a,
-                    (i - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, (n))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ld = (lda).max(1);
-                let w2_ = mwin(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(
-                        ((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                            + w2_ld
-                            - 1)
-                            / w2_ld,
-                        i32::max(1, ((n - i) + 1)),
-                    ),
-                );
-                let w4_n = (1 + ((imax((n), ((n - i) + 1)) - 1) * i32::abs((1)))).max(1);
-                let mut w4_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                );
-                let w4_o = w4_.clone();
-                zgemv(
-                    Trans::NoTranspose,
-                    n,
-                    ((n - i) + 1),
-                    cone,
-                    &w2_,
-                    lda,
-                    work,
-                    1,
-                    czero,
-                    &mut w4_,
-                    1,
-                )?;
-                vput_(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
-            {
-                let w2_ = vwin(
-                    work,
-                    ((n + 1) - 1),
-                    i32::min(
-                        work.len() as i32 - ((n + 1) - 1),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                let (w4_ld, w4_c) = (
-                    (lda).max(1),
-                    (((a.len() as i32 - (1 - 1 + (i - 1) * (a.get_shape()[0] as i32))).max(1)
-                        + (lda).max(1)
-                        - 1)
-                        / (lda).max(1))
-                    .max(1),
-                );
-                let mut w4_ = mwin(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                );
-                let w4_o = w4_.clone();
-                zgerc(n, ((n - i) + 1), neg(tau), &w2_, 1, work, 1, &mut w4_, lda)?;
-                mput_(
-                    a,
-                    (1 - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    w4_ld,
-                    i32::min(w4_c, i32::max(1, ((n - i) + 1))),
-                    &w4_,
-                    &w4_o,
-                );
-            }
+            large_reflect(true, n, i, lda, tau, a.get_data_mut(), work.get_data_mut())?;
 
             i += st_;
         }

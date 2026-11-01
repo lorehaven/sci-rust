@@ -116,8 +116,8 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 use num_core::{One, Zero};
 
-use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
-use crate::blas::ger::{cgerc, dger, sger, zgerc};
+use crate::blas::gemv::{cgemv, dgemv, gemv_s, sgemv, zgemv};
+use crate::blas::ger::{cgerc, dger, ger_s, sger, zgerc};
 use crate::blas::lsame::lsame;
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
 use crate::blas::scal::{cscal, dscal, sscal, zscal};
@@ -184,6 +184,82 @@ fn toi<R: RealScalar>(x: R) -> i32 {
 #[allow(dead_code)]
 fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
+}
+
+/// One reflector of `?laror`: `A := (I - factor·v·vᴴ)·A` (`left`) or `A·(I - factor·v·vᴴ)`,
+/// with `v = x(kbeg..kbeg+ixfrm)` and the work vector at `x(2·nxfrm+1..)`, in place.
+fn laror_reflect<T: Scalar + Number>(
+    cx: bool,
+    left: bool,
+    m: i32,
+    n: i32,
+    lda: i32,
+    ixfrm: i32,
+    kbeg: i32,
+    nxfrm: i32,
+    factor: T::Real,
+    a: &mut [T],
+    x: &mut [T],
+) -> Result<()> {
+    let (zero, one) = (T::zero(), T::one());
+    let alpha = T::from_real(factor).scale_real(-<T::Real as num_core::One>::one());
+    let k0 = (kbeg - 1) as usize;
+    let ld = lda.max(1) as usize;
+    // Reflectors past the end of `a` (possible for `n != m` with side `C`/`T`) read zeros there,
+    // as the window copies did; those cases go through a zero-padded copy.
+    let need = if left {
+        k0 + (n.max(1) as usize - 1) * ld + ixfrm.max(0) as usize
+    } else {
+        k0 * ld + (ixfrm.max(1) as usize - 1) * ld + m.max(0) as usize
+    };
+    if need > a.len() {
+        let mut padded = a.to_vec();
+        padded.resize(need, zero);
+        laror_reflect(
+            cx,
+            left,
+            m,
+            n,
+            lda,
+            ixfrm,
+            kbeg,
+            nxfrm,
+            factor,
+            &mut padded,
+            x,
+        )?;
+        let len = a.len();
+        a.copy_from_slice(&padded[..len]);
+        return Ok(());
+    }
+    let (xl, xw) = x.split_at_mut((2 * nxfrm) as usize);
+    if left {
+        let ct = if cx {
+            Trans::ConjugateTranspose
+        } else {
+            Trans::Transpose
+        };
+        gemv_s(ct, ixfrm, n, one, a, k0, lda, xl, k0, 1, zero, xw, 0, 1)?;
+        ger_s(cx, ixfrm, n, alpha, xl, k0, 1, xw, 0, 1, a, k0, lda)
+    } else {
+        gemv_s(
+            Trans::NoTranspose,
+            m,
+            ixfrm,
+            one,
+            a,
+            k0 * ld,
+            lda,
+            xl,
+            k0,
+            1,
+            zero,
+            xw,
+            0,
+            1,
+        )?;
+        ger_s(cx, m, ixfrm, alpha, xw, 0, 1, xl, k0, 1, a, k0 * ld, lda)
+    }
 }
 
 /// Real Single Precision implementation of `slaror`
@@ -320,196 +396,34 @@ pub fn slaror(
             }
             x[kbeg] = (x[kbeg] + xnorms);
             if ((itype == 1) || (itype == 3)) {
-                {
-                    let w2_ld = (lda).max(1);
-                    let w2_ = mwin(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_ld,
-                        i32::min(
-                            ((a.len() as i32 - (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
-                            i32::max(1, (n)),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w6_n = (1 + ((imax((ixfrm), (n)) - 1) * i32::abs((1)))).max(1);
-                    let mut w6_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w6_o = w6_.clone();
-                    sgemv(
-                        Trans::Transpose,
-                        ixfrm,
-                        n,
-                        one,
-                        &w2_,
-                        lda,
-                        &w4_,
-                        1,
-                        zero,
-                        &mut w6_,
-                        1,
-                    )?;
-                    vput_(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
-                {
-                    let w2_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(
-                            x.len() as i32 - (((2 * nxfrm) + 1) - 1),
-                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let (w6_ld, w6_c) = (
-                        (lda).max(1),
-                        (((a.len() as i32 - (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + (lda).max(1)
-                            - 1)
-                            / (lda).max(1))
-                        .max(1),
-                    );
-                    let mut w6_ = mwin(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (n))),
-                    );
-                    let w6_o = w6_.clone();
-                    sger(ixfrm, n, -(factor), &w2_, 1, &w4_, 1, &mut w6_, lda)?;
-                    mput_(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (n))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
+                laror_reflect(
+                    false,
+                    true,
+                    m,
+                    n,
+                    lda,
+                    ixfrm,
+                    kbeg,
+                    nxfrm,
+                    factor,
+                    a.get_data_mut(),
+                    x.get_data_mut(),
+                )?;
             }
             if ((itype == 2) || (itype == 3)) {
-                {
-                    let w2_ld = (lda).max(1);
-                    let w2_ = mwin(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w2_ld,
-                        i32::min(
-                            ((a.len() as i32 - (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
-                            i32::max(1, (ixfrm)),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w6_n = (1 + ((imax((m), (ixfrm)) - 1) * i32::abs((1)))).max(1);
-                    let mut w6_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w6_o = w6_.clone();
-                    sgemv(
-                        Trans::NoTranspose,
-                        m,
-                        ixfrm,
-                        one,
-                        &w2_,
-                        lda,
-                        &w4_,
-                        1,
-                        zero,
-                        &mut w6_,
-                        1,
-                    )?;
-                    vput_(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
-                {
-                    let w2_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(
-                            x.len() as i32 - (((2 * nxfrm) + 1) - 1),
-                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let (w6_ld, w6_c) = (
-                        (lda).max(1),
-                        (((a.len() as i32 - (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + (lda).max(1)
-                            - 1)
-                            / (lda).max(1))
-                        .max(1),
-                    );
-                    let mut w6_ = mwin(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (ixfrm))),
-                    );
-                    let w6_o = w6_.clone();
-                    sger(m, ixfrm, -(factor), &w2_, 1, &w4_, 1, &mut w6_, lda)?;
-                    mput_(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (ixfrm))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
+                laror_reflect(
+                    false,
+                    false,
+                    m,
+                    n,
+                    lda,
+                    ixfrm,
+                    kbeg,
+                    nxfrm,
+                    factor,
+                    a.get_data_mut(),
+                    x.get_data_mut(),
+                )?;
             }
 
             ixfrm += st_;
@@ -711,196 +625,34 @@ pub fn dlaror(
             }
             x[kbeg] = (x[kbeg] + xnorms);
             if ((itype == 1) || (itype == 3)) {
-                {
-                    let w2_ld = (lda).max(1);
-                    let w2_ = mwin(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_ld,
-                        i32::min(
-                            ((a.len() as i32 - (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
-                            i32::max(1, (n)),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w6_n = (1 + ((imax((ixfrm), (n)) - 1) * i32::abs((1)))).max(1);
-                    let mut w6_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w6_o = w6_.clone();
-                    dgemv(
-                        Trans::Transpose,
-                        ixfrm,
-                        n,
-                        one,
-                        &w2_,
-                        lda,
-                        &w4_,
-                        1,
-                        zero,
-                        &mut w6_,
-                        1,
-                    )?;
-                    vput_(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
-                {
-                    let w2_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(
-                            x.len() as i32 - (((2 * nxfrm) + 1) - 1),
-                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let (w6_ld, w6_c) = (
-                        (lda).max(1),
-                        (((a.len() as i32 - (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + (lda).max(1)
-                            - 1)
-                            / (lda).max(1))
-                        .max(1),
-                    );
-                    let mut w6_ = mwin(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (n))),
-                    );
-                    let w6_o = w6_.clone();
-                    dger(ixfrm, n, -(factor), &w2_, 1, &w4_, 1, &mut w6_, lda)?;
-                    mput_(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (n))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
+                laror_reflect(
+                    false,
+                    true,
+                    m,
+                    n,
+                    lda,
+                    ixfrm,
+                    kbeg,
+                    nxfrm,
+                    factor,
+                    a.get_data_mut(),
+                    x.get_data_mut(),
+                )?;
             }
             if ((itype == 2) || (itype == 3)) {
-                {
-                    let w2_ld = (lda).max(1);
-                    let w2_ = mwin(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w2_ld,
-                        i32::min(
-                            ((a.len() as i32 - (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
-                            i32::max(1, (ixfrm)),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w6_n = (1 + ((imax((m), (ixfrm)) - 1) * i32::abs((1)))).max(1);
-                    let mut w6_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w6_o = w6_.clone();
-                    dgemv(
-                        Trans::NoTranspose,
-                        m,
-                        ixfrm,
-                        one,
-                        &w2_,
-                        lda,
-                        &w4_,
-                        1,
-                        zero,
-                        &mut w6_,
-                        1,
-                    )?;
-                    vput_(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
-                {
-                    let w2_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(
-                            x.len() as i32 - (((2 * nxfrm) + 1) - 1),
-                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let (w6_ld, w6_c) = (
-                        (lda).max(1),
-                        (((a.len() as i32 - (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + (lda).max(1)
-                            - 1)
-                            / (lda).max(1))
-                        .max(1),
-                    );
-                    let mut w6_ = mwin(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (ixfrm))),
-                    );
-                    let w6_o = w6_.clone();
-                    dger(m, ixfrm, -(factor), &w2_, 1, &w4_, 1, &mut w6_, lda)?;
-                    mput_(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (ixfrm))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
+                laror_reflect(
+                    false,
+                    false,
+                    m,
+                    n,
+                    lda,
+                    ixfrm,
+                    kbeg,
+                    nxfrm,
+                    factor,
+                    a.get_data_mut(),
+                    x.get_data_mut(),
+                )?;
             }
 
             ixfrm += st_;
@@ -1112,110 +864,19 @@ pub fn claror(
             }
             x[kbeg] = (x[kbeg] + xnorms);
             if (((itype == 1) || (itype == 3)) || (itype == 4)) {
-                {
-                    let w2_ld = (lda).max(1);
-                    let w2_ = mwin(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_ld,
-                        i32::min(
-                            ((a.len() as i32 - (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
-                            i32::max(1, (n)),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w6_n = (1 + ((imax((ixfrm), (n)) - 1) * i32::abs((1)))).max(1);
-                    let mut w6_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w6_o = w6_.clone();
-                    cgemv(
-                        Trans::ConjugateTranspose,
-                        ixfrm,
-                        n,
-                        cone,
-                        &w2_,
-                        lda,
-                        &w4_,
-                        1,
-                        czero,
-                        &mut w6_,
-                        1,
-                    )?;
-                    vput_(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
-                {
-                    let w2_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(
-                            x.len() as i32 - (((2 * nxfrm) + 1) - 1),
-                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let (w6_ld, w6_c) = (
-                        (lda).max(1),
-                        (((a.len() as i32 - (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + (lda).max(1)
-                            - 1)
-                            / (lda).max(1))
-                        .max(1),
-                    );
-                    let mut w6_ = mwin(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (n))),
-                    );
-                    let w6_o = w6_.clone();
-                    cgerc(
-                        ixfrm,
-                        n,
-                        neg(T::new(factor, zero)),
-                        &w2_,
-                        1,
-                        &w4_,
-                        1,
-                        &mut w6_,
-                        lda,
-                    )?;
-                    mput_(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (n))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
+                laror_reflect(
+                    true,
+                    true,
+                    m,
+                    n,
+                    lda,
+                    ixfrm,
+                    kbeg,
+                    nxfrm,
+                    factor,
+                    a.get_data_mut(),
+                    x.get_data_mut(),
+                )?;
             }
             if ((itype >= 2) && (itype <= 4)) {
                 if (itype == 4) {
@@ -1237,110 +898,19 @@ pub fn claror(
                         );
                     }
                 }
-                {
-                    let w2_ld = (lda).max(1);
-                    let w2_ = mwin(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w2_ld,
-                        i32::min(
-                            ((a.len() as i32 - (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
-                            i32::max(1, (ixfrm)),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w6_n = (1 + ((imax((m), (ixfrm)) - 1) * i32::abs((1)))).max(1);
-                    let mut w6_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w6_o = w6_.clone();
-                    cgemv(
-                        Trans::NoTranspose,
-                        m,
-                        ixfrm,
-                        cone,
-                        &w2_,
-                        lda,
-                        &w4_,
-                        1,
-                        czero,
-                        &mut w6_,
-                        1,
-                    )?;
-                    vput_(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
-                {
-                    let w2_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(
-                            x.len() as i32 - (((2 * nxfrm) + 1) - 1),
-                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let (w6_ld, w6_c) = (
-                        (lda).max(1),
-                        (((a.len() as i32 - (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + (lda).max(1)
-                            - 1)
-                            / (lda).max(1))
-                        .max(1),
-                    );
-                    let mut w6_ = mwin(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (ixfrm))),
-                    );
-                    let w6_o = w6_.clone();
-                    cgerc(
-                        m,
-                        ixfrm,
-                        neg(T::new(factor, zero)),
-                        &w2_,
-                        1,
-                        &w4_,
-                        1,
-                        &mut w6_,
-                        lda,
-                    )?;
-                    mput_(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (ixfrm))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
+                laror_reflect(
+                    true,
+                    false,
+                    m,
+                    n,
+                    lda,
+                    ixfrm,
+                    kbeg,
+                    nxfrm,
+                    factor,
+                    a.get_data_mut(),
+                    x.get_data_mut(),
+                )?;
             }
 
             ixfrm += st_;
@@ -1591,110 +1161,19 @@ pub fn zlaror(
             }
             x[kbeg] = (x[kbeg] + xnorms);
             if (((itype == 1) || (itype == 3)) || (itype == 4)) {
-                {
-                    let w2_ld = (lda).max(1);
-                    let w2_ = mwin(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w2_ld,
-                        i32::min(
-                            ((a.len() as i32 - (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
-                            i32::max(1, (n)),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w6_n = (1 + ((imax((ixfrm), (n)) - 1) * i32::abs((1)))).max(1);
-                    let mut w6_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w6_o = w6_.clone();
-                    zgemv(
-                        Trans::ConjugateTranspose,
-                        ixfrm,
-                        n,
-                        cone,
-                        &w2_,
-                        lda,
-                        &w4_,
-                        1,
-                        czero,
-                        &mut w6_,
-                        1,
-                    )?;
-                    vput_(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
-                {
-                    let w2_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(
-                            x.len() as i32 - (((2 * nxfrm) + 1) - 1),
-                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let (w6_ld, w6_c) = (
-                        (lda).max(1),
-                        (((a.len() as i32 - (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + (lda).max(1)
-                            - 1)
-                            / (lda).max(1))
-                        .max(1),
-                    );
-                    let mut w6_ = mwin(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (n))),
-                    );
-                    let w6_o = w6_.clone();
-                    zgerc(
-                        ixfrm,
-                        n,
-                        neg(T::new(factor, zero)),
-                        &w2_,
-                        1,
-                        &w4_,
-                        1,
-                        &mut w6_,
-                        lda,
-                    )?;
-                    mput_(
-                        a,
-                        (kbeg - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (n))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
+                laror_reflect(
+                    true,
+                    true,
+                    m,
+                    n,
+                    lda,
+                    ixfrm,
+                    kbeg,
+                    nxfrm,
+                    factor,
+                    a.get_data_mut(),
+                    x.get_data_mut(),
+                )?;
             }
             if ((itype >= 2) && (itype <= 4)) {
                 if (itype == 4) {
@@ -1716,110 +1195,19 @@ pub fn zlaror(
                         );
                     }
                 }
-                {
-                    let w2_ld = (lda).max(1);
-                    let w2_ = mwin(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w2_ld,
-                        i32::min(
-                            ((a.len() as i32 - (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)))
-                                .max(1)
-                                + w2_ld
-                                - 1)
-                                / w2_ld,
-                            i32::max(1, (ixfrm)),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w6_n = (1 + ((imax((m), (ixfrm)) - 1) * i32::abs((1)))).max(1);
-                    let mut w6_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w6_o = w6_.clone();
-                    zgemv(
-                        Trans::NoTranspose,
-                        m,
-                        ixfrm,
-                        cone,
-                        &w2_,
-                        lda,
-                        &w4_,
-                        1,
-                        czero,
-                        &mut w6_,
-                        1,
-                    )?;
-                    vput_(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(w6_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
-                {
-                    let w2_ = vwin(
-                        x,
-                        (((2 * nxfrm) + 1) - 1),
-                        i32::min(
-                            x.len() as i32 - (((2 * nxfrm) + 1) - 1),
-                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_ = vwin(
-                        x,
-                        (kbeg - 1),
-                        i32::min(
-                            x.len() as i32 - (kbeg - 1),
-                            i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let (w6_ld, w6_c) = (
-                        (lda).max(1),
-                        (((a.len() as i32 - (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)))
-                            .max(1)
-                            + (lda).max(1)
-                            - 1)
-                            / (lda).max(1))
-                        .max(1),
-                    );
-                    let mut w6_ = mwin(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (ixfrm))),
-                    );
-                    let w6_o = w6_.clone();
-                    zgerc(
-                        m,
-                        ixfrm,
-                        neg(T::new(factor, zero)),
-                        &w2_,
-                        1,
-                        &w4_,
-                        1,
-                        &mut w6_,
-                        lda,
-                    )?;
-                    mput_(
-                        a,
-                        (1 - 1 + (kbeg - 1) * (a.get_shape()[0] as i32)),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (ixfrm))),
-                        &w6_,
-                        &w6_o,
-                    );
-                }
+                laror_reflect(
+                    true,
+                    false,
+                    m,
+                    n,
+                    lda,
+                    ixfrm,
+                    kbeg,
+                    nxfrm,
+                    factor,
+                    a.get_data_mut(),
+                    x.get_data_mut(),
+                )?;
             }
 
             ixfrm += st_;

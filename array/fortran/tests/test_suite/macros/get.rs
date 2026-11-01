@@ -23,8 +23,8 @@ mod tests {
     #[case(&[2, 2], &[1, 2], Some(20.), 20.)]
     #[should_panic(expected = "(Indexable, Indexable) index can only be used on 2D arrays")]
     #[case(&[3], &[1, 1], None, 0.)]
-    #[should_panic(expected = "(Indexable) index can only be used on 1D arrays")]
-    #[case(&[2, 2], &[1], None, 0.)]
+    #[case(&[2, 2], &[1], None, 1.)]
+    #[case(&[2, 2], &[4], None, 4.)]
     #[should_panic(expected = "(Indexable, Indexable) index can only be used on 2D arrays")]
     #[case(&[2, 2, 2], &[1, 1], None, 0.)]
     fn test_get_macro(

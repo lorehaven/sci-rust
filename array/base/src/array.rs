@@ -47,6 +47,28 @@ pub trait BaseArray<E: Element>:
     /// get `row_col_order` value
     fn get_row_col_order(&self) -> RowColOrder;
 
+    /// Lower bound of dimension `dim` (0-based): the subscript of the first element along it.
+    ///
+    /// Arrays that declare no bounds start at their [`get_start_index`](Self::get_start_index).
+    fn lower_bound(&self, _dim: usize) -> isize {
+        self.get_start_index().to_isize()
+    }
+
+    /// Flat position in [`get_data`](Self::get_data) of the element with subscripts `idx`.
+    ///
+    /// The default knows the one- and two-subscript forms only; arrays of higher rank override it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the number of subscripts does not fit the array or a subscript is out of range.
+    fn offset_of(&self, idx: &[isize]) -> usize {
+        panic!(
+            "Expected 1D or 2D index, but got {}-D index: {:?}",
+            idx.len(),
+            idx
+        )
+    }
+
     /// get array length value
     fn len(&self) -> usize {
         self.get_data().len()

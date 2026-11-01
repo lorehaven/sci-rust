@@ -6,22 +6,23 @@ pub trait Indexing<N: Number> {
     ///
     /// # Arguments
     ///
-    /// * `idx` - A slice of indices, must be either 1D or 2D
+    /// * `idx` - The subscripts: one (sequence association, or the vector index of a rank-1
+    ///   array) or as many as the array has dimensions
     ///
     /// # Panics
     ///
-    /// Panics if the index dimension doesn't match the array dimension (not 1D or 2D)
+    /// Panics if the number of subscripts does not fit the array
     fn get<I: Indexable>(&self, idx: &[I]) -> N;
 
     /// Returns a mutable reference to the value at the given index in the array.
     ///
     /// # Arguments
     ///
-    /// * `idx` - A slice of indices, must be either 1D or 2D
+    /// * `idx` - The subscripts, as for [`get`](Indexing::get)
     ///
     /// # Panics
     ///
-    /// Panics if the index dimension doesn't match the array dimension (not 1D or 2D)
+    /// Panics if the number of subscripts does not fit the array
     fn get_mut<I: Indexable>(&mut self, idx: &[I]) -> &mut N;
 }
 
@@ -31,44 +32,54 @@ where
     A: BaseArray<N>,
 {
     fn get<I: Indexable>(&self, idx: &[I]) -> N {
-        let start_index = self.get_start_index().to_usize();
-        validate_indices(idx, start_index);
+        validate_indices(self, idx);
 
-        match format_indices(idx).as_slice() {
-            [i] => self[*i],
-            [i, j] => self[(*i, *j)],
-            _ => panic!(
-                "Expected 1D or 2D index, but got {}-D index: {:?}",
-                idx.len(),
-                idx
-            ),
+        match (
+            format_indices(idx).as_slice(),
+            idx.iter().all(|i| i.to_isize() >= 0),
+        ) {
+            ([i], true) => self[*i],
+            ([i, j], true) => self[(*i, *j)],
+            _ => self.get_data()[self.offset_of(&signed(idx))],
         }
     }
 
     fn get_mut<I: Indexable>(&mut self, idx: &[I]) -> &mut N {
-        let start_index = self.get_start_index().to_usize();
-        validate_indices(idx, start_index);
+        validate_indices(self, idx);
 
-        match format_indices(idx).as_slice() {
-            [i] => &mut self[*i],
-            [i, j] => &mut self[(*i, *j)],
-            _ => panic!(
-                "Expected 1D or 2D index, but got {}-D index: {:?}",
-                idx.len(),
-                idx
-            ),
+        match (
+            format_indices(idx).as_slice(),
+            idx.iter().all(|i| i.to_isize() >= 0),
+        ) {
+            ([i], true) => &mut self[*i],
+            ([i, j], true) => &mut self[(*i, *j)],
+            _ => {
+                let at = self.offset_of(&signed(idx));
+                &mut self.get_data_mut()[at]
+            }
         }
     }
 }
 
-fn validate_indices<I: Indexable>(idx: &[I], start_index: usize) {
+/// Subscripts below the lower bound of their dimension. A single subscript into an array of
+/// rank 2 or more counts elements in storage order, which starts at the array's start index.
+fn validate_indices<N: Number, A: BaseArray<N>, I: Indexable>(array: &A, idx: &[I]) {
     for (dim, i) in idx.iter().enumerate() {
-        let u = i.to_usize();
+        let floor = if idx.len() == 1 && array.ndim() > 1 {
+            array.get_start_index().to_isize()
+        } else {
+            array.lower_bound(dim)
+        };
         assert!(
-            u >= start_index,
-            "Index at dimension {dim} must be at least 1, got {u}"
+            i.to_isize() >= floor,
+            "Index at dimension {dim} must be at least {floor}, got {}",
+            i.to_isize()
         );
     }
+}
+
+fn signed<I: Indexable>(idx: &[I]) -> Vec<isize> {
+    idx.iter().map(|i| i.to_isize()).collect()
 }
 
 fn format_indices<I: Indexable>(idx: &[I]) -> Vec<usize> {

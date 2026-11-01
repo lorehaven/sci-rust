@@ -1,6 +1,8 @@
-use crate::array::FortranArray;
+use crate::array::{FortranArray, wrong_rank};
 use base_array::prelude::*;
 
+/// `Index` and `IndexMut` for one subscript (sequence association), and for as many subscripts as
+/// a rank-2, rank-3 and rank-4 array has dimensions.
 macro_rules! impl_index_trait {
     ($type:ty) => {
         impl<N: Number> std::ops::Index<$type> for FortranArray<N> {
@@ -8,26 +10,15 @@ macro_rules! impl_index_trait {
 
             #[inline]
             fn index(&self, idx: $type) -> &Self::Output {
-                assert_eq!(
-                    self.get_shape().len(),
-                    1,
-                    "(Indexable) index can only be used on 1D arrays"
-                );
-                assert!(idx >= 1, "Index must be at least 1");
-                &self.get_data()[idx.to_usize() - 1]
+                &self.get_data()[self.position1(idx.to_isize())]
             }
         }
 
         impl<N: Number> std::ops::IndexMut<$type> for FortranArray<N> {
             #[inline]
             fn index_mut(&mut self, idx: $type) -> &mut Self::Output {
-                assert_eq!(
-                    self.get_shape().len(),
-                    1,
-                    "(Indexable) index can only be used on 1D arrays"
-                );
-                assert!(idx >= 1, "Index must be at least 1");
-                &mut self.get_data_mut()[idx.to_usize() - 1]
+                let at = self.position1(idx.to_isize());
+                &mut self.get_data_mut()[at]
             }
         }
 
@@ -36,28 +27,79 @@ macro_rules! impl_index_trait {
 
             #[inline]
             fn index(&self, idx: ($type, $type)) -> &Self::Output {
-                assert_eq!(
-                    self.get_shape().len(),
-                    2,
-                    "(Indexable, Indexable) index can only be used on 2D arrays"
-                );
-                assert!(idx.0 >= 1 && idx.1 >= 1, "Both indexes must be at least 1");
-                let (i, j) = (idx.0.to_usize() - 1, idx.1.to_usize() - 1);
-                &self.get_data()[i + j * self.get_shape()[0]]
+                if self.ndim() != 2 {
+                    wrong_rank(2);
+                }
+                &self.get_data()[self.position2(idx.0.to_isize(), idx.1.to_isize())]
             }
         }
 
         impl<N: Number> std::ops::IndexMut<($type, $type)> for FortranArray<N> {
             #[inline]
             fn index_mut(&mut self, idx: ($type, $type)) -> &mut Self::Output {
-                assert_eq!(
-                    self.get_shape().len(),
-                    2,
-                    "(Indexable, Indexable) index can only be used on 2D arrays"
-                );
-                assert!(idx.0 >= 1 && idx.1 >= 1, "Both indexes must be at least 1");
-                let index = (idx.0.to_usize() - 1) + (idx.1.to_usize() - 1) * self.get_shape()[0];
-                &mut self.get_data_mut()[index]
+                if self.ndim() != 2 {
+                    wrong_rank(2);
+                }
+                let at = self.position2(idx.0.to_isize(), idx.1.to_isize());
+                &mut self.get_data_mut()[at]
+            }
+        }
+
+        impl<N: Number> std::ops::Index<($type, $type, $type)> for FortranArray<N> {
+            type Output = N;
+
+            #[inline]
+            fn index(&self, idx: ($type, $type, $type)) -> &Self::Output {
+                if self.ndim() != 3 {
+                    wrong_rank(3);
+                }
+                let at = self.position(&[idx.0.to_isize(), idx.1.to_isize(), idx.2.to_isize()]);
+                &self.get_data()[at]
+            }
+        }
+
+        impl<N: Number> std::ops::IndexMut<($type, $type, $type)> for FortranArray<N> {
+            #[inline]
+            fn index_mut(&mut self, idx: ($type, $type, $type)) -> &mut Self::Output {
+                if self.ndim() != 3 {
+                    wrong_rank(3);
+                }
+                let at = self.position(&[idx.0.to_isize(), idx.1.to_isize(), idx.2.to_isize()]);
+                &mut self.get_data_mut()[at]
+            }
+        }
+
+        impl<N: Number> std::ops::Index<($type, $type, $type, $type)> for FortranArray<N> {
+            type Output = N;
+
+            #[inline]
+            fn index(&self, idx: ($type, $type, $type, $type)) -> &Self::Output {
+                if self.ndim() != 4 {
+                    wrong_rank(4);
+                }
+                let at = self.position(&[
+                    idx.0.to_isize(),
+                    idx.1.to_isize(),
+                    idx.2.to_isize(),
+                    idx.3.to_isize(),
+                ]);
+                &self.get_data()[at]
+            }
+        }
+
+        impl<N: Number> std::ops::IndexMut<($type, $type, $type, $type)> for FortranArray<N> {
+            #[inline]
+            fn index_mut(&mut self, idx: ($type, $type, $type, $type)) -> &mut Self::Output {
+                if self.ndim() != 4 {
+                    wrong_rank(4);
+                }
+                let at = self.position(&[
+                    idx.0.to_isize(),
+                    idx.1.to_isize(),
+                    idx.2.to_isize(),
+                    idx.3.to_isize(),
+                ]);
+                &mut self.get_data_mut()[at]
             }
         }
     };

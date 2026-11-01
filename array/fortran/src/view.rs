@@ -272,17 +272,19 @@ impl_view_index!(usize);
 
 impl<N: Number> FortranArray<N> {
     /// The whole array as a matrix view, with the array's first dimension as
-    /// leading dimension (a vector is a single column).
+    /// leading dimension (a vector is a single column; the leading dimension is
+    /// at least 1, as `LDA` must be, even for an empty array). The view is
+    /// 1-based whatever lower bounds the array declares.
     #[must_use]
     pub fn as_mat(&self) -> MatRef<'_, N> {
-        let (ld, cols) = self.mat_dims();
-        MatRef::new(self.get_data(), ld, ld, cols)
+        let (rows, cols) = self.mat_dims();
+        MatRef::new(self.get_data(), rows.max(1), rows, cols)
     }
 
     /// The whole array as a mutable matrix view.
     pub fn as_mat_mut(&mut self) -> MatMut<'_, N> {
-        let (ld, cols) = self.mat_dims();
-        MatMut::new(self.get_data_mut(), ld, ld, cols)
+        let (rows, cols) = self.mat_dims();
+        MatMut::new(self.get_data_mut(), rows.max(1), rows, cols)
     }
 
     fn mat_dims(&self) -> (usize, usize) {

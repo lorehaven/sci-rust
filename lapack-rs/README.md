@@ -119,8 +119,8 @@ Together with inline array indexing and an allocation-free shape in
 `fortran_array`, `dgbbrd` went from about 17,000x to 2.4x the reference time
 (`zgbbrd` 1.3x), `dlalsd` from about 380x to 3.4x, and the 61 routines of the
 affected families from a geometric mean of 55x to 3.7x. `perf/` holds the full run after these
-changes: 1608 of 2073 cases compared, geometric mean 1.34x (was 2.5x), no routine
-above 10x (was 100), the slowest being `zlaror` at about 5.7x.
+changes: 1607 of 2073 cases compared, geometric mean 1.32x (was 2.5x), no routine
+above 10x (was 100), the slowest being `zlalsd` at about 4.7x.
 
 Applying reflectors and the triangular solves in place (slice-level `gemv`, `ger`,
 `larf1f`/`larf1l`; column-slice `trsm`), running four dot products side by side in the
@@ -131,5 +131,5 @@ QR family to about 1.1x (`dgeqr2` 1.08x, `dorgqr` 1.08x), `dgemm`/`sgemm` to 0.9
 followed, then the packed routines (`?pptrf` 1.1x, `?tptri` 0.95x, `?tfttp`/`?tpttf` 0.8-1.8x,
 `dsycon` 1.3x, `dspcon` 1.5x) once they stopped copying the packed triangle at every step.
 `?gesc2` (0.8-1.0x for the real routines), `?gghrd` (about 1.1x) and `?lall2` (complex 0.9x, real 2-3x)
-stopped copying vectors and trailing blocks. The median is now 1.29x and 4 routines remain between 4x and 10x:
-`zlaror`, `clalsd`, `zlalsd` and `dsptrd`.
+stopped copying vectors and trailing blocks. Packed `?sptrd`/`?hptrd`, `?laror`/`?large` and `?pocon` (through `trsv` on views) followed. The median is now 1.26x and 2 routines remain between 4x and 10x:
+`clalsd` and `zlalsd`.

@@ -44,14 +44,12 @@ fn gerpvgrw_kernel<T: Scalar + Number>(
     );
     let mut rpvgrw = one;
     for j in 0..ncols {
-        let mut amax = zr;
-        let mut umax = zr;
-        for i in 0..n {
-            amax = amax.gmax(a[i + j * lda].abs1());
-        }
-        for i in 0..=j {
-            umax = umax.max(af[i + j * ldaf].abs1());
-        }
+        let amax = a[j * lda..j * lda + n]
+            .iter()
+            .fold(zr, |m, v| m.gmax(v.abs1()));
+        let umax = af[j * ldaf..=j * ldaf + j]
+            .iter()
+            .fold(zr, |m, v| m.max(v.abs1()));
         if umax != zr {
             rpvgrw = (amax / umax).min(rpvgrw);
         }
@@ -76,15 +74,17 @@ fn gbrpvgrw_kernel<T: Scalar + Number>(
     let mut rpvgrw = one;
     let kd = ku + 1;
     for j in 1..=ncols {
-        let mut amax = zr;
-        let mut umax = zr;
         let lo = if j > ku { j - ku } else { 1 };
-        for i in lo..=(j + kl).min(n) {
-            amax = amax.gmax(ab[kd + i - j - 1 + (j - 1) * ldab].abs1());
-        }
-        for i in lo..=j {
-            umax = umax.max(afb[kd + i - j - 1 + (j - 1) * ldafb].abs1());
-        }
+        let (a0, u0) = (
+            kd + lo - j - 1 + (j - 1) * ldab,
+            kd + lo - j - 1 + (j - 1) * ldafb,
+        );
+        let amax = ab[a0..a0 + ((j + kl).min(n) + 1 - lo)]
+            .iter()
+            .fold(zr, |m, v| m.gmax(v.abs1()));
+        let umax = afb[u0..u0 + (j + 1 - lo)]
+            .iter()
+            .fold(zr, |m, v| m.max(v.abs1()));
         if umax != zr {
             rpvgrw = (amax / umax).min(rpvgrw);
         }
@@ -157,20 +157,24 @@ fn syrpvgrw_kernel<T: Scalar + Number>(
     }
     // 1-based helpers
     let wi = |i: usize| i - 1;
-    let a1 = |i: usize, j: usize| a[(i - 1) + (j - 1) * lda].abs1();
     let af1 = |i: usize, j: usize| af[(i - 1) + (j - 1) * ldaf].abs1();
+    let w = &mut work[n..2 * n];
     if upper {
         for j in 1..=n {
-            for i in 1..=j {
-                work[wi(n + i)] = work[wi(n + i)].max(a1(i, j));
-                work[wi(n + j)] = work[wi(n + j)].max(a1(i, j));
+            let col = &a[(j - 1) * lda..(j - 1) * lda + j];
+            for (i, v) in col.iter().enumerate() {
+                let x = v.abs1();
+                w[i] = w[i].max(x);
+                w[j - 1] = w[j - 1].max(x);
             }
         }
     } else {
         for j in 1..=n {
-            for i in j..=n {
-                work[wi(n + i)] = work[wi(n + i)].max(a1(i, j));
-                work[wi(n + j)] = work[wi(n + j)].max(a1(i, j));
+            let col = &a[(j - 1) * lda + j - 1..(j - 1) * lda + n];
+            for (k, v) in col.iter().enumerate() {
+                let x = v.abs1();
+                w[j - 1 + k] = w[j - 1 + k].max(x);
+                w[j - 1] = w[j - 1].max(x);
             }
         }
     }

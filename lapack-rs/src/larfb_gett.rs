@@ -44,7 +44,8 @@
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
-use crate::helpers::lu::{gemm_buf, trmm_buf};
+use crate::blas::gemm::gemm;
+use crate::helpers::lu::trmm_buf;
 use crate::larz::conj_trans;
 use crate::options::{Diag, Side, Trans, Uplo};
 
@@ -156,43 +157,15 @@ pub(crate) fn gemm_w<T: Scalar + Number>(
     } else {
         (n, k)
     };
-    let mut buf: Vec<T> = Vec::with_capacity(ar * ac + br * bc + m * n);
-    for j in 0..ac {
-        for i in 0..ar {
-            buf.push(a[ao + i + j * lda]);
-        }
-    }
-    for j in 0..bc {
-        for i in 0..br {
-            buf.push(b[bo + i + j * ldb]);
-        }
-    }
-    for j in 0..n {
-        for i in 0..m {
-            buf.push(c[co + i + j * ldc]);
-        }
-    }
-    gemm_buf(
-        ta,
-        tb,
-        m,
-        n,
-        k,
-        alpha,
-        &mut buf,
-        0,
-        ar.max(1),
-        ar * ac,
-        br.max(1),
-        beta,
-        ar * ac + br * bc,
-        m.max(1),
+    let (am, bm) = (
+        MatRef::new(&a[ao..], lda, ar, ac),
+        MatRef::new(&b[bo..], ldb, br, bc),
     );
-    for j in 0..n {
-        for i in 0..m {
-            c[co + i + j * ldc] = buf[ar * ac + br * bc + i + j * m];
-        }
-    }
+    let mut cm = MatMut::new(&mut c[co..], ldc, m, n);
+    let _ = gemm(
+        ta, tb, m as i32, n as i32, k as i32, alpha, &am, lda as i32, &bm, ldb as i32, beta,
+        &mut cm, ldc as i32,
+    );
 }
 
 /// The kernel on one buffer holding both `A` (at `ao`) and `B` (at `bo`).

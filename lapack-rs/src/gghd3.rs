@@ -52,13 +52,13 @@
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
-use crate::blas::gemv::gemv;
+use crate::blas::gemv::gemv_s;
 use crate::blas::rot::{crot, drot, srot, zrot};
 use crate::blas::trmv::trmv;
 use crate::error::{LapackError, Result};
 use crate::gghrd::{cgghrd, dgghrd, sgghrd, zgghrd};
-use crate::helpers::blocks::{vget, vput};
 use crate::helpers::jsv::laset;
+use crate::helpers::win::split2_mut;
 use crate::ilaenv::ilaenv;
 use crate::larfb_gett::gemm_w;
 use crate::lartg::{clartg, dlartg, slartg, zlartg};
@@ -83,7 +83,7 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
 /// Rotates strided vectors of one slice (`DROT` / `ZROT`).
 pub(crate) fn rotate<T: Scalar<Real = R> + Number, R: RealScalar>(
     d: &mut [T],
-    rot: Rot<T, R>,
+    _rot: Rot<T, R>,
     len: i32,
     x: usize,
     incx: usize,
@@ -95,22 +95,15 @@ pub(crate) fn rotate<T: Scalar<Real = R> + Number, R: RealScalar>(
     if len <= 0 {
         return;
     }
-    let mut xv = vget(d, x, incx, len as usize);
-    let mut yv = vget(d, y, incy, len as usize);
-    rot(len, &mut xv, 1, &mut yv, 1, c, s);
-    vput(d, x, incx, len as usize, &xv);
-    vput(d, y, incy, len as usize, &yv);
-}
-
-/// Compact copy of an `m`-by-`n` window.
-fn win<T: Copy>(src: &[T], off: usize, ld: usize, m: usize, n: usize) -> Vec<T> {
-    let mut v = Vec::with_capacity(m * n);
-    for j in 0..n {
-        for i in 0..m {
-            v.push(src[off + i + j * ld]);
-        }
+    let cc = T::from_real(c);
+    let sconj = s.conjugate();
+    for k in 0..len as usize {
+        let (ix, iy) = (x + k * incx, y + k * incy);
+        let (xi, yi) = (d[ix], d[iy]);
+        let temp = cc * xi + s * yi;
+        d[iy] = cc * yi - sconj * xi;
+        d[ix] = temp;
     }
-    v
 }
 
 /// `GEMV(ct, m, n, 1, W(mo), ldm, x(xo), 1, beta, W(yo), 1)` with the matrix and `y` in `work`.
@@ -129,25 +122,24 @@ fn gemv_wa<T: Scalar + Number>(
     if m == 0 || n == 0 {
         return;
     }
-    let mat = FortranArray::new(&win(work, mo, ldm, m, n), &[m, n]);
-    let xl = m; // transposed products: x has m entries
-    let xa = FortranArray::new(&x[xo..xo + xl], &[xl]);
-    let mut ya = FortranArray::new(&work[yo..yo + n], &[n]);
-    gemv(
+    let (ms, ys) = split2_mut(work, mo, yo);
+    gemv_s(
         ct,
         m as i32,
         n as i32,
         T::one(),
-        &mat,
-        m as i32,
-        &xa,
+        ms,
+        0,
+        ldm as i32,
+        x,
+        xo,
         1,
         beta,
-        &mut ya,
+        ys,
+        0,
         1,
     )
     .unwrap();
-    work[yo..yo + n].copy_from_slice(ya.get_data());
 }
 
 /// `TRMV(uplo, ct, 'N', n, W(mo), ldm, W(xo), 1)` entirely inside `work`.
@@ -163,7 +155,7 @@ fn trmv_w<T: Scalar + Number>(
     if n == 0 {
         return;
     }
-    let mat = FortranArray::new(&win(work, mo, ldm, n, n), &[n, n]);
+    let mat = MatRef::new(&work[mo..], ldm, n, n);
     let mut xa = FortranArray::new(&work[xo..xo + n], &[n]);
     trmv(
         uplo,
@@ -171,7 +163,7 @@ fn trmv_w<T: Scalar + Number>(
         Diag::NonUnit,
         n as i32,
         &mat,
-        n as i32,
+        ldm as i32,
         &mut xa,
         1,
     )
@@ -195,12 +187,7 @@ fn gemm_aw<T: Scalar + Number>(
     co: usize,
     ldc: usize,
 ) {
-    let (br, bc) = if tb == Trans::NoTranspose {
-        (k, n)
-    } else {
-        (n, k)
-    };
-    let bcopy = win(work, bo, ldb, br, bc);
+    let (bs, cs) = split2_mut(work, bo, co);
     gemm_w(
         ta,
         tb,
@@ -211,12 +198,12 @@ fn gemm_aw<T: Scalar + Number>(
         a,
         ao,
         lda,
-        &bcopy,
+        bs,
         0,
-        br.max(1),
+        ldb,
         T::zero(),
-        work,
-        co,
+        cs,
+        0,
         ldc,
     );
 }
@@ -237,12 +224,7 @@ fn gemm_wa<T: Scalar + Number>(
     co: usize,
     ldc: usize,
 ) {
-    let (ar, ac) = if ta == Trans::NoTranspose {
-        (m, k)
-    } else {
-        (k, m)
-    };
-    let acopy = win(work, ao, lda, ar, ac);
+    let (as_, cs) = split2_mut(work, ao, co);
     gemm_w(
         ta,
         tb,
@@ -250,15 +232,15 @@ fn gemm_wa<T: Scalar + Number>(
         n,
         k,
         T::one(),
-        &acopy,
+        as_,
         0,
-        ar.max(1),
+        lda,
         b,
         bo,
         ldb,
         T::zero(),
-        work,
-        co,
+        cs,
+        0,
         ldc,
     );
 }
@@ -281,7 +263,7 @@ fn orm22_w<T: Scalar + Number>(
 ) where
     T::Real: num_core::NumCast,
 {
-    let qcopy = win(work, qo, 2 * nnb, 2 * nnb, 2 * nnb);
+    let (qs, ws) = split2_mut(work, qo, pw);
     orm22_core(
         side,
         notran,
@@ -290,11 +272,11 @@ fn orm22_w<T: Scalar + Number>(
         n,
         nnb,
         nnb,
-        &qcopy,
+        qs,
         2 * nnb,
         &mut c[co..],
         ldc,
-        &mut work[pw..],
+        ws,
         lwork_rem,
     );
 }

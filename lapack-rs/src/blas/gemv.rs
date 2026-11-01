@@ -254,22 +254,31 @@ pub(crate) fn gemv_s<N: Number + Scalar>(
             let (mu, ldau) = (m.unsigned_abs() as usize, lda.unsigned_abs() as usize);
             let a_data = &ad[ao..];
             let y_slice = &mut yd[yo..yo + mu];
-            let mut jx = kx;
-            for j in 0..n.unsigned_abs() as usize {
-                let temp = alpha * xd[xo + (jx - 1) as usize];
-                let a_col = &a_data[j * ldau..][..mu];
-                // Manual 8-wide unroll (each y[i] independent -> bit-exact).
-                let (y_chunks, y_rem) = y_slice.as_chunks_mut::<8>();
-                let (a_chunks, a_rem) = a_col.as_chunks::<8>();
-                for (y8, a8) in y_chunks.iter_mut().zip(a_chunks) {
-                    for lane in 0..8 {
-                        y8[lane] += temp * a8[lane];
-                    }
+            let nu = n.unsigned_abs() as usize;
+            let temp_at = |j: usize| alpha * xd[xo + (kx - 1 + j as i32 * incx) as usize];
+            let mut j = 0;
+            // Four columns at a time: each y[i] still receives the column updates in column
+            // order (((y + t0*a0) + t1*a1) + t2*a2) + t3*a3, so the result is unchanged, but y
+            // is loaded and stored once per four columns instead of once per column.
+            while j + 4 <= nu {
+                let t = [temp_at(j), temp_at(j + 1), temp_at(j + 2), temp_at(j + 3)];
+                let cols: [&[N]; 4] = core::array::from_fn(|w| &a_data[(j + w) * ldau..][..mu]);
+                for (i, yi) in y_slice.iter_mut().enumerate() {
+                    let mut v = *yi;
+                    v += t[0] * cols[0][i];
+                    v += t[1] * cols[1][i];
+                    v += t[2] * cols[2][i];
+                    v += t[3] * cols[3][i];
+                    *yi = v;
                 }
-                for (yi, &aij) in y_rem.iter_mut().zip(a_rem) {
+                j += 4;
+            }
+            while j < nu {
+                let temp = temp_at(j);
+                for (yi, &aij) in y_slice.iter_mut().zip(&a_data[j * ldau..][..mu]) {
                     *yi += temp * aij;
                 }
-                jx += incx;
+                j += 1;
             }
         } else {
             let mut jx = kx;
@@ -293,22 +302,22 @@ pub(crate) fn gemv_s<N: Number + Scalar>(
         if incx == 1 {
             // Unit-stride x: each dot product runs over two contiguous slices,
             // accumulated left to right exactly as in the strided path below.
-            let xs = &xd[xo..xo + mu];
-            for j in 0..n.unsigned_abs() as usize {
-                let a_col = &ad[ao + j * ldau..][..mu];
-                let mut temp = N::zero();
-                if noconj {
-                    for (&aij, &xi) in a_col.iter().zip(xs) {
-                        temp += aij * xi;
-                    }
-                } else {
-                    for (&aij, &xi) in a_col.iter().zip(xs) {
-                        temp += aij.conjugate() * xi;
-                    }
-                }
-                yd[yo + (jy - 1) as usize] += alpha * temp;
-                jy += incy;
-            }
+            let n_cols = n.unsigned_abs() as usize;
+            crate::blas::dots::for_each_dot(
+                &ad[ao..],
+                ldau,
+                mu,
+                !noconj,
+                xd,
+                xo,
+                1,
+                false,
+                0,
+                n_cols,
+                |j, temp| {
+                    yd[yo + (jy - 1 + j as i32 * incy) as usize] += alpha * temp;
+                },
+            );
         } else {
             for j in 1..=n {
                 let mut temp = N::zero();

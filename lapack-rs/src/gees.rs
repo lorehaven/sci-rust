@@ -502,7 +502,7 @@ fn gees_r<R: RealScalar>(
     // Reduce to upper Hessenberg form
     let itau = ibal + nu;
     let mut iwrk = itau + nu;
-    let ldwk = |iwrk: usize| (lwork as usize - iwrk).max(1);
+    let ldwk = |iwrk: usize| (lwork as usize - iwrk).max(1).min(300 * nu + 4160);
     {
         let mut tau = wget(work, itau, nu);
         let mut wk = wget(work, iwrk, ldwk(iwrk));
@@ -1106,7 +1106,7 @@ where
     // Reduce to upper Hessenberg form
     let itau = 0usize;
     let mut iwrk = nu + itau;
-    let ldwk = |iwrk: usize| (lwork as usize - iwrk).max(1);
+    let ldwk = |iwrk: usize| (lwork as usize - iwrk).max(1).min(300 * nu + 4160);
     {
         let mut tau = wget(work, itau, nu);
         let mut wk = wget(work, iwrk, ldwk(iwrk));

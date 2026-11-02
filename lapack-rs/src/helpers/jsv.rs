@@ -509,9 +509,11 @@ macro_rules! impl_jsv {
             ) -> Result<$r> {
                 let am = block(a, 0, lda as usize, n as usize, n as usize);
                 let (mut w, mut rw) = (fa(work), fa(rwork));
-                let mut iw = FortranArray::new(iwork, &[iwork.len().max(1)]);
+                let il_ = (n.max(1) as usize).min(iwork.len().max(1));
+                let ik_ = il_.min(iwork.len());
+                let mut iw = FortranArray::new(&iwork[..ik_], &[il_]);
                 let r = $pocon(uplo, n, &am, n.max(1), &mut w, &mut rw, &mut iw)?;
-                iwork.copy_from_slice(&iw.get_data()[..iwork.len()]);
+                iwork[..ik_].copy_from_slice(&iw.get_data()[..ik_]);
                 back(work, &w);
                 back(rwork, &rw);
                 Ok(r)

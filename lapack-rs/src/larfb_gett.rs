@@ -258,7 +258,6 @@ pub(crate) fn larfb_gett_core<T, R>(
         );
         if m > 0 {
             let bb = buf[..].to_vec();
-            let wk = work.to_vec();
             gemm_w(
                 Trans::NoTranspose,
                 Trans::NoTranspose,
@@ -269,7 +268,7 @@ pub(crate) fn larfb_gett_core<T, R>(
                 &bb,
                 bo,
                 ldb,
-                &wk,
+                &*work,
                 0,
                 ldwork,
                 one,
@@ -347,7 +346,6 @@ pub(crate) fn larfb_gett_core<T, R>(
         ldwork,
     );
     if m > 0 {
-        let wk = work.to_vec();
         trmm_w(
             Side::Right,
             Uplo::Upper,
@@ -356,7 +354,7 @@ pub(crate) fn larfb_gett_core<T, R>(
             m,
             k,
             neg1,
-            &wk,
+            &*work,
             0,
             ldwork,
             buf,

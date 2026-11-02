@@ -1368,8 +1368,7 @@ where
                 }
                 for p in 1..=nu {
                     let ip = iwork[p - 1] as usize;
-                    let src: Vec<R> = work.to_vec();
-                    copy_strided(nu, &src, nu + p - 1, nu, v, vi(ip, 1), ldv_u);
+                    copy_strided(nu, &*work, nu + p - 1, nu, v, vi(ip, 1), ldv_u);
                 }
                 let temp1 = R::from(n).unwrap().sqrt() * epsln;
                 for p in 1..=nu {
@@ -3100,8 +3099,7 @@ where
                 }
                 for p in 1..=nu {
                     let ip = iwork[p - 1] as usize;
-                    let src: Vec<T> = cwork.to_vec();
-                    copy_strided(nu, &src, nu + p - 1, nu, v, vi(ip, 1), ldv_u);
+                    copy_strided(nu, &*cwork, nu + p - 1, nu, v, vi(ip, 1), ldv_u);
                 }
                 temp1 = R::from(n).unwrap().sqrt() * epsln;
                 for p in 1..=nu {

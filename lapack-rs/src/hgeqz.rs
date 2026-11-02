@@ -156,6 +156,58 @@ enum Outcome {
     Stop(i32),
 }
 
+/// `x := x - tau * w * (1, v1, v2)^T`-style update of three adjacent rows of a column-major array,
+/// for columns `c0..=c1` (1-based): `temp = a(r) + v1 * a(r+1) + v2 * a(r+2)`, then each row loses `temp`
+/// times its coefficient. `base` is the 0-based flat index of the first row in column `c0`.
+fn reflect_rows<R: RealScalar>(
+    a: &mut [R],
+    lda: usize,
+    base: usize,
+    c0: i32,
+    c1: i32,
+    v: [R; 3],
+    tau: R,
+    t2: R,
+    t3: R,
+) {
+    let ncols = (c1 - c0 + 1).max(0) as usize;
+    for col in a[base..].chunks_mut(lda).take(ncols) {
+        let temp = col[0] + v[1] * col[1] + v[2] * col[2];
+        col[0] = col[0] - temp * tau;
+        col[1] = col[1] - temp * t2;
+        col[2] = col[2] - temp * t3;
+    }
+}
+
+/// The same for three adjacent columns and rows `r0..=r1` (1-based); `base` is the 0-based flat index
+/// of row 1 of the first of the three columns.
+fn reflect_cols<R: RealScalar>(
+    a: &mut [R],
+    lda: usize,
+    base: usize,
+    r0: i32,
+    r1: i32,
+    v: [R; 3],
+    tau: R,
+    t2: R,
+    t3: R,
+) {
+    let (lo, hi) = ((r0 - 1).max(0) as usize, r1.max(r0 - 1) as usize);
+    let (c0, rest) = a[base..].split_at_mut(lda);
+    let (c1, rest) = rest.split_at_mut(lda);
+    let c2 = &mut rest[..lda];
+    for ((x0, x1), x2) in c0[lo..hi]
+        .iter_mut()
+        .zip(c1[lo..hi].iter_mut())
+        .zip(c2[lo..hi].iter_mut())
+    {
+        let temp = *x0 + v[1] * *x1 + v[2] * *x2;
+        *x0 = *x0 - temp * tau;
+        *x1 = *x1 - temp * t2;
+        *x2 = *x2 - temp * t3;
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn hgeqz_real<R: RealScalar + Ops>(
     job: SchurJob,
@@ -962,29 +1014,10 @@ fn hgeqz_real<R: RealScalar + Ops>(
                                 }
                                 let mut t2 = tau * v[1];
                                 let mut t3 = tau * v[2];
-                                for jc in j..=ilastm {
-                                    let temp = hd[ih(j, jc)]
-                                        + v[1] * hd[ih(j + 1, jc)]
-                                        + v[2] * hd[ih(j + 2, jc)];
-                                    hd[ih(j, jc)] = hd[ih(j, jc)] - temp * tau;
-                                    hd[ih(j + 1, jc)] = hd[ih(j + 1, jc)] - temp * t2;
-                                    hd[ih(j + 2, jc)] = hd[ih(j + 2, jc)] - temp * t3;
-                                    let temp2 = td[it(j, jc)]
-                                        + v[1] * td[it(j + 1, jc)]
-                                        + v[2] * td[it(j + 2, jc)];
-                                    td[it(j, jc)] = td[it(j, jc)] - temp2 * tau;
-                                    td[it(j + 1, jc)] = td[it(j + 1, jc)] - temp2 * t2;
-                                    td[it(j + 2, jc)] = td[it(j + 2, jc)] - temp2 * t3;
-                                }
+                                reflect_rows(hd, ldh_u, ih(j, j), j, ilastm, v, tau, t2, t3);
+                                reflect_rows(td, ldt_u, it(j, j), j, ilastm, v, tau, t2, t3);
                                 if ilq {
-                                    for jr in 1..=n {
-                                        let temp = qd[iq(jr, j)]
-                                            + v[1] * qd[iq(jr, j + 1)]
-                                            + v[2] * qd[iq(jr, j + 2)];
-                                        qd[iq(jr, j)] = qd[iq(jr, j)] - temp * tau;
-                                        qd[iq(jr, j + 1)] = qd[iq(jr, j + 1)] - temp * t2;
-                                        qd[iq(jr, j + 2)] = qd[iq(jr, j + 2)] - temp * t3;
-                                    }
+                                    reflect_cols(qd, ldq_u, iq(1, j), 1, n, v, tau, t2, t3);
                                 }
                                 let mut ilpivt = false;
                                 let mut temp =
@@ -1055,31 +1088,20 @@ fn hgeqz_real<R: RealScalar + Ops>(
                                 v = [one, vs * u1, vs * u2];
                                 t2 = tau * v[1];
                                 t3 = tau * v[2];
-                                for jr in ifrstm..=(j + 3).min(ilast) {
-                                    let temp = hd[ih(jr, j)]
-                                        + v[1] * hd[ih(jr, j + 1)]
-                                        + v[2] * hd[ih(jr, j + 2)];
-                                    hd[ih(jr, j)] = hd[ih(jr, j)] - temp * tau;
-                                    hd[ih(jr, j + 1)] = hd[ih(jr, j + 1)] - temp * t2;
-                                    hd[ih(jr, j + 2)] = hd[ih(jr, j + 2)] - temp * t3;
-                                }
-                                for jr in ifrstm..=j + 2 {
-                                    let temp = td[it(jr, j)]
-                                        + v[1] * td[it(jr, j + 1)]
-                                        + v[2] * td[it(jr, j + 2)];
-                                    td[it(jr, j)] = td[it(jr, j)] - temp * tau;
-                                    td[it(jr, j + 1)] = td[it(jr, j + 1)] - temp * t2;
-                                    td[it(jr, j + 2)] = td[it(jr, j + 2)] - temp * t3;
-                                }
+                                reflect_cols(
+                                    hd,
+                                    ldh_u,
+                                    ih(1, j),
+                                    ifrstm,
+                                    (j + 3).min(ilast),
+                                    v,
+                                    tau,
+                                    t2,
+                                    t3,
+                                );
+                                reflect_cols(td, ldt_u, it(1, j), ifrstm, j + 2, v, tau, t2, t3);
                                 if ilz {
-                                    for jr in 1..=n {
-                                        let temp = zd[iz(jr, j)]
-                                            + v[1] * zd[iz(jr, j + 1)]
-                                            + v[2] * zd[iz(jr, j + 2)];
-                                        zd[iz(jr, j)] = zd[iz(jr, j)] - temp * tau;
-                                        zd[iz(jr, j + 1)] = zd[iz(jr, j + 1)] - temp * t2;
-                                        zd[iz(jr, j + 2)] = zd[iz(jr, j + 2)] - temp * t3;
-                                    }
+                                    reflect_cols(zd, ldz_u, iz(1, j), 1, n, v, tau, t2, t3);
                                 }
                                 td[it(j + 1, j)] = zero;
                                 td[it(j + 2, j)] = zero;

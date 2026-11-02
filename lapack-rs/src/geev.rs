@@ -383,7 +383,8 @@ fn geev_r<R: RealScalar>(
     // Reduce to upper Hessenberg form (Workspace: need 3*N, prefer 2*N+N*NB)
     let itau = ibal + nu;
     let mut iwrk = itau + nu;
-    let ldwk = |iwrk: usize| (lwork as usize - iwrk).max(1);
+    // every callee's blocking stops depending on the workspace length well below 300 n + 4160
+    let ldwk = |iwrk: usize| (lwork as usize - iwrk).max(1).min(300 * nu + 4160);
     {
         let mut tau = wget(work, itau, nu);
         let mut wk = wget(work, iwrk, ldwk(iwrk));
@@ -904,7 +905,8 @@ fn geev_c<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScala
     // Reduce to upper Hessenberg form
     let itau = 0usize;
     let mut iwrk = itau + nu;
-    let ldwk = |iwrk: usize| (lwork as usize - iwrk).max(1);
+    // every callee's blocking stops depending on the workspace length well below 300 n + 4160
+    let ldwk = |iwrk: usize| (lwork as usize - iwrk).max(1).min(300 * nu + 4160);
     {
         let mut tau = wget(work, itau, nu);
         let mut wk = wget(work, iwrk, ldwk(iwrk));

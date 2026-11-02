@@ -221,7 +221,7 @@ macro_rules! ggev_real {
                 put_block(b.get_data_mut(), offb, ldbu, iu, iu, &bb);
             }
             // WORK(ITAU:) is the scratch of hgeqz / tgevc
-            let wlen = (lwork as usize) - itau;
+            let wlen = ((lwork as usize) - itau).min(300 * (n.max(0) as usize) + 4160);
             let mut wwin = FortranArray::new(&work.get_data()[itau..itau + wlen], &[wlen]);
             let job = if ilv { SchurJob::Schur } else { SchurJob::Eigenvalues };
             let ierr = $hgeqz(job, cq, cz, n, ilo, ihi, a, lda, b, ldb, alphar, alphai, beta, vl, ldvl, vr, ldvr, &mut wwin)?;
@@ -476,7 +476,7 @@ macro_rules! ggev_cplx {
                 put_block(a.get_data_mut(), offa, ldau, iu, iu, &ab);
                 put_block(b.get_data_mut(), offb, ldbu, iu, iu, &bb);
             }
-            let wlen = lwork as usize - itau;
+            let wlen = (lwork as usize - itau).min(300 * (n.max(0) as usize) + 4160);
             let mut wwin = FortranArray::new(&work.get_data()[itau..itau + wlen], &[wlen]);
             let mut rwrk = FortranArray::new(&vec![zero; 6 * nu], &[6 * nu]);
             let job = if ilv { SchurJob::Schur } else { SchurJob::Eigenvalues };

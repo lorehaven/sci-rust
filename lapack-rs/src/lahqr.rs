@@ -428,27 +428,48 @@ pub(crate) fn lahqr<R: RealScalar>(
                     let t3 = t1 * v3;
                     // Apply G from the left to transform the rows of the
                     // matrix in columns K to I2.
-                    for j in k..=i2 {
-                        let sum = hd[ih(k, j)] + v2 * hd[ih(k + 1, j)] + v3 * hd[ih(k + 2, j)];
-                        hd[ih(k, j)] = hd[ih(k, j)] - sum * t1;
-                        hd[ih(k + 1, j)] = hd[ih(k + 1, j)] - sum * t2;
-                        hd[ih(k + 2, j)] = hd[ih(k + 2, j)] - sum * t3;
+                    for col in hd[ih(k, k)..]
+                        .chunks_mut(ldh_u)
+                        .take((i2 - k + 1).max(0) as usize)
+                    {
+                        let sum = col[0] + v2 * col[1] + v3 * col[2];
+                        col[0] = col[0] - sum * t1;
+                        col[1] = col[1] - sum * t2;
+                        col[2] = col[2] - sum * t3;
                     }
                     // Apply G from the right to transform the columns of the
                     // matrix in rows I1 to min(K+3,I).
-                    for j in i1..=(k + 3).min(i) {
-                        let sum = hd[ih(j, k)] + v2 * hd[ih(j, k + 1)] + v3 * hd[ih(j, k + 2)];
-                        hd[ih(j, k)] = hd[ih(j, k)] - sum * t1;
-                        hd[ih(j, k + 1)] = hd[ih(j, k + 1)] - sum * t2;
-                        hd[ih(j, k + 2)] = hd[ih(j, k + 2)] - sum * t3;
+                    {
+                        let (lo, hi) = ((i1 - 1) as usize, (k + 3).min(i).max(i1 - 1) as usize);
+                        let (c0, rest) = hd[ih(1, k)..].split_at_mut(ldh_u);
+                        let (c1, rest) = rest.split_at_mut(ldh_u);
+                        let c2 = &mut rest[..ldh_u];
+                        for ((x0, x1), x2) in c0[lo..hi]
+                            .iter_mut()
+                            .zip(c1[lo..hi].iter_mut())
+                            .zip(c2[lo..hi].iter_mut())
+                        {
+                            let sum = *x0 + v2 * *x1 + v3 * *x2;
+                            *x0 = *x0 - sum * t1;
+                            *x1 = *x1 - sum * t2;
+                            *x2 = *x2 - sum * t3;
+                        }
                     }
                     if wantz {
                         // Accumulate transformations in the matrix Z.
-                        for j in iloz..=ihiz {
-                            let sum = zd[iz(j, k)] + v2 * zd[iz(j, k + 1)] + v3 * zd[iz(j, k + 2)];
-                            zd[iz(j, k)] = zd[iz(j, k)] - sum * t1;
-                            zd[iz(j, k + 1)] = zd[iz(j, k + 1)] - sum * t2;
-                            zd[iz(j, k + 2)] = zd[iz(j, k + 2)] - sum * t3;
+                        let (lo, hi) = ((iloz - 1) as usize, ihiz.max(iloz - 1) as usize);
+                        let (c0, rest) = zd[iz(1, k)..].split_at_mut(ldz_u);
+                        let (c1, rest) = rest.split_at_mut(ldz_u);
+                        let c2 = &mut rest[..ldz_u];
+                        for ((x0, x1), x2) in c0[lo..hi]
+                            .iter_mut()
+                            .zip(c1[lo..hi].iter_mut())
+                            .zip(c2[lo..hi].iter_mut())
+                        {
+                            let sum = *x0 + v2 * *x1 + v3 * *x2;
+                            *x0 = *x0 - sum * t1;
+                            *x1 = *x1 - sum * t2;
+                            *x2 = *x2 - sum * t3;
                         }
                     }
                 } else if nr == 2 {

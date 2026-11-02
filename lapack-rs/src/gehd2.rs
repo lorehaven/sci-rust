@@ -33,11 +33,10 @@ use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
 use crate::gebd2::{Larf1f, Larfg, larfg_strided};
-use crate::helpers::blocks::{block, put_block};
-use crate::larf1f::{clarf1f, dlarf1f, slarf1f, zlarf1f};
+use crate::larf1f::{clarf1f, dlarf1f, larf1f_s, slarf1f, zlarf1f};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
 use crate::larft_lvl2::gather_strided;
-use crate::options::Side;
+use crate::options::{Side, Trans};
 
 macro_rules! gehd2_wrapper {
     ($(#[$doc:meta])* $name:ident, $t:ty, $larfg:ident, $larf1f:ident) => {
@@ -124,7 +123,7 @@ pub(crate) fn gehd2<T: Scalar<Real = R> + Number, R: RealScalar>(
     tau: &mut FortranArray<T>,
     work: &mut FortranArray<T>,
     larfg: Larfg<T>,
-    larf1f: Larf1f<T>,
+    _larf1f: Larf1f<T>,
 ) -> Result<()> {
     check_ilo_ihi(n, ilo, ihi)?;
     if lda < 1.max(n) {
@@ -156,26 +155,41 @@ pub(crate) fn gehd2<T: Scalar<Real = R> + Number, R: RealScalar>(
         tau_data[(i - 1) as usize] = t;
 
         let v = gather_strided(a_data, idx(i + 1, i), (ihi - i) as usize, 1);
+        let trans = if size_of::<T>() == size_of::<R>() {
+            Trans::Transpose
+        } else {
+            Trans::ConjugateTranspose
+        };
         // Apply H(i) to A(1:ihi, i+1:ihi) from the right.
-        let (rows, cols) = (ihi as usize, (ihi - i) as usize);
-        let mut c = block(a_data, idx(1, i + 1), ld, rows, cols);
-        larf1f(Side::Right, ihi, ihi - i, &v, 1, t, &mut c, ihi, work)?;
-        put_block(a_data, idx(1, i + 1), ld, rows, cols, &c);
+        larf1f_s(
+            Side::Right,
+            ihi,
+            ihi - i,
+            v.get_data(),
+            0,
+            1,
+            t,
+            a_data,
+            idx(1, i + 1),
+            lda,
+            work.get_data_mut(),
+            trans,
+        )?;
         // Apply H(i)ᴴ to A(i+1:ihi, i+1:n) from the left.
-        let (rows, cols) = ((ihi - i) as usize, (n - i) as usize);
-        let mut c = block(a_data, idx(i + 1, i + 1), ld, rows, cols);
-        larf1f(
+        larf1f_s(
             Side::Left,
             ihi - i,
             n - i,
-            &v,
+            v.get_data(),
+            0,
             1,
             t.conjugate(),
-            &mut c,
-            ihi - i,
-            work,
+            a_data,
+            idx(i + 1, i + 1),
+            lda,
+            work.get_data_mut(),
+            trans,
         )?;
-        put_block(a_data, idx(i + 1, i + 1), ld, rows, cols, &c);
     }
     Ok(())
 }

@@ -316,7 +316,6 @@ pub(crate) fn tprfb<T: Scalar + Number>(
             (b, 0, ldb),
         );
         {
-            let wc: Vec<T> = work.to_vec();
             g(
                 nt,
                 nt,
@@ -325,7 +324,7 @@ pub(crate) fn tprfb<T: Scalar + Number>(
                 k - l,
                 mone,
                 (v, iv(mp, kp), ldv),
-                (&wc, iw(kp, 1), ldw),
+                (&*work, iw(kp, 1), ldw),
                 one,
                 (b, ib(mp, 1), ldb),
             );

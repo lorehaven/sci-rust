@@ -782,7 +782,8 @@ macro_rules! laqz_cplx {
                 };
                 let mut alf = FortranArray::new(&alpha[..nu.max(1)], &[nu.max(1)]);
                 let mut bef = FortranArray::new(&beta[..nu.max(1)], &[nu.max(1)]);
-                let mut wf = FortranArray::new(&work[..work.len().max(1)], &[work.len().max(1)]);
+                let wl = nu.max(1).min(work.len().max(1));
+                let mut wf = FortranArray::new(&work[..wl], &[wl]);
                 let mut rw = FortranArray::new(&vec![0.0 as R; nu.max(1)], &[nu.max(1)]);
                 let ldq1 = if cq != Compz::NoVectors { nu.max(1) } else { 1 };
                 let ldz1 = if cz != Compz::NoVectors { nu.max(1) } else { 1 };
@@ -821,7 +822,7 @@ macro_rules! laqz_cplx {
                 }
                 alpha[..nu].copy_from_slice(&alf.get_data()[..nu]);
                 beta[..nu].copy_from_slice(&bef.get_data()[..nu]);
-                work.copy_from_slice(&wf.get_data()[..work.len()]);
+                work[..wl].copy_from_slice(&wf.get_data()[..wl]);
                 info
             }
 

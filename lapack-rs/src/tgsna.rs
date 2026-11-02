@@ -297,13 +297,14 @@ macro_rules! tgsna_real {
                             let tl = w.len() - 2 * n2sq - 1;
                             let mut tw = FortranArray::new(&w[2 * n2sq + 1..], &[tl.max(1)]);
                             let mut scale = zero;
-                            let mut iw = FortranArray::new(iwork.get_data(), &[iwork.get_data().len()]);
+                            let il_ = (n1 + n2 + 8).min(iwork.get_data().len()).max(1);
+                            let mut iw = FortranArray::new(&iwork.get_data()[..il_], &[il_]);
                             let _ierr = $tgsyl(
                                 Trans::NoTranspose, DIFDRI, n2 as i32, n1 as i32, &a22, n2.max(1) as i32, &a11, n1 as i32, &mut c_,
                                 n2.max(1) as i32, &d22, n2.max(1) as i32, &e11, n1 as i32, &mut f_, n2.max(1) as i32, &mut scale,
                                 &mut dif.get_data_mut()[ks - 1], &mut tw, &mut iw,
                             )?;
-                            iwork.get_data_mut().copy_from_slice(iw.get_data());
+                            iwork.get_data_mut()[..il_].copy_from_slice(iw.get_data());
                             if pair {
                                 let d0 = dif.get_data()[ks - 1];
                                 dif.get_data_mut()[ks - 1] = (one.max(alprqt) * d0).min(cond);
@@ -463,13 +464,14 @@ macro_rules! tgsna_cplx {
                             let mut f_ = block(w, n2sq + n1, nu, n2, n1);
                             let mut tw = FortranArray::new(&[czero], &[1]);
                             let mut scale = zero;
-                            let mut iw = FortranArray::new(iwork.get_data(), &[iwork.get_data().len()]);
+                            let il_ = (n1 + n2 + 8).min(iwork.get_data().len()).max(1);
+                            let mut iw = FortranArray::new(&iwork.get_data()[..il_], &[il_]);
                             let _ierr = $tgsyl(
                                 Trans::NoTranspose, 3, n2 as i32, n1 as i32, &a22, n2.max(1) as i32, &a11, n1 as i32, &mut c_,
                                 n2.max(1) as i32, &d22, n2.max(1) as i32, &e11, n1 as i32, &mut f_, n2.max(1) as i32, &mut scale,
                                 &mut dif.get_data_mut()[ks - 1], &mut tw, &mut iw,
                             )?;
-                            iwork.get_data_mut().copy_from_slice(iw.get_data());
+                            iwork.get_data_mut()[..il_].copy_from_slice(iw.get_data());
                         }
                     }
                 }

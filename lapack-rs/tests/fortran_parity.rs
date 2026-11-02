@@ -85141,7 +85141,8 @@ macro_rules! check_laqz0_real {
                         // workspace query on the reference
                         let mut wq = [zero];
                         let (mut info_f, neg1, rec) = (0i32, -1i32, 0i32);
-                        let mut dummy = vec![zero; 1];
+                        // the reference's query still touches the arrays it is handed
+                        let mut dummy = vec![zero; ld.max(1) * n.max(1) + 16];
                         unsafe {
                             $fort(
                                 &(ws_c as i8),
@@ -85350,7 +85351,7 @@ macro_rules! check_laqz0_cplx {
                         let mut wq = [zero];
                         let (neg1, rec) = (-1i32, 0i32);
                         let mut info_f = 0i32;
-                        let mut dummy = vec![zero; 1];
+                        let mut dummy = vec![zero; ld.max(1) * n.max(1) + 16];
                         let mut rdummy = vec![<$r as Elem>::from_f64(0.0); n.max(1)];
                         unsafe {
                             $fort(

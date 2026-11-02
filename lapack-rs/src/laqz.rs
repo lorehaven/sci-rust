@@ -1086,7 +1086,9 @@ macro_rules! laqz_real {
                 let mut arf = FortranArray::new(&alphar[..nu.max(1)], &[nu.max(1)]);
                 let mut aif = FortranArray::new(&alphai[..nu.max(1)], &[nu.max(1)]);
                 let mut bef = FortranArray::new(&beta[..nu.max(1)], &[nu.max(1)]);
-                let mut wf = FortranArray::new(&work[..work.len().max(1)], &[work.len().max(1)]);
+                // HGEQZ only needs N entries of workspace (and reports the optimum in the first)
+                let wl = nu.max(1).min(work.len().max(1));
+                let mut wf = FortranArray::new(&work[..wl], &[wl]);
                 let ldq1 = if cq != Compz::NoVectors { nu.max(1) } else { 1 };
                 let ldz1 = if cz != Compz::NoVectors { nu.max(1) } else { 1 };
                 let info = $hgeqz(
@@ -1125,7 +1127,7 @@ macro_rules! laqz_real {
                 alphar[..nu].copy_from_slice(&arf.get_data()[..nu]);
                 alphai[..nu].copy_from_slice(&aif.get_data()[..nu]);
                 beta[..nu].copy_from_slice(&bef.get_data()[..nu]);
-                work.copy_from_slice(&wf.get_data()[..work.len()]);
+                work[..wl].copy_from_slice(&wf.get_data()[..wl]);
                 info
             }
 

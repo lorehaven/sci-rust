@@ -215,7 +215,7 @@ macro_rules! gges_real {
             let cq = if ilvsl { Compz::Update } else { Compz::NoVectors };
             let cz = if ilvsr { Compz::Update } else { Compz::NoVectors };
             $gghrd(cq, cz, n, ilo, ihi, a, lda, b, ldb, vsl, ldvsl, vsr, ldvsr)?;
-            let wlen = (lwork as usize) - itau;
+            let wlen = ((lwork as usize) - itau).min(300 * (n.max(0) as usize) + 4160);
             let mut wwin = FortranArray::new(&work.get_data()[itau..itau + wlen], &[wlen]);
             let ierr = $hgeqz(SchurJob::Schur, cq, cz, n, ilo, ihi, a, lda, b, ldb, alphar, alphai, beta, vsl, ldvsl, vsr, ldvsr, &mut wwin)?;
             let mut info = 0;
@@ -498,7 +498,7 @@ macro_rules! gges_cplx {
             let cq = if ilvsl { Compz::Update } else { Compz::NoVectors };
             let cz = if ilvsr { Compz::Update } else { Compz::NoVectors };
             $gghrd(cq, cz, n, ilo, ihi, a, lda, b, ldb, vsl, ldvsl, vsr, ldvsr)?;
-            let wlen = lwork as usize - itau;
+            let wlen = (lwork as usize - itau).min(300 * (n.max(0) as usize) + 4160);
             let mut wwin = FortranArray::new(&work.get_data()[itau..itau + wlen], &[wlen]);
             let mut rwrk = FortranArray::new(&vec![zero; 6 * nu], &[6 * nu]);
             let ierr = $hgeqz(SchurJob::Schur, cq, cz, n, ilo, ihi, a, lda, b, ldb, alpha, beta, vsl, ldvsl, vsr, ldvsr, &mut wwin, &mut rwrk)?;

@@ -260,7 +260,8 @@ macro_rules! ggevx_real {
                 put_block(b.get_data_mut(), offb, ldbu, iu, iu, &bb);
             }
             // the reference hands hgeqz/tgevc the whole of WORK
-            let mut wwin = FortranArray::new(work.get_data(), &[lwork as usize]);
+            let wl_ = (lwork as usize).min(8 * (n.max(0) as usize) + 16).max(1);
+            let mut wwin = FortranArray::new(&work.get_data()[..wl_], &[wl_]);
             let job = if full { SchurJob::Schur } else { SchurJob::Eigenvalues };
             let ierr = $hgeqz(job, cq, cz, n, ilo, ihi, a, lda, b, ldb, alphar, alphai, beta, vl, ldvl, vr, ldvr, &mut wwin)?;
             let mut ok = true;
@@ -541,7 +542,8 @@ macro_rules! ggevx_cplx {
                 put_block(a.get_data_mut(), offa, ldau, iu, iu, &ab);
                 put_block(b.get_data_mut(), offb, ldbu, iu, iu, &bb);
             }
-            let mut wwin = FortranArray::new(work.get_data(), &[lwork as usize]);
+            let wl_ = (lwork as usize).min(8 * (n.max(0) as usize) + 16).max(1);
+            let mut wwin = FortranArray::new(&work.get_data()[..wl_], &[wl_]);
             let mut rwrk = FortranArray::new(&vec![zero; rwork.get_data().len().max(6 * nu)], &[rwork.get_data().len().max(6 * nu)]);
             let job = if full { SchurJob::Schur } else { SchurJob::Eigenvalues };
             let ierr = $hgeqz(job, cq, cz, n, ilo, ihi, a, lda, b, ldb, alpha, beta, vl, ldvl, vr, ldvr, &mut wwin, &mut rwrk)?;

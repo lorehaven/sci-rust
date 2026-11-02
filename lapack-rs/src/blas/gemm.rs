@@ -216,11 +216,6 @@ pub(crate) fn gemm<N: Number + Scalar>(
         return Ok(());
     }
 
-    // Conjugation folded into the operand access, exactly as the reference's
-    // CONJG does. For real element types both closures are the identity, so
-    // this generic kernel reduces to the real reference bit for bit.
-    let cb = |v: N| if conjb { v.conjugate() } else { v };
-
     if notb {
         if nota {
             // C := alpha*A*B + beta*C. Columns of C and A are contiguous, so the
@@ -313,24 +308,7 @@ pub(crate) fn gemm<N: Number + Scalar>(
     } else if nota {
         // C := alpha*A*op(B) + beta*C. Columns of C and A are contiguous, so
         // the update is an element-wise AXPY.
-        let (mu, ldau, ldcu) = (
-            m.unsigned_abs() as usize,
-            lda.unsigned_abs() as usize,
-            ldc.unsigned_abs() as usize,
-        );
-        for j in 1..=n {
-            scale_column(c, m, j, beta);
-            let ju = (j - 1).unsigned_abs() as usize;
-            for l in 1..=k {
-                let temp = alpha * cb(b[(j, l)]);
-                let lu = (l - 1).unsigned_abs() as usize;
-                let a_col = &a.get_data()[lu * ldau..][..mu];
-                let c_col = &mut c.get_data_mut()[ju * ldcu..][..mu];
-                for (ci, &ail) in c_col.iter_mut().zip(a_col) {
-                    *ci += temp * ail;
-                }
-            }
-        }
+        gemm_n_op(a, b, c, (m, n, k), alpha, beta, (lda, ldc), conjb);
     } else {
         // C := alpha*op(A)*op(B) + beta*C. B is read along a row (see `dots`).
         let (mu, ku) = (m.unsigned_abs() as usize, k.unsigned_abs() as usize);
@@ -358,6 +336,66 @@ pub(crate) fn gemm<N: Number + Scalar>(
     }
 
     Ok(())
+}
+
+/// `C := alpha*A*op(B) + beta*C`, four values of `l` per pass over a column of `C`.
+#[inline(never)]
+fn gemm_n_op<N: Number + Scalar>(
+    a: &MatRef<'_, N>,
+    b: &MatRef<'_, N>,
+    c: &mut MatMut<'_, N>,
+    (m, n, k): (i32, i32, i32),
+    alpha: N,
+    beta: N,
+    (lda, ldc): (i32, i32),
+    conjb: bool,
+) {
+    let cb = |v: N| if conjb { v.conjugate() } else { v };
+    let (mu, ldau, ldcu) = (
+        m.unsigned_abs() as usize,
+        lda.unsigned_abs() as usize,
+        ldc.unsigned_abs() as usize,
+    );
+    for j in 1..=n {
+        scale_column(c, m, j, beta);
+        let ju = (j - 1).unsigned_abs() as usize;
+        // Four values of `l` per pass over the column, as in the `A*B` form above.
+        let mut l = 1;
+        while l + 3 <= k {
+            let temps = [
+                alpha * cb(b[(j, l)]),
+                alpha * cb(b[(j, l + 1)]),
+                alpha * cb(b[(j, l + 2)]),
+                alpha * cb(b[(j, l + 3)]),
+            ];
+            let lu = (l - 1).unsigned_abs() as usize;
+            let a_data = a.get_data();
+            let a0 = &a_data[lu * ldau..][..mu];
+            let a1 = &a_data[(lu + 1) * ldau..][..mu];
+            let a2 = &a_data[(lu + 2) * ldau..][..mu];
+            let a3 = &a_data[(lu + 3) * ldau..][..mu];
+            let c_col = &mut c.get_data_mut()[ju * ldcu..][..mu];
+            for i in 0..mu {
+                let mut x = c_col[i];
+                x += temps[0] * a0[i];
+                x += temps[1] * a1[i];
+                x += temps[2] * a2[i];
+                x += temps[3] * a3[i];
+                c_col[i] = x;
+            }
+            l += 4;
+        }
+        while l <= k {
+            let temp = alpha * cb(b[(j, l)]);
+            let lu = (l - 1).unsigned_abs() as usize;
+            let a_col = &a.get_data()[lu * ldau..][..mu];
+            let c_col = &mut c.get_data_mut()[ju * ldcu..][..mu];
+            for (ci, &ail) in c_col.iter_mut().zip(a_col) {
+                *ci += temp * ail;
+            }
+            l += 1;
+        }
+    }
 }
 
 /// Applies the `beta` pre-scaling to column `j` of `C`, matching the

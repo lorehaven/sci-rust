@@ -297,20 +297,41 @@ where
     }
     let sclfac = R::from(10.0).unwrap();
     let basl = sclfac.log10();
-    for i in ilo..=ihi {
-        for j in ilo..=ihi {
-            let ta = if a[ix(i, j, ldau)] == tz {
+    // Column by column: every accumulator `work(4, i)` and `work(5, j)` still receives its terms in
+    // the reference's order (`j` ascending for a row, `i` ascending for a column).
+    for j in ilo..=ihi {
+        let (acol, bcol) = (&a[ix(ilo, j, ldau)..][..nr], &b[ix(ilo, j, ldbu)..][..nr]);
+        let mut w5 = work[wo(5, j)];
+        for (k, (&av, &bv)) in acol.iter().zip(bcol).enumerate() {
+            let ta = if av == tz {
                 zero
             } else {
-                a[ix(i, j, ldau)].abs1().log10() / basl
+                av.abs1().log10() / basl
             };
-            let tb = if b[ix(i, j, ldbu)] == tz {
+            let tb = if bv == tz {
                 zero
             } else {
-                b[ix(i, j, ldbu)].abs1().log10() / basl
+                bv.abs1().log10() / basl
             };
-            work[wo(4, i)] = work[wo(4, i)] - ta - tb;
-            work[wo(5, j)] = work[wo(5, j)] - ta - tb;
+            let w4 = &mut work[wo(4, ilo + k)];
+            *w4 = *w4 - ta - tb;
+            w5 = w5 - ta - tb;
+        }
+        work[wo(5, j)] = w5;
+    }
+    // How many of A(i,j) and B(i,j) are non-zero: fixed through the iterations, so counted once
+    // (row-major for the row sums, column-major for the column sums).
+    let mut cnt_row = vec![0u8; nr * nr];
+    let mut cnt_col = vec![0u8; nr * nr];
+    let mut kount_row = vec![0i32; nr];
+    let mut kount_col = vec![0i32; nr];
+    for j in ilo..=ihi {
+        for i in ilo..=ihi {
+            let c = u8::from(a[ix(i, j, ldau)] != tz) + u8::from(b[ix(i, j, ldbu)] != tz);
+            cnt_row[(i - ilo) * nr + (j - ilo)] = c;
+            cnt_col[(j - ilo) * nr + (i - ilo)] = c;
+            kount_row[i - ilo] += i32::from(c);
+            kount_col[j - ilo] += i32::from(c);
         }
     }
     let coef = one / R::from(2 * nr).unwrap();
@@ -348,34 +369,32 @@ where
             work[wo(1, i)] = work[wo(1, i)] + t;
         }
         for i in ilo..=ihi {
-            let mut kount = 0;
+            let row = &cnt_row[(i - ilo) * nr..][..nr];
+            let w0 = &work[wo(0, ilo)..][..nr];
             let mut sum = zero;
-            for j in ilo..=ihi {
-                if a[ix(i, j, ldau)] != tz {
-                    kount += 1;
-                    sum = sum + work[wo(0, j)];
+            for (&c, &wj) in row.iter().zip(w0) {
+                if c >= 1 {
+                    sum = sum + wj;
                 }
-                if b[ix(i, j, ldbu)] != tz {
-                    kount += 1;
-                    sum = sum + work[wo(0, j)];
+                if c == 2 {
+                    sum = sum + wj;
                 }
             }
-            work[wo(2, i)] = R::from(kount).unwrap() * work[wo(1, i)] + sum;
+            work[wo(2, i)] = R::from(kount_row[i - ilo]).unwrap() * work[wo(1, i)] + sum;
         }
         for j in ilo..=ihi {
-            let mut kount = 0;
+            let col = &cnt_col[(j - ilo) * nr..][..nr];
+            let w1 = &work[wo(1, ilo)..][..nr];
             let mut sum = zero;
-            for i in ilo..=ihi {
-                if a[ix(i, j, ldau)] != tz {
-                    kount += 1;
-                    sum = sum + work[wo(1, i)];
+            for (&c, &wi) in col.iter().zip(w1) {
+                if c >= 1 {
+                    sum = sum + wi;
                 }
-                if b[ix(i, j, ldbu)] != tz {
-                    kount += 1;
-                    sum = sum + work[wo(1, i)];
+                if c == 2 {
+                    sum = sum + wi;
                 }
             }
-            work[wo(3, j)] = R::from(kount).unwrap() * work[wo(0, j)] + sum;
+            work[wo(3, j)] = R::from(kount_col[j - ilo]).unwrap() * work[wo(0, j)] + sum;
         }
         let sum = dot(work, wo(1, ilo), wo(2, ilo), nr) + dot(work, wo(0, ilo), wo(3, ilo), nr);
         let alpha = gamma / sum;
@@ -407,13 +426,15 @@ where
     let sfmax = one / sfmin;
     let lsfmin = fint(sfmin.log10() / basl + one);
     let lsfmax = fint(sfmax.log10() / basl);
-    let iamax_row = |m: &[T], ld: usize, i: usize| -> R {
-        let v: Vec<T> = (ilo..=nu).map(|c| m[ix(i, c, ld)]).collect();
-        m[ix(i, T::iamax(&v) + ilo - 1, ld)].modulus()
+    let mut rowbuf: Vec<T> = Vec::with_capacity(nu);
+    let mut iamax_row = |m: &[T], ld: usize, i: usize| -> R {
+        rowbuf.clear();
+        rowbuf.extend((ilo..=nu).map(|c| m[ix(i, c, ld)]));
+        m[ix(i, T::iamax(&rowbuf) + ilo - 1, ld)].modulus()
     };
     let iamax_col = |m: &[T], ld: usize, c: usize| -> R {
-        let v: Vec<T> = (1..=ihi).map(|r| m[ix(r, c, ld)]).collect();
-        m[ix(T::iamax(&v), c, ld)].modulus()
+        let col = &m[ix(1, c, ld)..][..ihi];
+        m[ix(T::iamax(col), c, ld)].modulus()
     };
     let clamp = |x: R, hi: i32| -> i32 {
         let ir = fint(x + half.copysign(x));

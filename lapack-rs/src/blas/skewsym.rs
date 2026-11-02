@@ -139,6 +139,29 @@ macro_rules! skewsym_impl {
             }
             let (kx, ky) = (start_index(n, incx), start_index(n, incy));
             let upper = uplo == Uplo::Upper;
+            if incx == 1 && incy == 1 {
+                // Unit strides: the updated part of column j of A and the matching parts of x and y
+                // are contiguous, so the update runs over three slices.
+                let ld = a.get_shape()[0];
+                let (xd, yd) = (x.get_data(), y.get_data());
+                let ad = a.get_data_mut();
+                for j in 0..n.unsigned_abs() as usize {
+                    if xd[j] != zero || yd[j] != zero {
+                        let temp1 = alpha * yd[j];
+                        let temp2 = alpha * xd[j];
+                        let (lo, hi) = if upper {
+                            (0, j)
+                        } else {
+                            (j + 1, n.unsigned_abs() as usize)
+                        };
+                        let col = &mut ad[j * ld + lo..j * ld + hi];
+                        for ((aij, &xi), &yi) in col.iter_mut().zip(&xd[lo..hi]).zip(&yd[lo..hi]) {
+                            *aij = *aij - xi * temp1 + yi * temp2;
+                        }
+                    }
+                }
+                return Ok(());
+            }
             let (mut jx, mut jy) = (kx, ky);
             for j in 1..=n {
                 if x[jx] != zero || y[jy] != zero {

@@ -61,7 +61,7 @@ use crate::blas::gemv::{dgemv, sgemv};
 use crate::blas::ger::ger_s;
 use crate::blas::iamax::{idamax, isamax};
 use crate::blas::nrm2::{dnrm2, snrm2};
-use crate::blas::rot::{csrot, drot, srot, zdrot};
+use crate::blas::rot::{csrot, drot, rot_cells, srot, zdrot};
 use crate::blas::scal::{csscal, dscal, sscal, zdscal};
 use crate::blas::symv::symv;
 use crate::blas::syr2::syr2;
@@ -220,46 +220,17 @@ pub fn slals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w2_ = swin(
-                        b,
+                    let (xo_, yo_) = (
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                    );
-                    let w2_o = w2_.clone();
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ = swin(
-                        b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
                     );
-                    let w4_o = w4_.clone();
-                    srot(
+                    rot_cells(
                         nrhs,
-                        &mut w2_,
-                        i32::signum(ldb),
-                        &mut w4_,
-                        i32::signum(ldb),
+                        std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                        (xo_, i32::abs(ldb)),
+                        (yo_, i32::abs(ldb)),
                         givnum[(i, 2_i32)],
                         givnum[(i, 1_i32)],
-                    );
-                    sput_(
-                        b,
-                        (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w2_,
-                        &w2_o,
-                    );
-                    sput_(
-                        b,
-                        (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -629,46 +600,17 @@ pub fn slals0(
                 );
             }
             {
-                let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w2_ = swin(
-                    bx,
+                let (xo_, yo_) = (
                     (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
-                );
-                let w2_o = w2_.clone();
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w4_ = swin(
-                    bx,
                     (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
                 );
-                let w4_o = w4_.clone();
-                srot(
+                rot_cells(
                     nrhs,
-                    &mut w2_,
-                    i32::signum(ldbx),
-                    &mut w4_,
-                    i32::signum(ldbx),
+                    std::cell::Cell::from_mut(bx.get_data_mut()).as_slice_of_cells(),
+                    (xo_, i32::abs(ldbx)),
+                    (yo_, i32::abs(ldbx)),
                     c,
                     s,
-                );
-                sput_(
-                    bx,
-                    (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
-                    &w2_,
-                    &w2_o,
-                );
-                sput_(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
-                    &w4_,
-                    &w4_o,
                 );
             }
         }
@@ -803,46 +745,17 @@ pub fn slals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w2_ = swin(
-                        b,
+                    let (xo_, yo_) = (
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                    );
-                    let w2_o = w2_.clone();
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ = swin(
-                        b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
                     );
-                    let w4_o = w4_.clone();
-                    srot(
+                    rot_cells(
                         nrhs,
-                        &mut w2_,
-                        i32::signum(ldb),
-                        &mut w4_,
-                        i32::signum(ldb),
+                        std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                        (xo_, i32::abs(ldb)),
+                        (yo_, i32::abs(ldb)),
                         givnum[(i, 2_i32)],
                         -(givnum[(i, 1_i32)]),
-                    );
-                    sput_(
-                        b,
-                        (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w2_,
-                        &w2_o,
-                    );
-                    sput_(
-                        b,
-                        (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -954,46 +867,17 @@ pub fn dlals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w2_ = swin(
-                        b,
+                    let (xo_, yo_) = (
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                    );
-                    let w2_o = w2_.clone();
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ = swin(
-                        b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
                     );
-                    let w4_o = w4_.clone();
-                    drot(
+                    rot_cells(
                         nrhs,
-                        &mut w2_,
-                        i32::signum(ldb),
-                        &mut w4_,
-                        i32::signum(ldb),
+                        std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                        (xo_, i32::abs(ldb)),
+                        (yo_, i32::abs(ldb)),
                         givnum[(i, 2_i32)],
                         givnum[(i, 1_i32)],
-                    );
-                    sput_(
-                        b,
-                        (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w2_,
-                        &w2_o,
-                    );
-                    sput_(
-                        b,
-                        (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -1363,46 +1247,17 @@ pub fn dlals0(
                 );
             }
             {
-                let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w2_ = swin(
-                    bx,
+                let (xo_, yo_) = (
                     (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
-                );
-                let w2_o = w2_.clone();
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w4_ = swin(
-                    bx,
                     (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
                 );
-                let w4_o = w4_.clone();
-                drot(
+                rot_cells(
                     nrhs,
-                    &mut w2_,
-                    i32::signum(ldbx),
-                    &mut w4_,
-                    i32::signum(ldbx),
+                    std::cell::Cell::from_mut(bx.get_data_mut()).as_slice_of_cells(),
+                    (xo_, i32::abs(ldbx)),
+                    (yo_, i32::abs(ldbx)),
                     c,
                     s,
-                );
-                sput_(
-                    bx,
-                    (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
-                    &w2_,
-                    &w2_o,
-                );
-                sput_(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
-                    &w4_,
-                    &w4_o,
                 );
             }
         }
@@ -1537,46 +1392,17 @@ pub fn dlals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w2_ = swin(
-                        b,
+                    let (xo_, yo_) = (
                         (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                    );
-                    let w2_o = w2_.clone();
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ = swin(
-                        b,
                         (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
                     );
-                    let w4_o = w4_.clone();
-                    drot(
+                    rot_cells(
                         nrhs,
-                        &mut w2_,
-                        i32::signum(ldb),
-                        &mut w4_,
-                        i32::signum(ldb),
+                        std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                        (xo_, i32::abs(ldb)),
+                        (yo_, i32::abs(ldb)),
                         givnum[(i, 2_i32)],
                         -(givnum[(i, 1_i32)]),
-                    );
-                    sput_(
-                        b,
-                        (givcol[(i, 2_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w2_,
-                        &w2_o,
-                    );
-                    sput_(
-                        b,
-                        (givcol[(i, 1_i32)] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -7899,34 +7725,17 @@ pub fn slalsd(
                 d[(i + 1)] = (cs * d[(i + 1)]);
                 if (nrhs == 1) {
                     {
-                        let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            b,
+                        let (xo_, yo_) = (
                             (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(
-                            b,
                             ((i + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
                         );
-                        let w4_o = w4_.clone();
-                        srot(1, &mut w2_, 1, &mut w4_, 1, cs, sn);
-                        vput_(
-                            b,
-                            (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            b,
-                            ((i + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                            &w4_,
-                            &w4_o,
+                        rot_cells(
+                            1,
+                            std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                            (xo_, 1),
+                            (yo_, 1),
+                            cs,
+                            sn,
                         );
                     }
                 } else {
@@ -7948,34 +7757,17 @@ pub fn slalsd(
                             cs = work[((j * 2) - 1)];
                             sn = work[(j * 2)];
                             {
-                                let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    b,
+                                let (xo_, yo_) = (
                                     (j - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                                let mut w4_ = vwin(
-                                    b,
                                     ((j + 1) - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
                                 );
-                                let w4_o = w4_.clone();
-                                srot(1, &mut w2_, 1, &mut w4_, 1, cs, sn);
-                                vput_(
-                                    b,
-                                    (j - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
-                                );
-                                vput_(
-                                    b,
-                                    ((j + 1) - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                                    &w4_,
-                                    &w4_o,
+                                rot_cells(
+                                    1,
+                                    std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                                    (xo_, 1),
+                                    (yo_, 1),
+                                    cs,
+                                    sn,
                                 );
                             }
                             j += st_;
@@ -9550,34 +9342,17 @@ pub fn dlalsd(
                 d[(i + 1)] = (cs * d[(i + 1)]);
                 if (nrhs == 1) {
                     {
-                        let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            b,
+                        let (xo_, yo_) = (
                             (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(
-                            b,
                             ((i + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
                         );
-                        let w4_o = w4_.clone();
-                        drot(1, &mut w2_, 1, &mut w4_, 1, cs, sn);
-                        vput_(
-                            b,
-                            (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            b,
-                            ((i + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                            &w4_,
-                            &w4_o,
+                        rot_cells(
+                            1,
+                            std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                            (xo_, 1),
+                            (yo_, 1),
+                            cs,
+                            sn,
                         );
                     }
                 } else {
@@ -9599,34 +9374,17 @@ pub fn dlalsd(
                             cs = work[((j * 2) - 1)];
                             sn = work[(j * 2)];
                             {
-                                let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    b,
+                                let (xo_, yo_) = (
                                     (j - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                                let mut w4_ = vwin(
-                                    b,
                                     ((j + 1) - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
                                 );
-                                let w4_o = w4_.clone();
-                                drot(1, &mut w2_, 1, &mut w4_, 1, cs, sn);
-                                vput_(
-                                    b,
-                                    (j - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
-                                );
-                                vput_(
-                                    b,
-                                    ((j + 1) - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                    i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                                    &w4_,
-                                    &w4_o,
+                                rot_cells(
+                                    1,
+                                    std::cell::Cell::from_mut(b.get_data_mut()).as_slice_of_cells(),
+                                    (xo_, 1),
+                                    (yo_, 1),
+                                    cs,
+                                    sn,
                                 );
                             }
                             j += st_;

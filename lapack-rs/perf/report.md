@@ -1,17 +1,17 @@
 # lapack-rs vs reference LAPACK (gfortran -O3)
 
 - routines timed on both sides with agreeing results: **2284** of 2284 cases (no failures)
-- geometric mean of rust/fortran time: **1.20x**, median **1.19x** (below 1 = Rust faster)
+- geometric mean of rust/fortran time: **1.19x**, median **1.19x** (below 1 = Rust faster)
 - of those, 13 get a positive `INFO` from both sides on the generated input (same value, results compared): cgsvj0, cgsvj1, dgsvj1, dlaed1, dlahilb, dlarrb_tgk, sgsvj0, sgsvj1, slaed1, slagts, slahilb, slarrb_tgk, ...
 - 22 calls take under 3 ns, so their ratio mostly measures the timing loop: claqr1, dcabs1, dlaic1, dlapy2, dlaqr1, dlarmm, dlartgp, dlartgs, dlasq5, dlasq6, ...
 
 | band | routines |
 |---|---:|
 | faster | 472 |
-| within 5% | 295 |
-| 1.05-2x | 1351 |
-| 2-4x | 163 |
-| 4-10x | 3 |
+| within 5% | 296 |
+| 1.05-2x | 1359 |
+| 2-4x | 156 |
+| 4-10x | 1 |
 | >10x | 0 |
 
 ## By group
@@ -33,13 +33,13 @@
 | LAPACK SPD packed (pp) | 32 | 1.15x | 1.14x | 0.77x | 1.60x |
 | LAPACK SPD tridiagonal (pt) | 30 | 1.45x | 1.44x | 0.85x | 2.03x |
 | LAPACK SPD/HPD (po) | 52 | 1.25x | 1.30x | 0.50x | 2.91x |
-| LAPACK auxiliary | 730 | 1.09x | 1.12x | 0.07x | 4.21x |
+| LAPACK auxiliary | 730 | 1.09x | 1.12x | 0.07x | 5.14x |
 | LAPACK bidiagonal (bd) | 14 | 1.63x | 1.33x | 0.89x | 3.69x |
 | LAPACK general (ge) | 248 | 1.33x | 1.28x | 0.48x | 3.56x |
-| LAPACK general band (gb) | 48 | 1.67x | 1.64x | 1.04x | 3.67x |
+| LAPACK general band (gb) | 48 | 1.52x | 1.48x | 1.04x | 2.81x |
 | LAPACK general tridiagonal (gt) | 28 | 1.14x | 1.11x | 0.80x | 1.95x |
-| LAPACK generalized (gg) | 64 | 1.54x | 1.46x | 0.87x | 5.22x |
-| LAPACK generalized (pencil) (tg) | 28 | 1.32x | 1.28x | 0.82x | 3.34x |
+| LAPACK generalized (gg) | 64 | 1.49x | 1.41x | 0.87x | 3.04x |
+| LAPACK generalized (pencil) (tg) | 28 | 1.31x | 1.28x | 0.78x | 3.34x |
 | LAPACK orthogonal (or) | 74 | 1.34x | 1.24x | 0.67x | 3.50x |
 | LAPACK orthogonal packed (op) | 4 | 1.41x | 1.42x | 1.12x | 1.80x |
 | LAPACK other | 53 | 1.13x | 1.09x | 0.59x | 2.49x |
@@ -57,31 +57,31 @@
 
 | routine | n | Fortran | Rust | ratio |
 |---|---:|---:|---:|---:|
-| sggsvd3 | 64 | 575.63 µs | 3.01 ms | 5.22x |
-| dggsvd3 | 64 | 763.41 µs | 3.66 ms | 4.79x |
-| zlaqz2 | 128 | 33.21 µs | 139.80 µs | 4.21x |
-| dlaqz3 | 128 | 23.98 µs | 92.20 µs | 3.84x |
+| zlaqz2 | 128 | 32.96 µs | 169.38 µs | 5.14x |
 | dbdsvdmr3 | 128 | 1.60 ms | 5.90 ms | 3.69x |
-| sgbequ | 128 | 829 ns | 3.04 µs | 3.67x |
 | clapmr | 128 | 97 ns | 354 ns | 3.66x |
 | slapmt | 128 | 95 ns | 342 ns | 3.60x |
+| dlaqz3 | 128 | 24.05 µs | 86.15 µs | 3.58x |
 | dgelsy | 64 | 66.92 µs | 238.05 µs | 3.56x |
 | sorcsd2by1 | 128 | 36 ns | 125 ns | 3.50x |
 | dlatmr | 128 | 50.00 µs | 173.28 µs | 3.47x |
 | dlasdt | 128 | 5 ns | 16 ns | 3.40x |
 | zlagtm | 128 | 4 ns | 15 ns | 3.39x |
-| claqz2 | 128 | 22.54 µs | 76.14 µs | 3.38x |
 | slasdt | 128 | 4 ns | 14 ns | 3.36x |
 | stgevc | 64 | 35.77 µs | 119.38 µs | 3.34x |
+| claqz2 | 128 | 22.66 µs | 74.24 µs | 3.28x |
 | dtgevc | 64 | 36.86 µs | 117.90 µs | 3.20x |
 | dlagtm | 128 | 4 ns | 12 ns | 3.19x |
-| clalsd | 128 | 108.55 µs | 345.02 µs | 3.18x |
+| clalsd | 128 | 106.15 µs | 338.34 µs | 3.19x |
 | slapmr | 128 | 113 ns | 351 ns | 3.12x |
+| zlalsd | 128 | 181.40 µs | 564.97 µs | 3.11x |
 | dlapmr | 128 | 114 ns | 354 ns | 3.11x |
 | zlapmr | 128 | 114 ns | 352 ns | 3.09x |
-| sgbequb | 128 | 1.62 µs | 5.00 µs | 3.08x |
 | strevc | 64 | 30.95 µs | 95.14 µs | 3.07x |
-| zlalsd | 128 | 186.11 µs | 568.13 µs | 3.05x |
+| sbdsvdmr3 | 128 | 1.10 ms | 3.34 ms | 3.05x |
+| dtrevc | 64 | 33.31 µs | 101.34 µs | 3.04x |
+| sggsvd3 | 64 | 574.63 µs | 1.74 ms | 3.04x |
+| sgelq | 128 | 112.72 µs | 340.12 µs | 3.02x |
 
 ## Fastest relative to Fortran
 

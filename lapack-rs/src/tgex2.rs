@@ -297,6 +297,39 @@ fn gemm_w<R: RealScalar>(
     } else {
         (n, k)
     };
+    // the blocks are at most 4 x 4: multiply on stack copies, through views
+    if ar * ac <= 16 && br * bc <= 16 && m * n <= 16 {
+        let zero = R::zero();
+        let (mut ab, mut bb, mut cb) = ([zero; 16], [zero; 16], [zero; 16]);
+        for j in 0..ac {
+            ab[j * ar..(j + 1) * ar].copy_from_slice(&a[ao + j * lda..ao + j * lda + ar]);
+        }
+        for j in 0..bc {
+            bb[j * br..(j + 1) * br].copy_from_slice(&b[bo + j * ldb..bo + j * ldb + br]);
+        }
+        for j in 0..n {
+            cb[j * m..(j + 1) * m].copy_from_slice(&c[co + j * ldc..co + j * ldc + m]);
+        }
+        let _ = crate::blas::gemm::gemm(
+            ta,
+            tb,
+            m as i32,
+            n as i32,
+            k as i32,
+            alpha,
+            &MatRef::new(&ab, ar.max(1), ar, ac),
+            ar.max(1) as i32,
+            &MatRef::new(&bb, br.max(1), br, bc),
+            br.max(1) as i32,
+            beta,
+            &mut MatMut::new(&mut cb, m.max(1), m, n),
+            m.max(1) as i32,
+        );
+        for j in 0..n {
+            c[co + j * ldc..co + j * ldc + m].copy_from_slice(&cb[j * m..(j + 1) * m]);
+        }
+        return;
+    }
     let am = block(a, ao, lda, ar, ac);
     let bm = block(b, bo, ldb, br, bc);
     let mut cm = block(c, co, ldc, m, n);

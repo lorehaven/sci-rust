@@ -167,14 +167,20 @@ where
     let radix = <T::Real as num_core::NumCast>::from(2).unwrap();
     let logrdx = radix.ln();
     let pow = |x: T::Real| -> T::Real { radix.powi((x.ln() / logrdx).to_i32().unwrap()) };
-    // 1-based AB(KD+I-J, J)
-    let at = |i: usize, j: usize| ab[(kuu + i - j) + (j - 1) * ld];
     for ri in r.iter_mut().take(mu) {
         *ri = zero;
     }
+    // rows `lo..=hi` of column `j` and where they sit in `ab`
+    let span = |j: usize| {
+        let (lo, hi) = (1.max(j.saturating_sub(kuu)), mu.min(j + klu));
+        (lo, hi, (kuu + lo - j) + (j - 1) * ld)
+    };
     for j in 1..=nu {
-        for i in 1.max(j.saturating_sub(kuu))..=mu.min(j + klu) {
-            r[i - 1] = r[i - 1].max(at(i, j).abs1());
+        let (lo, hi, base) = span(j);
+        if lo <= hi {
+            for (ri, x) in r[lo - 1..hi].iter_mut().zip(&ab[base..=base + hi - lo]) {
+                *ri = ri.max(x.abs1());
+            }
         }
     }
     if radix_scaling {
@@ -207,9 +213,14 @@ where
         *cj = zero;
     }
     for j in 1..=nu {
-        for i in 1.max(j.saturating_sub(kuu))..=mu.min(j + klu) {
-            c[j - 1] = c[j - 1].max(at(i, j).abs1() * r[i - 1]);
+        let (lo, hi, base) = span(j);
+        let mut cj = c[j - 1];
+        if lo <= hi {
+            for (ri, x) in r[lo - 1..hi].iter().zip(&ab[base..=base + hi - lo]) {
+                cj = cj.max(x.abs1() * *ri);
+            }
         }
+        c[j - 1] = cj;
         if radix_scaling && c[j - 1] > zero {
             c[j - 1] = pow(c[j - 1]);
         }

@@ -152,9 +152,8 @@ fn lacn2_real<T: RealScalar + Number>(
     let nf = T::from(n).unwrap();
 
     if *kase == 0 {
-        for i in 1..=n {
-            x[i] = one / nf;
-        }
+        let r = one / nf;
+        x.get_data_mut()[..usize::try_from(n).unwrap_or(0)].fill(r);
         *kase = 1;
         isave[0] = 1;
         return;
@@ -294,9 +293,8 @@ fn lacn2_complex<R: RealScalar>(
     let nf = R::from(n).unwrap();
 
     if *kase == 0 {
-        for i in 1..=n {
-            x[i] = Complex::new(rone / nf, rzero);
-        }
+        let r = Complex::new(rone / nf, rzero);
+        x.get_data_mut()[..usize::try_from(n).unwrap_or(0)].fill(r);
         *kase = 1;
         isave[0] = 1;
         return;

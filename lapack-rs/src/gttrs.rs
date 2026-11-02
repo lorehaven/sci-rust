@@ -114,7 +114,7 @@ pub(crate) const fn itrans(trans: Trans, complex: bool) -> i32 {
 }
 
 /// The solve for each right hand side (`itrans`: 0 = none, 1 = transpose,
-/// 2 = conjugate transpose); the multiple- and single-column forms of the
+/// anything else = conjugate transpose); the multiple- and single-column forms of the
 /// reference perform the same arithmetic, so one loop serves both.
 pub(crate) fn gtts2<T: Scalar + Number>(
     itrans: i32,
@@ -131,7 +131,7 @@ pub(crate) fn gtts2<T: Scalar + Number>(
     if n == 0 || nrhs == 0 {
         return;
     }
-    let cj = |z: T| if itrans == 2 { z.conjugate() } else { z };
+    let cj = |z: T| if itrans == 1 { z } else { z.conjugate() };
     for j in 0..nrhs {
         let col = &mut b[j * ldb..j * ldb + n];
         if itrans == 0 {

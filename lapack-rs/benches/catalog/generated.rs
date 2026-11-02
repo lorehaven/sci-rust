@@ -2741,7 +2741,7 @@ fn case_cgeevx(rn_: &mut Runner) {
         let mut ilo_r = ilo;
         let mut ihi_r = ihi;
         let mut abnrm_r = abnrm;
-        match lapack_rs::geevx::cgeevx(BalanceJob::from_char(balanc as u8 as char).unwrap(), EigJob::from_char(jobvl as u8 as char).unwrap(), EigJob::from_char(jobvr as u8 as char).unwrap(), Sense::from_char(sense as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.w, &mut d.vl, ldvl, &mut d.vr, ldvr, &mut ilo_r, &mut ihi_r, &mut d.scale, &mut abnrm_r, &mut d.rconde, &mut d.rcondv, &mut d.work, &mut d.rwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::geevx::cgeevx(BalanceJob::from_char(balanc as u8 as char).unwrap(), EigJob::from_char(jobvl as u8 as char).unwrap(), EigJob::from_char(jobvr as u8 as char).unwrap(), Sense::from_char(sense as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.w, &mut d.vl, ldvl, &mut d.vr, ldvr, &mut ilo_r, &mut ihi_r, &mut d.scale, &mut abnrm_r, &mut d.rconde, &mut d.rcondv, &mut d.work, &mut d.rwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.vl) + sum_abs(&d.vr) + sum_abs(&d.scale) + sum_abs(&d.rconde) + sum_abs(&d.rcondv) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.vl.get_data()) + sum_abs(d.vr.get_data()) + sum_abs(d.scale.get_data()) + sum_abs(d.rconde.get_data()) + sum_abs(d.rcondv.get_data()) };
@@ -3118,7 +3118,7 @@ fn case_cgelsy(rn_: &mut Runner) {
         info_o
     };
     let rf = |d: &mut R| -> i32 {
-        match lapack_rs::gelsy::cgelsy(m, n, nrhs, &mut d.a, lda, &mut d.b, ldb, &mut d.jpvt, rcond, &mut d.work, &mut d.rwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::gelsy::cgelsy(m, n, nrhs, &mut d.a, lda, &mut d.b, ldb, &mut d.jpvt, rcond, &mut d.work, &mut d.rwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) };
@@ -3393,7 +3393,7 @@ fn case_cgeqp3rk(rn_: &mut Runner) {
         let mut k_r = k;
         let mut maxc2nrmk_r = maxc2nrmk;
         let mut relmaxc2nrmk_r = relmaxc2nrmk;
-        match lapack_rs::geqp3rk::cgeqp3rk(m, n, nrhs, kmax, &mut abstol_r, &mut reltol_r, &mut d.a, lda, &mut k_r, &mut maxc2nrmk_r, &mut relmaxc2nrmk_r, &mut d.jpiv, &mut d.tau, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::geqp3rk::cgeqp3rk(m, n, nrhs, kmax, &mut abstol_r, &mut reltol_r, &mut d.a, lda, &mut k_r, &mut maxc2nrmk_r, &mut relmaxc2nrmk_r, &mut d.jpiv, &mut d.tau, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.tau) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.tau.get_data()) };
@@ -4029,7 +4029,7 @@ fn case_cgesvdx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut ns_r = ns;
-        match lapack_rs::gesvdx::cgesvdx(EigJob::from_char(jobu as u8 as char).unwrap(), EigJob::from_char(jobvt as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), m, n, &mut d.a, lda, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::gesvdx::cgesvdx(EigJob::from_char(jobu as u8 as char).unwrap(), EigJob::from_char(jobvt as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), m, n, &mut d.a, lda, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.s) + sum_abs(&d.u) + sum_abs(&d.vt) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.s.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) };
@@ -5090,7 +5090,7 @@ fn case_cgttrs(rn_: &mut Runner) {
 
 fn case_cgtts2(rn_: &mut Runner) {
     let n_: usize = 128;
-    let itrans: i32 = 128;
+    let itrans: i32 = 0;
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let ldb: i32 = 128;
@@ -5123,13 +5123,13 @@ fn case_chb2st_kernels(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
     let wantz: i32 = 0;
-    let ttype: i32 = 128;
-    let st: i32 = 128;
-    let ed: i32 = 128;
-    let sweep: i32 = 128;
+    let ttype: i32 = 1;
+    let st: i32 = 2;
+    let ed: i32 = 33;
+    let sweep: i32 = 1;
     let n: i32 = 128;
     let nb: i32 = 32;
-    let ib: i32 = 128;
+    let ib: i32 = 32;
     let lda: i32 = 128;
     let ldvt: i32 = 128;
     let a_init = dominant::<Complex<f32>>(128);
@@ -5335,7 +5335,7 @@ fn case_chbevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbev::chbevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbev::chbevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -5382,7 +5382,7 @@ fn case_chbevx_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbev_2stage::chbevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbev_2stage::chbevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -5507,7 +5507,7 @@ fn case_chbgvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbgv::chbgvx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, ka, kb, &mut d.ab, ldab, &mut d.bb, ldbb, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbgv::chbgvx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, ka, kb, &mut d.ab, ldab, &mut d.bb, ldbb, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.bb) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.bb.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -5777,7 +5777,7 @@ fn case_cheevr(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syevr::cheevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syevr::cheevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -5823,7 +5823,7 @@ fn case_cheevr_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syev_2stage::cheevr_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syev_2stage::cheevr_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -5867,7 +5867,7 @@ fn case_cheevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syevx::cheevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syevx::cheevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -5911,7 +5911,7 @@ fn case_cheevx_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syev_2stage::cheevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syev_2stage::cheevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -6121,7 +6121,7 @@ fn case_chegvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sygvx::chegvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.b, ldb, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sygvx::chegvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.b, ldb, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -7416,7 +7416,7 @@ fn case_chpevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::spev::chpevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::spev::chpevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ap) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ap.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -7557,7 +7557,7 @@ fn case_chpgvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::spgv::chpgvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, &mut d.bp, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::spgv::chpgvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, &mut d.bp, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ap) + sum_abs(&d.bp) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ap.get_data()) + sum_abs(d.bp.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -8665,7 +8665,7 @@ fn case_clacn2(rn_: &mut Runner) {
     let n_: usize = 128;
     let n: i32 = 128;
     let est: f32 = 0.5;
-    let kase: i32 = 128;
+    let kase: i32 = 0;
     let v_init = random_vec::<Complex<f32>>(128);
     let x_init = random_vec::<Complex<f32>>(128);
     let isave_init = vec![0i32; 3];
@@ -8946,7 +8946,7 @@ fn case_claed8(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut rho_r = rho;
         let mut givptr_r = givptr;
-        match lapack_rs::laed8::claed8(n, qsiz, &mut d.q, ldq, &mut d.d, &mut rho_r, cutpnt, &mut d.z, &mut d.dlambda, &mut d.q2, ldq2, &mut d.w, &mut d.indxp, &mut d.indx, &mut d.indxq, &mut d.perm, &mut givptr_r, &mut d.givcol, &mut d.givnum) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::laed8::claed8(n, qsiz, &mut d.q, ldq, &mut d.d, &mut rho_r, cutpnt, &mut d.z, &mut d.dlambda, &mut d.q2, ldq2, &mut d.w, &mut d.indxp, &mut d.indx, &mut d.indxq, &mut d.perm, &mut givptr_r, &mut d.givcol, &mut d.givnum) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.q) + sum_abs(&d.d) + sum_abs(&d.z) + sum_abs(&d.dlambda) + sum_abs(&d.q2) + sum_abs(&d.w) + sum_abs(&d.givnum) };
     let cr = |d: &R| -> f64 { sum_abs(d.q.get_data()) + sum_abs(d.d.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.dlambda.get_data()) + sum_abs(d.q2.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.givnum.get_data()) };
@@ -10109,13 +10109,13 @@ fn case_claqp2(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let lda: i32 = 128;
     let a_init = dominant::<Complex<f32>>(128);
     let jpvt_init = vec![0i32; 128];
     let tau_init = small_vec::<Complex<f32>>(128);
-    let vn1_init = random_vec::<f32>(128);
-    let vn2_init = random_vec::<f32>(128);
+    let vn1_init = positive_vec::<f32>(128);
+    let vn2_init = positive_vec::<f32>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, jpvt: Vec<i32>, tau: Vec<Complex<f32>>, vn1: Vec<f32>, vn2: Vec<f32>, work: Vec<Complex<f32>> }
@@ -10264,7 +10264,7 @@ fn case_claqps(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        match lapack_rs::laqps::claqps(m, n, offset, nb, &mut d.a, lda, &mut d.jpvt, &mut d.tau, &mut d.vn1, &mut d.vn2, &mut d.auxv, &mut d.f, ldf) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::laqps::claqps(m, n, offset, nb, &mut d.a, lda, &mut d.jpvt, &mut d.tau, &mut d.vn1, &mut d.vn2, &mut d.auxv, &mut d.f, ldf) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.tau) + sum_abs(&d.vn1) + sum_abs(&d.vn2) + sum_abs(&d.auxv) + sum_abs(&d.f) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.tau.get_data()) + sum_abs(d.vn1.get_data()) + sum_abs(d.vn2.get_data()) + sum_abs(d.auxv.get_data()) + sum_abs(d.f.get_data()) };
@@ -12188,7 +12188,7 @@ fn case_cpftrf(rn_: &mut Runner) {
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let info: i32 = 0;
-    let a_init = random_vec::<Complex<f32>>(8256);
+    let a_init = rfp_dominant::<Complex<f32>>(128);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>> }
     #[derive(Clone)]
@@ -13580,7 +13580,7 @@ fn case_cstemr(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
         let mut tryrac_r = tryrac != 0;
-        match lapack_rs::stemr::cstemr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut m_r, &mut d.w, &mut d.z, ldz, nzc, &mut d.isuppz, &mut tryrac_r, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::stemr::cstemr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut m_r, &mut d.w, &mut d.z, ldz, nzc, &mut d.isuppz, &mut tryrac_r, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -14868,7 +14868,7 @@ fn case_ctftri(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 128;
     let info: i32 = 0;
-    let a_init = random_vec::<Complex<f32>>(8256);
+    let a_init = rfp_dominant::<Complex<f32>>(128);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>> }
     #[derive(Clone)]
@@ -14954,8 +14954,8 @@ fn case_ctgex2(rn_: &mut Runner) {
     let ldz: i32 = 128;
     let j1: i32 = 1;
     let info: i32 = 0;
-    let a_init = dominant::<Complex<f32>>(128);
-    let b_init = dominant::<Complex<f32>>(128);
+    let a_init = upper_tri::<Complex<f32>>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<Complex<f32>>(128, 3.0 * (128 as f64 + 1.0));
     let q_init = dominant::<Complex<f32>>(128);
     let z_init = dominant::<Complex<f32>>(128);
     #[derive(Clone)]
@@ -15007,7 +15007,7 @@ fn case_ctgexc(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut ilst_r = ilst;
-        match lapack_rs::tgexc::ctgexc((wantq != 0), (wantz != 0), n, &mut d.a, lda, &mut d.b, ldb, &mut d.q, ldq, &mut d.z, ldz, ifst, &mut ilst_r) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::tgexc::ctgexc((wantq != 0), (wantz != 0), n, &mut d.a, lda, &mut d.b, ldb, &mut d.q, ldq, &mut d.z, ldz, ifst, &mut ilst_r) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) + sum_abs(&d.q) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.z.get_data()) };
@@ -15030,11 +15030,11 @@ fn case_ctgsy2(rn_: &mut Runner) {
     let rdsum: f32 = 0.5;
     let rdscal: f32 = 0.5;
     let info: i32 = 0;
-    let a_init = dominant::<Complex<f32>>(128);
-    let b_init = dominant::<Complex<f32>>(128);
+    let a_init = upper_tri::<Complex<f32>>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<Complex<f32>>(128, 3.0 * (128 as f64 + 1.0));
     let c_init = dominant::<Complex<f32>>(128);
-    let d_init = random_vec::<Complex<f32>>(16384);
-    let e_init = random_vec::<Complex<f32>>(16384);
+    let d_init = upper_tri::<Complex<f32>>(128, 128 as f64 + 1.0);
+    let e_init = upper_tri::<Complex<f32>>(128, 128 as f64 + 1.0);
     let f_init = random_vec::<Complex<f32>>(16384);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, b: Vec<Complex<f32>>, c: Vec<Complex<f32>>, d: Vec<Complex<f32>>, e: Vec<Complex<f32>>, f: Vec<Complex<f32>> }
@@ -15077,11 +15077,11 @@ fn case_ctgsyl(rn_: &mut Runner) {
     let dif: f32 = 0.5;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let a_init = dominant::<Complex<f32>>(128);
-    let b_init = dominant::<Complex<f32>>(128);
+    let a_init = upper_tri::<Complex<f32>>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<Complex<f32>>(128, 3.0 * (128 as f64 + 1.0));
     let c_init = dominant::<Complex<f32>>(128);
-    let d_init = random_vec::<Complex<f32>>(16384);
-    let e_init = random_vec::<Complex<f32>>(16384);
+    let d_init = upper_tri::<Complex<f32>>(128, 128 as f64 + 1.0);
+    let e_init = upper_tri::<Complex<f32>>(128, 128 as f64 + 1.0);
     let f_init = random_vec::<Complex<f32>>(16384);
     let work_init = zeros::<Complex<f32>>(139264);
     let iwork_init = vec![0i32; 5320];
@@ -17380,7 +17380,7 @@ fn case_dbdsvdx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut ns_r = ns;
-        match lapack_rs::bdsvdx::dbdsvdx(Uplo::from_char(uplo as u8 as char).unwrap(), EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.z, ldz, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::bdsvdx::dbdsvdx(Uplo::from_char(uplo as u8 as char).unwrap(), EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.z, ldz, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.s) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.s.get_data()) + sum_abs(d.z.get_data()) };
@@ -18059,7 +18059,7 @@ fn case_dgeevx(rn_: &mut Runner) {
         let mut ilo_r = ilo;
         let mut ihi_r = ihi;
         let mut abnrm_r = abnrm;
-        match lapack_rs::geevx::dgeevx(BalanceJob::from_char(balanc as u8 as char).unwrap(), EigJob::from_char(jobvl as u8 as char).unwrap(), EigJob::from_char(jobvr as u8 as char).unwrap(), Sense::from_char(sense as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.wr, &mut d.wi, &mut d.vl, ldvl, &mut d.vr, ldvr, &mut ilo_r, &mut ihi_r, &mut d.scale, &mut abnrm_r, &mut d.rconde, &mut d.rcondv, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::geevx::dgeevx(BalanceJob::from_char(balanc as u8 as char).unwrap(), EigJob::from_char(jobvl as u8 as char).unwrap(), EigJob::from_char(jobvr as u8 as char).unwrap(), Sense::from_char(sense as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.wr, &mut d.wi, &mut d.vl, ldvl, &mut d.vr, ldvr, &mut ilo_r, &mut ihi_r, &mut d.scale, &mut abnrm_r, &mut d.rconde, &mut d.rcondv, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.wr) + sum_abs(&d.wi) + sum_abs(&d.vl) + sum_abs(&d.vr) + sum_abs(&d.scale) + sum_abs(&d.rconde) + sum_abs(&d.rcondv) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.wr.get_data()) + sum_abs(d.wi.get_data()) + sum_abs(d.vl.get_data()) + sum_abs(d.vr.get_data()) + sum_abs(d.scale.get_data()) + sum_abs(d.rconde.get_data()) + sum_abs(d.rcondv.get_data()) };
@@ -18433,7 +18433,7 @@ fn case_dgelsy(rn_: &mut Runner) {
         info_o
     };
     let rf = |d: &mut R| -> i32 {
-        match lapack_rs::gelsy::dgelsy(m, n, nrhs, &mut d.a, lda, &mut d.b, ldb, &mut d.jpvt, rcond, &mut d.work) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::gelsy::dgelsy(m, n, nrhs, &mut d.a, lda, &mut d.b, ldb, &mut d.jpvt, rcond, &mut d.work) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) };
@@ -18706,7 +18706,7 @@ fn case_dgeqp3rk(rn_: &mut Runner) {
         let mut k_r = k;
         let mut maxc2nrmk_r = maxc2nrmk;
         let mut relmaxc2nrmk_r = relmaxc2nrmk;
-        match lapack_rs::geqp3rk::dgeqp3rk(m, n, nrhs, kmax, &mut abstol_r, &mut reltol_r, &mut d.a, lda, &mut k_r, &mut maxc2nrmk_r, &mut relmaxc2nrmk_r, &mut d.jpiv, &mut d.tau, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::geqp3rk::dgeqp3rk(m, n, nrhs, kmax, &mut abstol_r, &mut reltol_r, &mut d.a, lda, &mut k_r, &mut maxc2nrmk_r, &mut relmaxc2nrmk_r, &mut d.jpiv, &mut d.tau, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.tau) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.tau.get_data()) };
@@ -19338,7 +19338,7 @@ fn case_dgesvdx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut ns_r = ns;
-        match lapack_rs::gesvdx::dgesvdx(EigJob::from_char(jobu as u8 as char).unwrap(), EigJob::from_char(jobvt as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), m, n, &mut d.a, lda, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::gesvdx::dgesvdx(EigJob::from_char(jobu as u8 as char).unwrap(), EigJob::from_char(jobvt as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), m, n, &mut d.a, lda, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.s) + sum_abs(&d.u) + sum_abs(&d.vt) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.s.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) };
@@ -20398,7 +20398,7 @@ fn case_dgttrs(rn_: &mut Runner) {
 
 fn case_dgtts2(rn_: &mut Runner) {
     let n_: usize = 128;
-    let itrans: i32 = 128;
+    let itrans: i32 = 0;
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let ldb: i32 = 128;
@@ -21049,7 +21049,7 @@ fn case_dlacn2(rn_: &mut Runner) {
     let n_: usize = 128;
     let n: i32 = 128;
     let est: f64 = 0.5;
-    let kase: i32 = 128;
+    let kase: i32 = 0;
     let v_init = random_vec::<f64>(128);
     let x_init = random_vec::<f64>(128);
     let isgn_init = vec![0i32; 128];
@@ -21261,7 +21261,7 @@ fn case_dlaed2(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut rho_r = rho;
-        match lapack_rs::laed2::dlaed2(n, n1, &mut d.d, &mut d.q, ldq, &mut d.indxq, &mut rho_r, &mut d.z, &mut d.dlambda, &mut d.w, &mut d.q2, &mut d.indx, &mut d.indxc, &mut d.indxp, &mut d.coltyp) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::laed2::dlaed2(n, n1, &mut d.d, &mut d.q, ldq, &mut d.indxq, &mut rho_r, &mut d.z, &mut d.dlambda, &mut d.w, &mut d.q2, &mut d.indx, &mut d.indxc, &mut d.indxp, &mut d.coltyp) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.q) + sum_abs(&d.z) + sum_abs(&d.dlambda) + sum_abs(&d.w) + sum_abs(&d.q2) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.dlambda.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.q2.get_data()) };
@@ -21278,18 +21278,18 @@ fn case_dlaed3(rn_: &mut Runner) {
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(128, 128);
     let q_init = dominant::<f64>(128);
-    let dlambda_init = random_vec::<f64>(128);
-    let q2_init = random_vec::<f64>(128);
-    let indx_init = vec![0i32; 128];
-    let ctot_init = vec![0i32; 4];
-    let w_init = random_vec::<f64>(128);
-    let s_init = random_vec::<f64>(65);
+    let dlambda_init = ascending_halves::<f64>(128, 128);
+    let q2_init = random_vec::<f64>(16384);
+    let indx_init = (1..=128 as i32).collect::<Vec<i32>>();
+    let ctot_init = vec![(128 / 4) as i32; 4];
+    let w_init = constant_vec::<f64>(128, 0.088);
+    let s_init = random_vec::<f64>(8320);
     #[derive(Clone)]
     struct F { d: Vec<f64>, q: Vec<f64>, dlambda: Vec<f64>, q2: Vec<f64>, indx: Vec<i32>, ctot: Vec<i32>, w: Vec<f64>, s: Vec<f64> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, q: Fa<f64>, dlambda: Fa<f64>, q2: Fa<f64>, indx: Fa<i32>, ctot: Fa<i32>, w: Fa<f64>, s: Fa<f64> }
     let fdat_ = F { d: pad(d_init.clone()), q: pad(q_init.clone()), dlambda: pad(dlambda_init.clone()), q2: pad(q2_init.clone()), indx: padi(indx_init.clone()), ctot: padi(ctot_init.clone()), w: pad(w_init.clone()), s: pad(s_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), dlambda: fa(&dlambda_init, &[128]), q2: fa(&q2_init, &[128]), indx: fa(&indx_init, &[128]), ctot: fa(&ctot_init, &[4]), w: fa(&w_init, &[128]), s: fa(&s_init, &[65]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), dlambda: fa(&dlambda_init, &[128]), q2: fa(&q2_init, &[16384]), indx: fa(&indx_init, &[128]), ctot: fa(&ctot_init, &[4]), w: fa(&w_init, &[128]), s: fa(&s_init, &[8320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlaed3_(&k, &n, &n1, d.d.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, &rho, d.dlambda.as_mut_ptr(), d.q2.as_mut_ptr(), d.indx.as_mut_ptr(), d.ctot.as_mut_ptr(), d.w.as_mut_ptr(), d.s.as_mut_ptr(), &mut info_o) };
@@ -21310,8 +21310,8 @@ fn case_dlaed4(rn_: &mut Runner) {
     let rho: f64 = 0.5;
     let dlam: f64 = 0.5;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
-    let z_init = random_vec::<f64>(128);
+    let d_init = ascending_halves::<f64>(128, 128);
+    let z_init = constant_vec::<f64>(128, 0.088);
     let delta_init = random_vec::<f64>(128);
     #[derive(Clone)]
     struct F { d: Vec<f64>, z: Vec<f64>, delta: Vec<f64> }
@@ -21345,8 +21345,8 @@ fn case_dlaed4_br(rn_: &mut Runner) {
     let near1: f64 = 0.5;
     let near2: f64 = 0.5;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
-    let z_init = random_vec::<f64>(128);
+    let d_init = ascending_halves::<f64>(128, 128);
+    let z_init = constant_vec::<f64>(128, 0.088);
     let delta_init = random_vec::<f64>(128);
     #[derive(Clone)]
     struct F { d: Vec<f64>, z: Vec<f64>, delta: Vec<f64> }
@@ -21487,7 +21487,7 @@ fn case_dlaed8(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut rho_r = rho;
         let mut givptr_r = givptr;
-        match lapack_rs::laed8::dlaed8(icompq, n, qsiz, &mut d.d, &mut d.q, ldq, &mut d.indxq, &mut rho_r, cutpnt, &mut d.z, &mut d.dlambda, &mut d.q2, ldq2, &mut d.w, &mut d.perm, &mut givptr_r, &mut d.givcol, &mut d.givnum, &mut d.indxp, &mut d.indx) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::laed8::dlaed8(icompq, n, qsiz, &mut d.d, &mut d.q, ldq, &mut d.indxq, &mut rho_r, cutpnt, &mut d.z, &mut d.dlambda, &mut d.q2, ldq2, &mut d.w, &mut d.perm, &mut givptr_r, &mut d.givcol, &mut d.givnum, &mut d.indxp, &mut d.indx) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.q) + sum_abs(&d.z) + sum_abs(&d.dlambda) + sum_abs(&d.q2) + sum_abs(&d.w) + sum_abs(&d.givnum) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.dlambda.get_data()) + sum_abs(d.q2.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.givnum.get_data()) };
@@ -21550,8 +21550,8 @@ fn case_dlaed9(rn_: &mut Runner) {
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(128, 128);
     let q_init = dominant::<f64>(128);
-    let dlambda_init = random_vec::<f64>(128);
-    let w_init = random_vec::<f64>(128);
+    let dlambda_init = ascending_halves::<f64>(128, 128);
+    let w_init = constant_vec::<f64>(128, 0.088);
     let s_init = dominant::<f64>(128);
     #[derive(Clone)]
     struct F { d: Vec<f64>, q: Vec<f64>, dlambda: Vec<f64>, w: Vec<f64>, s: Vec<f64> }
@@ -21583,8 +21583,8 @@ fn case_dlaed9_br(rn_: &mut Runner) {
     let d_init = diag_vec::<f64>(128, 128);
     let qin_init = random_vec::<f64>(16384);
     let qout_init = random_vec::<f64>(16384);
-    let dlambda_init = random_vec::<f64>(128);
-    let w_init = random_vec::<f64>(128);
+    let dlambda_init = ascending_halves::<f64>(128, 128);
+    let w_init = constant_vec::<f64>(128, 0.088);
     let delta_init = random_vec::<f64>(128);
     let wprod_init = random_vec::<f64>(128);
     let wsgn_init = random_vec::<f64>(128);
@@ -22332,7 +22332,8 @@ fn case_dlaneg(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        lapack_rs::laneg::dlaneg(n, &d.d, &d.lld, sigma, pivmin, r)
+        black_box(lapack_rs::laneg::dlaneg(n, &d.d, &d.lld, sigma, pivmin, r));
+        0
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.lld) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.lld.get_data()) };
@@ -22866,13 +22867,13 @@ fn case_dlaqp2(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let lda: i32 = 128;
     let a_init = dominant::<f64>(128);
     let jpvt_init = vec![0i32; 128];
     let tau_init = small_vec::<f64>(128);
-    let vn1_init = random_vec::<f64>(128);
-    let vn2_init = random_vec::<f64>(128);
+    let vn1_init = positive_vec::<f64>(128);
+    let vn2_init = positive_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { a: Vec<f64>, jpvt: Vec<i32>, tau: Vec<f64>, vn1: Vec<f64>, vn2: Vec<f64>, work: Vec<f64> }
@@ -23021,7 +23022,7 @@ fn case_dlaqps(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        match lapack_rs::laqps::dlaqps(m, n, offset, nb, &mut d.a, lda, &mut d.jpvt, &mut d.tau, &mut d.vn1, &mut d.vn2, &mut d.auxv, &mut d.f, ldf) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::laqps::dlaqps(m, n, offset, nb, &mut d.a, lda, &mut d.jpvt, &mut d.tau, &mut d.vn1, &mut d.vn2, &mut d.auxv, &mut d.f, ldf) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.tau) + sum_abs(&d.vn1) + sum_abs(&d.vn2) + sum_abs(&d.auxv) + sum_abs(&d.f) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.tau.get_data()) + sum_abs(d.vn1.get_data()) + sum_abs(d.vn2.get_data()) + sum_abs(d.auxv.get_data()) + sum_abs(d.f.get_data()) };
@@ -24023,18 +24024,18 @@ fn case_dlarrd(rn_: &mut Runner) {
     let vu: f64 = 1.0e3;
     let il: i32 = 1;
     let iu: i32 = 128;
-    let reltol: f64 = 0.5;
-    let pivmin: f64 = 1.0e-30;
-    let nsplit: i32 = 0;
+    let reltol: f64 = 1e-4;
+    let pivmin: f64 = 1e-30;
+    let nsplit: i32 = 1;
     let m: i32 = 128;
     let wl: f64 = 0.5;
     let wu: f64 = 0.5;
     let info: i32 = 0;
-    let gers_init = random_vec::<f64>(256);
+    let gers_init = alternating_vec::<f64>(256, 0.0, 40.0);
     let d_init = diag_vec::<f64>(128, 128);
     let e_init = small_vec::<f64>(127);
-    let e2_init = random_vec::<f64>(127);
-    let isplit_init = vec![0i32; 128];
+    let e2_init = constant_vec::<f64>(127, 1e-4);
+    let isplit_init = split_one(128, 128);
     let w_init = random_vec::<f64>(128);
     let werr_init = random_vec::<f64>(128);
     let iblock_init = vec![0i32; 128];
@@ -24059,7 +24060,7 @@ fn case_dlarrd(rn_: &mut Runner) {
         let mut m_r = m;
         let mut wl_r = wl;
         let mut wu_r = wu;
-        match lapack_rs::larrd::dlarrd(EigRange::from_char(range as u8 as char).unwrap(), EigOrder::from_char(order as u8 as char).unwrap(), n, vl, vu, il, iu, &d.gers, reltol, &d.d, &d.e2, pivmin, nsplit, &d.isplit, &mut m_r, &mut d.w, &mut d.werr, &mut wl_r, &mut wu_r, &mut d.iblock, &mut d.indexw, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::larrd::dlarrd(EigRange::from_char(range as u8 as char).unwrap(), EigOrder::from_char(order as u8 as char).unwrap(), n, vl, vu, il, iu, &d.gers, reltol, &d.d, &d.e2, pivmin, nsplit, &d.isplit, &mut m_r, &mut d.w, &mut d.werr, &mut wl_r, &mut wu_r, &mut d.iblock, &mut d.indexw, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.gers) + sum_abs(&d.d) + sum_abs(&d.e2) + sum_abs(&d.w) + sum_abs(&d.werr) };
     let cr = |d: &R| -> f64 { sum_abs(d.gers.get_data()) + sum_abs(d.d.get_data()) + sum_abs(d.e2.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.werr.get_data()) };
@@ -24115,7 +24116,7 @@ fn case_dlarre(rn_: &mut Runner) {
         let mut nsplit_r = nsplit;
         let mut m_r = m;
         let mut pivmin_r = pivmin;
-        match lapack_rs::larre::dlarre(EigRange::from_char(range as u8 as char).unwrap(), n, &mut vl_r, &mut vu_r, il, iu, &mut d.d, &mut d.e, &mut d.e2, rtol1, rtol2, spltol, &mut nsplit_r, &mut d.isplit, &mut m_r, &mut d.w, &mut d.werr, &mut d.wgap, &mut d.iblock, &mut d.indexw, &mut d.gers, &mut pivmin_r, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::larre::dlarre(EigRange::from_char(range as u8 as char).unwrap(), n, &mut vl_r, &mut vu_r, il, iu, &mut d.d, &mut d.e, &mut d.e2, rtol1, rtol2, spltol, &mut nsplit_r, &mut d.isplit, &mut m_r, &mut d.w, &mut d.werr, &mut d.wgap, &mut d.iblock, &mut d.indexw, &mut d.gers, &mut pivmin_r, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.e2) + sum_abs(&d.w) + sum_abs(&d.werr) + sum_abs(&d.wgap) + sum_abs(&d.gers) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.e2.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.werr.get_data()) + sum_abs(d.wgap.get_data()) + sum_abs(d.gers.get_data()) };
@@ -24165,7 +24166,7 @@ fn case_dlarrf(rn_: &mut Runner) {
 
 fn case_dlarrf_tgk(rn_: &mut Runner) {
     let n_: usize = 128;
-    let rep: c_char = b'R' as c_char;
+    let rep: c_char = b'L' as c_char;
     let n: i32 = 128;
     let ifirst: i32 = 1;
     let ilast: i32 = 128;
@@ -24759,7 +24760,7 @@ fn case_dlasd2(rn_: &mut Runner) {
         info_o
     };
     let rf = |d: &mut R| -> i32 {
-        match lapack_rs::lasd2::dlasd2(nl, nr, sqre, &mut d.d, &mut d.z, alpha, beta, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.dsigma, &mut d.u2, ldu2, &mut d.vt2, ldvt2, &mut d.idxp, &mut d.idx, &mut d.idxc, &mut d.idxq, &mut d.coltyp) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::lasd2::dlasd2(nl, nr, sqre, &mut d.d, &mut d.z, alpha, beta, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.dsigma, &mut d.u2, ldu2, &mut d.vt2, ldvt2, &mut d.idxp, &mut d.idx, &mut d.idxc, &mut d.idxq, &mut d.coltyp) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.z) + sum_abs(&d.u) + sum_abs(&d.vt) + sum_abs(&d.dsigma) + sum_abs(&d.u2) + sum_abs(&d.vt2) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) + sum_abs(d.dsigma.get_data()) + sum_abs(d.u2.get_data()) + sum_abs(d.vt2.get_data()) };
@@ -24780,14 +24781,14 @@ fn case_dlasd3(rn_: &mut Runner) {
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(128, 128);
     let q_init = dominant::<f64>(128);
-    let dsigma_init = random_vec::<f64>(128);
+    let dsigma_init = ascending_halves::<f64>(128, 128);
     let u_init = dominant::<f64>(128);
     let u2_init = random_vec::<f64>(16384);
     let vt_init = random_vec::<f64>(16384);
     let vt2_init = random_vec::<f64>(16384);
-    let idxc_init = vec![0i32; 128];
-    let ctot_init = vec![0i32; 4];
-    let z_init = random_vec::<f64>(128);
+    let idxc_init = (1..=128 as i32).collect::<Vec<i32>>();
+    let ctot_init = vec![(128 / 4) as i32; 4];
+    let z_init = constant_vec::<f64>(128, 0.088);
     #[derive(Clone)]
     struct F { d: Vec<f64>, q: Vec<f64>, dsigma: Vec<f64>, u: Vec<f64>, u2: Vec<f64>, vt: Vec<f64>, vt2: Vec<f64>, idxc: Vec<i32>, ctot: Vec<i32>, z: Vec<f64> }
     #[derive(Clone)]
@@ -24953,12 +24954,12 @@ fn case_dlasd8(rn_: &mut Runner) {
     let lddifr: i32 = 128;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(128, 128);
-    let z_init = random_vec::<f64>(128);
+    let z_init = constant_vec::<f64>(128, 0.088);
     let vf_init = random_vec::<f64>(128);
     let vl_init = random_vec::<f64>(128);
     let difl_init = random_vec::<f64>(128);
     let difr_init = random_vec::<f64>(256);
-    let dsigma_init = random_vec::<f64>(128);
+    let dsigma_init = ascending_halves::<f64>(128, 128);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { d: Vec<f64>, z: Vec<f64>, vf: Vec<f64>, vl: Vec<f64>, difl: Vec<f64>, difr: Vec<f64>, dsigma: Vec<f64>, work: Vec<f64> }
@@ -27641,7 +27642,7 @@ fn case_dpftrf(rn_: &mut Runner) {
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let info: i32 = 0;
-    let a_init = random_vec::<f64>(8256);
+    let a_init = rfp_dominant::<f64>(128);
     #[derive(Clone)]
     struct F { a: Vec<f64> }
     #[derive(Clone)]
@@ -28629,13 +28630,13 @@ fn case_dsb2st_kernels(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
     let wantz: i32 = 0;
-    let ttype: i32 = 128;
-    let st: i32 = 128;
-    let ed: i32 = 128;
-    let sweep: i32 = 128;
+    let ttype: i32 = 1;
+    let st: i32 = 2;
+    let ed: i32 = 33;
+    let sweep: i32 = 1;
     let n: i32 = 128;
     let nb: i32 = 32;
-    let ib: i32 = 128;
+    let ib: i32 = 32;
     let lda: i32 = 128;
     let ldvt: i32 = 128;
     let a_init = dominant::<f64>(128);
@@ -28834,7 +28835,7 @@ fn case_dsbevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbev::dsbevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbev::dsbevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -28880,7 +28881,7 @@ fn case_dsbevx_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbev_2stage::dsbevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbev_2stage::dsbevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -29001,7 +29002,7 @@ fn case_dsbgvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbgv::dsbgvx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, ka, kb, &mut d.ab, ldab, &mut d.bb, ldbb, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbgv::dsbgvx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, ka, kb, &mut d.ab, ldab, &mut d.bb, ldbb, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.bb) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.bb.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -29166,7 +29167,7 @@ fn case_dspevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::spev::dspevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::spev::dspevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ap) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ap.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -29303,7 +29304,7 @@ fn case_dspgvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::spgv::dspgvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, &mut d.bp, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::spgv::dspgvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, &mut d.bp, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ap) + sum_abs(&d.bp) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ap.get_data()) + sum_abs(d.bp.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -29590,7 +29591,7 @@ fn case_dstebz(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
         let mut nsplit_r = nsplit;
-        match lapack_rs::stebz::dstebz(EigRange::from_char(range as u8 as char).unwrap(), EigOrder::from_char(order as u8 as char).unwrap(), n, vl, vu, il, iu, abstol, &d.d, &d.e, &mut m_r, &mut nsplit_r, &mut d.w, &mut d.iblock, &mut d.isplit, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::stebz::dstebz(EigRange::from_char(range as u8 as char).unwrap(), EigOrder::from_char(order as u8 as char).unwrap(), n, vl, vu, il, iu, abstol, &d.d, &d.e, &mut m_r, &mut nsplit_r, &mut d.w, &mut d.iblock, &mut d.isplit, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.w) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.w.get_data()) };
@@ -29702,7 +29703,7 @@ fn case_dstemr(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
         let mut tryrac_r = tryrac != 0;
-        match lapack_rs::stemr::dstemr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut m_r, &mut d.w, &mut d.z, ldz, nzc, &mut d.isuppz, &mut tryrac_r, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::stemr::dstemr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut m_r, &mut d.w, &mut d.z, ldz, nzc, &mut d.isuppz, &mut tryrac_r, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -29890,7 +29891,7 @@ fn case_dstevr(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::stevr::dstevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::stevr::dstevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -29931,7 +29932,7 @@ fn case_dstevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::stevx::dstevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::stevx::dstevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -30230,7 +30231,7 @@ fn case_dsyevr(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syevr::dsyevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syevr::dsyevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -30274,7 +30275,7 @@ fn case_dsyevr_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syev_2stage::dsyevr_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syev_2stage::dsyevr_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -30317,7 +30318,7 @@ fn case_dsyevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syevx::dsyevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syevx::dsyevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -30360,7 +30361,7 @@ fn case_dsyevx_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syev_2stage::dsyevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syev_2stage::dsyevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -30565,7 +30566,7 @@ fn case_dsygvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sygvx::dsygvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.b, ldb, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sygvx::dsygvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.b, ldb, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -31799,13 +31800,13 @@ fn case_dtftri(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 128;
     let info: i32 = 0;
-    let a_init = random_vec::<f64>(128);
+    let a_init = rfp_dominant::<f64>(128);
     #[derive(Clone)]
     struct F { a: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[8256]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dtftri_(&transr, &uplo, &diag, &n, d.a.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -31884,12 +31885,12 @@ fn case_dtgex2(rn_: &mut Runner) {
     let ldq: i32 = 128;
     let ldz: i32 = 128;
     let j1: i32 = 1;
-    let n1: i32 = 2;
-    let n2: i32 = 2;
+    let n1: i32 = 1;
+    let n2: i32 = 1;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let a_init = dominant::<f64>(128);
-    let b_init = dominant::<f64>(128);
+    let a_init = upper_tri::<f64>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<f64>(128, 3.0 * (128 as f64 + 1.0));
     let q_init = dominant::<f64>(128);
     let z_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
@@ -31946,7 +31947,7 @@ fn case_dtgexc(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut ifst_r = ifst;
         let mut ilst_r = ilst;
-        match lapack_rs::tgexc::dtgexc((wantq != 0), (wantz != 0), n, &mut d.a, lda, &mut d.b, ldb, &mut d.q, ldq, &mut d.z, ldz, &mut ifst_r, &mut ilst_r, &mut d.work) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::tgexc::dtgexc((wantq != 0), (wantz != 0), n, &mut d.a, lda, &mut d.b, ldb, &mut d.q, ldq, &mut d.z, ldz, &mut ifst_r, &mut ilst_r, &mut d.work) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) + sum_abs(&d.q) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.z.get_data()) };
@@ -31970,11 +31971,11 @@ fn case_dtgsy2(rn_: &mut Runner) {
     let rdscal: f64 = 0.5;
     let pq: i32 = 128;
     let info: i32 = 0;
-    let a_init = dominant::<f64>(128);
-    let b_init = dominant::<f64>(128);
+    let a_init = upper_tri::<f64>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<f64>(128, 3.0 * (128 as f64 + 1.0));
     let c_init = dominant::<f64>(128);
-    let d_init = random_vec::<f64>(16384);
-    let e_init = random_vec::<f64>(16384);
+    let d_init = upper_tri::<f64>(128, 128 as f64 + 1.0);
+    let e_init = upper_tri::<f64>(128, 128 as f64 + 1.0);
     let f_init = random_vec::<f64>(16384);
     let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
@@ -31997,7 +31998,7 @@ fn case_dtgsy2(rn_: &mut Runner) {
         let mut rdsum_r = rdsum;
         let mut rdscal_r = rdscal;
         let mut pq_r = pq;
-        match lapack_rs::tgsy2::dtgsy2(Trans::from_char(trans as u8 as char).unwrap(), ijob, m, n, &d.a, lda, &d.b, ldb, &mut d.c, ldc, &d.d, ldd, &d.e, lde, &mut d.f, ldf, &mut scale_r, &mut rdsum_r, &mut rdscal_r, &mut d.iwork, &mut pq_r) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::tgsy2::dtgsy2(Trans::from_char(trans as u8 as char).unwrap(), ijob, m, n, &d.a, lda, &d.b, ldb, &mut d.c, ldc, &d.d, ldd, &d.e, lde, &mut d.f, ldf, &mut scale_r, &mut rdsum_r, &mut rdscal_r, &mut d.iwork, &mut pq_r) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) + sum_abs(&d.c) + sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.f) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) + sum_abs(d.c.get_data()) + sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.f.get_data()) };
@@ -32020,11 +32021,11 @@ fn case_dtgsyl(rn_: &mut Runner) {
     let dif: f64 = 0.5;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let a_init = dominant::<f64>(128);
-    let b_init = dominant::<f64>(128);
+    let a_init = upper_tri::<f64>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<f64>(128, 3.0 * (128 as f64 + 1.0));
     let c_init = dominant::<f64>(128);
-    let d_init = random_vec::<f64>(16384);
-    let e_init = random_vec::<f64>(16384);
+    let d_init = upper_tri::<f64>(128, 128 as f64 + 1.0);
+    let e_init = upper_tri::<f64>(128, 128 as f64 + 1.0);
     let f_init = random_vec::<f64>(16384);
     let work_init = zeros::<f64>(139264);
     let iwork_init = vec![0i32; 5320];
@@ -32499,7 +32500,7 @@ fn case_dtrexc(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut ifst_r = ifst;
         let mut ilst_r = ilst;
-        match lapack_rs::trexc::dtrexc(Compz::from_char(compq as u8 as char).unwrap(), n, &mut d.t, ldt, &mut d.q, ldq, &mut ifst_r, &mut ilst_r, &mut d.work) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::trexc::dtrexc(Compz::from_char(compq as u8 as char).unwrap(), n, &mut d.t, ldt, &mut d.q, ldq, &mut ifst_r, &mut ilst_r, &mut d.work) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.t) + sum_abs(&d.q) };
     let cr = |d: &R| -> f64 { sum_abs(d.t.get_data()) + sum_abs(d.q.get_data()) };
@@ -32830,7 +32831,8 @@ fn case_iladlc(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        lapack_rs::ilalc::iladlc(m, n, &d.a, lda)
+        black_box(lapack_rs::ilalc::iladlc(m, n, &d.a, lda));
+        0
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) };
@@ -32855,7 +32857,8 @@ fn case_iladlr(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        lapack_rs::ilalr::iladlr(m, n, &d.a, lda)
+        black_box(lapack_rs::ilalr::iladlr(m, n, &d.a, lda));
+        0
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) };
@@ -32880,7 +32883,8 @@ fn case_ilazlc(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        lapack_rs::ilalc::ilazlc(m, n, &d.a, lda)
+        black_box(lapack_rs::ilalc::ilazlc(m, n, &d.a, lda));
+        0
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) };
@@ -32905,7 +32909,8 @@ fn case_ilazlr(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        lapack_rs::ilalr::ilazlr(m, n, &d.a, lda)
+        black_box(lapack_rs::ilalr::ilazlr(m, n, &d.a, lda));
+        0
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) };
@@ -32929,7 +32934,8 @@ fn case_izmax1(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        lapack_rs::imax1::izmax1(n, &d.zx, incx)
+        black_box(lapack_rs::imax1::izmax1(n, &d.zx, incx));
+        0
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.zx) };
     let cr = |d: &R| -> f64 { sum_abs(d.zx.get_data()) };
@@ -33168,7 +33174,7 @@ fn case_sbdsvdx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut ns_r = ns;
-        match lapack_rs::bdsvdx::sbdsvdx(Uplo::from_char(uplo as u8 as char).unwrap(), EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.z, ldz, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::bdsvdx::sbdsvdx(Uplo::from_char(uplo as u8 as char).unwrap(), EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.z, ldz, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.s) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.s.get_data()) + sum_abs(d.z.get_data()) };
@@ -33872,7 +33878,7 @@ fn case_sgeevx(rn_: &mut Runner) {
         let mut ilo_r = ilo;
         let mut ihi_r = ihi;
         let mut abnrm_r = abnrm;
-        match lapack_rs::geevx::sgeevx(BalanceJob::from_char(balanc as u8 as char).unwrap(), EigJob::from_char(jobvl as u8 as char).unwrap(), EigJob::from_char(jobvr as u8 as char).unwrap(), Sense::from_char(sense as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.wr, &mut d.wi, &mut d.vl, ldvl, &mut d.vr, ldvr, &mut ilo_r, &mut ihi_r, &mut d.scale, &mut abnrm_r, &mut d.rconde, &mut d.rcondv, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::geevx::sgeevx(BalanceJob::from_char(balanc as u8 as char).unwrap(), EigJob::from_char(jobvl as u8 as char).unwrap(), EigJob::from_char(jobvr as u8 as char).unwrap(), Sense::from_char(sense as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.wr, &mut d.wi, &mut d.vl, ldvl, &mut d.vr, ldvr, &mut ilo_r, &mut ihi_r, &mut d.scale, &mut abnrm_r, &mut d.rconde, &mut d.rcondv, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.wr) + sum_abs(&d.wi) + sum_abs(&d.vl) + sum_abs(&d.vr) + sum_abs(&d.scale) + sum_abs(&d.rconde) + sum_abs(&d.rcondv) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.wr.get_data()) + sum_abs(d.wi.get_data()) + sum_abs(d.vl.get_data()) + sum_abs(d.vr.get_data()) + sum_abs(d.scale.get_data()) + sum_abs(d.rconde.get_data()) + sum_abs(d.rcondv.get_data()) };
@@ -34246,7 +34252,7 @@ fn case_sgelsy(rn_: &mut Runner) {
         info_o
     };
     let rf = |d: &mut R| -> i32 {
-        match lapack_rs::gelsy::sgelsy(m, n, nrhs, &mut d.a, lda, &mut d.b, ldb, &mut d.jpvt, rcond, &mut d.work) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::gelsy::sgelsy(m, n, nrhs, &mut d.a, lda, &mut d.b, ldb, &mut d.jpvt, rcond, &mut d.work) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) };
@@ -34519,7 +34525,7 @@ fn case_sgeqp3rk(rn_: &mut Runner) {
         let mut k_r = k;
         let mut maxc2nrmk_r = maxc2nrmk;
         let mut relmaxc2nrmk_r = relmaxc2nrmk;
-        match lapack_rs::geqp3rk::sgeqp3rk(m, n, nrhs, kmax, &mut abstol_r, &mut reltol_r, &mut d.a, lda, &mut k_r, &mut maxc2nrmk_r, &mut relmaxc2nrmk_r, &mut d.jpiv, &mut d.tau, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::geqp3rk::sgeqp3rk(m, n, nrhs, kmax, &mut abstol_r, &mut reltol_r, &mut d.a, lda, &mut k_r, &mut maxc2nrmk_r, &mut relmaxc2nrmk_r, &mut d.jpiv, &mut d.tau, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.tau) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.tau.get_data()) };
@@ -35151,7 +35157,7 @@ fn case_sgesvdx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut ns_r = ns;
-        match lapack_rs::gesvdx::sgesvdx(EigJob::from_char(jobu as u8 as char).unwrap(), EigJob::from_char(jobvt as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), m, n, &mut d.a, lda, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::gesvdx::sgesvdx(EigJob::from_char(jobu as u8 as char).unwrap(), EigJob::from_char(jobvt as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), m, n, &mut d.a, lda, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.s) + sum_abs(&d.u) + sum_abs(&d.vt) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.s.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) };
@@ -36211,7 +36217,7 @@ fn case_sgttrs(rn_: &mut Runner) {
 
 fn case_sgtts2(rn_: &mut Runner) {
     let n_: usize = 128;
-    let itrans: i32 = 128;
+    let itrans: i32 = 0;
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let ldb: i32 = 128;
@@ -36862,7 +36868,7 @@ fn case_slacn2(rn_: &mut Runner) {
     let n_: usize = 128;
     let n: i32 = 128;
     let est: f32 = 0.5;
-    let kase: i32 = 128;
+    let kase: i32 = 0;
     let v_init = random_vec::<f32>(128);
     let x_init = random_vec::<f32>(128);
     let isgn_init = vec![0i32; 128];
@@ -37074,7 +37080,7 @@ fn case_slaed2(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut rho_r = rho;
-        match lapack_rs::laed2::slaed2(n, n1, &mut d.d, &mut d.q, ldq, &mut d.indxq, &mut rho_r, &mut d.z, &mut d.dlambda, &mut d.w, &mut d.q2, &mut d.indx, &mut d.indxc, &mut d.indxp, &mut d.coltyp) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::laed2::slaed2(n, n1, &mut d.d, &mut d.q, ldq, &mut d.indxq, &mut rho_r, &mut d.z, &mut d.dlambda, &mut d.w, &mut d.q2, &mut d.indx, &mut d.indxc, &mut d.indxp, &mut d.coltyp) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.q) + sum_abs(&d.z) + sum_abs(&d.dlambda) + sum_abs(&d.w) + sum_abs(&d.q2) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.dlambda.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.q2.get_data()) };
@@ -37091,18 +37097,18 @@ fn case_slaed3(rn_: &mut Runner) {
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(128, 128);
     let q_init = dominant::<f32>(128);
-    let dlambda_init = random_vec::<f32>(128);
-    let q2_init = random_vec::<f32>(128);
-    let indx_init = vec![0i32; 128];
-    let ctot_init = vec![0i32; 4];
-    let w_init = random_vec::<f32>(128);
-    let s_init = random_vec::<f32>(65);
+    let dlambda_init = ascending_halves::<f32>(128, 128);
+    let q2_init = random_vec::<f32>(16384);
+    let indx_init = (1..=128 as i32).collect::<Vec<i32>>();
+    let ctot_init = vec![(128 / 4) as i32; 4];
+    let w_init = constant_vec::<f32>(128, 0.088);
+    let s_init = random_vec::<f32>(8320);
     #[derive(Clone)]
     struct F { d: Vec<f32>, q: Vec<f32>, dlambda: Vec<f32>, q2: Vec<f32>, indx: Vec<i32>, ctot: Vec<i32>, w: Vec<f32>, s: Vec<f32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, q: Fa<f32>, dlambda: Fa<f32>, q2: Fa<f32>, indx: Fa<i32>, ctot: Fa<i32>, w: Fa<f32>, s: Fa<f32> }
     let fdat_ = F { d: pad(d_init.clone()), q: pad(q_init.clone()), dlambda: pad(dlambda_init.clone()), q2: pad(q2_init.clone()), indx: padi(indx_init.clone()), ctot: padi(ctot_init.clone()), w: pad(w_init.clone()), s: pad(s_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), dlambda: fa(&dlambda_init, &[128]), q2: fa(&q2_init, &[128]), indx: fa(&indx_init, &[128]), ctot: fa(&ctot_init, &[4]), w: fa(&w_init, &[128]), s: fa(&s_init, &[65]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), dlambda: fa(&dlambda_init, &[128]), q2: fa(&q2_init, &[16384]), indx: fa(&indx_init, &[128]), ctot: fa(&ctot_init, &[4]), w: fa(&w_init, &[128]), s: fa(&s_init, &[8320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slaed3_(&k, &n, &n1, d.d.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, &rho, d.dlambda.as_mut_ptr(), d.q2.as_mut_ptr(), d.indx.as_mut_ptr(), d.ctot.as_mut_ptr(), d.w.as_mut_ptr(), d.s.as_mut_ptr(), &mut info_o) };
@@ -37123,8 +37129,8 @@ fn case_slaed4(rn_: &mut Runner) {
     let rho: f32 = 0.5;
     let dlam: f32 = 0.5;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
-    let z_init = random_vec::<f32>(128);
+    let d_init = ascending_halves::<f32>(128, 128);
+    let z_init = constant_vec::<f32>(128, 0.088);
     let delta_init = random_vec::<f32>(128);
     #[derive(Clone)]
     struct F { d: Vec<f32>, z: Vec<f32>, delta: Vec<f32> }
@@ -37158,8 +37164,8 @@ fn case_slaed4_br(rn_: &mut Runner) {
     let near1: f32 = 0.5;
     let near2: f32 = 0.5;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
-    let z_init = random_vec::<f32>(128);
+    let d_init = ascending_halves::<f32>(128, 128);
+    let z_init = constant_vec::<f32>(128, 0.088);
     let delta_init = random_vec::<f32>(128);
     #[derive(Clone)]
     struct F { d: Vec<f32>, z: Vec<f32>, delta: Vec<f32> }
@@ -37300,7 +37306,7 @@ fn case_slaed8(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut rho_r = rho;
         let mut givptr_r = givptr;
-        match lapack_rs::laed8::slaed8(icompq, n, qsiz, &mut d.d, &mut d.q, ldq, &mut d.indxq, &mut rho_r, cutpnt, &mut d.z, &mut d.dlambda, &mut d.q2, ldq2, &mut d.w, &mut d.perm, &mut givptr_r, &mut d.givcol, &mut d.givnum, &mut d.indxp, &mut d.indx) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::laed8::slaed8(icompq, n, qsiz, &mut d.d, &mut d.q, ldq, &mut d.indxq, &mut rho_r, cutpnt, &mut d.z, &mut d.dlambda, &mut d.q2, ldq2, &mut d.w, &mut d.perm, &mut givptr_r, &mut d.givcol, &mut d.givnum, &mut d.indxp, &mut d.indx) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.q) + sum_abs(&d.z) + sum_abs(&d.dlambda) + sum_abs(&d.q2) + sum_abs(&d.w) + sum_abs(&d.givnum) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.dlambda.get_data()) + sum_abs(d.q2.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.givnum.get_data()) };
@@ -37363,8 +37369,8 @@ fn case_slaed9(rn_: &mut Runner) {
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(128, 128);
     let q_init = dominant::<f32>(128);
-    let dlambda_init = random_vec::<f32>(128);
-    let w_init = random_vec::<f32>(128);
+    let dlambda_init = ascending_halves::<f32>(128, 128);
+    let w_init = constant_vec::<f32>(128, 0.088);
     let s_init = dominant::<f32>(128);
     #[derive(Clone)]
     struct F { d: Vec<f32>, q: Vec<f32>, dlambda: Vec<f32>, w: Vec<f32>, s: Vec<f32> }
@@ -37396,8 +37402,8 @@ fn case_slaed9_br(rn_: &mut Runner) {
     let d_init = diag_vec::<f32>(128, 128);
     let qin_init = random_vec::<f32>(16384);
     let qout_init = random_vec::<f32>(16384);
-    let dlambda_init = random_vec::<f32>(128);
-    let w_init = random_vec::<f32>(128);
+    let dlambda_init = ascending_halves::<f32>(128, 128);
+    let w_init = constant_vec::<f32>(128, 0.088);
     let delta_init = random_vec::<f32>(128);
     let wprod_init = random_vec::<f32>(128);
     let wsgn_init = random_vec::<f32>(128);
@@ -38145,7 +38151,8 @@ fn case_slaneg(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        lapack_rs::laneg::slaneg(n, &d.d, &d.lld, sigma, pivmin, r)
+        black_box(lapack_rs::laneg::slaneg(n, &d.d, &d.lld, sigma, pivmin, r));
+        0
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.lld) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.lld.get_data()) };
@@ -38679,13 +38686,13 @@ fn case_slaqp2(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let lda: i32 = 128;
     let a_init = dominant::<f32>(128);
     let jpvt_init = vec![0i32; 128];
     let tau_init = small_vec::<f32>(128);
-    let vn1_init = random_vec::<f32>(128);
-    let vn2_init = random_vec::<f32>(128);
+    let vn1_init = positive_vec::<f32>(128);
+    let vn2_init = positive_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { a: Vec<f32>, jpvt: Vec<i32>, tau: Vec<f32>, vn1: Vec<f32>, vn2: Vec<f32>, work: Vec<f32> }
@@ -38834,7 +38841,7 @@ fn case_slaqps(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        match lapack_rs::laqps::slaqps(m, n, offset, nb, &mut d.a, lda, &mut d.jpvt, &mut d.tau, &mut d.vn1, &mut d.vn2, &mut d.auxv, &mut d.f, ldf) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::laqps::slaqps(m, n, offset, nb, &mut d.a, lda, &mut d.jpvt, &mut d.tau, &mut d.vn1, &mut d.vn2, &mut d.auxv, &mut d.f, ldf) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.tau) + sum_abs(&d.vn1) + sum_abs(&d.vn2) + sum_abs(&d.auxv) + sum_abs(&d.f) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.tau.get_data()) + sum_abs(d.vn1.get_data()) + sum_abs(d.vn2.get_data()) + sum_abs(d.auxv.get_data()) + sum_abs(d.f.get_data()) };
@@ -39836,18 +39843,18 @@ fn case_slarrd(rn_: &mut Runner) {
     let vu: f32 = 1.0e3;
     let il: i32 = 1;
     let iu: i32 = 128;
-    let reltol: f32 = 0.5;
-    let pivmin: f32 = 1.0e-30;
-    let nsplit: i32 = 0;
+    let reltol: f32 = 1e-4;
+    let pivmin: f32 = 1e-30;
+    let nsplit: i32 = 1;
     let m: i32 = 128;
     let wl: f32 = 0.5;
     let wu: f32 = 0.5;
     let info: i32 = 0;
-    let gers_init = random_vec::<f32>(256);
+    let gers_init = alternating_vec::<f32>(256, 0.0, 40.0);
     let d_init = diag_vec::<f32>(128, 128);
     let e_init = small_vec::<f32>(127);
-    let e2_init = random_vec::<f32>(127);
-    let isplit_init = vec![0i32; 128];
+    let e2_init = constant_vec::<f32>(127, 1e-4);
+    let isplit_init = split_one(128, 128);
     let w_init = random_vec::<f32>(128);
     let werr_init = random_vec::<f32>(128);
     let iblock_init = vec![0i32; 128];
@@ -39872,7 +39879,7 @@ fn case_slarrd(rn_: &mut Runner) {
         let mut m_r = m;
         let mut wl_r = wl;
         let mut wu_r = wu;
-        match lapack_rs::larrd::slarrd(EigRange::from_char(range as u8 as char).unwrap(), EigOrder::from_char(order as u8 as char).unwrap(), n, vl, vu, il, iu, &d.gers, reltol, &d.d, &d.e2, pivmin, nsplit, &d.isplit, &mut m_r, &mut d.w, &mut d.werr, &mut wl_r, &mut wu_r, &mut d.iblock, &mut d.indexw, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::larrd::slarrd(EigRange::from_char(range as u8 as char).unwrap(), EigOrder::from_char(order as u8 as char).unwrap(), n, vl, vu, il, iu, &d.gers, reltol, &d.d, &d.e2, pivmin, nsplit, &d.isplit, &mut m_r, &mut d.w, &mut d.werr, &mut wl_r, &mut wu_r, &mut d.iblock, &mut d.indexw, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.gers) + sum_abs(&d.d) + sum_abs(&d.e2) + sum_abs(&d.w) + sum_abs(&d.werr) };
     let cr = |d: &R| -> f64 { sum_abs(d.gers.get_data()) + sum_abs(d.d.get_data()) + sum_abs(d.e2.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.werr.get_data()) };
@@ -39928,7 +39935,7 @@ fn case_slarre(rn_: &mut Runner) {
         let mut nsplit_r = nsplit;
         let mut m_r = m;
         let mut pivmin_r = pivmin;
-        match lapack_rs::larre::slarre(EigRange::from_char(range as u8 as char).unwrap(), n, &mut vl_r, &mut vu_r, il, iu, &mut d.d, &mut d.e, &mut d.e2, rtol1, rtol2, spltol, &mut nsplit_r, &mut d.isplit, &mut m_r, &mut d.w, &mut d.werr, &mut d.wgap, &mut d.iblock, &mut d.indexw, &mut d.gers, &mut pivmin_r, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::larre::slarre(EigRange::from_char(range as u8 as char).unwrap(), n, &mut vl_r, &mut vu_r, il, iu, &mut d.d, &mut d.e, &mut d.e2, rtol1, rtol2, spltol, &mut nsplit_r, &mut d.isplit, &mut m_r, &mut d.w, &mut d.werr, &mut d.wgap, &mut d.iblock, &mut d.indexw, &mut d.gers, &mut pivmin_r, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.e2) + sum_abs(&d.w) + sum_abs(&d.werr) + sum_abs(&d.wgap) + sum_abs(&d.gers) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.e2.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.werr.get_data()) + sum_abs(d.wgap.get_data()) + sum_abs(d.gers.get_data()) };
@@ -39978,7 +39985,7 @@ fn case_slarrf(rn_: &mut Runner) {
 
 fn case_slarrf_tgk(rn_: &mut Runner) {
     let n_: usize = 128;
-    let rep: c_char = b'R' as c_char;
+    let rep: c_char = b'L' as c_char;
     let n: i32 = 128;
     let ifirst: i32 = 1;
     let ilast: i32 = 128;
@@ -40572,7 +40579,7 @@ fn case_slasd2(rn_: &mut Runner) {
         info_o
     };
     let rf = |d: &mut R| -> i32 {
-        match lapack_rs::lasd2::slasd2(nl, nr, sqre, &mut d.d, &mut d.z, alpha, beta, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.dsigma, &mut d.u2, ldu2, &mut d.vt2, ldvt2, &mut d.idxp, &mut d.idx, &mut d.idxc, &mut d.idxq, &mut d.coltyp) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::lasd2::slasd2(nl, nr, sqre, &mut d.d, &mut d.z, alpha, beta, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.dsigma, &mut d.u2, ldu2, &mut d.vt2, ldvt2, &mut d.idxp, &mut d.idx, &mut d.idxc, &mut d.idxq, &mut d.coltyp) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.z) + sum_abs(&d.u) + sum_abs(&d.vt) + sum_abs(&d.dsigma) + sum_abs(&d.u2) + sum_abs(&d.vt2) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) + sum_abs(d.dsigma.get_data()) + sum_abs(d.u2.get_data()) + sum_abs(d.vt2.get_data()) };
@@ -40593,14 +40600,14 @@ fn case_slasd3(rn_: &mut Runner) {
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(128, 128);
     let q_init = dominant::<f32>(128);
-    let dsigma_init = random_vec::<f32>(128);
+    let dsigma_init = ascending_halves::<f32>(128, 128);
     let u_init = dominant::<f32>(128);
     let u2_init = random_vec::<f32>(16384);
     let vt_init = random_vec::<f32>(16384);
     let vt2_init = random_vec::<f32>(16384);
-    let idxc_init = vec![0i32; 128];
-    let ctot_init = vec![0i32; 4];
-    let z_init = random_vec::<f32>(128);
+    let idxc_init = (1..=128 as i32).collect::<Vec<i32>>();
+    let ctot_init = vec![(128 / 4) as i32; 4];
+    let z_init = constant_vec::<f32>(128, 0.088);
     #[derive(Clone)]
     struct F { d: Vec<f32>, q: Vec<f32>, dsigma: Vec<f32>, u: Vec<f32>, u2: Vec<f32>, vt: Vec<f32>, vt2: Vec<f32>, idxc: Vec<i32>, ctot: Vec<i32>, z: Vec<f32> }
     #[derive(Clone)]
@@ -40766,12 +40773,12 @@ fn case_slasd8(rn_: &mut Runner) {
     let lddifr: i32 = 128;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(128, 128);
-    let z_init = random_vec::<f32>(128);
+    let z_init = constant_vec::<f32>(128, 0.088);
     let vf_init = random_vec::<f32>(128);
     let vl_init = random_vec::<f32>(128);
     let difl_init = random_vec::<f32>(128);
     let difr_init = random_vec::<f32>(256);
-    let dsigma_init = random_vec::<f32>(128);
+    let dsigma_init = ascending_halves::<f32>(128, 128);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { d: Vec<f32>, z: Vec<f32>, vf: Vec<f32>, vl: Vec<f32>, difl: Vec<f32>, difr: Vec<f32>, dsigma: Vec<f32>, work: Vec<f32> }
@@ -43454,7 +43461,7 @@ fn case_spftrf(rn_: &mut Runner) {
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let info: i32 = 0;
-    let a_init = random_vec::<f32>(8256);
+    let a_init = rfp_dominant::<f32>(128);
     #[derive(Clone)]
     struct F { a: Vec<f32> }
     #[derive(Clone)]
@@ -44442,13 +44449,13 @@ fn case_ssb2st_kernels(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
     let wantz: i32 = 0;
-    let ttype: i32 = 128;
-    let st: i32 = 128;
-    let ed: i32 = 128;
-    let sweep: i32 = 128;
+    let ttype: i32 = 1;
+    let st: i32 = 2;
+    let ed: i32 = 33;
+    let sweep: i32 = 1;
     let n: i32 = 128;
     let nb: i32 = 32;
-    let ib: i32 = 128;
+    let ib: i32 = 32;
     let lda: i32 = 128;
     let ldvt: i32 = 128;
     let a_init = dominant::<f32>(128);
@@ -44647,7 +44654,7 @@ fn case_ssbevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbev::ssbevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbev::ssbevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -44693,7 +44700,7 @@ fn case_ssbevx_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbev_2stage::ssbevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbev_2stage::ssbevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -44814,7 +44821,7 @@ fn case_ssbgvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbgv::ssbgvx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, ka, kb, &mut d.ab, ldab, &mut d.bb, ldbb, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbgv::ssbgvx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, ka, kb, &mut d.ab, ldab, &mut d.bb, ldbb, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.bb) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.bb.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -44979,7 +44986,7 @@ fn case_sspevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::spev::sspevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::spev::sspevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ap) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ap.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -45116,7 +45123,7 @@ fn case_sspgvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::spgv::sspgvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, &mut d.bp, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::spgv::sspgvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, &mut d.bp, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ap) + sum_abs(&d.bp) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ap.get_data()) + sum_abs(d.bp.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -45403,7 +45410,7 @@ fn case_sstebz(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
         let mut nsplit_r = nsplit;
-        match lapack_rs::stebz::sstebz(EigRange::from_char(range as u8 as char).unwrap(), EigOrder::from_char(order as u8 as char).unwrap(), n, vl, vu, il, iu, abstol, &d.d, &d.e, &mut m_r, &mut nsplit_r, &mut d.w, &mut d.iblock, &mut d.isplit, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::stebz::sstebz(EigRange::from_char(range as u8 as char).unwrap(), EigOrder::from_char(order as u8 as char).unwrap(), n, vl, vu, il, iu, abstol, &d.d, &d.e, &mut m_r, &mut nsplit_r, &mut d.w, &mut d.iblock, &mut d.isplit, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.w) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.w.get_data()) };
@@ -45515,7 +45522,7 @@ fn case_sstemr(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
         let mut tryrac_r = tryrac != 0;
-        match lapack_rs::stemr::sstemr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut m_r, &mut d.w, &mut d.z, ldz, nzc, &mut d.isuppz, &mut tryrac_r, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::stemr::sstemr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut m_r, &mut d.w, &mut d.z, ldz, nzc, &mut d.isuppz, &mut tryrac_r, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -45703,7 +45710,7 @@ fn case_sstevr(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::stevr::sstevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::stevr::sstevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -45744,7 +45751,7 @@ fn case_sstevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::stevx::sstevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::stevx::sstevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -46043,7 +46050,7 @@ fn case_ssyevr(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syevr::ssyevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syevr::ssyevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -46087,7 +46094,7 @@ fn case_ssyevr_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syev_2stage::ssyevr_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syev_2stage::ssyevr_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -46130,7 +46137,7 @@ fn case_ssyevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syevx::ssyevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syevx::ssyevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -46173,7 +46180,7 @@ fn case_ssyevx_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syev_2stage::ssyevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syev_2stage::ssyevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -46378,7 +46385,7 @@ fn case_ssygvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sygvx::ssygvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.b, ldb, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sygvx::ssygvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.b, ldb, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -47612,13 +47619,13 @@ fn case_stftri(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 128;
     let info: i32 = 0;
-    let a_init = random_vec::<f32>(128);
+    let a_init = rfp_dominant::<f32>(128);
     #[derive(Clone)]
     struct F { a: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[8256]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::stftri_(&transr, &uplo, &diag, &n, d.a.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -47697,12 +47704,12 @@ fn case_stgex2(rn_: &mut Runner) {
     let ldq: i32 = 128;
     let ldz: i32 = 128;
     let j1: i32 = 1;
-    let n1: i32 = 2;
-    let n2: i32 = 2;
+    let n1: i32 = 1;
+    let n2: i32 = 1;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let a_init = dominant::<f32>(128);
-    let b_init = dominant::<f32>(128);
+    let a_init = upper_tri::<f32>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<f32>(128, 3.0 * (128 as f64 + 1.0));
     let q_init = dominant::<f32>(128);
     let z_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
@@ -47759,7 +47766,7 @@ fn case_stgexc(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut ifst_r = ifst;
         let mut ilst_r = ilst;
-        match lapack_rs::tgexc::stgexc((wantq != 0), (wantz != 0), n, &mut d.a, lda, &mut d.b, ldb, &mut d.q, ldq, &mut d.z, ldz, &mut ifst_r, &mut ilst_r, &mut d.work) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::tgexc::stgexc((wantq != 0), (wantz != 0), n, &mut d.a, lda, &mut d.b, ldb, &mut d.q, ldq, &mut d.z, ldz, &mut ifst_r, &mut ilst_r, &mut d.work) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) + sum_abs(&d.q) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.z.get_data()) };
@@ -47783,11 +47790,11 @@ fn case_stgsy2(rn_: &mut Runner) {
     let rdscal: f32 = 0.5;
     let pq: i32 = 128;
     let info: i32 = 0;
-    let a_init = dominant::<f32>(128);
-    let b_init = dominant::<f32>(128);
+    let a_init = upper_tri::<f32>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<f32>(128, 3.0 * (128 as f64 + 1.0));
     let c_init = dominant::<f32>(128);
-    let d_init = random_vec::<f32>(16384);
-    let e_init = random_vec::<f32>(16384);
+    let d_init = upper_tri::<f32>(128, 128 as f64 + 1.0);
+    let e_init = upper_tri::<f32>(128, 128 as f64 + 1.0);
     let f_init = random_vec::<f32>(16384);
     let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
@@ -47810,7 +47817,7 @@ fn case_stgsy2(rn_: &mut Runner) {
         let mut rdsum_r = rdsum;
         let mut rdscal_r = rdscal;
         let mut pq_r = pq;
-        match lapack_rs::tgsy2::stgsy2(Trans::from_char(trans as u8 as char).unwrap(), ijob, m, n, &d.a, lda, &d.b, ldb, &mut d.c, ldc, &d.d, ldd, &d.e, lde, &mut d.f, ldf, &mut scale_r, &mut rdsum_r, &mut rdscal_r, &mut d.iwork, &mut pq_r) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::tgsy2::stgsy2(Trans::from_char(trans as u8 as char).unwrap(), ijob, m, n, &d.a, lda, &d.b, ldb, &mut d.c, ldc, &d.d, ldd, &d.e, lde, &mut d.f, ldf, &mut scale_r, &mut rdsum_r, &mut rdscal_r, &mut d.iwork, &mut pq_r) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) + sum_abs(&d.c) + sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.f) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) + sum_abs(d.c.get_data()) + sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.f.get_data()) };
@@ -47833,11 +47840,11 @@ fn case_stgsyl(rn_: &mut Runner) {
     let dif: f32 = 0.5;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let a_init = dominant::<f32>(128);
-    let b_init = dominant::<f32>(128);
+    let a_init = upper_tri::<f32>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<f32>(128, 3.0 * (128 as f64 + 1.0));
     let c_init = dominant::<f32>(128);
-    let d_init = random_vec::<f32>(16384);
-    let e_init = random_vec::<f32>(16384);
+    let d_init = upper_tri::<f32>(128, 128 as f64 + 1.0);
+    let e_init = upper_tri::<f32>(128, 128 as f64 + 1.0);
     let f_init = random_vec::<f32>(16384);
     let work_init = zeros::<f32>(139264);
     let iwork_init = vec![0i32; 5320];
@@ -48312,7 +48319,7 @@ fn case_strexc(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut ifst_r = ifst;
         let mut ilst_r = ilst;
-        match lapack_rs::trexc::strexc(Compz::from_char(compq as u8 as char).unwrap(), n, &mut d.t, ldt, &mut d.q, ldq, &mut ifst_r, &mut ilst_r, &mut d.work) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::trexc::strexc(Compz::from_char(compq as u8 as char).unwrap(), n, &mut d.t, ldt, &mut d.q, ldq, &mut ifst_r, &mut ilst_r, &mut d.work) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.t) + sum_abs(&d.q) };
     let cr = |d: &R| -> f64 { sum_abs(d.t.get_data()) + sum_abs(d.q.get_data()) };
@@ -49293,7 +49300,7 @@ fn case_zgeevx(rn_: &mut Runner) {
         let mut ilo_r = ilo;
         let mut ihi_r = ihi;
         let mut abnrm_r = abnrm;
-        match lapack_rs::geevx::zgeevx(BalanceJob::from_char(balanc as u8 as char).unwrap(), EigJob::from_char(jobvl as u8 as char).unwrap(), EigJob::from_char(jobvr as u8 as char).unwrap(), Sense::from_char(sense as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.w, &mut d.vl, ldvl, &mut d.vr, ldvr, &mut ilo_r, &mut ihi_r, &mut d.scale, &mut abnrm_r, &mut d.rconde, &mut d.rcondv, &mut d.work, &mut d.rwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::geevx::zgeevx(BalanceJob::from_char(balanc as u8 as char).unwrap(), EigJob::from_char(jobvl as u8 as char).unwrap(), EigJob::from_char(jobvr as u8 as char).unwrap(), Sense::from_char(sense as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.w, &mut d.vl, ldvl, &mut d.vr, ldvr, &mut ilo_r, &mut ihi_r, &mut d.scale, &mut abnrm_r, &mut d.rconde, &mut d.rcondv, &mut d.work, &mut d.rwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.vl) + sum_abs(&d.vr) + sum_abs(&d.scale) + sum_abs(&d.rconde) + sum_abs(&d.rcondv) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.vl.get_data()) + sum_abs(d.vr.get_data()) + sum_abs(d.scale.get_data()) + sum_abs(d.rconde.get_data()) + sum_abs(d.rcondv.get_data()) };
@@ -49670,7 +49677,7 @@ fn case_zgelsy(rn_: &mut Runner) {
         info_o
     };
     let rf = |d: &mut R| -> i32 {
-        match lapack_rs::gelsy::zgelsy(m, n, nrhs, &mut d.a, lda, &mut d.b, ldb, &mut d.jpvt, rcond, &mut d.work, &mut d.rwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::gelsy::zgelsy(m, n, nrhs, &mut d.a, lda, &mut d.b, ldb, &mut d.jpvt, rcond, &mut d.work, &mut d.rwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) };
@@ -49945,7 +49952,7 @@ fn case_zgeqp3rk(rn_: &mut Runner) {
         let mut k_r = k;
         let mut maxc2nrmk_r = maxc2nrmk;
         let mut relmaxc2nrmk_r = relmaxc2nrmk;
-        match lapack_rs::geqp3rk::zgeqp3rk(m, n, nrhs, kmax, &mut abstol_r, &mut reltol_r, &mut d.a, lda, &mut k_r, &mut maxc2nrmk_r, &mut relmaxc2nrmk_r, &mut d.jpiv, &mut d.tau, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::geqp3rk::zgeqp3rk(m, n, nrhs, kmax, &mut abstol_r, &mut reltol_r, &mut d.a, lda, &mut k_r, &mut maxc2nrmk_r, &mut relmaxc2nrmk_r, &mut d.jpiv, &mut d.tau, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.tau) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.tau.get_data()) };
@@ -50581,7 +50588,7 @@ fn case_zgesvdx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut ns_r = ns;
-        match lapack_rs::gesvdx::zgesvdx(EigJob::from_char(jobu as u8 as char).unwrap(), EigJob::from_char(jobvt as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), m, n, &mut d.a, lda, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::gesvdx::zgesvdx(EigJob::from_char(jobu as u8 as char).unwrap(), EigJob::from_char(jobvt as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), m, n, &mut d.a, lda, vl, vu, il, iu, &mut ns_r, &mut d.s, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.s) + sum_abs(&d.u) + sum_abs(&d.vt) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.s.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) };
@@ -51642,7 +51649,7 @@ fn case_zgttrs(rn_: &mut Runner) {
 
 fn case_zgtts2(rn_: &mut Runner) {
     let n_: usize = 128;
-    let itrans: i32 = 128;
+    let itrans: i32 = 0;
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let ldb: i32 = 128;
@@ -51675,13 +51682,13 @@ fn case_zhb2st_kernels(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
     let wantz: i32 = 0;
-    let ttype: i32 = 128;
-    let st: i32 = 128;
-    let ed: i32 = 128;
-    let sweep: i32 = 128;
+    let ttype: i32 = 1;
+    let st: i32 = 2;
+    let ed: i32 = 33;
+    let sweep: i32 = 1;
     let n: i32 = 128;
     let nb: i32 = 32;
-    let ib: i32 = 128;
+    let ib: i32 = 32;
     let lda: i32 = 128;
     let ldvt: i32 = 128;
     let a_init = dominant::<Complex<f64>>(128);
@@ -51887,7 +51894,7 @@ fn case_zhbevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbev::zhbevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbev::zhbevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -51934,7 +51941,7 @@ fn case_zhbevx_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbev_2stage::zhbevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbev_2stage::zhbevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, kd, &mut d.ab, ldab, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -52059,7 +52066,7 @@ fn case_zhbgvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sbgv::zhbgvx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, ka, kb, &mut d.ab, ldab, &mut d.bb, ldbb, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sbgv::zhbgvx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, ka, kb, &mut d.ab, ldab, &mut d.bb, ldbb, &mut d.q, ldq, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ab) + sum_abs(&d.bb) + sum_abs(&d.q) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ab.get_data()) + sum_abs(d.bb.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -52329,7 +52336,7 @@ fn case_zheevr(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syevr::zheevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syevr::zheevr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -52375,7 +52382,7 @@ fn case_zheevr_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syev_2stage::zheevr_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syev_2stage::zheevr_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.isuppz, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -52419,7 +52426,7 @@ fn case_zheevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syevx::zheevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syevx::zheevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -52463,7 +52470,7 @@ fn case_zheevx_2stage(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::syev_2stage::zheevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::syev_2stage::zheevx_2stage(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail, &mut d.work, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -52673,7 +52680,7 @@ fn case_zhegvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::sygvx::zhegvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.b, ldb, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::sygvx::zhegvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.a, lda, &mut d.b, ldb, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.work, &mut d.rwork, &mut d.iwork, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -53968,7 +53975,7 @@ fn case_zhpevx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::spev::zhpevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::spev::zhpevx(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ap) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ap.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -54109,7 +54116,7 @@ fn case_zhpgvx(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
-        match lapack_rs::spgv::zhpgvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, &mut d.bp, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::spgv::zhpgvx(itype, EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), Uplo::from_char(uplo as u8 as char).unwrap(), n, &mut d.ap, &mut d.bp, vl, vu, il, iu, abstol, &mut m_r, &mut d.w, &mut d.z, ldz, &mut d.ifail) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.ap) + sum_abs(&d.bp) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.ap.get_data()) + sum_abs(d.bp.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -55217,7 +55224,7 @@ fn case_zlacn2(rn_: &mut Runner) {
     let n_: usize = 128;
     let n: i32 = 128;
     let est: f64 = 0.5;
-    let kase: i32 = 128;
+    let kase: i32 = 0;
     let v_init = random_vec::<Complex<f64>>(128);
     let x_init = random_vec::<Complex<f64>>(128);
     let isave_init = vec![0i32; 3];
@@ -55498,7 +55505,7 @@ fn case_zlaed8(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut rho_r = rho;
         let mut givptr_r = givptr;
-        match lapack_rs::laed8::zlaed8(n, qsiz, &mut d.q, ldq, &mut d.d, &mut rho_r, cutpnt, &mut d.z, &mut d.dlambda, &mut d.q2, ldq2, &mut d.w, &mut d.indxp, &mut d.indx, &mut d.indxq, &mut d.perm, &mut givptr_r, &mut d.givcol, &mut d.givnum) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::laed8::zlaed8(n, qsiz, &mut d.q, ldq, &mut d.d, &mut rho_r, cutpnt, &mut d.z, &mut d.dlambda, &mut d.q2, ldq2, &mut d.w, &mut d.indxp, &mut d.indx, &mut d.indxq, &mut d.perm, &mut givptr_r, &mut d.givcol, &mut d.givnum) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.q) + sum_abs(&d.d) + sum_abs(&d.z) + sum_abs(&d.dlambda) + sum_abs(&d.q2) + sum_abs(&d.w) + sum_abs(&d.givnum) };
     let cr = |d: &R| -> f64 { sum_abs(d.q.get_data()) + sum_abs(d.d.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.dlambda.get_data()) + sum_abs(d.q2.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.givnum.get_data()) };
@@ -56661,13 +56668,13 @@ fn case_zlaqp2(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let lda: i32 = 128;
     let a_init = dominant::<Complex<f64>>(128);
     let jpvt_init = vec![0i32; 128];
     let tau_init = small_vec::<Complex<f64>>(128);
-    let vn1_init = random_vec::<f64>(128);
-    let vn2_init = random_vec::<f64>(128);
+    let vn1_init = positive_vec::<f64>(128);
+    let vn2_init = positive_vec::<f64>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, jpvt: Vec<i32>, tau: Vec<Complex<f64>>, vn1: Vec<f64>, vn2: Vec<f64>, work: Vec<Complex<f64>> }
@@ -56816,7 +56823,7 @@ fn case_zlaqps(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        match lapack_rs::laqps::zlaqps(m, n, offset, nb, &mut d.a, lda, &mut d.jpvt, &mut d.tau, &mut d.vn1, &mut d.vn2, &mut d.auxv, &mut d.f, ldf) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::laqps::zlaqps(m, n, offset, nb, &mut d.a, lda, &mut d.jpvt, &mut d.tau, &mut d.vn1, &mut d.vn2, &mut d.auxv, &mut d.f, ldf) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.tau) + sum_abs(&d.vn1) + sum_abs(&d.vn2) + sum_abs(&d.auxv) + sum_abs(&d.f) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.tau.get_data()) + sum_abs(d.vn1.get_data()) + sum_abs(d.vn2.get_data()) + sum_abs(d.auxv.get_data()) + sum_abs(d.f.get_data()) };
@@ -58740,7 +58747,7 @@ fn case_zpftrf(rn_: &mut Runner) {
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let info: i32 = 0;
-    let a_init = random_vec::<Complex<f64>>(8256);
+    let a_init = rfp_dominant::<Complex<f64>>(128);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>> }
     #[derive(Clone)]
@@ -60107,7 +60114,7 @@ fn case_zstemr(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         let mut m_r = m;
         let mut tryrac_r = tryrac != 0;
-        match lapack_rs::stemr::zstemr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut m_r, &mut d.w, &mut d.z, ldz, nzc, &mut d.isuppz, &mut tryrac_r, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::stemr::zstemr(EigJob::from_char(jobz as u8 as char).unwrap(), EigRange::from_char(range as u8 as char).unwrap(), n, &mut d.d, &mut d.e, vl, vu, il, iu, &mut m_r, &mut d.w, &mut d.z, ldz, nzc, &mut d.isuppz, &mut tryrac_r, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.w) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.z.get_data()) };
@@ -61395,7 +61402,7 @@ fn case_ztftri(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 128;
     let info: i32 = 0;
-    let a_init = random_vec::<Complex<f64>>(8256);
+    let a_init = rfp_dominant::<Complex<f64>>(128);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>> }
     #[derive(Clone)]
@@ -61481,8 +61488,8 @@ fn case_ztgex2(rn_: &mut Runner) {
     let ldz: i32 = 128;
     let j1: i32 = 1;
     let info: i32 = 0;
-    let a_init = dominant::<Complex<f64>>(128);
-    let b_init = dominant::<Complex<f64>>(128);
+    let a_init = upper_tri::<Complex<f64>>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<Complex<f64>>(128, 3.0 * (128 as f64 + 1.0));
     let q_init = dominant::<Complex<f64>>(128);
     let z_init = dominant::<Complex<f64>>(128);
     #[derive(Clone)]
@@ -61534,7 +61541,7 @@ fn case_ztgexc(rn_: &mut Runner) {
     };
     let rf = |d: &mut R| -> i32 {
         let mut ilst_r = ilst;
-        match lapack_rs::tgexc::ztgexc((wantq != 0), (wantz != 0), n, &mut d.a, lda, &mut d.b, ldb, &mut d.q, ldq, &mut d.z, ldz, ifst, &mut ilst_r) { Ok(v) => v, Err(_) => -1000 }
+        match lapack_rs::tgexc::ztgexc((wantq != 0), (wantz != 0), n, &mut d.a, lda, &mut d.b, ldb, &mut d.q, ldq, &mut d.z, ldz, ifst, &mut ilst_r) { Ok(_) => 0, Err(_) => -1000 }
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.a) + sum_abs(&d.b) + sum_abs(&d.q) + sum_abs(&d.z) };
     let cr = |d: &R| -> f64 { sum_abs(d.a.get_data()) + sum_abs(d.b.get_data()) + sum_abs(d.q.get_data()) + sum_abs(d.z.get_data()) };
@@ -61557,11 +61564,11 @@ fn case_ztgsy2(rn_: &mut Runner) {
     let rdsum: f64 = 0.5;
     let rdscal: f64 = 0.5;
     let info: i32 = 0;
-    let a_init = dominant::<Complex<f64>>(128);
-    let b_init = dominant::<Complex<f64>>(128);
+    let a_init = upper_tri::<Complex<f64>>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<Complex<f64>>(128, 3.0 * (128 as f64 + 1.0));
     let c_init = dominant::<Complex<f64>>(128);
-    let d_init = random_vec::<Complex<f64>>(16384);
-    let e_init = random_vec::<Complex<f64>>(16384);
+    let d_init = upper_tri::<Complex<f64>>(128, 128 as f64 + 1.0);
+    let e_init = upper_tri::<Complex<f64>>(128, 128 as f64 + 1.0);
     let f_init = random_vec::<Complex<f64>>(16384);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, b: Vec<Complex<f64>>, c: Vec<Complex<f64>>, d: Vec<Complex<f64>>, e: Vec<Complex<f64>>, f: Vec<Complex<f64>> }
@@ -61604,11 +61611,11 @@ fn case_ztgsyl(rn_: &mut Runner) {
     let dif: f64 = 0.5;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let a_init = dominant::<Complex<f64>>(128);
-    let b_init = dominant::<Complex<f64>>(128);
+    let a_init = upper_tri::<Complex<f64>>(128, 128 as f64 + 1.0);
+    let b_init = upper_tri::<Complex<f64>>(128, 3.0 * (128 as f64 + 1.0));
     let c_init = dominant::<Complex<f64>>(128);
-    let d_init = random_vec::<Complex<f64>>(16384);
-    let e_init = random_vec::<Complex<f64>>(16384);
+    let d_init = upper_tri::<Complex<f64>>(128, 128 as f64 + 1.0);
+    let e_init = upper_tri::<Complex<f64>>(128, 128 as f64 + 1.0);
     let f_init = random_vec::<Complex<f64>>(16384);
     let work_init = zeros::<Complex<f64>>(139264);
     let iwork_init = vec![0i32; 5320];
@@ -65803,7 +65810,8 @@ fn case_idamax(rn_: &mut Runner) {
         0
     };
     let rf = |d: &mut R| -> i32 {
-        lapack_rs::blas::iamax::idamax(n, &d.dx, incx)
+        black_box(lapack_rs::blas::iamax::idamax(n, &d.dx, incx));
+        0
     };
     let cf = |d: &F| -> f64 { sum_abs(&d.dx) };
     let cr = |d: &R| -> f64 { sum_abs(d.dx.get_data()) };

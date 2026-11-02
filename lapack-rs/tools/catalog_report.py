@@ -100,8 +100,13 @@ def classify(name, sides):
     for lab, x in (("Fortran", f), ("Rust", r)):
         if x["status"] != "ok":
             return "failed", f"{lab} {x['status']}" + (f": {x['detail'][:100]}" if x["detail"] else ""), None
+    same_info = ""
     if int(f["info"]) != 0 or int(r["info"]) != 0:
-        return "failed", f"info Fortran={f['info']} Rust={r['info']}", None
+        # both sides report the same positive INFO (no convergence, a singular pivot): the result
+        # is still bit-compared, and the row is flagged
+        if int(f["info"]) != int(r["info"]) or int(f["info"]) < 0:
+            return "failed", f"info Fortran={f['info']} Rust={r['info']}", None
+        same_info = f"both return info={f['info']}"
     cf, cr = float(f["checksum"]), float(r["checksum"])
     scale = max(abs(cf), abs(cr), 1e-300)
     if not (abs(cf - cr) <= 1e-6 * scale):
@@ -109,9 +114,9 @@ def classify(name, sides):
     tf, tr = float(f["median_ns"]), float(r["median_ns"])
     if tf <= 0 or tr <= 0:
         return "failed", "zero time", None
-    if min(tf, tr) < 50.0:
-        return "untimed", f"under 50 ns ({tf:.0f} / {tr:.0f} ns): below timer resolution", None
-    return "ok", "", tr / tf
+    if min(tf, tr) < 3.0:
+        return "untimed", f"under 3 ns ({tf:.0f} / {tr:.0f} ns): below timer resolution", None
+    return "ok", same_info, tr / tf
 
 
 def fmt_ns(ns):
@@ -194,6 +199,12 @@ def main():
         f" ({', '.join(f'{v} {k}' for k, v in sorted(fails.items())) or 'no failures'})",
         f"- geometric mean of rust/fortran time: **{gmean(ratios):.2f}x**, median **{statistics.median(ratios):.2f}x**"
         " (below 1 = Rust faster)",
+    ]
+    flagged = [x["name"] for x in ok if x["why"]]
+    if flagged:
+        md += [f"- of those, {len(flagged)} get a positive `INFO` from both sides on the generated input "
+               f"(same value, results compared): {', '.join(flagged[:12])}{', ...' if len(flagged) > 12 else ''}"]
+    md += [
         "",
         "| band | routines |", "|---|---:|",
     ] + [f"| {b} | {counts[b]} |" for b in bands] + ["", "## By group", "",

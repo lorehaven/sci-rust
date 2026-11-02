@@ -446,7 +446,7 @@ fn tgex2_real<R: RealScalar + Ops>(
                 0,
                 mu,
             );
-            let wcopy = w.to_vec();
+            let wcopy = w[..mu * mu].to_vec();
             gemm_w(
                 gem,
                 Trans::NoTranspose,
@@ -676,7 +676,7 @@ fn tgex2_real<R: RealScalar + Ops>(
             0,
             mu,
         );
-        let wc = w.to_vec();
+        let wc = w[..mu * mu].to_vec();
         gemm_w(
             gem, nn, nt, mu, mu, mu, one, &wc, 0, mu, &ir, 0, LDST, zero, &mut s, 0, LDST,
         );
@@ -699,7 +699,7 @@ fn tgex2_real<R: RealScalar + Ops>(
             0,
             mu,
         );
-        let wc = w.to_vec();
+        let wc = w[..mu * mu].to_vec();
         gemm_w(
             gem, nn, nt, mu, mu, mu, one, &wc, 0, mu, &ir, 0, LDST, zero, &mut t, 0, LDST,
         );
@@ -891,7 +891,7 @@ fn tgex2_real<R: RealScalar + Ops>(
         // A(J1:J1+N2-1, J1+N2:J1+M-1) := W' * A(...)
         let o2 = ia(j1u, j1u + n2u);
         let o2b = ib(j1u, j1u + n2u);
-        let wc = w.to_vec();
+        let wc = w[..mu * mu].to_vec();
         gemm_w(
             gem,
             Trans::Transpose,
@@ -916,7 +916,7 @@ fn tgex2_real<R: RealScalar + Ops>(
                 ad[o2 + ii + jj * lda_u] = w[mm + ii + jj * n2u];
             }
         }
-        let wc = w.to_vec();
+        let wc = w[..mu * mu].to_vec();
         gemm_w(
             gem,
             Trans::Transpose,
@@ -941,7 +941,7 @@ fn tgex2_real<R: RealScalar + Ops>(
                 bd[o2b + ii + jj * ldb_u] = w[mm + ii + jj * n2u];
             }
         }
-        let wc = w.to_vec();
+        let wc = w[..mu * mu].to_vec();
         gemm_w(
             gem, nn, nn, mu, mu, mu, one, &li, 0, LDST, &wc, 0, mu, zero, w, mm, mu,
         );

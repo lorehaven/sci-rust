@@ -247,12 +247,19 @@ SKIP_ROUTINES = {
 SCALAR_OVERRIDES = {
     "gebal": {"JOB": "B"}, "gebak": {"JOB": "B"}, "ggbal": {"JOB": "B"}, "ggbak": {"JOB": "B"},
     "lagts": {"JOB": "1"},
+    "lahilb": {"N": "6"},
+    "laqp2": {"OFFSET": "0"},
+    "hb2st_kernels": {"TTYPE": "1", "ST": "2", "ED": "33", "SWEEP": "1", "IB": "32"},
+    "sb2st_kernels": {"TTYPE": "1", "ST": "2", "ED": "33", "SWEEP": "1", "IB": "32"},
+    "larrf_tgk": {"REP": "L"},
+    "larrd": {"PIVMIN": "1e-30", "NSPLIT": "1", "RELTOL": "1e-4", "RANGE": "A", "ORDER": "B"},
+    "tgex2": {"J1": "1", "N1": "1", "N2": "1"},
+    "lacn2": {"KASE": "0"}, "gtts2": {"ITRANS": "0"},
     "ormr3": {"K": lambda n: str(n // 2), "L": lambda n: str(n // 2)},
     "ormrz": {"K": lambda n: str(n // 2), "L": lambda n: str(n // 2)},
     "unmr3": {"K": lambda n: str(n // 2), "L": lambda n: str(n // 2)},
     "unmrz": {"K": lambda n: str(n // 2), "L": lambda n: str(n // 2)},
     "latm2": {"IGRADE": "0", "IPVTNG": "0"},
-    "tgex2": {"J1": "1", "N1": "2", "N2": "2"},
     "lakf2": {"M": "8", "N": "8", "LDA": "8", "LDB": "8", "LDZ": "128"},
     "larrb_tgk": {"OFFSET": "0"},
     "lasq3": {"I0": "1", "N0": lambda n: str(n), "PP": "0", "TTYPE": "0", "NFAIL": "0", "NDIV": "0"},
@@ -309,6 +316,8 @@ SCALAR_OVERRIDES = {
 DIM_OVERRIDES = {
     "opmtr": {"AP": lambda n, sc: [n * (n + 1) // 2]},
     "upmtr": {"AP": lambda n, sc: [n * (n + 1) // 2]},
+    "tftri": {"A": lambda n, sc: [n * (n + 1) // 2]},
+    "laed3": {"S": lambda n, sc: [(n // 2 + 1) * n], "Q2": lambda n, sc: [n * n]},
     "larot": {"A": lambda n, sc: [2 * n * n]},
     "sfrk": {"C": lambda n, sc: [n * (n + 1) // 2]},
     "hfrk": {"C": lambda n, sc: [n * (n + 1) // 2]},
@@ -348,6 +357,24 @@ FILL_OVERRIDES = {
     "gemqr": {"T": "qr_header::<{ty}>({total}, 32, 32)"},
     "sytrs_aa_2stage": {"TB": "qr_header::<{ty}>({total}, 64, 0)", "IPIV2": "(1..={total} as i32).collect::<Vec<i32>>()"},
     "hetrs_aa_2stage": {"TB": "qr_header::<{ty}>({total}, 64, 0)", "IPIV2": "(1..={total} as i32).collect::<Vec<i32>>()"},
+    "laed4": {"D": "ascending_halves::<{ty}>({total}, {total})", "Z": "constant_vec::<{ty}>({total}, 0.088)"},
+    "laed4_br": {"D": "ascending_halves::<{ty}>({total}, {total})", "Z": "constant_vec::<{ty}>({total}, 0.088)"},
+    "laed9": {"DLAMBDA": "ascending_halves::<{ty}>({total}, {total})", "W": "constant_vec::<{ty}>({total}, 0.088)"},
+    "laed9_br": {"DLAMBDA": "ascending_halves::<{ty}>({total}, {total})", "W": "constant_vec::<{ty}>({total}, 0.088)"},
+    "laed3": {"INDX": "(1..={total} as i32).collect::<Vec<i32>>()", "CTOT": "vec![({n} / 4) as i32; 4]",
+              "DLAMBDA": "ascending_halves::<{ty}>({total}, {total})", "W": "constant_vec::<{ty}>({total}, 0.088)"},
+    "lasd3": {"IDXC": "(1..={total} as i32).collect::<Vec<i32>>()", "CTOT": "vec![({n} / 4) as i32; 4]",
+              "DSIGMA": "ascending_halves::<{ty}>({total}, {total})", "Z": "constant_vec::<{ty}>({total}, 0.088)"},
+    "lasd8": {"DSIGMA": "ascending_halves::<{ty}>({total}, {total})", "Z": "constant_vec::<{ty}>({total}, 0.088)"},
+    "tgsyl": {"A": "upper_tri::<{ty}>({n}, {n} as f64 + 1.0)", "D": "upper_tri::<{ty}>({n}, {n} as f64 + 1.0)",
+              "B": "upper_tri::<{ty}>({n}, 3.0 * ({n} as f64 + 1.0))", "E": "upper_tri::<{ty}>({n}, {n} as f64 + 1.0)"},
+    "tgsy2": {"A": "upper_tri::<{ty}>({n}, {n} as f64 + 1.0)", "D": "upper_tri::<{ty}>({n}, {n} as f64 + 1.0)",
+              "B": "upper_tri::<{ty}>({n}, 3.0 * ({n} as f64 + 1.0))", "E": "upper_tri::<{ty}>({n}, {n} as f64 + 1.0)"},
+    "larrd": {"GERS": "alternating_vec::<{ty}>({total}, 0.0, 40.0)", "E2": "constant_vec::<{ty}>({total}, 1e-4)",
+              "ISPLIT": "split_one({total}, {n})"},
+    "tgex2": {"A": "upper_tri::<{ty}>({n}, {n} as f64 + 1.0)", "B": "upper_tri::<{ty}>({n}, 3.0 * ({n} as f64 + 1.0))"},
+    "laqp2": {"VN1": "positive_vec::<{ty}>({total})", "VN2": "positive_vec::<{ty}>({total})"},
+    "pftrf": {"A": "rfp_dominant::<{ty}>({n})"}, "tftri": {"A": "rfp_dominant::<{ty}>({n})"},
     "lasq3": {"Z": "positive_vec::<{ty}>({total})"},
     "lasq4": {"Z": "positive_vec::<{ty}>({total})"},
 }
@@ -825,14 +852,16 @@ def emit_case(case):
     rr = case["rret"]
     if rr.startswith("Result<"):
         inner = rr[7:-1].strip()
-        if inner == "i32":
+        # an Ok(i32) is INFO unless the routine has another integer output (K, RANK, ...)
+        other_out = any(o and t == "i" and a != "INFO" for a, (t, v, o) in scal.items())
+        if inner == "i32" and not other_out:
             w(f"        match {rcall} {{ Ok(v) => v, Err(_) => -1000 }}")
         else:
             w(f"        match {rcall} {{ Ok(_) => 0, Err(_) => -1000 }}")
     elif rr.startswith("("):
         w(f"        black_box({rcall});")
         w("        0")
-    elif rr == "i32":
+    elif rr == "i32" and "INFO" in scal:
         w(f"        {rcall}")
     elif rr:
         w(f"        black_box({rcall});")

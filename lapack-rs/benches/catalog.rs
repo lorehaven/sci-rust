@@ -44,10 +44,12 @@ pub trait El: Copy + Default + 'static {
     fn mk(re: f64, im: f64) -> Self;
     fn abs_sum(self) -> f64;
     fn is_complex() -> bool;
+    /// The lower triangle of the dense column-major `a` in RFP storage (`TRANSR = 'N'`).
+    fn to_rfp(a: &[Self], n: usize) -> Vec<Self>;
 }
 
 macro_rules! real_el {
-    ($t:ty) => {
+    ($t:ty, $trttf:ident) => {
         impl El for $t {
             fn mk(re: f64, _im: f64) -> Self {
                 re as $t
@@ -58,11 +60,25 @@ macro_rules! real_el {
             fn is_complex() -> bool {
                 false
             }
+            fn to_rfp(a: &[Self], n: usize) -> Vec<Self> {
+                let mut arf =
+                    FortranArray::new(&vec![Self::default(); n * (n + 1) / 2], &[n * (n + 1) / 2]);
+                lapack_rs::rfp::$trttf(
+                    Trans::NoTranspose,
+                    Uplo::Lower,
+                    n as i32,
+                    &FortranArray::new(a, &[n, n]),
+                    n as i32,
+                    &mut arf,
+                )
+                .unwrap();
+                arf.get_data().to_vec()
+            }
         }
     };
 }
 macro_rules! cplx_el {
-    ($r:ty) => {
+    ($r:ty, $trttf:ident) => {
         impl El for Complex<$r> {
             fn mk(re: f64, im: f64) -> Self {
                 Complex::new(re as $r, im as $r)
@@ -73,13 +89,27 @@ macro_rules! cplx_el {
             fn is_complex() -> bool {
                 true
             }
+            fn to_rfp(a: &[Self], n: usize) -> Vec<Self> {
+                let mut arf =
+                    FortranArray::new(&vec![Self::default(); n * (n + 1) / 2], &[n * (n + 1) / 2]);
+                lapack_rs::rfp::$trttf(
+                    Trans::NoTranspose,
+                    Uplo::Lower,
+                    n as i32,
+                    &FortranArray::new(a, &[n, n]),
+                    n as i32,
+                    &mut arf,
+                )
+                .unwrap();
+                arf.get_data().to_vec()
+            }
         }
     };
 }
-real_el!(f32);
-real_el!(f64);
-cplx_el!(f32);
-cplx_el!(f64);
+real_el!(f32, strttf);
+real_el!(f64, dtrttf);
+cplx_el!(f32, ctrttf);
+cplx_el!(f64, ztrttf);
 
 struct Rng(u64);
 
@@ -122,6 +152,25 @@ pub fn diag_vec<T: El>(n: usize, dom: usize) -> Vec<T> {
     (0..n)
         .map(|_| T::mk(2.0 + (dom as f64).sqrt() + r.next(), 0.0))
         .collect()
+}
+
+/// A diagonally dominant positive definite matrix in RFP storage (`TRANSR = 'N'`, `UPLO = 'L'`).
+pub fn rfp_dominant<T: El>(n: usize) -> Vec<T> {
+    T::to_rfp(&dominant::<T>(n), n)
+}
+
+/// Upper triangular `n x n` matrix (column-major, zero below the diagonal) with the diagonal
+/// near `diag` and off-diagonal entries of order `1/n`.
+pub fn upper_tri<T: El>(n: usize, diag: f64) -> Vec<T> {
+    let mut r = Rng(0x6C62_272E_07BB_0142 ^ n as u64);
+    let mut a = vec![T::default(); n * n];
+    for j in 0..n {
+        for i in 0..j {
+            a[j * n + i] = T::mk(r.next() / n as f64, 0.0);
+        }
+        a[j * n + j] = T::mk(diag + r.next(), 0.0);
+    }
+    a
 }
 
 /// Symmetric (Hermitian) diagonally dominant `n x n` matrix, column-major.
@@ -278,6 +327,13 @@ pub fn perm_mid(n: usize, cut: usize) -> Vec<i32> {
         .collect()
 }
 
+/// `total` entries alternating between `a` and `b` (Gershgorin bounds: lower, upper, lower, ...).
+pub fn alternating_vec<T: El>(total: usize, a: f64, b: f64) -> Vec<T> {
+    (0..total)
+        .map(|i| T::mk(if i % 2 == 0 { a } else { b }, 0.0))
+        .collect()
+}
+
 pub fn pad<T: El>(mut v: Vec<T>) -> Vec<T> {
     v.extend(std::iter::repeat(T::default()).take(64));
     v
@@ -333,9 +389,9 @@ impl Runner {
             let mut d = d0.clone();
             let t = Instant::now();
             black_box(go(&mut d));
-            est = t.elapsed().min(est).max(Duration::from_nanos(20));
+            est = t.elapsed().min(est).max(Duration::from_nanos(1));
         }
-        let k = ((2_000_000.0 / est.as_nanos() as f64).ceil() as usize).clamp(1, 512);
+        let k = ((2_000_000.0 / est.as_nanos() as f64).ceil() as usize).clamp(1, 4096);
         let budget = Duration::from_millis(400);
         let start = Instant::now();
         let mut samples: Vec<f64> = Vec::new();

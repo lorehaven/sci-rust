@@ -109,12 +109,14 @@ pub(crate) fn gemm_into<T: Scalar + Number>(
     n: usize,
     k: usize,
     alpha: T,
-    am: &FortranArray<T>,
-    bm: &FortranArray<T>,
+    am: &impl AsMat<T>,
+    bm: &impl AsMat<T>,
     c: &mut [T],
     co: usize,
     ldc: usize,
 ) {
+    let am = &am.as_mat();
+    let bm = &bm.as_mat();
     if m == 0 || n == 0 {
         return;
     }
@@ -469,10 +471,15 @@ macro_rules! geqrt_wrapper {
         /// # Errors
         ///
         /// See the module docs.
-        pub fn $name(
-            m: i32, n: i32, nb: i32, a: &mut FortranArray<$t>, lda: i32, t: &mut FortranArray<$t>, ldt: i32,
-            work: &mut FortranArray<$t>,
-        ) -> Result<()> {
+        pub fn $name(m: i32,
+    n: i32,
+    nb: i32,
+    a: &mut impl AsMatMut<$t>,
+    lda: i32,
+    t: &mut impl AsMatMut<$t>,
+    ldt: i32,
+    work: &mut impl AsMatMut<$t>,
+) -> Result<()> {
             geqrt(m, n, nb, a, lda, t, ldt, work, $larfg, $larfb)
         }
 
@@ -481,10 +488,15 @@ macro_rules! geqrt_wrapper {
         /// # Errors
         ///
         /// See the module docs.
-        pub fn $name2(
-            m: i32, n: i32, a: &mut FortranArray<$t>, lda: i32, t: &mut FortranArray<$t>, ldt: i32,
-        ) -> Result<()> {
+        pub fn $name2(m: i32,
+    n: i32,
+    a: &mut impl AsMatMut<$t>,
+    lda: i32,
+    t: &mut impl AsMatMut<$t>,
+    ldt: i32,
+) -> Result<()> {
             check_panel(m, n, lda, ldt)?;
+            let (a, t) = (&mut a.as_mat_mut(), &mut t.as_mat_mut());
             geqrt2::<$t>(m as usize, n as usize, a.get_data_mut(), lda as usize, t.get_data_mut(), ldt as usize, $larfg);
             Ok(())
         }
@@ -494,9 +506,15 @@ macro_rules! geqrt_wrapper {
         /// # Errors
         ///
         /// See the module docs.
-        pub fn $name3(
-            m: i32, n: i32, a: &mut FortranArray<$t>, lda: i32, t: &mut FortranArray<$t>, ldt: i32,
-        ) -> Result<()> {
+        pub fn $name3(m: i32,
+    n: i32,
+    a: &mut impl AsMatMut<$t>,
+    lda: i32,
+    t: &mut impl AsMatMut<$t>,
+    ldt: i32,
+) -> Result<()> {
+    let a = &mut a.as_mat_mut();
+    let t = &mut t.as_mat_mut();
             check_panel(m, n, lda, ldt)?;
             if n > 0 {
                 geqrt3::<$t>(m as usize, n as usize, a.get_data_mut(), lda as usize, t.get_data_mut(), ldt as usize, $larfg);
@@ -567,14 +585,17 @@ fn geqrt<T: Scalar + Number>(
     m: i32,
     n: i32,
     nb: i32,
-    a: &mut FortranArray<T>,
+    a: &mut impl AsMatMut<T>,
     lda: i32,
-    t: &mut FortranArray<T>,
+    t: &mut impl AsMatMut<T>,
     ldt: i32,
-    work: &mut FortranArray<T>,
+    work: &mut impl AsMatMut<T>,
     larfg: Larfg<T>,
     larfb: Larfb<T>,
 ) -> Result<()> {
+    let a = &mut a.as_mat_mut();
+    let t = &mut t.as_mat_mut();
+    let work = &mut work.as_mat_mut();
     if m < 0 {
         return Err(LapackError::invalid_argument(1, "M must be non-negative"));
     } else if n < 0 {

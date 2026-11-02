@@ -205,10 +205,22 @@ macro_rules! tplqt_wrapper {
         /// # Errors
         ///
         /// See the module docs.
-        pub fn $name(
-            m: i32, n: i32, l: i32, mb: i32, a: &mut FortranArray<$t>, lda: i32, b: &mut FortranArray<$t>,
-            ldb: i32, t: &mut FortranArray<$t>, ldt: i32, work: &mut FortranArray<$t>,
-        ) -> Result<()> {
+        pub fn $name(m: i32,
+    n: i32,
+    l: i32,
+    mb: i32,
+    a: &mut impl AsMatMut<$t>,
+    lda: i32,
+    b: &mut impl AsMatMut<$t>,
+    ldb: i32,
+    t: &mut impl AsMatMut<$t>,
+    ldt: i32,
+    work: &mut impl AsMatMut<$t>,
+) -> Result<()> {
+    let a = &mut a.as_mat_mut();
+    let b = &mut b.as_mat_mut();
+    let t = &mut t.as_mat_mut();
+    let work = &mut work.as_mat_mut();
             let bad = |p, r| Err(LapackError::invalid_argument(p, r));
             if m < 0 {
                 return bad(1, "M must be non-negative");
@@ -259,10 +271,19 @@ macro_rules! tplqt_wrapper {
         /// # Errors
         ///
         /// See the module docs.
-        pub fn $name2(
-            m: i32, n: i32, l: i32, a: &mut FortranArray<$t>, lda: i32, b: &mut FortranArray<$t>, ldb: i32,
-            t: &mut FortranArray<$t>, ldt: i32,
-        ) -> Result<()> {
+        pub fn $name2(m: i32,
+    n: i32,
+    l: i32,
+    a: &mut impl AsMatMut<$t>,
+    lda: i32,
+    b: &mut impl AsMatMut<$t>,
+    ldb: i32,
+    t: &mut impl AsMatMut<$t>,
+    ldt: i32,
+) -> Result<()> {
+    let a = &mut a.as_mat_mut();
+    let b = &mut b.as_mat_mut();
+    let t = &mut t.as_mat_mut();
             let bad = |p, r| Err(LapackError::invalid_argument(p, r));
             if m < 0 {
                 return bad(1, "M must be non-negative");
@@ -321,15 +342,19 @@ fn tpmlqt<T: Scalar + Number>(
     k: i32,
     l: i32,
     mb: i32,
-    v: &FortranArray<T>,
+    v: &impl AsMat<T>,
     ldv: i32,
-    t: &FortranArray<T>,
+    t: &impl AsMat<T>,
     ldt: i32,
-    a: &mut FortranArray<T>,
+    a: &mut impl AsMatMut<T>,
     lda: i32,
-    b: &mut FortranArray<T>,
+    b: &mut impl AsMatMut<T>,
     ldb: i32,
 ) -> Result<()> {
+    let v = &v.as_mat();
+    let t = &t.as_mat();
+    let a = &mut a.as_mat_mut();
+    let b = &mut b.as_mat_mut();
     let left = side == Side::Left;
     let tran = trans != Trans::NoTranspose;
     let ldaq = if left { 1.max(k) } else { 1.max(m) };
@@ -451,11 +476,28 @@ macro_rules! tpmlqt_wrapper {
         /// # Errors
         ///
         /// See the module docs (argument positions as in the reference).
-        pub fn $name(
-            side: Side, trans: Trans, m: i32, n: i32, k: i32, l: i32, mb: i32, v: &FortranArray<$t>, ldv: i32,
-            t: &FortranArray<$t>, ldt: i32, a: &mut FortranArray<$t>, lda: i32, b: &mut FortranArray<$t>, ldb: i32,
-            work: &mut FortranArray<$t>,
-        ) -> Result<()> {
+        pub fn $name(side: Side,
+    trans: Trans,
+    m: i32,
+    n: i32,
+    k: i32,
+    l: i32,
+    mb: i32,
+    v: &impl AsMat<$t>,
+    ldv: i32,
+    t: &impl AsMat<$t>,
+    ldt: i32,
+    a: &mut impl AsMatMut<$t>,
+    lda: i32,
+    b: &mut impl AsMatMut<$t>,
+    ldb: i32,
+    work: &mut impl AsMatMut<$t>,
+) -> Result<()> {
+    let v = &v.as_mat();
+    let t = &t.as_mat();
+    let a = &mut a.as_mat_mut();
+    let b = &mut b.as_mat_mut();
+    let work = &mut work.as_mat_mut();
             if trans == $bad {
                 return Err(LapackError::invalid_argument(2, "wrong TRANS for this precision"));
             }

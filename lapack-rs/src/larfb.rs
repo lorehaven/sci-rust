@@ -87,8 +87,8 @@
 
 use fortran_array::prelude::*;
 
-use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
-use crate::blas::trmm::{ctrmm, dtrmm, strmm, ztrmm};
+use crate::blas::gemm::gemm;
+use crate::blas::trmm::trmm;
 use crate::error::Result;
 use crate::options::{Diag, Direct, Side, Storev, Trans, Uplo};
 
@@ -132,8 +132,6 @@ pub fn slarfb(
         work,
         ldwork,
         Trans::Transpose,
-        strmm,
-        sgemm,
     )
 }
 
@@ -177,8 +175,6 @@ pub fn dlarfb(
         work,
         ldwork,
         Trans::Transpose,
-        dtrmm,
-        dgemm,
     )
 }
 
@@ -222,8 +218,6 @@ pub fn clarfb(
         work,
         ldwork,
         Trans::ConjugateTranspose,
-        ctrmm,
-        cgemm,
     )
 }
 
@@ -267,8 +261,6 @@ pub fn zlarfb(
         work,
         ldwork,
         Trans::ConjugateTranspose,
-        ztrmm,
-        zgemm,
     )
 }
 
@@ -289,63 +281,29 @@ pub fn zlarfb(
 /// unconditionally, safe there only because the matching `GEMM`/`TRMM`
 /// dimension is `0` so the address is never dereferenced. Rust's
 /// `&data[offset..]` has no such "compute but don't touch" allowance.
-fn view2d<T: Number>(data: &[T], offset: usize, lda: usize, cols: i32) -> FortranArray<T> {
+fn view2d<T: Number>(data: &[T], offset: usize, lda: usize, cols: i32) -> MatRef<'_, T> {
     let offset = offset.min(data.len());
     let cols = cols.max(0).unsigned_abs() as usize;
-    let end = (offset + lda * cols).min(data.len());
-    FortranArray::new(&data[offset..end], &[lda, cols.max(1)])
+    MatRef::new(&data[offset..], lda.max(1), lda.max(1), cols.max(1))
 }
 
-/// Applies `f` to the `(ld, cols)`-shaped sub-block of `data` starting at
-/// 0-based `offset`, through a copy (since `gemm`'s `c` needs to be
-/// `&mut FortranArray` and `FortranArray::new` can only ever copy), writing
-/// the result back afterward. The copy preserves whatever `c` already held
-/// there, which `gemm`'s `beta = 1` accumulation depends on.
+/// Applies `f` to the `(ld, cols)`-shaped sub-block of `data` starting at 0-based `offset`, in place.
 fn with_slice_mut2d<T: Number>(
     data: &mut [T],
     offset: usize,
     lda: usize,
     cols: i32,
-    f: impl FnOnce(&mut FortranArray<T>) -> Result<()>,
+    f: impl FnOnce(&mut MatMut<'_, T>) -> Result<()>,
 ) -> Result<()> {
     let offset = offset.min(data.len());
     let cols = cols.max(0).unsigned_abs() as usize;
-    let end = (offset + lda * cols).min(data.len());
-    let mut buf = FortranArray::new(&data[offset..end], &[lda, cols.max(1)]);
-    f(&mut buf)?;
-    data[offset..end].copy_from_slice(buf.get_data());
-    Ok(())
+    f(&mut MatMut::new(
+        &mut data[offset..],
+        lda.max(1),
+        lda.max(1),
+        cols.max(1),
+    ))
 }
-
-type Trmm<T> = fn(
-    Side,
-    Uplo,
-    Trans,
-    Diag,
-    i32,
-    i32,
-    T,
-    &FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-    i32,
-) -> Result<()>;
-#[allow(clippy::type_complexity)]
-type Gemm<T> = fn(
-    Trans,
-    Trans,
-    i32,
-    i32,
-    i32,
-    T,
-    &FortranArray<T>,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-) -> Result<()>;
 
 /// Generic kernel, shared by all four precisions.
 ///
@@ -375,8 +333,6 @@ fn larfb<T: Scalar<Real = R> + Number, R: RealScalar>(
     work: &mut FortranArray<T>,
     ldwork: i32,
     ct: Trans,
-    trmm: Trmm<T>,
-    gemm: Gemm<T>,
 ) -> Result<()> {
     if m <= 0 || n <= 0 {
         return Ok(());

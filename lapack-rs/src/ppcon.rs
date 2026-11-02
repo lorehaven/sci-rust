@@ -44,7 +44,8 @@ use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::lanhp::{clanhp, zlanhp};
 use crate::lansp::{dlansp, slansp};
-use crate::lantr::{clantr, dlantr, slantr, zlantr};
+use crate::lantr::lantr_at;
+use crate::lassq::{classq, dlassq, slassq, zlassq};
 use crate::latps::{clatps, dlatps, slatps, zlatps};
 use crate::options::{Diag, Fact, Norm, Trans, Uplo};
 use crate::porfs::porfs;
@@ -440,7 +441,7 @@ tpcon_complex!(
 );
 
 macro_rules! lantp_wrapper {
-    ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty, $lantr:ident) => {
+    ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty, $lassq:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -450,8 +451,16 @@ macro_rules! lantp_wrapper {
         pub fn $name(
             norm: Norm, uplo: Uplo, diag: Diag, n: i32, ap: &FortranArray<$t>, work: &mut FortranArray<$r>,
         ) -> $r {
-            let a = unpack(uplo, n.max(0) as usize, ap.get_data());
-            $lantr(norm, uplo, diag, n, n, &fa2(&a, n.max(0) as usize), n.max(1), work)
+            // the triangle is read where it lies: the column starts of a packed triangle
+            let nu = n.max(0) as usize;
+            let dg = move |j: usize| {
+                if uplo == Uplo::Upper {
+                    j * (j + 1) / 2 + j
+                } else {
+                    j * nu - j * j.saturating_sub(1) / 2
+                }
+            };
+            lantr_at(norm, uplo, diag, n, n, ap.get_data(), dg, work, $lassq)
         }
     };
 }
@@ -460,28 +469,28 @@ lantp_wrapper!(
     slantp,
     f32,
     f32,
-    slantr
+    slassq
 );
 lantp_wrapper!(
     /// Real Double Precision implementation of lantp
     dlantp,
     f64,
     f64,
-    dlantr
+    dlassq
 );
 lantp_wrapper!(
     /// Complex Single Precision implementation of lantp
     clantp,
     Complex<f32>,
     f32,
-    clantr
+    classq
 );
 lantp_wrapper!(
     /// Complex Double Precision implementation of lantp
     zlantp,
     Complex<f64>,
     f64,
-    zlantr
+    zlassq
 );
 
 /// `laqsp` / `laqhp` kernel; returns whether the scaling was applied.

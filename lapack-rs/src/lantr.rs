@@ -124,6 +124,38 @@ where
     T: Scalar<Real = R> + Number,
     R: RealScalar,
 {
+    let ldau = lda.unsigned_abs() as usize;
+    lantr_at(
+        norm,
+        uplo,
+        diag,
+        m,
+        n,
+        a.get_data(),
+        |j| j * ldau + j,
+        work,
+        lassq,
+    )
+}
+
+/// [`lantr`] on any storage: `dg(j)` is the position of `A(j, j)` (0-based) and the entries of a column
+/// are contiguous (a full matrix, or a packed triangle).
+#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
+pub(crate) fn lantr_at<T, R>(
+    norm: Norm,
+    uplo: Uplo,
+    diag: Diag,
+    m: i32,
+    n: i32,
+    a_data: &[T],
+    dg: impl Fn(usize) -> usize,
+    work: &mut FortranArray<R>,
+    lassq: fn(i32, &FortranArray<T>, i32, &mut R, &mut R),
+) -> R
+where
+    T: Scalar<Real = R> + Number,
+    R: RealScalar,
+{
     let zero = R::zero();
     let one = R::one();
     let mu = m.unsigned_abs() as usize;
@@ -131,8 +163,6 @@ where
     if mu.min(nu) == 0 {
         return zero;
     }
-    let ldau = lda.unsigned_abs() as usize;
-    let a_data = a.get_data();
     let min_mn = mu.min(nu);
     let unit = diag == Diag::Unit;
     match norm {
@@ -142,7 +172,7 @@ where
             match (uplo, unit) {
                 (Uplo::Upper, true) => {
                     for j in 0..nu {
-                        for &v in &a_data[j * ldau..][..mu.min(j)] {
+                        for &v in &a_data[dg(j) - j..][..mu.min(j)] {
                             let sum = v.modulus();
                             if value < sum || sum.is_nan() {
                                 value = sum;
@@ -152,7 +182,7 @@ where
                 }
                 (Uplo::Upper, false) => {
                     for j in 0..nu {
-                        for &v in &a_data[j * ldau..][..mu.min(j + 1)] {
+                        for &v in &a_data[dg(j) - j..][..mu.min(j + 1)] {
                             let sum = v.modulus();
                             if value < sum || sum.is_nan() {
                                 value = sum;
@@ -162,7 +192,7 @@ where
                 }
                 (Uplo::Lower, true) => {
                     for j in 0..min_mn {
-                        for &v in &a_data[j * ldau + j + 1..][..mu - j - 1] {
+                        for &v in &a_data[dg(j) + 1..][..mu - j - 1] {
                             let sum = v.modulus();
                             if value < sum || sum.is_nan() {
                                 value = sum;
@@ -172,7 +202,7 @@ where
                 }
                 (Uplo::Lower, false) => {
                     for j in 0..min_mn {
-                        for &v in &a_data[j * ldau + j..][..mu - j] {
+                        for &v in &a_data[dg(j)..][..mu - j] {
                             let sum = v.modulus();
                             if value < sum || sum.is_nan() {
                                 value = sum;
@@ -191,11 +221,11 @@ where
                 Uplo::Upper => {
                     for j in 0..nu {
                         let sum = if unit && j < mu {
-                            a_data[j * ldau..][..j]
+                            a_data[dg(j) - j..][..j]
                                 .iter()
                                 .fold(one, |acc, &v| acc + v.modulus())
                         } else {
-                            a_data[j * ldau..][..mu.min(j + 1)]
+                            a_data[dg(j) - j..][..mu.min(j + 1)]
                                 .iter()
                                 .fold(zero, |acc, &v| acc + v.modulus())
                         };
@@ -207,11 +237,11 @@ where
                 Uplo::Lower => {
                     for j in 0..min_mn {
                         let sum = if unit {
-                            a_data[j * ldau + j + 1..][..mu - j - 1]
+                            a_data[dg(j) + 1..][..mu - j - 1]
                                 .iter()
                                 .fold(one, |acc, &v| acc + v.modulus())
                         } else {
-                            a_data[j * ldau + j..][..mu - j]
+                            a_data[dg(j)..][..mu - j]
                                 .iter()
                                 .fold(zero, |acc, &v| acc + v.modulus())
                         };
@@ -233,7 +263,9 @@ where
                     }
                     for j in 0..nu {
                         let len = if unit { mu.min(j) } else { mu.min(j + 1) };
-                        for (wi, &v) in work_slice[..len].iter_mut().zip(&a_data[j * ldau..][..len])
+                        for (wi, &v) in work_slice[..len]
+                            .iter_mut()
+                            .zip(&a_data[dg(j) - j..][..len])
                         {
                             *wi += v.modulus();
                         }
@@ -251,7 +283,7 @@ where
                         };
                         for (wi, &v) in work_slice[start..][..len]
                             .iter_mut()
-                            .zip(&a_data[j * ldau + start..][..len])
+                            .zip(&a_data[dg(j) + start - j..][..len])
                         {
                             *wi += v.modulus();
                         }
@@ -279,7 +311,7 @@ where
                     let start_j = usize::from(unit);
                     for j in start_j..nu {
                         let len = if unit { mu.min(j) } else { mu.min(j + 1) };
-                        let col = FortranArray::new(&a_data[j * ldau..][..len], &[len]);
+                        let col = FortranArray::new(&a_data[dg(j) - j..][..len], &[len]);
                         lassq(len as i32, &col, 1, &mut scale, &mut sum);
                     }
                 }
@@ -290,7 +322,7 @@ where
                         } else {
                             (j, mu - j)
                         };
-                        let col = FortranArray::new(&a_data[j * ldau + start..][..len], &[len]);
+                        let col = FortranArray::new(&a_data[dg(j) + start - j..][..len], &[len]);
                         lassq(len as i32, &col, 1, &mut scale, &mut sum);
                     }
                 }

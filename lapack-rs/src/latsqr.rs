@@ -84,26 +84,27 @@ macro_rules! latsqr_impl {
             if mb <= n || mb >= m {
                 return $geqrt(m, n, nb, a, lda, t, ldt, work);
             }
-            let (nu, ldau, ldtu, nbu) = (n as usize, lda as usize, ldt as usize, nb as usize);
+            let (nu, ldau, ldtu) = (n as usize, lda as usize, ldt as usize);
             let kk = (m - n) % (mb - n);
             let ii = m - kk + 1;
             {
-                let mut ab = block(a.get_data(), 0, ldau, mb as usize, nu);
-                let mut tb = block(t.get_data(), 0, ldtu, nbu, nu);
-                $geqrt(mb, n, nb, &mut ab, mb, &mut tb, nb, work)?;
-                put_block(a.get_data_mut(), 0, ldau, mb as usize, nu, &ab);
-                put_block(t.get_data_mut(), 0, ldtu, nbu, nu, &tb);
+                let mut ab = MatMut::new(a.get_data_mut(), ldau, ldau, nu);
+                let mut tb = MatMut::new(t.get_data_mut(), ldtu, ldtu, nu);
+                $geqrt(mb, n, nb, &mut ab, lda, &mut tb, ldt, work)?;
             }
             let mut step = |rows: i32, start: i32, ctr: i32| -> Result<()> {
                 let ru = rows as usize;
                 let toff = ctr as usize * nu * ldtu;
+                // the triangle `A(1:n, 1:n)` lies between the columns of `B`'s rows: it is the small copy,
+                // `B` is updated in place
                 let mut a1 = block(a.get_data(), 0, ldau, nu, nu);
-                let mut b1 = block(a.get_data(), (start - 1) as usize, ldau, ru, nu);
-                let mut tb = block(t.get_data(), toff, ldtu, nbu, nu);
-                $tpqrt(rows, n, 0, nb, &mut a1, n, &mut b1, rows, &mut tb, nb, work)?;
+                {
+                    let mut b1 = MatMut::new(&mut a.get_data_mut()[(start - 1) as usize..], ldau, ldau, nu);
+                    let mut tb = MatMut::new(&mut t.get_data_mut()[toff..], ldtu, ldtu, nu);
+                    let _ = ru;
+                    $tpqrt(rows, n, 0, nb, &mut a1, n, &mut b1, lda, &mut tb, ldt, work)?;
+                }
                 put_block(a.get_data_mut(), 0, ldau, nu, nu, &a1);
-                put_block(a.get_data_mut(), (start - 1) as usize, ldau, ru, nu, &b1);
-                put_block(t.get_data_mut(), toff, ldtu, nbu, nu, &tb);
                 Ok(())
             };
             let mut ctr = 1;

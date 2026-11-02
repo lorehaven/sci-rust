@@ -271,10 +271,15 @@ macro_rules! gelqt_wrapper {
         /// # Errors
         ///
         /// See the module docs.
-        pub fn $name(
-            m: i32, n: i32, mb: i32, a: &mut FortranArray<$t>, lda: i32, t: &mut FortranArray<$t>, ldt: i32,
-            work: &mut FortranArray<$t>,
-        ) -> Result<()> {
+        pub fn $name(m: i32,
+    n: i32,
+    mb: i32,
+    a: &mut impl AsMatMut<$t>,
+    lda: i32,
+    t: &mut impl AsMatMut<$t>,
+    ldt: i32,
+    work: &mut impl AsMatMut<$t>,
+) -> Result<()> {
             gelqt(m, n, mb, a, lda, t, ldt, work, $larfg, $larfb)
         }
 
@@ -283,9 +288,15 @@ macro_rules! gelqt_wrapper {
         /// # Errors
         ///
         /// See the module docs.
-        pub fn $name3(
-            m: i32, n: i32, a: &mut FortranArray<$t>, lda: i32, t: &mut FortranArray<$t>, ldt: i32,
-        ) -> Result<()> {
+        pub fn $name3(m: i32,
+    n: i32,
+    a: &mut impl AsMatMut<$t>,
+    lda: i32,
+    t: &mut impl AsMatMut<$t>,
+    ldt: i32,
+) -> Result<()> {
+    let a = &mut a.as_mat_mut();
+    let t = &mut t.as_mat_mut();
             if m < 0 {
                 return Err(LapackError::invalid_argument(1, "M must be non-negative"));
             } else if n < m {
@@ -341,14 +352,16 @@ fn gelqt<T: Scalar + Number>(
     m: i32,
     n: i32,
     mb: i32,
-    a: &mut FortranArray<T>,
+    a: &mut impl AsMatMut<T>,
     lda: i32,
-    t: &mut FortranArray<T>,
+    t: &mut impl AsMatMut<T>,
     ldt: i32,
-    _work: &mut FortranArray<T>,
+    _work: &mut impl AsMatMut<T>,
     larfg: Larfg<T>,
     larfb: Larfb<T>,
 ) -> Result<()> {
+    let a = &mut a.as_mat_mut();
+    let t = &mut t.as_mat_mut();
     if m < 0 {
         return Err(LapackError::invalid_argument(1, "M must be non-negative"));
     } else if n < 0 {

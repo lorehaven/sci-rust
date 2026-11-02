@@ -84,26 +84,23 @@ macro_rules! laswlq_impl {
             if m >= n || nb <= m || nb >= n {
                 return $gelqt(m, n, mb, a, lda, t, ldt, work);
             }
-            let (mu, ldau, ldtu, mbu, nbu) = (m as usize, lda as usize, ldt as usize, mb as usize, nb as usize);
+            let (mu, ldau, ldtu, nbu) = (m as usize, lda as usize, ldt as usize, nb as usize);
             let kk = (n - m) % (nb - m);
             let ii = n - kk + 1;
             {
-                let mut ab = block(a.get_data(), 0, ldau, mu, nbu);
-                let mut tb = block(t.get_data(), 0, ldtu, mbu, mu);
-                $gelqt(m, nb, mb, &mut ab, m, &mut tb, mb, work)?;
-                put_block(a.get_data_mut(), 0, ldau, mu, nbu, &ab);
-                put_block(t.get_data_mut(), 0, ldtu, mbu, mu, &tb);
+                let mut ab = MatMut::new(a.get_data_mut(), ldau, ldau, nbu);
+                let mut tb = MatMut::new(t.get_data_mut(), ldtu, ldtu, mu);
+                $gelqt(m, nb, mb, &mut ab, lda, &mut tb, ldt, work)?;
             }
             let mut step = |cols: i32, start: i32, ctr: i32| -> Result<()> {
                 let cu = cols as usize;
                 let toff = ctr as usize * mu * ldtu;
-                let mut a1 = block(a.get_data(), 0, ldau, mu, mu);
-                let mut b1 = block(a.get_data(), (start - 1) as usize * ldau, ldau, mu, cu);
-                let mut tb = block(t.get_data(), toff, ldtu, mbu, mu);
-                $tplqt(m, cols, 0, mb, &mut a1, m, &mut b1, m, &mut tb, mb, work)?;
-                put_block(a.get_data_mut(), 0, ldau, mu, mu, &a1);
-                put_block(a.get_data_mut(), (start - 1) as usize * ldau, ldau, mu, cu, &b1);
-                put_block(t.get_data_mut(), toff, ldtu, mbu, mu, &tb);
+                // `A(1:m, 1:m)` and `A(1:m, start:start + cols - 1)` are different columns
+                let (head, tail) = a.get_data_mut().split_at_mut((start - 1) as usize * ldau);
+                let mut a1 = MatMut::new(head, ldau, ldau, mu);
+                let mut b1 = MatMut::new(tail, ldau, ldau, cu);
+                let mut tb = MatMut::new(&mut t.get_data_mut()[toff..], ldtu, ldtu, mu);
+                $tplqt(m, cols, 0, mb, &mut a1, lda, &mut b1, lda, &mut tb, ldt, work)?;
                 Ok(())
             };
             let mut ctr = 1;

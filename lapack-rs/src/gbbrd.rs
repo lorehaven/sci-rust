@@ -261,11 +261,12 @@ pub fn sgbbrd(
                                     let w6_o = ((mn + j1) - 1);
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
-                                    let mut w2_v = CellView::new(ab_c, w2_o);
-                                    let mut w4_v = CellView::new(work_c, w4_o);
-                                    let mut w6_v = CellView::new(work_c, w6_o);
-                                    crate::largv::slargv_k(
-                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+
+                                    crate::largv::slargv_c(
+                                        nr,
+                                        (ab_c, w2_o, inca),
+                                        (work_c, w4_o, kb1),
+                                        (work_c, w6_o, kb1),
                                     );
                                 }
                             }
@@ -293,13 +294,14 @@ pub fn sgbbrd(
                                             let w8_o = (j1 - 1);
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            let mut w6_v = CellView::new(work_c, w6_o);
-                                            let mut w8_v = CellView::new(work_c, w8_o);
-                                            crate::largv::slartv_k(
-                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
-                                                &w8_v, kb1,
+
+                                            crate::largv::slartv_c(
+                                                nrt,
+                                                (ab_c, w2_o, inca),
+                                                (ab_c, w4_o, inca),
+                                                (work_c, w6_o),
+                                                (work_c, w8_o),
+                                                kb1,
                                             );
                                         }
                                     }
@@ -335,14 +337,12 @@ pub fn sgbbrd(
                                             let w4_o = (((ku + ml) - 1) - 1
                                                 + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
                                             let ab_c = cells_of(ab.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 imin(((ku + ml) - 2), (n - i)),
-                                                &mut w2_v,
-                                                (ldab - 1),
-                                                &mut w4_v,
-                                                (ldab - 1),
+                                                ab_c,
+                                                (w2_o, (ldab - 1)),
+                                                (w4_o, (ldab - 1)),
                                                 work[(((mn + i) + ml) - 1)],
                                                 work[((i + ml) - 1)],
                                             );
@@ -366,14 +366,12 @@ pub fn sgbbrd(
                                             let w4_o =
                                                 (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
                                             let q_c = cells_of(q.get_data_mut());
-                                            let mut w2_v = CellView::new(q_c, w2_o);
-                                            let mut w4_v = CellView::new(q_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 m,
-                                                &mut w2_v,
-                                                1,
-                                                &mut w4_v,
-                                                1,
+                                                q_c,
+                                                (w2_o, 1),
+                                                (w4_o, 1),
                                                 work[(mn + j)],
                                                 work[j],
                                             );
@@ -396,14 +394,12 @@ pub fn sgbbrd(
                                             let w4_o =
                                                 (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                                             let c_c = cells_of(c.get_data_mut());
-                                            let mut w2_v = CellView::new(c_c, w2_o);
-                                            let mut w4_v = CellView::new(c_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 ncc,
-                                                &mut w2_v,
-                                                ldc,
-                                                &mut w4_v,
-                                                ldc,
+                                                c_c,
+                                                (w2_o, ldc),
+                                                (w4_o, ldc),
                                                 work[(mn + j)],
                                                 work[j],
                                             );
@@ -436,11 +432,12 @@ pub fn sgbbrd(
                                     let w6_o = (((mn + j1) + kun) - 1);
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
-                                    let mut w2_v = CellView::new(ab_c, w2_o);
-                                    let mut w4_v = CellView::new(work_c, w4_o);
-                                    let mut w6_v = CellView::new(work_c, w6_o);
-                                    crate::largv::slargv_k(
-                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+
+                                    crate::largv::slargv_c(
+                                        nr,
+                                        (ab_c, w2_o, inca),
+                                        (work_c, w4_o, kb1),
+                                        (work_c, w6_o, kb1),
                                     );
                                 }
                             }
@@ -467,13 +464,14 @@ pub fn sgbbrd(
                                             let w8_o = ((j1 + kun) - 1);
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            let mut w6_v = CellView::new(work_c, w6_o);
-                                            let mut w8_v = CellView::new(work_c, w8_o);
-                                            crate::largv::slartv_k(
-                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
-                                                &w8_v, kb1,
+
+                                            crate::largv::slartv_c(
+                                                nrt,
+                                                (ab_c, w2_o, inca),
+                                                (ab_c, w4_o, inca),
+                                                (work_c, w6_o),
+                                                (work_c, w8_o),
+                                                kb1,
                                             );
                                         }
                                     }
@@ -507,14 +505,12 @@ pub fn sgbbrd(
                                         let w4_o = (((ku - mu) + 3) - 1
                                             + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
                                         let ab_c = cells_of(ab.get_data_mut());
-                                        let mut w2_v = CellView::new(ab_c, w2_o);
-                                        let mut w4_v = CellView::new(ab_c, w4_o);
-                                        crate::blas::rot::rot_v(
+
+                                        crate::blas::rot::rot_cells(
                                             imin(((kl + mu) - 2), (m - i)),
-                                            &mut w2_v,
-                                            1,
-                                            &mut w4_v,
-                                            1,
+                                            ab_c,
+                                            (w2_o, 1),
+                                            (w4_o, 1),
                                             work[(((mn + i) + mu) - 1)],
                                             work[((i + mu) - 1)],
                                         );
@@ -537,14 +533,12 @@ pub fn sgbbrd(
                                             let w4_o = ((j + kun) - 1
                                                 + (1 - 1) * (pt.get_shape()[0] as i32));
                                             let pt_c = cells_of(pt.get_data_mut());
-                                            let mut w2_v = CellView::new(pt_c, w2_o);
-                                            let mut w4_v = CellView::new(pt_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 n,
-                                                &mut w2_v,
-                                                ldpt,
-                                                &mut w4_v,
-                                                ldpt,
+                                                pt_c,
+                                                (w2_o, ldpt),
+                                                (w4_o, ldpt),
                                                 work[((mn + j) + kun)],
                                                 work[(j + kun)],
                                             );
@@ -600,9 +594,8 @@ pub fn sgbbrd(
                             let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
                             let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
                             let q_c = cells_of(q.get_data_mut());
-                            let mut w2_v = CellView::new(q_c, w2_o);
-                            let mut w4_v = CellView::new(q_c, w4_o);
-                            crate::blas::rot::rot_v(m, &mut w2_v, 1, &mut w4_v, 1, rc, rs);
+
+                            crate::blas::rot::rot_cells(m, q_c, (w2_o, 1), (w4_o, 1), rc, rs);
                         }
                     }
                 }
@@ -613,9 +606,8 @@ pub fn sgbbrd(
                             let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let c_c = cells_of(c.get_data_mut());
-                            let mut w2_v = CellView::new(c_c, w2_o);
-                            let mut w4_v = CellView::new(c_c, w4_o);
-                            crate::blas::rot::rot_v(ncc, &mut w2_v, ldc, &mut w4_v, ldc, rc, rs);
+
+                            crate::blas::rot::rot_cells(ncc, c_c, (w2_o, ldc), (w4_o, ldc), rc, rs);
                         }
                     }
                 }
@@ -647,10 +639,14 @@ pub fn sgbbrd(
                                 let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let pt_c = cells_of(pt.get_data_mut());
-                                let mut w2_v = CellView::new(pt_c, w2_o);
-                                let mut w4_v = CellView::new(pt_c, w4_o);
-                                crate::blas::rot::rot_v(
-                                    n, &mut w2_v, ldpt, &mut w4_v, ldpt, rc, rs,
+
+                                crate::blas::rot::rot_cells(
+                                    n,
+                                    pt_c,
+                                    (w2_o, ldpt),
+                                    (w4_o, ldpt),
+                                    rc,
+                                    rs,
                                 );
                             }
                         }
@@ -859,11 +855,12 @@ pub fn dgbbrd(
                                     let w6_o = ((mn + j1) - 1);
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
-                                    let mut w2_v = CellView::new(ab_c, w2_o);
-                                    let mut w4_v = CellView::new(work_c, w4_o);
-                                    let mut w6_v = CellView::new(work_c, w6_o);
-                                    crate::largv::dlargv_k(
-                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+
+                                    crate::largv::dlargv_c(
+                                        nr,
+                                        (ab_c, w2_o, inca),
+                                        (work_c, w4_o, kb1),
+                                        (work_c, w6_o, kb1),
                                     );
                                 }
                             }
@@ -891,13 +888,14 @@ pub fn dgbbrd(
                                             let w8_o = (j1 - 1);
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            let mut w6_v = CellView::new(work_c, w6_o);
-                                            let mut w8_v = CellView::new(work_c, w8_o);
-                                            crate::largv::dlartv_k(
-                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
-                                                &w8_v, kb1,
+
+                                            crate::largv::dlartv_c(
+                                                nrt,
+                                                (ab_c, w2_o, inca),
+                                                (ab_c, w4_o, inca),
+                                                (work_c, w6_o),
+                                                (work_c, w8_o),
+                                                kb1,
                                             );
                                         }
                                     }
@@ -933,14 +931,12 @@ pub fn dgbbrd(
                                             let w4_o = (((ku + ml) - 1) - 1
                                                 + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
                                             let ab_c = cells_of(ab.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 imin(((ku + ml) - 2), (n - i)),
-                                                &mut w2_v,
-                                                (ldab - 1),
-                                                &mut w4_v,
-                                                (ldab - 1),
+                                                ab_c,
+                                                (w2_o, (ldab - 1)),
+                                                (w4_o, (ldab - 1)),
                                                 work[(((mn + i) + ml) - 1)],
                                                 work[((i + ml) - 1)],
                                             );
@@ -964,14 +960,12 @@ pub fn dgbbrd(
                                             let w4_o =
                                                 (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
                                             let q_c = cells_of(q.get_data_mut());
-                                            let mut w2_v = CellView::new(q_c, w2_o);
-                                            let mut w4_v = CellView::new(q_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 m,
-                                                &mut w2_v,
-                                                1,
-                                                &mut w4_v,
-                                                1,
+                                                q_c,
+                                                (w2_o, 1),
+                                                (w4_o, 1),
                                                 work[(mn + j)],
                                                 work[j],
                                             );
@@ -994,14 +988,12 @@ pub fn dgbbrd(
                                             let w4_o =
                                                 (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                                             let c_c = cells_of(c.get_data_mut());
-                                            let mut w2_v = CellView::new(c_c, w2_o);
-                                            let mut w4_v = CellView::new(c_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 ncc,
-                                                &mut w2_v,
-                                                ldc,
-                                                &mut w4_v,
-                                                ldc,
+                                                c_c,
+                                                (w2_o, ldc),
+                                                (w4_o, ldc),
                                                 work[(mn + j)],
                                                 work[j],
                                             );
@@ -1034,11 +1026,12 @@ pub fn dgbbrd(
                                     let w6_o = (((mn + j1) + kun) - 1);
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
-                                    let mut w2_v = CellView::new(ab_c, w2_o);
-                                    let mut w4_v = CellView::new(work_c, w4_o);
-                                    let mut w6_v = CellView::new(work_c, w6_o);
-                                    crate::largv::dlargv_k(
-                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+
+                                    crate::largv::dlargv_c(
+                                        nr,
+                                        (ab_c, w2_o, inca),
+                                        (work_c, w4_o, kb1),
+                                        (work_c, w6_o, kb1),
                                     );
                                 }
                             }
@@ -1065,13 +1058,14 @@ pub fn dgbbrd(
                                             let w8_o = ((j1 + kun) - 1);
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            let mut w6_v = CellView::new(work_c, w6_o);
-                                            let mut w8_v = CellView::new(work_c, w8_o);
-                                            crate::largv::dlartv_k(
-                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
-                                                &w8_v, kb1,
+
+                                            crate::largv::dlartv_c(
+                                                nrt,
+                                                (ab_c, w2_o, inca),
+                                                (ab_c, w4_o, inca),
+                                                (work_c, w6_o),
+                                                (work_c, w8_o),
+                                                kb1,
                                             );
                                         }
                                     }
@@ -1105,14 +1099,12 @@ pub fn dgbbrd(
                                         let w4_o = (((ku - mu) + 3) - 1
                                             + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
                                         let ab_c = cells_of(ab.get_data_mut());
-                                        let mut w2_v = CellView::new(ab_c, w2_o);
-                                        let mut w4_v = CellView::new(ab_c, w4_o);
-                                        crate::blas::rot::rot_v(
+
+                                        crate::blas::rot::rot_cells(
                                             imin(((kl + mu) - 2), (m - i)),
-                                            &mut w2_v,
-                                            1,
-                                            &mut w4_v,
-                                            1,
+                                            ab_c,
+                                            (w2_o, 1),
+                                            (w4_o, 1),
                                             work[(((mn + i) + mu) - 1)],
                                             work[((i + mu) - 1)],
                                         );
@@ -1135,14 +1127,12 @@ pub fn dgbbrd(
                                             let w4_o = ((j + kun) - 1
                                                 + (1 - 1) * (pt.get_shape()[0] as i32));
                                             let pt_c = cells_of(pt.get_data_mut());
-                                            let mut w2_v = CellView::new(pt_c, w2_o);
-                                            let mut w4_v = CellView::new(pt_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 n,
-                                                &mut w2_v,
-                                                ldpt,
-                                                &mut w4_v,
-                                                ldpt,
+                                                pt_c,
+                                                (w2_o, ldpt),
+                                                (w4_o, ldpt),
                                                 work[((mn + j) + kun)],
                                                 work[(j + kun)],
                                             );
@@ -1198,9 +1188,8 @@ pub fn dgbbrd(
                             let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
                             let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
                             let q_c = cells_of(q.get_data_mut());
-                            let mut w2_v = CellView::new(q_c, w2_o);
-                            let mut w4_v = CellView::new(q_c, w4_o);
-                            crate::blas::rot::rot_v(m, &mut w2_v, 1, &mut w4_v, 1, rc, rs);
+
+                            crate::blas::rot::rot_cells(m, q_c, (w2_o, 1), (w4_o, 1), rc, rs);
                         }
                     }
                 }
@@ -1211,9 +1200,8 @@ pub fn dgbbrd(
                             let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let c_c = cells_of(c.get_data_mut());
-                            let mut w2_v = CellView::new(c_c, w2_o);
-                            let mut w4_v = CellView::new(c_c, w4_o);
-                            crate::blas::rot::rot_v(ncc, &mut w2_v, ldc, &mut w4_v, ldc, rc, rs);
+
+                            crate::blas::rot::rot_cells(ncc, c_c, (w2_o, ldc), (w4_o, ldc), rc, rs);
                         }
                     }
                 }
@@ -1245,10 +1233,14 @@ pub fn dgbbrd(
                                 let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let pt_c = cells_of(pt.get_data_mut());
-                                let mut w2_v = CellView::new(pt_c, w2_o);
-                                let mut w4_v = CellView::new(pt_c, w4_o);
-                                crate::blas::rot::rot_v(
-                                    n, &mut w2_v, ldpt, &mut w4_v, ldpt, rc, rs,
+
+                                crate::blas::rot::rot_cells(
+                                    n,
+                                    pt_c,
+                                    (w2_o, ldpt),
+                                    (w4_o, ldpt),
+                                    rc,
+                                    rs,
                                 );
                             }
                         }
@@ -1459,11 +1451,12 @@ pub fn cgbbrd(
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
                                     let rwork_c = cells_of(rwork.get_data_mut());
-                                    let mut w2_v = CellView::new(ab_c, w2_o);
-                                    let mut w4_v = CellView::new(work_c, w4_o);
-                                    let mut w6_v = CellView::new(rwork_c, w6_o);
-                                    crate::largv::clargv_k(
-                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+
+                                    crate::largv::clargv_c(
+                                        nr,
+                                        (ab_c, w2_o, inca),
+                                        (work_c, w4_o, kb1),
+                                        (rwork_c, w6_o, kb1),
                                     );
                                 }
                             }
@@ -1492,13 +1485,14 @@ pub fn cgbbrd(
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let rwork_c = cells_of(rwork.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            let mut w6_v = CellView::new(rwork_c, w6_o);
-                                            let mut w8_v = CellView::new(work_c, w8_o);
-                                            crate::largv::clartv_k(
-                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
-                                                &w8_v, kb1,
+
+                                            crate::largv::clartv_c(
+                                                nrt,
+                                                (ab_c, w2_o, inca),
+                                                (ab_c, w4_o, inca),
+                                                (rwork_c, w6_o),
+                                                (work_c, w8_o),
+                                                kb1,
                                             );
                                         }
                                     }
@@ -1534,14 +1528,12 @@ pub fn cgbbrd(
                                             let w4_o = (((ku + ml) - 1) - 1
                                                 + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
                                             let ab_c = cells_of(ab.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 imin(((ku + ml) - 2), (n - i)),
-                                                &mut w2_v,
-                                                (ldab - 1),
-                                                &mut w4_v,
-                                                (ldab - 1),
+                                                ab_c,
+                                                (w2_o, (ldab - 1)),
+                                                (w4_o, (ldab - 1)),
                                                 rwork[((i + ml) - 1)],
                                                 work[((i + ml) - 1)],
                                             );
@@ -1565,14 +1557,12 @@ pub fn cgbbrd(
                                             let w4_o =
                                                 (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
                                             let q_c = cells_of(q.get_data_mut());
-                                            let mut w2_v = CellView::new(q_c, w2_o);
-                                            let mut w4_v = CellView::new(q_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 m,
-                                                &mut w2_v,
-                                                1,
-                                                &mut w4_v,
-                                                1,
+                                                q_c,
+                                                (w2_o, 1),
+                                                (w4_o, 1),
                                                 rwork[j],
                                                 (work[j]).conjugate(),
                                             );
@@ -1595,10 +1585,13 @@ pub fn cgbbrd(
                                             let w4_o =
                                                 (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                                             let c_c = cells_of(c.get_data_mut());
-                                            let mut w2_v = CellView::new(c_c, w2_o);
-                                            let mut w4_v = CellView::new(c_c, w4_o);
-                                            crate::blas::rot::rot_v(
-                                                ncc, &mut w2_v, ldc, &mut w4_v, ldc, rwork[j],
+
+                                            crate::blas::rot::rot_cells(
+                                                ncc,
+                                                c_c,
+                                                (w2_o, ldc),
+                                                (w4_o, ldc),
+                                                rwork[j],
                                                 work[j],
                                             );
                                         }
@@ -1632,11 +1625,12 @@ pub fn cgbbrd(
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
                                     let rwork_c = cells_of(rwork.get_data_mut());
-                                    let mut w2_v = CellView::new(ab_c, w2_o);
-                                    let mut w4_v = CellView::new(work_c, w4_o);
-                                    let mut w6_v = CellView::new(rwork_c, w6_o);
-                                    crate::largv::clargv_k(
-                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+
+                                    crate::largv::clargv_c(
+                                        nr,
+                                        (ab_c, w2_o, inca),
+                                        (work_c, w4_o, kb1),
+                                        (rwork_c, w6_o, kb1),
                                     );
                                 }
                             }
@@ -1664,13 +1658,14 @@ pub fn cgbbrd(
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let rwork_c = cells_of(rwork.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            let mut w6_v = CellView::new(rwork_c, w6_o);
-                                            let mut w8_v = CellView::new(work_c, w8_o);
-                                            crate::largv::clartv_k(
-                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
-                                                &w8_v, kb1,
+
+                                            crate::largv::clartv_c(
+                                                nrt,
+                                                (ab_c, w2_o, inca),
+                                                (ab_c, w4_o, inca),
+                                                (rwork_c, w6_o),
+                                                (work_c, w8_o),
+                                                kb1,
                                             );
                                         }
                                     }
@@ -1704,14 +1699,12 @@ pub fn cgbbrd(
                                         let w4_o = (((ku - mu) + 3) - 1
                                             + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
                                         let ab_c = cells_of(ab.get_data_mut());
-                                        let mut w2_v = CellView::new(ab_c, w2_o);
-                                        let mut w4_v = CellView::new(ab_c, w4_o);
-                                        crate::blas::rot::rot_v(
+
+                                        crate::blas::rot::rot_cells(
                                             imin(((kl + mu) - 2), (m - i)),
-                                            &mut w2_v,
-                                            1,
-                                            &mut w4_v,
-                                            1,
+                                            ab_c,
+                                            (w2_o, 1),
+                                            (w4_o, 1),
                                             rwork[((i + mu) - 1)],
                                             work[((i + mu) - 1)],
                                         );
@@ -1734,14 +1727,12 @@ pub fn cgbbrd(
                                             let w4_o = ((j + kun) - 1
                                                 + (1 - 1) * (pt.get_shape()[0] as i32));
                                             let pt_c = cells_of(pt.get_data_mut());
-                                            let mut w2_v = CellView::new(pt_c, w2_o);
-                                            let mut w4_v = CellView::new(pt_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 n,
-                                                &mut w2_v,
-                                                ldpt,
-                                                &mut w4_v,
-                                                ldpt,
+                                                pt_c,
+                                                (w2_o, ldpt),
+                                                (w4_o, ldpt),
                                                 rwork[(j + kun)],
                                                 (work[(j + kun)]).conjugate(),
                                             );
@@ -1797,14 +1788,12 @@ pub fn cgbbrd(
                             let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
                             let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
                             let q_c = cells_of(q.get_data_mut());
-                            let mut w2_v = CellView::new(q_c, w2_o);
-                            let mut w4_v = CellView::new(q_c, w4_o);
-                            crate::blas::rot::rot_v(
+
+                            crate::blas::rot::rot_cells(
                                 m,
-                                &mut w2_v,
-                                1,
-                                &mut w4_v,
-                                1,
+                                q_c,
+                                (w2_o, 1),
+                                (w4_o, 1),
                                 rc,
                                 (rs).conjugate(),
                             );
@@ -1818,9 +1807,8 @@ pub fn cgbbrd(
                             let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let c_c = cells_of(c.get_data_mut());
-                            let mut w2_v = CellView::new(c_c, w2_o);
-                            let mut w4_v = CellView::new(c_c, w4_o);
-                            crate::blas::rot::rot_v(ncc, &mut w2_v, ldc, &mut w4_v, ldc, rc, rs);
+
+                            crate::blas::rot::rot_cells(ncc, c_c, (w2_o, ldc), (w4_o, ldc), rc, rs);
                         }
                     }
                 }
@@ -1849,14 +1837,12 @@ pub fn cgbbrd(
                                 let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let pt_c = cells_of(pt.get_data_mut());
-                                let mut w2_v = CellView::new(pt_c, w2_o);
-                                let mut w4_v = CellView::new(pt_c, w4_o);
-                                crate::blas::rot::rot_v(
+
+                                crate::blas::rot::rot_cells(
                                     n,
-                                    &mut w2_v,
-                                    ldpt,
-                                    &mut w4_v,
-                                    ldpt,
+                                    pt_c,
+                                    (w2_o, ldpt),
+                                    (w4_o, ldpt),
                                     rc,
                                     (rs).conjugate(),
                                 );
@@ -2096,11 +2082,12 @@ pub fn zgbbrd(
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
                                     let rwork_c = cells_of(rwork.get_data_mut());
-                                    let mut w2_v = CellView::new(ab_c, w2_o);
-                                    let mut w4_v = CellView::new(work_c, w4_o);
-                                    let mut w6_v = CellView::new(rwork_c, w6_o);
-                                    crate::largv::zlargv_k(
-                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+
+                                    crate::largv::zlargv_c(
+                                        nr,
+                                        (ab_c, w2_o, inca),
+                                        (work_c, w4_o, kb1),
+                                        (rwork_c, w6_o, kb1),
                                     );
                                 }
                             }
@@ -2129,13 +2116,14 @@ pub fn zgbbrd(
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let rwork_c = cells_of(rwork.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            let mut w6_v = CellView::new(rwork_c, w6_o);
-                                            let mut w8_v = CellView::new(work_c, w8_o);
-                                            crate::largv::zlartv_k(
-                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
-                                                &w8_v, kb1,
+
+                                            crate::largv::zlartv_c(
+                                                nrt,
+                                                (ab_c, w2_o, inca),
+                                                (ab_c, w4_o, inca),
+                                                (rwork_c, w6_o),
+                                                (work_c, w8_o),
+                                                kb1,
                                             );
                                         }
                                     }
@@ -2171,14 +2159,12 @@ pub fn zgbbrd(
                                             let w4_o = (((ku + ml) - 1) - 1
                                                 + ((i + 1) - 1) * (ab.get_shape()[0] as i32));
                                             let ab_c = cells_of(ab.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 imin(((ku + ml) - 2), (n - i)),
-                                                &mut w2_v,
-                                                (ldab - 1),
-                                                &mut w4_v,
-                                                (ldab - 1),
+                                                ab_c,
+                                                (w2_o, (ldab - 1)),
+                                                (w4_o, (ldab - 1)),
                                                 rwork[((i + ml) - 1)],
                                                 work[((i + ml) - 1)],
                                             );
@@ -2202,14 +2188,12 @@ pub fn zgbbrd(
                                             let w4_o =
                                                 (1 - 1 + (j - 1) * (q.get_shape()[0] as i32));
                                             let q_c = cells_of(q.get_data_mut());
-                                            let mut w2_v = CellView::new(q_c, w2_o);
-                                            let mut w4_v = CellView::new(q_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 m,
-                                                &mut w2_v,
-                                                1,
-                                                &mut w4_v,
-                                                1,
+                                                q_c,
+                                                (w2_o, 1),
+                                                (w4_o, 1),
                                                 rwork[j],
                                                 (work[j]).conjugate(),
                                             );
@@ -2232,10 +2216,13 @@ pub fn zgbbrd(
                                             let w4_o =
                                                 (j - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                                             let c_c = cells_of(c.get_data_mut());
-                                            let mut w2_v = CellView::new(c_c, w2_o);
-                                            let mut w4_v = CellView::new(c_c, w4_o);
-                                            crate::blas::rot::rot_v(
-                                                ncc, &mut w2_v, ldc, &mut w4_v, ldc, rwork[j],
+
+                                            crate::blas::rot::rot_cells(
+                                                ncc,
+                                                c_c,
+                                                (w2_o, ldc),
+                                                (w4_o, ldc),
+                                                rwork[j],
                                                 work[j],
                                             );
                                         }
@@ -2269,11 +2256,12 @@ pub fn zgbbrd(
                                     let ab_c = cells_of(ab.get_data_mut());
                                     let work_c = cells_of(work.get_data_mut());
                                     let rwork_c = cells_of(rwork.get_data_mut());
-                                    let mut w2_v = CellView::new(ab_c, w2_o);
-                                    let mut w4_v = CellView::new(work_c, w4_o);
-                                    let mut w6_v = CellView::new(rwork_c, w6_o);
-                                    crate::largv::zlargv_k(
-                                        nr, &mut w2_v, inca, &mut w4_v, kb1, &mut w6_v, kb1,
+
+                                    crate::largv::zlargv_c(
+                                        nr,
+                                        (ab_c, w2_o, inca),
+                                        (work_c, w4_o, kb1),
+                                        (rwork_c, w6_o, kb1),
                                     );
                                 }
                             }
@@ -2301,13 +2289,14 @@ pub fn zgbbrd(
                                             let ab_c = cells_of(ab.get_data_mut());
                                             let rwork_c = cells_of(rwork.get_data_mut());
                                             let work_c = cells_of(work.get_data_mut());
-                                            let mut w2_v = CellView::new(ab_c, w2_o);
-                                            let mut w4_v = CellView::new(ab_c, w4_o);
-                                            let mut w6_v = CellView::new(rwork_c, w6_o);
-                                            let mut w8_v = CellView::new(work_c, w8_o);
-                                            crate::largv::zlartv_k(
-                                                nrt, &mut w2_v, inca, &mut w4_v, inca, &w6_v,
-                                                &w8_v, kb1,
+
+                                            crate::largv::zlartv_c(
+                                                nrt,
+                                                (ab_c, w2_o, inca),
+                                                (ab_c, w4_o, inca),
+                                                (rwork_c, w6_o),
+                                                (work_c, w8_o),
+                                                kb1,
                                             );
                                         }
                                     }
@@ -2341,14 +2330,12 @@ pub fn zgbbrd(
                                         let w4_o = (((ku - mu) + 3) - 1
                                             + (((i + mu) - 1) - 1) * (ab.get_shape()[0] as i32));
                                         let ab_c = cells_of(ab.get_data_mut());
-                                        let mut w2_v = CellView::new(ab_c, w2_o);
-                                        let mut w4_v = CellView::new(ab_c, w4_o);
-                                        crate::blas::rot::rot_v(
+
+                                        crate::blas::rot::rot_cells(
                                             imin(((kl + mu) - 2), (m - i)),
-                                            &mut w2_v,
-                                            1,
-                                            &mut w4_v,
-                                            1,
+                                            ab_c,
+                                            (w2_o, 1),
+                                            (w4_o, 1),
                                             rwork[((i + mu) - 1)],
                                             work[((i + mu) - 1)],
                                         );
@@ -2371,14 +2358,12 @@ pub fn zgbbrd(
                                             let w4_o = ((j + kun) - 1
                                                 + (1 - 1) * (pt.get_shape()[0] as i32));
                                             let pt_c = cells_of(pt.get_data_mut());
-                                            let mut w2_v = CellView::new(pt_c, w2_o);
-                                            let mut w4_v = CellView::new(pt_c, w4_o);
-                                            crate::blas::rot::rot_v(
+
+                                            crate::blas::rot::rot_cells(
                                                 n,
-                                                &mut w2_v,
-                                                ldpt,
-                                                &mut w4_v,
-                                                ldpt,
+                                                pt_c,
+                                                (w2_o, ldpt),
+                                                (w4_o, ldpt),
                                                 rwork[(j + kun)],
                                                 (work[(j + kun)]).conjugate(),
                                             );
@@ -2434,14 +2419,12 @@ pub fn zgbbrd(
                             let w2_o = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
                             let w4_o = (1 - 1 + ((i + 1) - 1) * (q.get_shape()[0] as i32));
                             let q_c = cells_of(q.get_data_mut());
-                            let mut w2_v = CellView::new(q_c, w2_o);
-                            let mut w4_v = CellView::new(q_c, w4_o);
-                            crate::blas::rot::rot_v(
+
+                            crate::blas::rot::rot_cells(
                                 m,
-                                &mut w2_v,
-                                1,
-                                &mut w4_v,
-                                1,
+                                q_c,
+                                (w2_o, 1),
+                                (w4_o, 1),
                                 rc,
                                 (rs).conjugate(),
                             );
@@ -2455,9 +2438,8 @@ pub fn zgbbrd(
                             let w2_o = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let w4_o = ((i + 1) - 1 + (1 - 1) * (c.get_shape()[0] as i32));
                             let c_c = cells_of(c.get_data_mut());
-                            let mut w2_v = CellView::new(c_c, w2_o);
-                            let mut w4_v = CellView::new(c_c, w4_o);
-                            crate::blas::rot::rot_v(ncc, &mut w2_v, ldc, &mut w4_v, ldc, rc, rs);
+
+                            crate::blas::rot::rot_cells(ncc, c_c, (w2_o, ldc), (w4_o, ldc), rc, rs);
                         }
                     }
                 }
@@ -2486,14 +2468,12 @@ pub fn zgbbrd(
                                 let w2_o = (i - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let w4_o = ((m + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
                                 let pt_c = cells_of(pt.get_data_mut());
-                                let mut w2_v = CellView::new(pt_c, w2_o);
-                                let mut w4_v = CellView::new(pt_c, w4_o);
-                                crate::blas::rot::rot_v(
+
+                                crate::blas::rot::rot_cells(
                                     n,
-                                    &mut w2_v,
-                                    ldpt,
-                                    &mut w4_v,
-                                    ldpt,
+                                    pt_c,
+                                    (w2_o, ldpt),
+                                    (w4_o, ldpt),
                                     rc,
                                     (rs).conjugate(),
                                 );

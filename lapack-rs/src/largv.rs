@@ -32,7 +32,8 @@
     clippy::imprecise_flops,
     clippy::needless_late_init,
     clippy::useless_let_if_seq,
-    clippy::manual_swap
+    clippy::manual_swap,
+    clippy::items_after_statements
 )]
 
 use crate::helpers::GfMaxMin;
@@ -451,15 +452,25 @@ macro_rules! cell_kernels {
                 );
                 return;
             }
-            $largv_k(
-                n,
-                &mut CellView::new(x, xo),
-                incx,
-                &mut CellView::new(y, yo),
-                incy,
-                &mut CellView::new(c, co),
-                incc,
-            );
+            #[cold]
+            #[inline(never)]
+            fn slow(
+                n: i32,
+                (x, xo, incx): (&[Cell<$t>], i32, i32),
+                (y, yo, incy): (&[Cell<$t>], i32, i32),
+                (c, co, incc): (&[Cell<$r>], i32, i32),
+            ) {
+                $largv_k(
+                    n,
+                    &mut CellView::new(x, xo),
+                    incx,
+                    &mut CellView::new(y, yo),
+                    incy,
+                    &mut CellView::new(c, co),
+                    incc,
+                );
+            }
+            slow(n, (x, xo, incx), (y, yo, incy), (c, co, incc));
         }
 
         /// [`$lartv_k`] on cells of flat arrays.
@@ -488,16 +499,28 @@ macro_rules! cell_kernels {
                 );
                 return;
             }
-            $lartv_k(
-                n,
-                &mut CellView::new(x, xo),
-                incx,
-                &mut CellView::new(y, yo),
-                incy,
-                &CellView::new(c, co),
-                &CellView::new(s, so),
-                incc,
-            );
+            #[cold]
+            #[inline(never)]
+            fn slow(
+                n: i32,
+                (x, xo, incx): (&[Cell<$t>], i32, i32),
+                (y, yo, incy): (&[Cell<$t>], i32, i32),
+                (c, co): (&[Cell<$r>], i32),
+                (s, so): (&[Cell<$t>], i32),
+                incc: i32,
+            ) {
+                $lartv_k(
+                    n,
+                    &mut CellView::new(x, xo),
+                    incx,
+                    &mut CellView::new(y, yo),
+                    incy,
+                    &CellView::new(c, co),
+                    &CellView::new(s, so),
+                    incc,
+                );
+            }
+            slow(n, (x, xo, incx), (y, yo, incy), (c, co), (s, so), incc);
         }
 
         /// [`$lar2v_k`] on cells of flat arrays (`x`, `y`, `z` share the increment).
@@ -529,16 +552,30 @@ macro_rules! cell_kernels {
                 );
                 return;
             }
-            $lar2v_k(
-                n,
-                &mut CellView::new(x, xo),
-                &mut CellView::new(y, yo),
-                &mut CellView::new(z, zo),
-                incx,
-                &CellView::new(c, co),
-                &CellView::new(s, so),
-                incc,
-            );
+            #[cold]
+            #[inline(never)]
+            fn slow(
+                n: i32,
+                (x, xo): (&[Cell<$t>], i32),
+                (y, yo): (&[Cell<$t>], i32),
+                (z, zo): (&[Cell<$t>], i32),
+                incx: i32,
+                (c, co): (&[Cell<$r>], i32),
+                (s, so): (&[Cell<$t>], i32),
+                incc: i32,
+            ) {
+                $lar2v_k(
+                    n,
+                    &mut CellView::new(x, xo),
+                    &mut CellView::new(y, yo),
+                    &mut CellView::new(z, zo),
+                    incx,
+                    &CellView::new(c, co),
+                    &CellView::new(s, so),
+                    incc,
+                );
+            }
+            slow(n, (x, xo), (y, yo), (z, zo), incx, (c, co), (s, so), incc);
         }
     };
 }

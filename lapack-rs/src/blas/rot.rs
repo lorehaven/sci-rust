@@ -249,6 +249,33 @@ pub(crate) fn rot_cells<N: Number + Scalar + Default>(
     if inside(a.len(), xo, incx, n) && inside(a.len(), yo, incy, n) {
         let cc = N::from_real(c);
         let sconj = s.conjugate();
+        if n > 0 && incx == 1 && incy == 1 {
+            let count = n.unsigned_abs() as usize;
+            let (xo, yo) = (xo.unsigned_abs() as usize, yo.unsigned_abs() as usize);
+            for (xc, yc) in a[xo..xo + count].iter().zip(&a[yo..yo + count]) {
+                let (xi, yi) = (xc.get(), yc.get());
+                let temp = cc * xi + s * yi;
+                yc.set(cc * yi - sconj * xi);
+                xc.set(temp);
+            }
+            return;
+        }
+        if n > 0 && incx > 0 && incy > 0 {
+            let count = n.max(0).unsigned_abs() as usize;
+            let xs = a[xo.unsigned_abs() as usize..]
+                .iter()
+                .step_by(incx.unsigned_abs() as usize);
+            let ys = a[yo.unsigned_abs() as usize..]
+                .iter()
+                .step_by(incy.unsigned_abs() as usize);
+            for (xc, yc) in xs.zip(ys).take(count) {
+                let (xi, yi) = (xc.get(), yc.get());
+                let temp = cc * xi + s * yi;
+                yc.set(cc * yi - sconj * xi);
+                xc.set(temp);
+            }
+            return;
+        }
         let (mut ix, mut iy) = (xo as isize, yo as isize);
         for _ in 0..n.max(0) {
             let (xi, yi) = (a[ix.unsigned_abs()].get(), a[iy.unsigned_abs()].get());

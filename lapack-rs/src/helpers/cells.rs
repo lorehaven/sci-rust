@@ -91,9 +91,10 @@ pub fn inside(len: usize, off: i32, inc: i32, n: i32) -> bool {
     if n <= 0 {
         return true;
     }
+    // a negative position wraps to a huge unsigned one and fails the comparison with `len`
     let first = i64::from(off);
     let last = first + i64::from(n - 1) * i64::from(inc);
-    first.min(last) >= 0 && first.max(last) < len as i64
+    (first as u64) < len as u64 && (last as u64) < len as u64
 }
 
 /// [`CellView`] for vectors known to lie inside the array: plain indexing, no defaults.

@@ -2802,7 +2802,7 @@ pub fn sposvxx(
         }
         if (info != 0) {
             rpvgrw = {
-                let w2_n = (work.len() as i32 - 0).max(1);
+                let w2_n = (work.len() as i32).min(2 * n).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
                 let r_ = sla_porpvgrw(uplo, info, a, lda, af, ldaf, &mut w2_);
@@ -2816,7 +2816,7 @@ pub fn sposvxx(
         }
     }
     rpvgrw = {
-        let w2_n = (work.len() as i32 - 0).max(1);
+        let w2_n = (work.len() as i32).min(2 * n).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = sla_porpvgrw(uplo, n, a, lda, af, ldaf, &mut w2_);
@@ -3038,7 +3038,7 @@ pub fn dposvxx(
         }
         if (info != 0) {
             rpvgrw = {
-                let w2_n = (work.len() as i32 - 0).max(1);
+                let w2_n = (work.len() as i32).min(2 * n).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
                 let r_ = dla_porpvgrw(uplo, info, a, lda, af, ldaf, &mut w2_);
@@ -3052,7 +3052,7 @@ pub fn dposvxx(
         }
     }
     rpvgrw = {
-        let w2_n = (work.len() as i32 - 0).max(1);
+        let w2_n = (work.len() as i32).min(2 * n).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = dla_porpvgrw(uplo, n, a, lda, af, ldaf, &mut w2_);
@@ -3270,7 +3270,7 @@ pub fn cposvxx(
         }
         if (info > 0) {
             rpvgrw = {
-                let w2_n = (rwork.len() as i32 - 0).max(1);
+                let w2_n = (rwork.len() as i32).min(2 * n).max(1);
                 let mut w2_ = vwin(rwork, 0, w2_n);
                 let w2_o = w2_.clone();
                 let r_ = cla_porpvgrw(uplo, n, a, lda, af, ldaf, &mut w2_);
@@ -3284,7 +3284,7 @@ pub fn cposvxx(
         }
     }
     rpvgrw = {
-        let w2_n = (rwork.len() as i32 - 0).max(1);
+        let w2_n = (rwork.len() as i32).min(2 * n).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = cla_porpvgrw(uplo, n, a, lda, af, ldaf, &mut w2_);
@@ -3506,7 +3506,7 @@ pub fn zposvxx(
         }
         if (info > 0) {
             rpvgrw = {
-                let w2_n = (rwork.len() as i32 - 0).max(1);
+                let w2_n = (rwork.len() as i32).min(2 * n).max(1);
                 let mut w2_ = vwin(rwork, 0, w2_n);
                 let w2_o = w2_.clone();
                 let r_ = zla_porpvgrw(uplo, n, a, lda, af, ldaf, &mut w2_);
@@ -3520,7 +3520,7 @@ pub fn zposvxx(
         }
     }
     rpvgrw = {
-        let w2_n = (rwork.len() as i32 - 0).max(1);
+        let w2_n = (rwork.len() as i32).min(2 * n).max(1);
         let mut w2_ = vwin(rwork, 0, w2_n);
         let w2_o = w2_.clone();
         let r_ = zla_porpvgrw(uplo, n, a, lda, af, ldaf, &mut w2_);

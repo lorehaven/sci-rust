@@ -65,7 +65,7 @@ use crate::error::{LapackError, Result};
 use crate::gebrd::{cgebrd, dgebrd, sgebrd, zgebrd};
 use crate::gelqf::{cgelqf, dgelqf, sgelqf, zgelqf};
 use crate::geqrf::{cgeqrf, dgeqrf, sgeqrf, zgeqrf};
-use crate::helpers::win::{mput_, mwin, orm_query, rview, sput_, swin, vput_, vwin, wview};
+use crate::helpers::win::{mput_, mwin, mwview, orm_query, rview, sput_, swin, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lamch::MachineParam;
@@ -481,16 +481,18 @@ pub fn sgesvdmr3_work_size(
                     (((work.len() as i32 - (iqrf - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (iqrf - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
-                let w2_o = w2_.clone();
-                slacpy(Some(Uplo::Upper), n, n, a, lda, &mut w2_, n);
-                mput_(
-                    work,
-                    (iqrf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (n))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (iqrf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                slacpy(
+                    Some(Uplo::Upper),
+                    n,
+                    n,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    n,
                 );
             }
             {
@@ -1092,16 +1094,18 @@ pub fn sgesvdmr3_work_size(
                     (((work.len() as i32 - (ilqf - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (ilqf - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                slacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, m);
-                mput_(
-                    work,
-                    (ilqf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (ilqf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                slacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    m,
                 );
             }
             {
@@ -2085,16 +2089,18 @@ pub fn sgesvdmr3(
                     (((work.len() as i32 - (iqrf - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (iqrf - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
-                let w2_o = w2_.clone();
-                slacpy(Some(Uplo::Upper), n, n, a, lda, &mut w2_, n);
-                mput_(
-                    work,
-                    (iqrf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (n))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (iqrf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                slacpy(
+                    Some(Uplo::Upper),
+                    n,
+                    n,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    n,
                 );
             }
             {
@@ -2716,16 +2722,18 @@ pub fn sgesvdmr3(
                     (((work.len() as i32 - (ilqf - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (ilqf - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                slacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, m);
-                mput_(
-                    work,
-                    (ilqf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (ilqf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                slacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    m,
                 );
             }
             {
@@ -3728,16 +3736,18 @@ pub fn dgesvdmr3_work_size(
                     (((work.len() as i32 - (iqrf - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (iqrf - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
-                let w2_o = w2_.clone();
-                dlacpy(Some(Uplo::Upper), n, n, a, lda, &mut w2_, n);
-                mput_(
-                    work,
-                    (iqrf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (n))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (iqrf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                dlacpy(
+                    Some(Uplo::Upper),
+                    n,
+                    n,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    n,
                 );
             }
             {
@@ -4339,16 +4349,18 @@ pub fn dgesvdmr3_work_size(
                     (((work.len() as i32 - (ilqf - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (ilqf - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                dlacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, m);
-                mput_(
-                    work,
-                    (ilqf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (ilqf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                dlacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    m,
                 );
             }
             {
@@ -5326,16 +5338,18 @@ pub fn dgesvdmr3(
                     (((work.len() as i32 - (iqrf - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (iqrf - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
-                let w2_o = w2_.clone();
-                dlacpy(Some(Uplo::Upper), n, n, a, lda, &mut w2_, n);
-                mput_(
-                    work,
-                    (iqrf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (n))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (iqrf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                dlacpy(
+                    Some(Uplo::Upper),
+                    n,
+                    n,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    n,
                 );
             }
             {
@@ -5957,16 +5971,18 @@ pub fn dgesvdmr3(
                     (((work.len() as i32 - (ilqf - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (ilqf - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                dlacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, m);
-                mput_(
-                    work,
-                    (ilqf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (ilqf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                dlacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    m,
                 );
             }
             {
@@ -6943,16 +6959,18 @@ pub fn cgesvdmr3_work_size(
                     (((work.len() as i32 - (iqrf - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (iqrf - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
-                let w2_o = w2_.clone();
-                clacpy(Some(Uplo::Upper), n, n, a, lda, &mut w2_, n);
-                mput_(
-                    work,
-                    (iqrf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (n))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (iqrf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                clacpy(
+                    Some(Uplo::Upper),
+                    n,
+                    n,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    n,
                 );
             }
             {
@@ -7542,16 +7560,18 @@ pub fn cgesvdmr3_work_size(
                     (((work.len() as i32 - (ilqf - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (ilqf - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                clacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, m);
-                mput_(
-                    work,
-                    (ilqf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (ilqf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                clacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    m,
                 );
             }
             {
@@ -8495,16 +8515,18 @@ pub fn cgesvdmr3(
                     (((work.len() as i32 - (iqrf - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (iqrf - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
-                let w2_o = w2_.clone();
-                clacpy(Some(Uplo::Upper), n, n, a, lda, &mut w2_, n);
-                mput_(
-                    work,
-                    (iqrf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (n))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (iqrf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                clacpy(
+                    Some(Uplo::Upper),
+                    n,
+                    n,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    n,
                 );
             }
             {
@@ -9112,16 +9134,18 @@ pub fn cgesvdmr3(
                     (((work.len() as i32 - (ilqf - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (ilqf - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                clacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, m);
-                mput_(
-                    work,
-                    (ilqf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (ilqf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                clacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    m,
                 );
             }
             {
@@ -10085,16 +10109,18 @@ pub fn zgesvdmr3_work_size(
                     (((work.len() as i32 - (iqrf - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (iqrf - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
-                let w2_o = w2_.clone();
-                zlacpy(Some(Uplo::Upper), n, n, a, lda, &mut w2_, n);
-                mput_(
-                    work,
-                    (iqrf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (n))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (iqrf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                zlacpy(
+                    Some(Uplo::Upper),
+                    n,
+                    n,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    n,
                 );
             }
             {
@@ -10684,16 +10710,18 @@ pub fn zgesvdmr3_work_size(
                     (((work.len() as i32 - (ilqf - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (ilqf - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                zlacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, m);
-                mput_(
-                    work,
-                    (ilqf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (ilqf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                zlacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    m,
                 );
             }
             {
@@ -11631,16 +11659,18 @@ pub fn zgesvdmr3(
                     (((work.len() as i32 - (iqrf - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (iqrf - 1), w2_ld, i32::min(w2_c, i32::max(1, (n))));
-                let w2_o = w2_.clone();
-                zlacpy(Some(Uplo::Upper), n, n, a, lda, &mut w2_, n);
-                mput_(
-                    work,
-                    (iqrf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (n))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (iqrf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                zlacpy(
+                    Some(Uplo::Upper),
+                    n,
+                    n,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    n,
                 );
             }
             {
@@ -12248,16 +12278,18 @@ pub fn zgesvdmr3(
                     (((work.len() as i32 - (ilqf - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                         .max(1),
                 );
-                let mut w2_ = mwin(work, (ilqf - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                zlacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, m);
-                mput_(
-                    work,
-                    (ilqf - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (ilqf - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                zlacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    m,
                 );
             }
             {

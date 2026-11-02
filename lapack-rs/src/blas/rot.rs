@@ -45,9 +45,9 @@ use super::start_index;
 /// Real Single Precision implementation of rot
 pub fn srot(
     n: i32,
-    x: &mut FortranArray<f32>,
+    x: &mut impl AsMatMut<f32>,
     incx: i32,
-    y: &mut FortranArray<f32>,
+    y: &mut impl AsMatMut<f32>,
     incy: i32,
     c: f32,
     s: f32,
@@ -58,9 +58,9 @@ pub fn srot(
 /// Real Double Precision implementation of rot
 pub fn drot(
     n: i32,
-    x: &mut FortranArray<f64>,
+    x: &mut impl AsMatMut<f64>,
     incx: i32,
-    y: &mut FortranArray<f64>,
+    y: &mut impl AsMatMut<f64>,
     incy: i32,
     c: f64,
     s: f64,
@@ -73,9 +73,9 @@ pub fn drot(
 /// `c` is real; `s` is complex and is conjugated in the `y` update.
 pub fn crot(
     n: i32,
-    x: &mut FortranArray<num_core::complex::Complex<f32>>,
+    x: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     incx: i32,
-    y: &mut FortranArray<num_core::complex::Complex<f32>>,
+    y: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     incy: i32,
     c: f32,
     s: num_core::complex::Complex<f32>,
@@ -88,9 +88,9 @@ pub fn crot(
 /// See [`crot`].
 pub fn zrot(
     n: i32,
-    x: &mut FortranArray<num_core::complex::Complex<f64>>,
+    x: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     incx: i32,
-    y: &mut FortranArray<num_core::complex::Complex<f64>>,
+    y: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     incy: i32,
     c: f64,
     s: num_core::complex::Complex<f64>,
@@ -107,13 +107,15 @@ pub fn zrot(
 /// `s' = Complex::new(s, 0.0)`, reused here rather than duplicated.
 pub fn csrot(
     n: i32,
-    x: &mut FortranArray<num_core::complex::Complex<f32>>,
+    x: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     incx: i32,
-    y: &mut FortranArray<num_core::complex::Complex<f32>>,
+    y: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     incy: i32,
     c: f32,
     s: f32,
 ) {
+    let x = &mut x.as_mat_mut();
+    let y = &mut y.as_mat_mut();
     rot(
         n,
         x,
@@ -131,13 +133,15 @@ pub fn csrot(
 /// See [`csrot`].
 pub fn zdrot(
     n: i32,
-    x: &mut FortranArray<num_core::complex::Complex<f64>>,
+    x: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     incx: i32,
-    y: &mut FortranArray<num_core::complex::Complex<f64>>,
+    y: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     incy: i32,
     c: f64,
     s: f64,
 ) {
+    let x = &mut x.as_mat_mut();
+    let y = &mut y.as_mat_mut();
     rot(
         n,
         x,
@@ -177,13 +181,15 @@ where
 
 pub(crate) fn rot<N: Number + Scalar>(
     n: i32,
-    x: &mut FortranArray<N>,
+    x: &mut impl AsMatMut<N>,
     incx: i32,
-    y: &mut FortranArray<N>,
+    y: &mut impl AsMatMut<N>,
     incy: i32,
     c: N::Real,
     s: N,
 ) {
+    let x = &mut x.as_mat_mut();
+    let y = &mut y.as_mat_mut();
     if n <= 0 {
         return;
     }

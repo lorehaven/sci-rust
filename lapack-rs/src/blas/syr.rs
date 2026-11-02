@@ -49,9 +49,9 @@ pub fn ssyr(
     uplo: Uplo,
     n: i32,
     alpha: f32,
-    x: &FortranArray<f32>,
+    x: &impl AsMat<f32>,
     incx: i32,
-    a: &mut FortranArray<f32>,
+    a: &mut impl AsMatMut<f32>,
     lda: i32,
 ) -> Result<()> {
     syr(false, uplo, n, alpha, x, incx, a, lda)
@@ -66,9 +66,9 @@ pub fn dsyr(
     uplo: Uplo,
     n: i32,
     alpha: f64,
-    x: &FortranArray<f64>,
+    x: &impl AsMat<f64>,
     incx: i32,
-    a: &mut FortranArray<f64>,
+    a: &mut impl AsMatMut<f64>,
     lda: i32,
 ) -> Result<()> {
     syr(false, uplo, n, alpha, x, incx, a, lda)
@@ -83,9 +83,9 @@ pub fn csyr(
     uplo: Uplo,
     n: i32,
     alpha: Complex<f32>,
-    x: &FortranArray<Complex<f32>>,
+    x: &impl AsMat<Complex<f32>>,
     incx: i32,
-    a: &mut FortranArray<Complex<f32>>,
+    a: &mut impl AsMatMut<Complex<f32>>,
     lda: i32,
 ) -> Result<()> {
     syr(false, uplo, n, alpha, x, incx, a, lda)
@@ -100,9 +100,9 @@ pub fn zsyr(
     uplo: Uplo,
     n: i32,
     alpha: Complex<f64>,
-    x: &FortranArray<Complex<f64>>,
+    x: &impl AsMat<Complex<f64>>,
     incx: i32,
-    a: &mut FortranArray<Complex<f64>>,
+    a: &mut impl AsMatMut<Complex<f64>>,
     lda: i32,
 ) -> Result<()> {
     syr(false, uplo, n, alpha, x, incx, a, lda)
@@ -117,9 +117,9 @@ pub fn cher(
     uplo: Uplo,
     n: i32,
     alpha: f32,
-    x: &FortranArray<Complex<f32>>,
+    x: &impl AsMat<Complex<f32>>,
     incx: i32,
-    a: &mut FortranArray<Complex<f32>>,
+    a: &mut impl AsMatMut<Complex<f32>>,
     lda: i32,
 ) -> Result<()> {
     syr(true, uplo, n, Complex::new(alpha, 0.0), x, incx, a, lda)
@@ -134,9 +134,9 @@ pub fn zher(
     uplo: Uplo,
     n: i32,
     alpha: f64,
-    x: &FortranArray<Complex<f64>>,
+    x: &impl AsMat<Complex<f64>>,
     incx: i32,
-    a: &mut FortranArray<Complex<f64>>,
+    a: &mut impl AsMatMut<Complex<f64>>,
     lda: i32,
 ) -> Result<()> {
     syr(true, uplo, n, Complex::new(alpha, 0.0), x, incx, a, lda)

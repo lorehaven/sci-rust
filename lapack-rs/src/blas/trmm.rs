@@ -53,9 +53,9 @@ pub fn strmm(
     m: i32,
     n: i32,
     alpha: f32,
-    a: &FortranArray<f32>,
+    a: &impl AsMat<f32>,
     lda: i32,
-    b: &mut FortranArray<f32>,
+    b: &mut impl AsMatMut<f32>,
     ldb: i32,
 ) -> Result<()> {
     trmm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
@@ -74,9 +74,9 @@ pub fn dtrmm(
     m: i32,
     n: i32,
     alpha: f64,
-    a: &FortranArray<f64>,
+    a: &impl AsMat<f64>,
     lda: i32,
-    b: &mut FortranArray<f64>,
+    b: &mut impl AsMatMut<f64>,
     ldb: i32,
 ) -> Result<()> {
     trmm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
@@ -95,9 +95,9 @@ pub fn ctrmm(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f32>,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &mut FortranArray<num_core::complex::Complex<f32>>,
+    b: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     ldb: i32,
 ) -> Result<()> {
     trmm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)
@@ -116,9 +116,9 @@ pub fn ztrmm(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f64>,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &mut FortranArray<num_core::complex::Complex<f64>>,
+    b: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     ldb: i32,
 ) -> Result<()> {
     trmm(side, uplo, transa, diag, m, n, alpha, a, lda, b, ldb)

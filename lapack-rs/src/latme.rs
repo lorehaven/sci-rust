@@ -2614,21 +2614,9 @@ pub fn clatme(
                 tau = (tau).conjugate();
                 work[1_i32] = cone;
                 {
-                    let w2_n = (1 + (((icols - 1) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((icols - 1) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((icols - 1), &mut w2_, 1);
-                    vput_(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((icols - 1) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (2 - 1);
+
+                    clacgv((icols - 1), &mut wview(work.get_data_mut(), ow2_), 1);
                 }
                 alpha = {
                     let r_ = clarnd(5, iseed);
@@ -3473,21 +3461,9 @@ pub fn zlatme(
                 tau = (tau).conjugate();
                 work[1_i32] = cone;
                 {
-                    let w2_n = (1 + (((icols - 1) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((icols - 1) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((icols - 1), &mut w2_, 1);
-                    vput_(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((icols - 1) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (2 - 1);
+
+                    zlacgv((icols - 1), &mut wview(work.get_data_mut(), ow2_), 1);
                 }
                 alpha = {
                     let r_ = zlarnd(5, iseed);

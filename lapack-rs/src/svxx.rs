@@ -65,7 +65,7 @@ use crate::gbtrs::{cgbtrs, dgbtrs, sgbtrs, zgbtrs};
 use crate::geequ::{cgeequb, dgeequb, sgeequb, zgeequb};
 use crate::getrf::{cgetrf, dgetrf, sgetrf, zgetrf};
 use crate::getrs::{cgetrs, dgetrs, sgetrs, zgetrs};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, rview, vput_, vwin};
 use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lamch::MachineParam;
@@ -331,15 +331,17 @@ pub fn sgesvxx(
     if notran {
         if rowequ {
             {
-                let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-                slascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                slascl2(n, nrhs, &rview(r_.get_data(), ow2_), b, ldb);
             }
         }
     } else {
         if colequ {
             {
-                let w2_ = vwin(c, 0, c.len() as i32 - 0);
-                slascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                slascl2(n, nrhs, &rview(c.get_data(), ow2_), b, ldb);
             }
         }
     }
@@ -416,13 +418,15 @@ pub fn sgesvxx(
     }
     if (colequ && notran) {
         {
-            let w2_ = vwin(c, 0, c.len() as i32 - 0);
-            slascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            slascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
     } else if (rowequ && !(notran)) {
         {
-            let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-            slascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            slascl2(n, nrhs, &rview(r_.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -624,15 +628,17 @@ pub fn dgesvxx(
     if notran {
         if rowequ {
             {
-                let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-                dlascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                dlascl2(n, nrhs, &rview(r_.get_data(), ow2_), b, ldb);
             }
         }
     } else {
         if colequ {
             {
-                let w2_ = vwin(c, 0, c.len() as i32 - 0);
-                dlascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                dlascl2(n, nrhs, &rview(c.get_data(), ow2_), b, ldb);
             }
         }
     }
@@ -705,13 +711,15 @@ pub fn dgesvxx(
     }
     if (colequ && notran) {
         {
-            let w2_ = vwin(c, 0, c.len() as i32 - 0);
-            dlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            dlascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
     } else if (rowequ && !(notran)) {
         {
-            let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-            dlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            dlascl2(n, nrhs, &rview(r_.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -913,15 +921,17 @@ pub fn cgesvxx(
     if notran {
         if rowequ {
             {
-                let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-                clascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                clascl2(n, nrhs, &rview(r_.get_data(), ow2_), b, ldb);
             }
         }
     } else {
         if colequ {
             {
-                let w2_ = vwin(c, 0, c.len() as i32 - 0);
-                clascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                clascl2(n, nrhs, &rview(c.get_data(), ow2_), b, ldb);
             }
         }
     }
@@ -998,13 +1008,15 @@ pub fn cgesvxx(
     }
     if (colequ && notran) {
         {
-            let w2_ = vwin(c, 0, c.len() as i32 - 0);
-            clascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            clascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
     } else if (rowequ && !(notran)) {
         {
-            let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-            clascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            clascl2(n, nrhs, &rview(r_.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -1206,15 +1218,17 @@ pub fn zgesvxx(
     if notran {
         if rowequ {
             {
-                let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-                zlascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                zlascl2(n, nrhs, &rview(r_.get_data(), ow2_), b, ldb);
             }
         }
     } else {
         if colequ {
             {
-                let w2_ = vwin(c, 0, c.len() as i32 - 0);
-                zlascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                zlascl2(n, nrhs, &rview(c.get_data(), ow2_), b, ldb);
             }
         }
     }
@@ -1291,13 +1305,15 @@ pub fn zgesvxx(
     }
     if (colequ && notran) {
         {
-            let w2_ = vwin(c, 0, c.len() as i32 - 0);
-            zlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            zlascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
     } else if (rowequ && !(notran)) {
         {
-            let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-            zlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            zlascl2(n, nrhs, &rview(r_.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -1518,15 +1534,17 @@ pub fn sgbsvxx(
     if notran {
         if rowequ {
             {
-                let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-                slascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                slascl2(n, nrhs, &rview(r_.get_data(), ow2_), b, ldb);
             }
         }
     } else {
         if colequ {
             {
-                let w2_ = vwin(c, 0, c.len() as i32 - 0);
-                slascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                slascl2(n, nrhs, &rview(c.get_data(), ow2_), b, ldb);
             }
         }
     }
@@ -1619,13 +1637,15 @@ pub fn sgbsvxx(
     }
     if (colequ && notran) {
         {
-            let w2_ = vwin(c, 0, c.len() as i32 - 0);
-            slascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            slascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
     } else if (rowequ && !(notran)) {
         {
-            let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-            slascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            slascl2(n, nrhs, &rview(r_.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -1846,15 +1866,17 @@ pub fn dgbsvxx(
     if notran {
         if rowequ {
             {
-                let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-                dlascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                dlascl2(n, nrhs, &rview(r_.get_data(), ow2_), b, ldb);
             }
         }
     } else {
         if colequ {
             {
-                let w2_ = vwin(c, 0, c.len() as i32 - 0);
-                dlascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                dlascl2(n, nrhs, &rview(c.get_data(), ow2_), b, ldb);
             }
         }
     }
@@ -1943,13 +1965,15 @@ pub fn dgbsvxx(
     }
     if (colequ && notran) {
         {
-            let w2_ = vwin(c, 0, c.len() as i32 - 0);
-            dlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            dlascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
     } else if (rowequ && !(notran)) {
         {
-            let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-            dlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            dlascl2(n, nrhs, &rview(r_.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -2170,15 +2194,17 @@ pub fn cgbsvxx(
     if notran {
         if rowequ {
             {
-                let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-                clascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                clascl2(n, nrhs, &rview(r_.get_data(), ow2_), b, ldb);
             }
         }
     } else {
         if colequ {
             {
-                let w2_ = vwin(c, 0, c.len() as i32 - 0);
-                clascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                clascl2(n, nrhs, &rview(c.get_data(), ow2_), b, ldb);
             }
         }
     }
@@ -2271,13 +2297,15 @@ pub fn cgbsvxx(
     }
     if (colequ && notran) {
         {
-            let w2_ = vwin(c, 0, c.len() as i32 - 0);
-            clascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            clascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
     } else if (rowequ && !(notran)) {
         {
-            let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-            clascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            clascl2(n, nrhs, &rview(r_.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -2498,15 +2526,17 @@ pub fn zgbsvxx(
     if notran {
         if rowequ {
             {
-                let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-                zlascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                zlascl2(n, nrhs, &rview(r_.get_data(), ow2_), b, ldb);
             }
         }
     } else {
         if colequ {
             {
-                let w2_ = vwin(c, 0, c.len() as i32 - 0);
-                zlascl2(n, nrhs, &w2_, b, ldb);
+                let ow2_ = 0;
+
+                zlascl2(n, nrhs, &rview(c.get_data(), ow2_), b, ldb);
             }
         }
     }
@@ -2599,13 +2629,15 @@ pub fn zgbsvxx(
     }
     if (colequ && notran) {
         {
-            let w2_ = vwin(c, 0, c.len() as i32 - 0);
-            zlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            zlascl2(n, nrhs, &rview(c.get_data(), ow2_), x, ldx);
         }
     } else if (rowequ && !(notran)) {
         {
-            let w2_ = vwin(r_, 0, r_.len() as i32 - 0);
-            zlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            zlascl2(n, nrhs, &rview(r_.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -2755,8 +2787,9 @@ pub fn sposvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            slascl2(n, nrhs, &w2_, b, ldb);
+            let ow2_ = 0;
+
+            slascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
     if (nofact || equil) {
@@ -2838,8 +2871,9 @@ pub fn sposvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            slascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            slascl2(n, nrhs, &rview(s.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -2989,8 +3023,9 @@ pub fn dposvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            dlascl2(n, nrhs, &w2_, b, ldb);
+            let ow2_ = 0;
+
+            dlascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
     if (nofact || equil) {
@@ -3068,8 +3103,9 @@ pub fn dposvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            dlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            dlascl2(n, nrhs, &rview(s.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -3219,8 +3255,9 @@ pub fn cposvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            clascl2(n, nrhs, &w2_, b, ldb);
+            let ow2_ = 0;
+
+            clascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
     if (nofact || equil) {
@@ -3302,8 +3339,9 @@ pub fn cposvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            clascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            clascl2(n, nrhs, &rview(s.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -3453,8 +3491,9 @@ pub fn zposvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            zlascl2(n, nrhs, &w2_, b, ldb);
+            let ow2_ = 0;
+
+            zlascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
     if (nofact || equil) {
@@ -3536,8 +3575,9 @@ pub fn zposvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            zlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            zlascl2(n, nrhs, &rview(s.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -3692,8 +3732,9 @@ pub fn ssysvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            slascl2(n, nrhs, &w2_, b, ldb);
+            let ow2_ = 0;
+
+            slascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
     if (nofact || equil) {
@@ -3784,8 +3825,9 @@ pub fn ssysvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            slascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            slascl2(n, nrhs, &rview(s.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -3940,8 +3982,9 @@ pub fn dsysvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            dlascl2(n, nrhs, &w2_, b, ldb);
+            let ow2_ = 0;
+
+            dlascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
     if (nofact || equil) {
@@ -4028,8 +4071,9 @@ pub fn dsysvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            dlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            dlascl2(n, nrhs, &rview(s.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -4196,8 +4240,9 @@ pub fn csysvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            clascl2(n, nrhs, &w2_, b, ldb);
+            let ow2_ = 0;
+
+            clascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
     if (nofact || equil) {
@@ -4288,8 +4333,9 @@ pub fn csysvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            clascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            clascl2(n, nrhs, &rview(s.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -4456,8 +4502,9 @@ pub fn zsysvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            zlascl2(n, nrhs, &w2_, b, ldb);
+            let ow2_ = 0;
+
+            zlascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
     if (nofact || equil) {
@@ -4548,8 +4595,9 @@ pub fn zsysvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            zlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            zlascl2(n, nrhs, &rview(s.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -4716,8 +4764,9 @@ pub fn chesvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            clascl2(n, nrhs, &w2_, b, ldb);
+            let ow2_ = 0;
+
+            clascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
     if (nofact || equil) {
@@ -4808,8 +4857,9 @@ pub fn chesvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            clascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            clascl2(n, nrhs, &rview(s.get_data(), ow2_), x, ldx);
         }
     }
     {
@@ -4976,8 +5026,9 @@ pub fn zhesvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            zlascl2(n, nrhs, &w2_, b, ldb);
+            let ow2_ = 0;
+
+            zlascl2(n, nrhs, &rview(s.get_data(), ow2_), b, ldb);
         }
     }
     if (nofact || equil) {
@@ -5068,8 +5119,9 @@ pub fn zhesvxx(
     }
     if rcequ {
         {
-            let w2_ = vwin(s, 0, s.len() as i32 - 0);
-            zlascl2(n, nrhs, &w2_, x, ldx);
+            let ow2_ = 0;
+
+            zlascl2(n, nrhs, &rview(s.get_data(), ow2_), x, ldx);
         }
     }
     {

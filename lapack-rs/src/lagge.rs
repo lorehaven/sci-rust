@@ -2085,22 +2085,12 @@ pub fn clagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let w2_n = (1 + (((((n - ku) - i) + 1) - 1) * i32::abs((lda)))).max(1);
-                        let mut w2_ = swin(
-                            a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+
+                        clacgv(
                             (((n - ku) - i) + 1),
+                            &mut wview(a.get_data_mut(), ow2_),
                             lda,
-                        );
-                        let w2_o = w2_.clone();
-                        clacgv((((n - ku) - i) + 1), &mut w2_, i32::signum(lda));
-                        sput_(
-                            a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
-                            lda,
-                            &w2_,
-                            &w2_o,
                         );
                     }
                     {
@@ -2203,22 +2193,12 @@ pub fn clagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let w2_n = (1 + (((((n - ku) - i) + 1) - 1) * i32::abs((lda)))).max(1);
-                        let mut w2_ = swin(
-                            a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+
+                        clacgv(
                             (((n - ku) - i) + 1),
+                            &mut wview(a.get_data_mut(), ow2_),
                             lda,
-                        );
-                        let w2_o = w2_.clone();
-                        clacgv((((n - ku) - i) + 1), &mut w2_, i32::signum(lda));
-                        sput_(
-                            a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
-                            lda,
-                            &w2_,
-                            &w2_o,
                         );
                     }
                     {
@@ -2866,22 +2846,12 @@ pub fn zlagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let w2_n = (1 + (((((n - ku) - i) + 1) - 1) * i32::abs((lda)))).max(1);
-                        let mut w2_ = swin(
-                            a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+
+                        zlacgv(
                             (((n - ku) - i) + 1),
+                            &mut wview(a.get_data_mut(), ow2_),
                             lda,
-                        );
-                        let w2_o = w2_.clone();
-                        zlacgv((((n - ku) - i) + 1), &mut w2_, i32::signum(lda));
-                        sput_(
-                            a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
-                            lda,
-                            &w2_,
-                            &w2_o,
                         );
                     }
                     {
@@ -2984,22 +2954,12 @@ pub fn zlagge(
                         tau = T::from_real((wb.fortran_div(wa)).real_part());
                     }
                     {
-                        let w2_n = (1 + (((((n - ku) - i) + 1) - 1) * i32::abs((lda)))).max(1);
-                        let mut w2_ = swin(
-                            a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
+                        let ow2_ = (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32));
+
+                        zlacgv(
                             (((n - ku) - i) + 1),
+                            &mut wview(a.get_data_mut(), ow2_),
                             lda,
-                        );
-                        let w2_o = w2_.clone();
-                        zlacgv((((n - ku) - i) + 1), &mut w2_, i32::signum(lda));
-                        sput_(
-                            a,
-                            (i - 1 + ((ku + i) - 1) * (a.get_shape()[0] as i32)),
-                            (((n - ku) - i) + 1),
-                            lda,
-                            &w2_,
-                            &w2_o,
                         );
                     }
                     {

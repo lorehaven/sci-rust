@@ -67,7 +67,7 @@ use crate::geqrf::{
     cgeqrf, cgeqrf_work_size, dgeqrf, dgeqrf_work_size, sgeqrf, sgeqrf_work_size, zgeqrf,
     zgeqrf_work_size,
 };
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mview, mwin, orm_query, vput_, vwin};
 use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lamch::MachineParam;
@@ -429,18 +429,23 @@ pub fn sgedmdq_work_size(
     }
     {
         let w2_ld = (ldf).max(1);
-        let w2_ = mwin(
-            f,
-            (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
-            w2_ld,
-            i32::min(
-                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
-                i32::max(1, (n - 1)),
-            ),
+        let ow2_ = (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32));
+        let lw2_ = w2_ld;
+        let cw2_ = i32::min(
+            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
+                / w2_ld,
+            i32::max(1, (n - 1)),
         );
-        slacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
+
+        slacpy(
+            None,
+            minmn,
+            (n - 1),
+            &mview(f.get_data(), ow2_, lw2_, cw2_),
+            ldf,
+            y,
+            ldy,
+        );
     }
     if (m >= 3) {
         {
@@ -1101,18 +1106,23 @@ pub fn sgedmdq(
     }
     {
         let w2_ld = (ldf).max(1);
-        let w2_ = mwin(
-            f,
-            (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
-            w2_ld,
-            i32::min(
-                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
-                i32::max(1, (n - 1)),
-            ),
+        let ow2_ = (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32));
+        let lw2_ = w2_ld;
+        let cw2_ = i32::min(
+            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
+                / w2_ld,
+            i32::max(1, (n - 1)),
         );
-        slacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
+
+        slacpy(
+            None,
+            minmn,
+            (n - 1),
+            &mview(f.get_data(), ow2_, lw2_, cw2_),
+            ldf,
+            y,
+            ldy,
+        );
     }
     if (m >= 3) {
         {
@@ -1785,18 +1795,23 @@ pub fn dgedmdq_work_size(
     }
     {
         let w2_ld = (ldf).max(1);
-        let w2_ = mwin(
-            f,
-            (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
-            w2_ld,
-            i32::min(
-                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
-                i32::max(1, (n - 1)),
-            ),
+        let ow2_ = (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32));
+        let lw2_ = w2_ld;
+        let cw2_ = i32::min(
+            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
+                / w2_ld,
+            i32::max(1, (n - 1)),
         );
-        dlacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
+
+        dlacpy(
+            None,
+            minmn,
+            (n - 1),
+            &mview(f.get_data(), ow2_, lw2_, cw2_),
+            ldf,
+            y,
+            ldy,
+        );
     }
     if (m >= 3) {
         {
@@ -2457,18 +2472,23 @@ pub fn dgedmdq(
     }
     {
         let w2_ld = (ldf).max(1);
-        let w2_ = mwin(
-            f,
-            (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
-            w2_ld,
-            i32::min(
-                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
-                i32::max(1, (n - 1)),
-            ),
+        let ow2_ = (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32));
+        let lw2_ = w2_ld;
+        let cw2_ = i32::min(
+            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
+                / w2_ld,
+            i32::max(1, (n - 1)),
         );
-        dlacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
+
+        dlacpy(
+            None,
+            minmn,
+            (n - 1),
+            &mview(f.get_data(), ow2_, lw2_, cw2_),
+            ldf,
+            y,
+            ldy,
+        );
     }
     if (m >= 3) {
         {
@@ -3154,18 +3174,23 @@ pub fn cgedmdq_work_size(
     }
     {
         let w2_ld = (ldf).max(1);
-        let w2_ = mwin(
-            f,
-            (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
-            w2_ld,
-            i32::min(
-                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
-                i32::max(1, (n - 1)),
-            ),
+        let ow2_ = (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32));
+        let lw2_ = w2_ld;
+        let cw2_ = i32::min(
+            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
+                / w2_ld,
+            i32::max(1, (n - 1)),
         );
-        clacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
+
+        clacpy(
+            None,
+            minmn,
+            (n - 1),
+            &mview(f.get_data(), ow2_, lw2_, cw2_),
+            ldf,
+            y,
+            ldy,
+        );
     }
     if (m >= 3) {
         {
@@ -3839,18 +3864,23 @@ pub fn cgedmdq(
     }
     {
         let w2_ld = (ldf).max(1);
-        let w2_ = mwin(
-            f,
-            (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
-            w2_ld,
-            i32::min(
-                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
-                i32::max(1, (n - 1)),
-            ),
+        let ow2_ = (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32));
+        let lw2_ = w2_ld;
+        let cw2_ = i32::min(
+            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
+                / w2_ld,
+            i32::max(1, (n - 1)),
         );
-        clacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
+
+        clacpy(
+            None,
+            minmn,
+            (n - 1),
+            &mview(f.get_data(), ow2_, lw2_, cw2_),
+            ldf,
+            y,
+            ldy,
+        );
     }
     if (m >= 3) {
         {
@@ -4538,18 +4568,23 @@ pub fn zgedmdq_work_size(
     }
     {
         let w2_ld = (ldf).max(1);
-        let w2_ = mwin(
-            f,
-            (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
-            w2_ld,
-            i32::min(
-                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
-                i32::max(1, (n - 1)),
-            ),
+        let ow2_ = (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32));
+        let lw2_ = w2_ld;
+        let cw2_ = i32::min(
+            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
+                / w2_ld,
+            i32::max(1, (n - 1)),
         );
-        zlacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
+
+        zlacpy(
+            None,
+            minmn,
+            (n - 1),
+            &mview(f.get_data(), ow2_, lw2_, cw2_),
+            ldf,
+            y,
+            ldy,
+        );
     }
     if (m >= 3) {
         {
@@ -5225,18 +5260,23 @@ pub fn zgedmdq(
     }
     {
         let w2_ld = (ldf).max(1);
-        let w2_ = mwin(
-            f,
-            (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32)),
-            w2_ld,
-            i32::min(
-                ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld
-                    - 1)
-                    / w2_ld,
-                i32::max(1, (n - 1)),
-            ),
+        let ow2_ = (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32));
+        let lw2_ = w2_ld;
+        let cw2_ = i32::min(
+            ((f.len() as i32 - (1 - 1 + (2 - 1) * (f.get_shape()[0] as i32))).max(1) + w2_ld - 1)
+                / w2_ld,
+            i32::max(1, (n - 1)),
         );
-        zlacpy(None, minmn, (n - 1), &w2_, ldf, y, ldy);
+
+        zlacpy(
+            None,
+            minmn,
+            (n - 1),
+            &mview(f.get_data(), ow2_, lw2_, cw2_),
+            ldf,
+            y,
+            ldy,
+        );
     }
     if (m >= 3) {
         {

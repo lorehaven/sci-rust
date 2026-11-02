@@ -78,7 +78,7 @@ use crate::gesvd::{
     cgesvd, cgesvd_work_size, dgesvd, dgesvd_work_size, sgesvd, sgesvd_work_size, zgesvd,
     zgesvd_work_size,
 };
-use crate::helpers::win::{mput_, mview, mwin, orm_query, rview, vput_, vwin, wview};
+use crate::helpers::win::{mput_, mview, mwin, mwview, orm_query, rview, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lamch::MachineParam;
@@ -3003,21 +3003,18 @@ pub fn sgesvdq_work_size(
                                 / (ldu).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                        );
-                        let w2_o = w2_.clone();
-                        slacpy(Some(Uplo::Upper), nr, n, a, lda, &mut w2_, ldu);
-                        mput_(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                            &w2_,
-                            &w2_o,
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                        slacpy(
+                            Some(Uplo::Upper),
+                            nr,
+                            n,
+                            a,
+                            lda,
+                            &mut mwview(u.get_data_mut(), ow2_, lw2_, cw2_),
+                            ldu,
                         );
                     }
                     if (nr > 1) {
@@ -3102,21 +3099,27 @@ pub fn sgesvdq_work_size(
                     }
                     {
                         let w2_ld = (ldu).max(1);
-                        let w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((u.len() as i32
-                                    - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, (nr)),
-                            ),
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(
+                            ((u.len() as i32
+                                - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
+                                .max(1)
+                                + w2_ld
+                                - 1)
+                                / w2_ld,
+                            i32::max(1, (nr)),
                         );
-                        slacpy(Some(Uplo::Lower), nr, nr, &w2_, ldu, v, ldv);
+
+                        slacpy(
+                            Some(Uplo::Lower),
+                            nr,
+                            nr,
+                            &mview(u.get_data(), ow2_, lw2_, cw2_),
+                            ldu,
+                            v,
+                            ldv,
+                        );
                     }
                     if (nr > 1) {
                         {
@@ -6397,21 +6400,18 @@ pub fn sgesvdq(
                                 / (ldu).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                        );
-                        let w2_o = w2_.clone();
-                        slacpy(Some(Uplo::Upper), nr, n, a, lda, &mut w2_, ldu);
-                        mput_(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                            &w2_,
-                            &w2_o,
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                        slacpy(
+                            Some(Uplo::Upper),
+                            nr,
+                            n,
+                            a,
+                            lda,
+                            &mut mwview(u.get_data_mut(), ow2_, lw2_, cw2_),
+                            ldu,
                         );
                     }
                     if (nr > 1) {
@@ -6496,21 +6496,27 @@ pub fn sgesvdq(
                     }
                     {
                         let w2_ld = (ldu).max(1);
-                        let w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((u.len() as i32
-                                    - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, (nr)),
-                            ),
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(
+                            ((u.len() as i32
+                                - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
+                                .max(1)
+                                + w2_ld
+                                - 1)
+                                / w2_ld,
+                            i32::max(1, (nr)),
                         );
-                        slacpy(Some(Uplo::Lower), nr, nr, &w2_, ldu, v, ldv);
+
+                        slacpy(
+                            Some(Uplo::Lower),
+                            nr,
+                            nr,
+                            &mview(u.get_data(), ow2_, lw2_, cw2_),
+                            ldu,
+                            v,
+                            ldv,
+                        );
                     }
                     if (nr > 1) {
                         {
@@ -9798,21 +9804,18 @@ pub fn dgesvdq_work_size(
                                 / (ldu).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                        );
-                        let w2_o = w2_.clone();
-                        dlacpy(Some(Uplo::Upper), nr, n, a, lda, &mut w2_, ldu);
-                        mput_(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                            &w2_,
-                            &w2_o,
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                        dlacpy(
+                            Some(Uplo::Upper),
+                            nr,
+                            n,
+                            a,
+                            lda,
+                            &mut mwview(u.get_data_mut(), ow2_, lw2_, cw2_),
+                            ldu,
                         );
                     }
                     if (nr > 1) {
@@ -9897,21 +9900,27 @@ pub fn dgesvdq_work_size(
                     }
                     {
                         let w2_ld = (ldu).max(1);
-                        let w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((u.len() as i32
-                                    - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, (nr)),
-                            ),
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(
+                            ((u.len() as i32
+                                - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
+                                .max(1)
+                                + w2_ld
+                                - 1)
+                                / w2_ld,
+                            i32::max(1, (nr)),
                         );
-                        dlacpy(Some(Uplo::Lower), nr, nr, &w2_, ldu, v, ldv);
+
+                        dlacpy(
+                            Some(Uplo::Lower),
+                            nr,
+                            nr,
+                            &mview(u.get_data(), ow2_, lw2_, cw2_),
+                            ldu,
+                            v,
+                            ldv,
+                        );
                     }
                     if (nr > 1) {
                         {
@@ -13192,21 +13201,18 @@ pub fn dgesvdq(
                                 / (ldu).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                        );
-                        let w2_o = w2_.clone();
-                        dlacpy(Some(Uplo::Upper), nr, n, a, lda, &mut w2_, ldu);
-                        mput_(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                            &w2_,
-                            &w2_o,
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                        dlacpy(
+                            Some(Uplo::Upper),
+                            nr,
+                            n,
+                            a,
+                            lda,
+                            &mut mwview(u.get_data_mut(), ow2_, lw2_, cw2_),
+                            ldu,
                         );
                     }
                     if (nr > 1) {
@@ -13291,21 +13297,27 @@ pub fn dgesvdq(
                     }
                     {
                         let w2_ld = (ldu).max(1);
-                        let w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((u.len() as i32
-                                    - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, (nr)),
-                            ),
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(
+                            ((u.len() as i32
+                                - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
+                                .max(1)
+                                + w2_ld
+                                - 1)
+                                / w2_ld,
+                            i32::max(1, (nr)),
                         );
-                        dlacpy(Some(Uplo::Lower), nr, nr, &w2_, ldu, v, ldv);
+
+                        dlacpy(
+                            Some(Uplo::Lower),
+                            nr,
+                            nr,
+                            &mview(u.get_data(), ow2_, lw2_, cw2_),
+                            ldu,
+                            v,
+                            ldv,
+                        );
                     }
                     if (nr > 1) {
                         {
@@ -16781,21 +16793,18 @@ pub fn cgesvdq_work_size(
                                 / (ldu).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                        );
-                        let w2_o = w2_.clone();
-                        clacpy(Some(Uplo::Upper), nr, n, a, lda, &mut w2_, ldu);
-                        mput_(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                            &w2_,
-                            &w2_o,
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                        clacpy(
+                            Some(Uplo::Upper),
+                            nr,
+                            n,
+                            a,
+                            lda,
+                            &mut mwview(u.get_data_mut(), ow2_, lw2_, cw2_),
+                            ldu,
                         );
                     }
                     if (nr > 1) {
@@ -16880,21 +16889,27 @@ pub fn cgesvdq_work_size(
                     }
                     {
                         let w2_ld = (ldu).max(1);
-                        let w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((u.len() as i32
-                                    - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, (nr)),
-                            ),
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(
+                            ((u.len() as i32
+                                - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
+                                .max(1)
+                                + w2_ld
+                                - 1)
+                                / w2_ld,
+                            i32::max(1, (nr)),
                         );
-                        clacpy(Some(Uplo::Lower), nr, nr, &w2_, ldu, v, ldv);
+
+                        clacpy(
+                            Some(Uplo::Lower),
+                            nr,
+                            nr,
+                            &mview(u.get_data(), ow2_, lw2_, cw2_),
+                            ldu,
+                            v,
+                            ldv,
+                        );
                     }
                     if (nr > 1) {
                         {
@@ -20378,21 +20393,18 @@ pub fn cgesvdq(
                                 / (ldu).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                        );
-                        let w2_o = w2_.clone();
-                        clacpy(Some(Uplo::Upper), nr, n, a, lda, &mut w2_, ldu);
-                        mput_(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                            &w2_,
-                            &w2_o,
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                        clacpy(
+                            Some(Uplo::Upper),
+                            nr,
+                            n,
+                            a,
+                            lda,
+                            &mut mwview(u.get_data_mut(), ow2_, lw2_, cw2_),
+                            ldu,
                         );
                     }
                     if (nr > 1) {
@@ -20477,21 +20489,27 @@ pub fn cgesvdq(
                     }
                     {
                         let w2_ld = (ldu).max(1);
-                        let w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((u.len() as i32
-                                    - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, (nr)),
-                            ),
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(
+                            ((u.len() as i32
+                                - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
+                                .max(1)
+                                + w2_ld
+                                - 1)
+                                / w2_ld,
+                            i32::max(1, (nr)),
                         );
-                        clacpy(Some(Uplo::Lower), nr, nr, &w2_, ldu, v, ldv);
+
+                        clacpy(
+                            Some(Uplo::Lower),
+                            nr,
+                            nr,
+                            &mview(u.get_data(), ow2_, lw2_, cw2_),
+                            ldu,
+                            v,
+                            ldv,
+                        );
                     }
                     if (nr > 1) {
                         {
@@ -23982,21 +24000,18 @@ pub fn zgesvdq_work_size(
                                 / (ldu).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                        );
-                        let w2_o = w2_.clone();
-                        zlacpy(Some(Uplo::Upper), nr, n, a, lda, &mut w2_, ldu);
-                        mput_(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                            &w2_,
-                            &w2_o,
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                        zlacpy(
+                            Some(Uplo::Upper),
+                            nr,
+                            n,
+                            a,
+                            lda,
+                            &mut mwview(u.get_data_mut(), ow2_, lw2_, cw2_),
+                            ldu,
                         );
                     }
                     if (nr > 1) {
@@ -24081,21 +24096,27 @@ pub fn zgesvdq_work_size(
                     }
                     {
                         let w2_ld = (ldu).max(1);
-                        let w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((u.len() as i32
-                                    - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, (nr)),
-                            ),
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(
+                            ((u.len() as i32
+                                - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
+                                .max(1)
+                                + w2_ld
+                                - 1)
+                                / w2_ld,
+                            i32::max(1, (nr)),
                         );
-                        zlacpy(Some(Uplo::Lower), nr, nr, &w2_, ldu, v, ldv);
+
+                        zlacpy(
+                            Some(Uplo::Lower),
+                            nr,
+                            nr,
+                            &mview(u.get_data(), ow2_, lw2_, cw2_),
+                            ldu,
+                            v,
+                            ldv,
+                        );
                     }
                     if (nr > 1) {
                         {
@@ -27579,21 +27600,18 @@ pub fn zgesvdq(
                                 / (ldu).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                        );
-                        let w2_o = w2_.clone();
-                        zlacpy(Some(Uplo::Upper), nr, n, a, lda, &mut w2_, ldu);
-                        mput_(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n))),
-                            &w2_,
-                            &w2_o,
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(w2_c, i32::max(1, (n)));
+
+                        zlacpy(
+                            Some(Uplo::Upper),
+                            nr,
+                            n,
+                            a,
+                            lda,
+                            &mut mwview(u.get_data_mut(), ow2_, lw2_, cw2_),
+                            ldu,
                         );
                     }
                     if (nr > 1) {
@@ -27678,21 +27696,27 @@ pub fn zgesvdq(
                     }
                     {
                         let w2_ld = (ldu).max(1);
-                        let w2_ = mwin(
-                            u,
-                            ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(
-                                ((u.len() as i32
-                                    - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
-                                    .max(1)
-                                    + w2_ld
-                                    - 1)
-                                    / w2_ld,
-                                i32::max(1, (nr)),
-                            ),
+                        let ow2_ = ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32));
+                        let lw2_ = w2_ld;
+                        let cw2_ = i32::min(
+                            ((u.len() as i32
+                                - ((nr + 1) - 1 + (1 - 1) * (u.get_shape()[0] as i32)))
+                                .max(1)
+                                + w2_ld
+                                - 1)
+                                / w2_ld,
+                            i32::max(1, (nr)),
                         );
-                        zlacpy(Some(Uplo::Lower), nr, nr, &w2_, ldu, v, ldv);
+
+                        zlacpy(
+                            Some(Uplo::Lower),
+                            nr,
+                            nr,
+                            &mview(u.get_data(), ow2_, lw2_, cw2_),
+                            ldu,
+                            v,
+                            ldv,
+                        );
                     }
                     if (nr > 1) {
                         {

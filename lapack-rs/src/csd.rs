@@ -62,7 +62,9 @@ use crate::blas::rot::{csrot, drot, srot, zdrot};
 use crate::blas::scal::{cscal, dscal, sscal, zscal};
 use crate::blas::swap::{cswap, dswap, sswap, zswap};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, rview, sput_, swin, vput_, vwin, wview};
+use crate::helpers::win::{
+    mput_, mwin, orm_query, rview, split_windows, sput_, swin, vput_, vwin, wview,
+};
 use crate::ilaenv::ilaenv;
 use crate::lacgv::{clacgv, zlacgv};
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
@@ -4584,50 +4586,32 @@ pub fn sorbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                slarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                slarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             theta[i] = (x21[(i, i)]).atan2(x11[(i, i)]);
@@ -4773,25 +4757,17 @@ pub fn sorbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 {
                     let mut t1_ = x21[(i, (i + 1))];
-                    let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx21)))).max(1);
-                    let mut w3_ = swin(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
-                        ldx21,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq1[i];
-                    slarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx21), &mut t4_);
-                    x21[(i, (i + 1))] = t1_;
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
+                    let ow3_ = (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32));
+
+                    slarfgp(
+                        (q - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
                         ldx21,
-                        &w3_,
-                        &w3_o,
+                        &mut t4_,
                     );
+                    x21[(i, (i + 1))] = t1_;
                     tauq1[i] = t4_;
                 }
                 s = x21[(i, (i + 1))];
@@ -5108,50 +5084,32 @@ pub fn sorbdb1(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                slarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                slarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             theta[i] = (x21[(i, i)]).atan2(x11[(i, i)]);
@@ -5297,25 +5255,17 @@ pub fn sorbdb1(
                 }
                 {
                     let mut t1_ = x21[(i, (i + 1))];
-                    let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx21)))).max(1);
-                    let mut w3_ = swin(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
-                        ldx21,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq1[i];
-                    slarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx21), &mut t4_);
-                    x21[(i, (i + 1))] = t1_;
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
+                    let ow3_ = (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32));
+
+                    slarfgp(
+                        (q - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
                         ldx21,
-                        &w3_,
-                        &w3_o,
+                        &mut t4_,
                     );
+                    x21[(i, (i + 1))] = t1_;
                     tauq1[i] = t4_;
                 }
                 s = x21[(i, (i + 1))];
@@ -5634,50 +5584,32 @@ pub fn dorbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                dlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                dlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             theta[i] = (x21[(i, i)]).atan2(x11[(i, i)]);
@@ -5823,25 +5755,17 @@ pub fn dorbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 {
                     let mut t1_ = x21[(i, (i + 1))];
-                    let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx21)))).max(1);
-                    let mut w3_ = swin(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
-                        ldx21,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq1[i];
-                    dlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx21), &mut t4_);
-                    x21[(i, (i + 1))] = t1_;
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
+                    let ow3_ = (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        (q - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
                         ldx21,
-                        &w3_,
-                        &w3_o,
+                        &mut t4_,
                     );
+                    x21[(i, (i + 1))] = t1_;
                     tauq1[i] = t4_;
                 }
                 s = x21[(i, (i + 1))];
@@ -6158,50 +6082,32 @@ pub fn dorbdb1(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                dlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                dlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             theta[i] = (x21[(i, i)]).atan2(x11[(i, i)]);
@@ -6347,25 +6253,17 @@ pub fn dorbdb1(
                 }
                 {
                     let mut t1_ = x21[(i, (i + 1))];
-                    let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx21)))).max(1);
-                    let mut w3_ = swin(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
-                        ldx21,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq1[i];
-                    dlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx21), &mut t4_);
-                    x21[(i, (i + 1))] = t1_;
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
+                    let ow3_ = (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        (q - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
                         ldx21,
-                        &w3_,
-                        &w3_o,
+                        &mut t4_,
                     );
+                    x21[(i, (i + 1))] = t1_;
                     tauq1[i] = t4_;
                 }
                 s = x21[(i, (i + 1))];
@@ -6687,50 +6585,32 @@ pub fn cunbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             theta[i] = ((x21[(i, i)]).real_part()).atan2((x11[(i, i)]).real_part());
@@ -6863,45 +6743,23 @@ pub fn cunbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     );
                 }
                 {
-                    let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((q - i), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    clacgv((q - i), &mut wview(x21.get_data_mut(), ow2_), ldx21);
                 }
                 {
                     let mut t1_ = x21[(i, (i + 1))];
-                    let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx21)))).max(1);
-                    let mut w3_ = swin(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
-                        ldx21,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq1[i];
-                    clarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx21), &mut t4_);
-                    x21[(i, (i + 1))] = t1_;
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
+                    let ow3_ = (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32));
+
+                    clarfgp(
+                        (q - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
                         ldx21,
-                        &w3_,
-                        &w3_o,
+                        &mut t4_,
                     );
+                    x21[(i, (i + 1))] = t1_;
                     tauq1[i] = t4_;
                 }
                 s = (x21[(i, (i + 1))]).real_part();
@@ -7004,23 +6862,9 @@ pub fn cunbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     );
                 }
                 {
-                    let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((q - i), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    clacgv((q - i), &mut wview(x21.get_data_mut(), ow2_), ldx21);
                 }
                 c = (({
                     let ow2_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
@@ -7240,50 +7084,32 @@ pub fn cunbdb1(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             theta[i] = ((x21[(i, i)]).real_part()).atan2((x11[(i, i)]).real_part());
@@ -7416,45 +7242,23 @@ pub fn cunbdb1(
                     );
                 }
                 {
-                    let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((q - i), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    clacgv((q - i), &mut wview(x21.get_data_mut(), ow2_), ldx21);
                 }
                 {
                     let mut t1_ = x21[(i, (i + 1))];
-                    let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx21)))).max(1);
-                    let mut w3_ = swin(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
-                        ldx21,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq1[i];
-                    clarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx21), &mut t4_);
-                    x21[(i, (i + 1))] = t1_;
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
+                    let ow3_ = (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32));
+
+                    clarfgp(
+                        (q - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
                         ldx21,
-                        &w3_,
-                        &w3_o,
+                        &mut t4_,
                     );
+                    x21[(i, (i + 1))] = t1_;
                     tauq1[i] = t4_;
                 }
                 s = (x21[(i, (i + 1))]).real_part();
@@ -7557,23 +7361,9 @@ pub fn cunbdb1(
                     );
                 }
                 {
-                    let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((q - i), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    clacgv((q - i), &mut wview(x21.get_data_mut(), ow2_), ldx21);
                 }
                 c = (({
                     let ow2_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
@@ -7792,50 +7582,32 @@ pub fn zunbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             theta[i] = ((x21[(i, i)]).real_part()).atan2((x11[(i, i)]).real_part());
@@ -7970,45 +7742,23 @@ pub fn zunbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     );
                 }
                 {
-                    let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((q - i), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    zlacgv((q - i), &mut wview(x21.get_data_mut(), ow2_), ldx21);
                 }
                 {
                     let mut t1_ = x21[(i, (i + 1))];
-                    let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx21)))).max(1);
-                    let mut w3_ = swin(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
-                        ldx21,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq1[i];
-                    zlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx21), &mut t4_);
-                    x21[(i, (i + 1))] = t1_;
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
+                    let ow3_ = (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        (q - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
                         ldx21,
-                        &w3_,
-                        &w3_o,
+                        &mut t4_,
                     );
+                    x21[(i, (i + 1))] = t1_;
                     tauq1[i] = t4_;
                 }
                 s = (x21[(i, (i + 1))]).real_part();
@@ -8111,23 +7861,9 @@ pub fn zunbdb1_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                     );
                 }
                 {
-                    let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((q - i), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    zlacgv((q - i), &mut wview(x21.get_data_mut(), ow2_), ldx21);
                 }
                 c = (({
                     let ow2_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
@@ -8344,50 +8080,32 @@ pub fn zunbdb1(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             theta[i] = ((x21[(i, i)]).real_part()).atan2((x11[(i, i)]).real_part());
@@ -8522,45 +8240,23 @@ pub fn zunbdb1(
                     );
                 }
                 {
-                    let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((q - i), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    zlacgv((q - i), &mut wview(x21.get_data_mut(), ow2_), ldx21);
                 }
                 {
                     let mut t1_ = x21[(i, (i + 1))];
-                    let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx21)))).max(1);
-                    let mut w3_ = swin(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
-                        ldx21,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq1[i];
-                    zlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx21), &mut t4_);
-                    x21[(i, (i + 1))] = t1_;
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i) - 1,
+                    let ow3_ = (i - 1 + ((i + 2) - 1) * (x21.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        (q - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
                         ldx21,
-                        &w3_,
-                        &w3_o,
+                        &mut t4_,
                     );
+                    x21[(i, (i + 1))] = t1_;
                     tauq1[i] = t4_;
                 }
                 s = (x21[(i, (i + 1))]).real_part();
@@ -8663,23 +8359,9 @@ pub fn zunbdb1(
                     );
                 }
                 {
-                    let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((q - i), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                        (q - i),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    zlacgv((q - i), &mut wview(x21.get_data_mut(), ow2_), ldx21);
                 }
                 c = (({
                     let ow2_ = ((i + 1) - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
@@ -8943,31 +8625,17 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 slarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = x11[(i, i)];
@@ -9179,51 +8847,33 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                slarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             if (i < p) {
                 {
                     let mut t1_ = x11[((i + 1), i)];
-                    let w3_n = (1 + (((p - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    slarfgp((p - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[((i + 1), i)] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    slarfgp(
+                        (p - i),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[((i + 1), i)] = t1_;
                     taup1[i] = t4_;
                 }
                 phi[i] = (x11[((i + 1), i)]).atan2(x21[(i, i)]);
@@ -9336,29 +8986,17 @@ pub fn sorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                slarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             {
@@ -9555,31 +9193,17 @@ pub fn sorbdb2(
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 slarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = x11[(i, i)];
@@ -9791,51 +9415,33 @@ pub fn sorbdb2(
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                slarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             if (i < p) {
                 {
                     let mut t1_ = x11[((i + 1), i)];
-                    let w3_n = (1 + (((p - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    slarfgp((p - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[((i + 1), i)] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    slarfgp(
+                        (p - i),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[((i + 1), i)] = t1_;
                     taup1[i] = t4_;
                 }
                 phi[i] = (x11[((i + 1), i)]).atan2(x21[(i, i)]);
@@ -9948,29 +9554,17 @@ pub fn sorbdb2(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                slarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             {
@@ -10169,31 +9763,17 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 dlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = x11[(i, i)];
@@ -10405,51 +9985,33 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                dlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             if (i < p) {
                 {
                     let mut t1_ = x11[((i + 1), i)];
-                    let w3_n = (1 + (((p - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    dlarfgp((p - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[((i + 1), i)] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        (p - i),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[((i + 1), i)] = t1_;
                     taup1[i] = t4_;
                 }
                 phi[i] = (x11[((i + 1), i)]).atan2(x21[(i, i)]);
@@ -10562,29 +10124,17 @@ pub fn dorbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                dlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             {
@@ -10781,31 +10331,17 @@ pub fn dorbdb2(
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 dlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = x11[(i, i)];
@@ -11017,51 +10553,33 @@ pub fn dorbdb2(
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                dlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             if (i < p) {
                 {
                     let mut t1_ = x11[((i + 1), i)];
-                    let w3_n = (1 + (((p - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    dlarfgp((p - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[((i + 1), i)] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        (p - i),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[((i + 1), i)] = t1_;
                     taup1[i] = t4_;
                 }
                 phi[i] = (x11[((i + 1), i)]).atan2(x21[(i, i)]);
@@ -11174,29 +10692,17 @@ pub fn dorbdb2(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                dlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             {
@@ -11397,51 +10903,23 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 clarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = (x11[(i, i)]).real_part();
@@ -11539,23 +11017,9 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             s = (({
                 let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
@@ -11677,51 +11141,33 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             if (i < p) {
                 {
                     let mut t1_ = x11[((i + 1), i)];
-                    let w3_n = (1 + (((p - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    clarfgp((p - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[((i + 1), i)] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    clarfgp(
+                        (p - i),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[((i + 1), i)] = t1_;
                     taup1[i] = t4_;
                 }
                 phi[i] = ((x11[((i + 1), i)]).real_part()).atan2((x21[(i, i)]).real_part());
@@ -11834,29 +11280,17 @@ pub fn cunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             {
@@ -12055,51 +11489,23 @@ pub fn cunbdb2(
                 }
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 clarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = (x11[(i, i)]).real_part();
@@ -12197,23 +11603,9 @@ pub fn cunbdb2(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             s = (({
                 let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
@@ -12335,51 +11727,33 @@ pub fn cunbdb2(
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             if (i < p) {
                 {
                     let mut t1_ = x11[((i + 1), i)];
-                    let w3_n = (1 + (((p - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    clarfgp((p - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[((i + 1), i)] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    clarfgp(
+                        (p - i),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[((i + 1), i)] = t1_;
                     taup1[i] = t4_;
                 }
                 phi[i] = ((x11[((i + 1), i)]).real_part()).atan2((x21[(i, i)]).real_part());
@@ -12492,29 +11866,17 @@ pub fn cunbdb2(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             {
@@ -12712,51 +12074,23 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 zlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = (x11[(i, i)]).real_part();
@@ -12854,23 +12188,9 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             s = (({
                 let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
@@ -12992,51 +12312,33 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             if (i < p) {
                 {
                     let mut t1_ = x11[((i + 1), i)];
-                    let w3_n = (1 + (((p - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    zlarfgp((p - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[((i + 1), i)] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        (p - i),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[((i + 1), i)] = t1_;
                     taup1[i] = t4_;
                 }
                 phi[i] = ((x11[((i + 1), i)]).real_part()).atan2((x21[(i, i)]).real_part());
@@ -13149,29 +12451,17 @@ pub fn zunbdb2_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             {
@@ -13367,51 +12657,23 @@ pub fn zunbdb2(
                 }
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 zlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = (x11[(i, i)]).real_part();
@@ -13509,23 +12771,9 @@ pub fn zunbdb2(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             s = (({
                 let ow2_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
@@ -13647,51 +12895,33 @@ pub fn zunbdb2(
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             if (i < p) {
                 {
                     let mut t1_ = x11[((i + 1), i)];
-                    let w3_n = (1 + (((p - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    zlarfgp((p - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[((i + 1), i)] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + ((p - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        (p - i),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[((i + 1), i)] = t1_;
                     taup1[i] = t4_;
                 }
                 phi[i] = ((x11[((i + 1), i)]).real_part()).atan2((x21[(i, i)]).real_part());
@@ -13804,29 +13034,17 @@ pub fn zunbdb2(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup2[i];
-                zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x21[(i, i)] = t1_;
-                vput_(
-                    x21,
-                    ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    i32::min(
-                        w3_n,
-                        i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlarfgp(
+                    (((m - p) - i) + 1),
+                    &mut t1_,
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x21[(i, i)] = t1_;
                 taup2[i] = t4_;
             }
             {
@@ -14025,31 +13243,17 @@ pub fn sorbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 slarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             s = x21[(i, i)];
@@ -14260,45 +13464,33 @@ pub fn sorbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                slarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             if (i < (m - p)) {
                 {
                     let mut t1_ = x21[((i + 1), i)];
-                    let w3_n = (1 + ((((m - p) - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    slarfgp(((m - p) - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[((i + 1), i)] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    slarfgp(
+                        ((m - p) - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[((i + 1), i)] = t1_;
                     taup2[i] = t4_;
                 }
                 phi[i] = (x21[((i + 1), i)]).atan2(x11[(i, i)]);
@@ -14411,23 +13603,17 @@ pub fn sorbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                slarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
@@ -14624,31 +13810,17 @@ pub fn sorbdb3(
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 slarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             s = x21[(i, i)];
@@ -14859,45 +14031,33 @@ pub fn sorbdb3(
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                slarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             if (i < (m - p)) {
                 {
                     let mut t1_ = x21[((i + 1), i)];
-                    let w3_n = (1 + ((((m - p) - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    slarfgp(((m - p) - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[((i + 1), i)] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    slarfgp(
+                        ((m - p) - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[((i + 1), i)] = t1_;
                     taup2[i] = t4_;
                 }
                 phi[i] = (x21[((i + 1), i)]).atan2(x11[(i, i)]);
@@ -15010,23 +14170,17 @@ pub fn sorbdb3(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                slarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
@@ -15225,31 +14379,17 @@ pub fn dorbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 dlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             s = x21[(i, i)];
@@ -15460,45 +14600,33 @@ pub fn dorbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                dlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             if (i < (m - p)) {
                 {
                     let mut t1_ = x21[((i + 1), i)];
-                    let w3_n = (1 + ((((m - p) - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    dlarfgp(((m - p) - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[((i + 1), i)] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        ((m - p) - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[((i + 1), i)] = t1_;
                     taup2[i] = t4_;
                 }
                 phi[i] = (x21[((i + 1), i)]).atan2(x11[(i, i)]);
@@ -15611,23 +14739,17 @@ pub fn dorbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                dlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
@@ -15824,31 +14946,17 @@ pub fn dorbdb3(
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 dlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             s = x21[(i, i)];
@@ -16059,45 +15167,33 @@ pub fn dorbdb3(
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                dlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             if (i < (m - p)) {
                 {
                     let mut t1_ = x21[((i + 1), i)];
-                    let w3_n = (1 + ((((m - p) - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    dlarfgp(((m - p) - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[((i + 1), i)] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        ((m - p) - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[((i + 1), i)] = t1_;
                     taup2[i] = t4_;
                 }
                 phi[i] = (x21[((i + 1), i)]).atan2(x11[(i, i)]);
@@ -16210,23 +15306,17 @@ pub fn dorbdb3(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                dlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
@@ -16427,51 +15517,23 @@ pub fn cunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 clarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             s = (x21[(i, i)]).real_part();
@@ -16573,23 +15635,9 @@ pub fn cunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             c = (({
                 let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
@@ -16701,45 +15749,33 @@ pub fn cunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             if (i < (m - p)) {
                 {
                     let mut t1_ = x21[((i + 1), i)];
-                    let w3_n = (1 + ((((m - p) - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    clarfgp(((m - p) - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[((i + 1), i)] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    clarfgp(
+                        ((m - p) - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[((i + 1), i)] = t1_;
                     taup2[i] = t4_;
                 }
                 phi[i] = ((x21[((i + 1), i)]).real_part()).atan2((x11[(i, i)]).real_part());
@@ -16852,23 +15888,17 @@ pub fn cunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
@@ -17067,51 +16097,23 @@ pub fn cunbdb3(
                 }
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 clarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             s = (x21[(i, i)]).real_part();
@@ -17213,23 +16215,9 @@ pub fn cunbdb3(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             c = (({
                 let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
@@ -17341,45 +16329,33 @@ pub fn cunbdb3(
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             if (i < (m - p)) {
                 {
                     let mut t1_ = x21[((i + 1), i)];
-                    let w3_n = (1 + ((((m - p) - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    clarfgp(((m - p) - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[((i + 1), i)] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    clarfgp(
+                        ((m - p) - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[((i + 1), i)] = t1_;
                     taup2[i] = t4_;
                 }
                 phi[i] = ((x21[((i + 1), i)]).real_part()).atan2((x11[(i, i)]).real_part());
@@ -17492,23 +16468,17 @@ pub fn cunbdb3(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
@@ -17706,51 +16676,23 @@ pub fn zunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 zlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             s = (x21[(i, i)]).real_part();
@@ -17852,23 +16794,9 @@ pub fn zunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             c = (({
                 let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
@@ -17980,45 +16908,33 @@ pub fn zunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             if (i < (m - p)) {
                 {
                     let mut t1_ = x21[((i + 1), i)];
-                    let w3_n = (1 + ((((m - p) - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    zlarfgp(((m - p) - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[((i + 1), i)] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        ((m - p) - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[((i + 1), i)] = t1_;
                     taup2[i] = t4_;
                 }
                 phi[i] = ((x21[((i + 1), i)]).real_part()).atan2((x11[(i, i)]).real_part());
@@ -18131,23 +17047,17 @@ pub fn zunbdb3_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
@@ -18343,51 +17253,23 @@ pub fn zunbdb3(
                 }
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 zlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             s = (x21[(i, i)]).real_part();
@@ -18489,23 +17371,9 @@ pub fn zunbdb3(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             c = (({
                 let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
@@ -18617,45 +17485,33 @@ pub fn zunbdb3(
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             if (i < (m - p)) {
                 {
                     let mut t1_ = x21[((i + 1), i)];
-                    let w3_n = (1 + ((((m - p) - i) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    zlarfgp(((m - p) - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[((i + 1), i)] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((m - p) - i) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 2) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        ((m - p) - i),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[((i + 1), i)] = t1_;
                     taup2[i] = t4_;
                 }
                 phi[i] = ((x21[((i + 1), i)]).real_part()).atan2((x11[(i, i)]).real_part());
@@ -18768,23 +17624,17 @@ pub fn zunbdb3(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                let mut w3_ = vwin(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = taup1[i];
-                zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                x11[(i, i)] = t1_;
-                vput_(
-                    x11,
-                    ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    &w3_,
-                    &w3_o,
+                let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlarfgp(
+                    ((p - i) + 1),
+                    &mut t1_,
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    1,
+                    &mut t4_,
                 );
+                x11[(i, i)] = t1_;
                 taup1[i] = t4_;
             }
             {
@@ -19004,44 +17854,32 @@ pub fn sorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 {
                     let mut t1_ = phantom[1_i32];
-                    let w3_n = (1 + (((p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[1_i32];
-                    slarfgp(p, &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[1_i32] = t1_;
-                    vput_(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (2 - 1);
+
+                    slarfgp(
+                        p,
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[1_i32] = t1_;
                     taup1[1_i32] = t4_;
                 }
                 {
                     let mut t1_ = phantom[(p + 1)];
-                    let w3_n = (1 + (((m - p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[1_i32];
-                    slarfgp((m - p), &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[(p + 1)] = t1_;
-                    vput_(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((p + 2) - 1);
+
+                    slarfgp(
+                        (m - p),
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[(p + 1)] = t1_;
                     taup2[1_i32] = t4_;
                 }
                 theta[i] = (phantom[1_i32]).atan2(phantom[(p + 1)]);
@@ -19209,50 +18047,32 @@ pub fn sorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 {
                     let mut t1_ = x11[(i, (i - 1))];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[(i, (i - 1))] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32));
+
+                    slarfgp(
+                        ((p - i) + 1),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[(i, (i - 1))] = t1_;
                     taup1[i] = t4_;
                 }
                 {
                     let mut t1_ = x21[(i, (i - 1))];
-                    let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[(i, (i - 1))] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    slarfgp(
+                        (((m - p) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[(i, (i - 1))] = t1_;
                     taup2[i] = t4_;
                 }
                 theta[i] = (x11[(i, (i - 1))]).atan2(x21[(i, (i - 1))]);
@@ -19408,31 +18228,17 @@ pub fn sorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 slarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = x21[(i, i)];
@@ -19564,31 +18370,17 @@ pub fn sorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 slarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -19692,31 +18484,17 @@ pub fn sorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[((((m - q) + i) - p), i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 slarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[((((m - q) + i) - p), i)] = t1_;
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -19935,44 +18713,32 @@ pub fn sorbdb4(
                 }
                 {
                     let mut t1_ = phantom[1_i32];
-                    let w3_n = (1 + (((p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[1_i32];
-                    slarfgp(p, &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[1_i32] = t1_;
-                    vput_(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (2 - 1);
+
+                    slarfgp(
+                        p,
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[1_i32] = t1_;
                     taup1[1_i32] = t4_;
                 }
                 {
                     let mut t1_ = phantom[(p + 1)];
-                    let w3_n = (1 + (((m - p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[1_i32];
-                    slarfgp((m - p), &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[(p + 1)] = t1_;
-                    vput_(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((p + 2) - 1);
+
+                    slarfgp(
+                        (m - p),
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[(p + 1)] = t1_;
                     taup2[1_i32] = t4_;
                 }
                 theta[i] = (phantom[1_i32]).atan2(phantom[(p + 1)]);
@@ -20140,50 +18906,32 @@ pub fn sorbdb4(
                 }
                 {
                     let mut t1_ = x11[(i, (i - 1))];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[(i, (i - 1))] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32));
+
+                    slarfgp(
+                        ((p - i) + 1),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[(i, (i - 1))] = t1_;
                     taup1[i] = t4_;
                 }
                 {
                     let mut t1_ = x21[(i, (i - 1))];
-                    let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[(i, (i - 1))] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    slarfgp(
+                        (((m - p) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[(i, (i - 1))] = t1_;
                     taup2[i] = t4_;
                 }
                 theta[i] = (x11[(i, (i - 1))]).atan2(x21[(i, (i - 1))]);
@@ -20339,31 +19087,17 @@ pub fn sorbdb4(
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 slarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = x21[(i, i)];
@@ -20495,31 +19229,17 @@ pub fn sorbdb4(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 slarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -20623,31 +19343,17 @@ pub fn sorbdb4(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[((((m - q) + i) - p), i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 slarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[((((m - q) + i) - p), i)] = t1_;
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -20869,44 +19575,32 @@ pub fn dorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 {
                     let mut t1_ = phantom[1_i32];
-                    let w3_n = (1 + (((p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[1_i32];
-                    dlarfgp(p, &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[1_i32] = t1_;
-                    vput_(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (2 - 1);
+
+                    dlarfgp(
+                        p,
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[1_i32] = t1_;
                     taup1[1_i32] = t4_;
                 }
                 {
                     let mut t1_ = phantom[(p + 1)];
-                    let w3_n = (1 + (((m - p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[1_i32];
-                    dlarfgp((m - p), &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[(p + 1)] = t1_;
-                    vput_(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((p + 2) - 1);
+
+                    dlarfgp(
+                        (m - p),
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[(p + 1)] = t1_;
                     taup2[1_i32] = t4_;
                 }
                 theta[i] = (phantom[1_i32]).atan2(phantom[(p + 1)]);
@@ -21074,50 +19768,32 @@ pub fn dorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 {
                     let mut t1_ = x11[(i, (i - 1))];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[(i, (i - 1))] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        ((p - i) + 1),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[(i, (i - 1))] = t1_;
                     taup1[i] = t4_;
                 }
                 {
                     let mut t1_ = x21[(i, (i - 1))];
-                    let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[(i, (i - 1))] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        (((m - p) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[(i, (i - 1))] = t1_;
                     taup2[i] = t4_;
                 }
                 theta[i] = (x11[(i, (i - 1))]).atan2(x21[(i, (i - 1))]);
@@ -21273,31 +19949,17 @@ pub fn dorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 dlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = x21[(i, i)];
@@ -21429,31 +20091,17 @@ pub fn dorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 dlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -21557,31 +20205,17 @@ pub fn dorbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[((((m - q) + i) - p), i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 dlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[((((m - q) + i) - p), i)] = t1_;
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -21800,44 +20434,32 @@ pub fn dorbdb4(
                 }
                 {
                     let mut t1_ = phantom[1_i32];
-                    let w3_n = (1 + (((p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[1_i32];
-                    dlarfgp(p, &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[1_i32] = t1_;
-                    vput_(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (2 - 1);
+
+                    dlarfgp(
+                        p,
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[1_i32] = t1_;
                     taup1[1_i32] = t4_;
                 }
                 {
                     let mut t1_ = phantom[(p + 1)];
-                    let w3_n = (1 + (((m - p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[1_i32];
-                    dlarfgp((m - p), &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[(p + 1)] = t1_;
-                    vput_(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((p + 2) - 1);
+
+                    dlarfgp(
+                        (m - p),
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[(p + 1)] = t1_;
                     taup2[1_i32] = t4_;
                 }
                 theta[i] = (phantom[1_i32]).atan2(phantom[(p + 1)]);
@@ -22005,50 +20627,32 @@ pub fn dorbdb4(
                 }
                 {
                     let mut t1_ = x11[(i, (i - 1))];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[(i, (i - 1))] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        ((p - i) + 1),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[(i, (i - 1))] = t1_;
                     taup1[i] = t4_;
                 }
                 {
                     let mut t1_ = x21[(i, (i - 1))];
-                    let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[(i, (i - 1))] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        (((m - p) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[(i, (i - 1))] = t1_;
                     taup2[i] = t4_;
                 }
                 theta[i] = (x11[(i, (i - 1))]).atan2(x21[(i, (i - 1))]);
@@ -22204,31 +20808,17 @@ pub fn dorbdb4(
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 dlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = x21[(i, i)];
@@ -22360,31 +20950,17 @@ pub fn dorbdb4(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 dlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -22488,31 +21064,17 @@ pub fn dorbdb4(
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
                 let mut t1_ = x21[((((m - q) + i) - p), i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 dlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[((((m - q) + i) - p), i)] = t1_;
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -22742,44 +21304,32 @@ pub fn cunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 {
                     let mut t1_ = phantom[1_i32];
-                    let w3_n = (1 + (((p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[1_i32];
-                    clarfgp(p, &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[1_i32] = t1_;
-                    vput_(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (2 - 1);
+
+                    clarfgp(
+                        p,
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[1_i32] = t1_;
                     taup1[1_i32] = t4_;
                 }
                 {
                     let mut t1_ = phantom[(p + 1)];
-                    let w3_n = (1 + (((m - p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[1_i32];
-                    clarfgp((m - p), &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[(p + 1)] = t1_;
-                    vput_(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((p + 2) - 1);
+
+                    clarfgp(
+                        (m - p),
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[(p + 1)] = t1_;
                     taup2[1_i32] = t4_;
                 }
                 theta[i] = ((phantom[1_i32]).real_part()).atan2((phantom[(p + 1)]).real_part());
@@ -22947,50 +21497,32 @@ pub fn cunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 {
                     let mut t1_ = x11[(i, (i - 1))];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[(i, (i - 1))] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32));
+
+                    clarfgp(
+                        ((p - i) + 1),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[(i, (i - 1))] = t1_;
                     taup1[i] = t4_;
                 }
                 {
                     let mut t1_ = x21[(i, (i - 1))];
-                    let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[(i, (i - 1))] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    clarfgp(
+                        (((m - p) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[(i, (i - 1))] = t1_;
                     taup2[i] = t4_;
                 }
                 theta[i] = ((x11[(i, (i - 1))]).real_part()).atan2((x21[(i, (i - 1))]).real_part());
@@ -23145,51 +21677,23 @@ pub fn cunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 clarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = (x21[(i, i)]).real_part();
@@ -23288,23 +21792,9 @@ pub fn cunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             if (i < (m - q)) {
                 s = (({
@@ -23339,51 +21829,23 @@ pub fn cunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 clarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -23479,23 +21941,9 @@ pub fn cunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             i += st_;
         }
@@ -23505,51 +21953,23 @@ pub fn cunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[((((m - q) + i) - p), i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 clarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[((((m - q) + i) - p), i)] = t1_;
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -23602,23 +22022,9 @@ pub fn cunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             i += st_;
         }
@@ -23795,44 +22201,32 @@ pub fn cunbdb4(
                 }
                 {
                     let mut t1_ = phantom[1_i32];
-                    let w3_n = (1 + (((p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[1_i32];
-                    clarfgp(p, &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[1_i32] = t1_;
-                    vput_(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (2 - 1);
+
+                    clarfgp(
+                        p,
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[1_i32] = t1_;
                     taup1[1_i32] = t4_;
                 }
                 {
                     let mut t1_ = phantom[(p + 1)];
-                    let w3_n = (1 + (((m - p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[1_i32];
-                    clarfgp((m - p), &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[(p + 1)] = t1_;
-                    vput_(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((p + 2) - 1);
+
+                    clarfgp(
+                        (m - p),
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[(p + 1)] = t1_;
                     taup2[1_i32] = t4_;
                 }
                 theta[i] = ((phantom[1_i32]).real_part()).atan2((phantom[(p + 1)]).real_part());
@@ -24000,50 +22394,32 @@ pub fn cunbdb4(
                 }
                 {
                     let mut t1_ = x11[(i, (i - 1))];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[(i, (i - 1))] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32));
+
+                    clarfgp(
+                        ((p - i) + 1),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[(i, (i - 1))] = t1_;
                     taup1[i] = t4_;
                 }
                 {
                     let mut t1_ = x21[(i, (i - 1))];
-                    let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[(i, (i - 1))] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    clarfgp(
+                        (((m - p) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[(i, (i - 1))] = t1_;
                     taup2[i] = t4_;
                 }
                 theta[i] = ((x11[(i, (i - 1))]).real_part()).atan2((x21[(i, (i - 1))]).real_part());
@@ -24198,51 +22574,23 @@ pub fn cunbdb4(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 clarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = (x21[(i, i)]).real_part();
@@ -24341,23 +22689,9 @@ pub fn cunbdb4(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             if (i < (m - q)) {
                 s = (({
@@ -24392,51 +22726,23 @@ pub fn cunbdb4(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 clarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -24532,23 +22838,9 @@ pub fn cunbdb4(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             i += st_;
         }
@@ -24558,51 +22850,23 @@ pub fn cunbdb4(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[((((m - q) + i) - p), i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 clarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[((((m - q) + i) - p), i)] = t1_;
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -24655,23 +22919,9 @@ pub fn cunbdb4(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                clacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                clacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             i += st_;
         }
@@ -24848,44 +23098,32 @@ pub fn zunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 {
                     let mut t1_ = phantom[1_i32];
-                    let w3_n = (1 + (((p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[1_i32];
-                    zlarfgp(p, &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[1_i32] = t1_;
-                    vput_(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (2 - 1);
+
+                    zlarfgp(
+                        p,
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[1_i32] = t1_;
                     taup1[1_i32] = t4_;
                 }
                 {
                     let mut t1_ = phantom[(p + 1)];
-                    let w3_n = (1 + (((m - p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[1_i32];
-                    zlarfgp((m - p), &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[(p + 1)] = t1_;
-                    vput_(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((p + 2) - 1);
+
+                    zlarfgp(
+                        (m - p),
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[(p + 1)] = t1_;
                     taup2[1_i32] = t4_;
                 }
                 theta[i] = ((phantom[1_i32]).real_part()).atan2((phantom[(p + 1)]).real_part());
@@ -25053,50 +23291,32 @@ pub fn zunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 }
                 {
                     let mut t1_ = x11[(i, (i - 1))];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[(i, (i - 1))] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        ((p - i) + 1),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[(i, (i - 1))] = t1_;
                     taup1[i] = t4_;
                 }
                 {
                     let mut t1_ = x21[(i, (i - 1))];
-                    let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[(i, (i - 1))] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        (((m - p) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[(i, (i - 1))] = t1_;
                     taup2[i] = t4_;
                 }
                 theta[i] = ((x11[(i, (i - 1))]).real_part()).atan2((x21[(i, (i - 1))]).real_part());
@@ -25251,51 +23471,23 @@ pub fn zunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 zlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = (x21[(i, i)]).real_part();
@@ -25394,23 +23586,9 @@ pub fn zunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             if (i < (m - q)) {
                 s = (({
@@ -25445,51 +23623,23 @@ pub fn zunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 zlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -25585,23 +23735,9 @@ pub fn zunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             i += st_;
         }
@@ -25611,51 +23747,23 @@ pub fn zunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[((((m - q) + i) - p), i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 zlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[((((m - q) + i) - p), i)] = t1_;
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -25708,23 +23816,9 @@ pub fn zunbdb4_work_size(m: i32, p: i32, q: i32, ldx11: i32, ldx21: i32) -> Resu
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             i += st_;
         }
@@ -25898,44 +23992,32 @@ pub fn zunbdb4(
                 }
                 {
                     let mut t1_ = phantom[1_i32];
-                    let w3_n = (1 + (((p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[1_i32];
-                    zlarfgp(p, &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[1_i32] = t1_;
-                    vput_(
-                        phantom,
-                        (2 - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (2 - 1);
+
+                    zlarfgp(
+                        p,
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[1_i32] = t1_;
                     taup1[1_i32] = t4_;
                 }
                 {
                     let mut t1_ = phantom[(p + 1)];
-                    let w3_n = (1 + (((m - p) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[1_i32];
-                    zlarfgp((m - p), &mut t1_, &mut w3_, 1, &mut t4_);
-                    phantom[(p + 1)] = t1_;
-                    vput_(
-                        phantom,
-                        ((p + 2) - 1),
-                        i32::min(w3_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((p + 2) - 1);
+
+                    zlarfgp(
+                        (m - p),
+                        &mut t1_,
+                        &mut wview(phantom.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    phantom[(p + 1)] = t1_;
                     taup2[1_i32] = t4_;
                 }
                 theta[i] = ((phantom[1_i32]).real_part()).atan2((phantom[(p + 1)]).real_part());
@@ -26103,50 +24185,32 @@ pub fn zunbdb4(
                 }
                 {
                     let mut t1_ = x11[(i, (i - 1))];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
-                    zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x11[(i, (i - 1))] = t1_;
-                    vput_(
-                        x11,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32)),
-                        i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x11.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        ((p - i) + 1),
+                        &mut t1_,
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x11[(i, (i - 1))] = t1_;
                     taup1[i] = t4_;
                 }
                 {
                     let mut t1_ = x21[(i, (i - 1))];
-                    let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup2[i];
-                    zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x21[(i, (i - 1))] = t1_;
-                    vput_(
-                        x21,
-                        ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + ((i - 1) - 1) * (x21.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        (((m - p) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x21.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x21[(i, (i - 1))] = t1_;
                     taup2[i] = t4_;
                 }
                 theta[i] = ((x11[(i, (i - 1))]).real_part()).atan2((x21[(i, (i - 1))]).real_part());
@@ -26301,51 +24365,23 @@ pub fn zunbdb4(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 zlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[(i, i)] = t1_;
-                sput_(
-                    x21,
-                    (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             c = (x21[(i, i)]).real_part();
@@ -26444,23 +24480,9 @@ pub fn zunbdb4(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             if (i < (m - q)) {
                 s = (({
@@ -26495,51 +24517,23 @@ pub fn zunbdb4(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             {
                 let mut t1_ = x11[(i, i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                let mut w3_ = swin(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                 zlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx11),
+                    &mut wview(x11.get_data_mut(), ow3_),
+                    ldx11,
                     &mut t4_,
                 );
                 x11[(i, i)] = t1_;
-                sput_(
-                    x11,
-                    (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx11,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -26635,23 +24629,9 @@ pub fn zunbdb4(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                let mut w2_ = swin(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx11));
-                sput_(
-                    x11,
-                    (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx11,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
             }
             i += st_;
         }
@@ -26661,51 +24641,23 @@ pub fn zunbdb4(
         i = lo_;
         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             {
                 let mut t1_ = x21[((((m - q) + i) - p), i)];
-                let w3_n = (1 + ((((q - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                let mut w3_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                );
-                let w3_o = w3_.clone();
                 let mut t4_ = tauq1[i];
+                let ow3_ = ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                 zlarfgp(
                     ((q - i) + 1),
                     &mut t1_,
-                    &mut w3_,
-                    i32::signum(ldx21),
+                    &mut wview(x21.get_data_mut(), ow3_),
+                    ldx21,
                     &mut t4_,
                 );
                 x21[((((m - q) + i) - p), i)] = t1_;
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1) - 1,
-                    ldx21,
-                    &w3_,
-                    &w3_o,
-                );
                 tauq1[i] = t4_;
             }
             {
@@ -26758,23 +24710,9 @@ pub fn zunbdb4(
                 );
             }
             {
-                let w2_n = (1 + ((((q - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                let mut w2_ = swin(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                );
-                let w2_o = w2_.clone();
-                zlacgv(((q - i) + 1), &mut w2_, i32::signum(ldx21));
-                sput_(
-                    x21,
-                    ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                    ((q - i) + 1),
-                    ldx21,
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((((m - q) + i) - p) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                zlacgv(((q - i) + 1), &mut wview(x21.get_data_mut(), ow2_), ldx21);
             }
             i += st_;
         }
@@ -26995,102 +24933,66 @@ pub fn sorbdb_work_size(
                 if (p > i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        slarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 } else if (p == i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        slarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 }
                 if ((m - p) > i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        slarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 } else if ((m - p) == i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        slarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 }
@@ -27354,49 +25256,33 @@ pub fn sorbdb_work_size(
                     if ((q - i) == 1) {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            slarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                            slarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            slarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32));
+
+                            slarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
@@ -27405,61 +25291,33 @@ pub fn sorbdb_work_size(
                     if ((m - q) == i) {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                             slarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                             slarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     }
@@ -27666,61 +25524,33 @@ pub fn sorbdb_work_size(
                 if (i >= (m - q)) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                         slarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                         slarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 }
@@ -27838,30 +25668,17 @@ pub fn sorbdb_work_size(
                         let mut t1_ = x22[((q + i), (p + i))];
                         let w3_n =
                             (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                        let mut w3_ = swin(
-                            x22,
-                            ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
+                        let ow3_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
                         slarfgp(
                             ((((m - p) - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx22),
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            ldx22,
                             &mut t4_,
                         );
                         x22[((q + i), (p + i))] = t1_;
-                        sput_(
-                            x22,
-                            ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[(p + i)] = t4_;
                     }
                 } else {
@@ -27869,30 +25686,18 @@ pub fn sorbdb_work_size(
                         let mut t1_ = x22[((q + i), (p + i))];
                         let w3_n =
                             (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                        let mut w3_ = swin(
-                            x22,
-                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
+                        let ow3_ =
+                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32));
+
                         slarfgp(
                             ((((m - p) - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx22),
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            ldx22,
                             &mut t4_,
                         );
                         x22[((q + i), (p + i))] = t1_;
-                        sput_(
-                            x22,
-                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[(p + i)] = t4_;
                     }
                 }
@@ -28042,91 +25847,49 @@ pub fn sorbdb_work_size(
                 });
                 {
                     let mut t1_ = x11[(i, i)];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                    let mut w3_ = swin(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
+                    let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                     slarfgp(
                         ((p - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx11),
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        ldx11,
                         &mut t4_,
                     );
                     x11[(i, i)] = t1_;
-                    sput_(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                        &w3_,
-                        &w3_o,
-                    );
                     taup1[i] = t4_;
                 }
                 if (i == (m - p)) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
                         slarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                         slarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 }
@@ -28382,45 +26145,33 @@ pub fn sorbdb_work_size(
                     if ((q - i) == 1) {
                         {
                             let mut t1_ = x11[((i + 1), i)];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                            let mut w3_ = vwin(
-                                x11,
-                                ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            slarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                            x11[((i + 1), i)] = t1_;
-                            vput_(
-                                x11,
-                                ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                                &w3_,
-                                &w3_o,
+                            let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                            slarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
+                                1,
+                                &mut t4_,
                             );
+                            x11[((i + 1), i)] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[((i + 1), i)];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                            let mut w3_ = vwin(
-                                x11,
-                                ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            slarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                            x11[((i + 1), i)] = t1_;
-                            vput_(
-                                x11,
-                                ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                                &w3_,
-                                &w3_o,
+                            let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                            slarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
+                                1,
+                                &mut t4_,
                             );
+                            x11[((i + 1), i)] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
@@ -28428,57 +26179,33 @@ pub fn sorbdb_work_size(
                 if ((m - q) > i) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x12,
-                            ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
-                        slarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x12[(i, i)] = t1_;
-                        vput_(
-                            x12,
-                            ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        slarfgp(
+                            (((m - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x12[(i, i)] = t1_;
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
-                        slarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x12[(i, i)] = t1_;
-                        vput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        slarfgp(
+                            (((m - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x12[(i, i)] = t1_;
                         tauq2[i] = t4_;
                     }
                 }
@@ -28691,29 +26418,17 @@ pub fn sorbdb_work_size(
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    slarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    slarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (p > i) {
@@ -28832,57 +26547,34 @@ pub fn sorbdb_work_size(
                 if (((m - p) - q) == i) {
                     {
                         let mut t1_ = x22[((p + i), (q + i))];
-                        let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x22,
-                            ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
-                        slarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x22[((p + i), (q + i))] = t1_;
-                        vput_(
-                            x22,
-                            ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                        slarfgp(
+                            ((((m - p) - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x22[((p + i), (q + i))] = t1_;
                         tauq2[(p + i)] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x22[((p + i), (q + i))];
-                        let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x22,
-                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
-                        slarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x22[((p + i), (q + i))] = t1_;
-                        vput_(
-                            x22,
-                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ =
+                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                        slarfgp(
+                            ((((m - p) - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x22[((p + i), (q + i))] = t1_;
                         tauq2[(p + i)] = t4_;
                     }
                     {
@@ -29148,102 +26840,66 @@ pub fn sorbdb(
                 if (p > i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        slarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 } else if (p == i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        slarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        slarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 }
                 if ((m - p) > i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        slarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 } else if ((m - p) == i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        slarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        slarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 }
@@ -29507,49 +27163,33 @@ pub fn sorbdb(
                     if ((q - i) == 1) {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            slarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                            slarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            slarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32));
+
+                            slarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
@@ -29558,61 +27198,33 @@ pub fn sorbdb(
                     if ((m - q) == i) {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                             slarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                             slarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     }
@@ -29819,61 +27431,33 @@ pub fn sorbdb(
                 if (i >= (m - q)) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                         slarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                         slarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 }
@@ -29991,30 +27575,17 @@ pub fn sorbdb(
                         let mut t1_ = x22[((q + i), (p + i))];
                         let w3_n =
                             (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                        let mut w3_ = swin(
-                            x22,
-                            ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
+                        let ow3_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
                         slarfgp(
                             ((((m - p) - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx22),
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            ldx22,
                             &mut t4_,
                         );
                         x22[((q + i), (p + i))] = t1_;
-                        sput_(
-                            x22,
-                            ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[(p + i)] = t4_;
                     }
                 } else {
@@ -30022,30 +27593,18 @@ pub fn sorbdb(
                         let mut t1_ = x22[((q + i), (p + i))];
                         let w3_n =
                             (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                        let mut w3_ = swin(
-                            x22,
-                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
+                        let ow3_ =
+                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32));
+
                         slarfgp(
                             ((((m - p) - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx22),
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            ldx22,
                             &mut t4_,
                         );
                         x22[((q + i), (p + i))] = t1_;
-                        sput_(
-                            x22,
-                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[(p + i)] = t4_;
                     }
                 }
@@ -30195,91 +27754,49 @@ pub fn sorbdb(
                 });
                 {
                     let mut t1_ = x11[(i, i)];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                    let mut w3_ = swin(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
+                    let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                     slarfgp(
                         ((p - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx11),
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        ldx11,
                         &mut t4_,
                     );
                     x11[(i, i)] = t1_;
-                    sput_(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                        &w3_,
-                        &w3_o,
-                    );
                     taup1[i] = t4_;
                 }
                 if (i == (m - p)) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
                         slarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                         slarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 }
@@ -30535,45 +28052,33 @@ pub fn sorbdb(
                     if ((q - i) == 1) {
                         {
                             let mut t1_ = x11[((i + 1), i)];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                            let mut w3_ = vwin(
-                                x11,
-                                ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            slarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                            x11[((i + 1), i)] = t1_;
-                            vput_(
-                                x11,
-                                ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                                &w3_,
-                                &w3_o,
+                            let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                            slarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
+                                1,
+                                &mut t4_,
                             );
+                            x11[((i + 1), i)] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[((i + 1), i)];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                            let mut w3_ = vwin(
-                                x11,
-                                ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            slarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                            x11[((i + 1), i)] = t1_;
-                            vput_(
-                                x11,
-                                ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                                &w3_,
-                                &w3_o,
+                            let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                            slarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
+                                1,
+                                &mut t4_,
                             );
+                            x11[((i + 1), i)] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
@@ -30581,57 +28086,33 @@ pub fn sorbdb(
                 if ((m - q) > i) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x12,
-                            ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
-                        slarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x12[(i, i)] = t1_;
-                        vput_(
-                            x12,
-                            ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        slarfgp(
+                            (((m - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x12[(i, i)] = t1_;
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
-                        slarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x12[(i, i)] = t1_;
-                        vput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        slarfgp(
+                            (((m - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x12[(i, i)] = t1_;
                         tauq2[i] = t4_;
                     }
                 }
@@ -30844,29 +28325,17 @@ pub fn sorbdb(
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    slarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    slarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (p > i) {
@@ -30985,57 +28454,34 @@ pub fn sorbdb(
                 if (((m - p) - q) == i) {
                     {
                         let mut t1_ = x22[((p + i), (q + i))];
-                        let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x22,
-                            ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
-                        slarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x22[((p + i), (q + i))] = t1_;
-                        vput_(
-                            x22,
-                            ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                        slarfgp(
+                            ((((m - p) - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x22[((p + i), (q + i))] = t1_;
                         tauq2[(p + i)] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x22[((p + i), (q + i))];
-                        let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x22,
-                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
-                        slarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x22[((p + i), (q + i))] = t1_;
-                        vput_(
-                            x22,
-                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ =
+                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                        slarfgp(
+                            ((((m - p) - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x22[((p + i), (q + i))] = t1_;
                         tauq2[(p + i)] = t4_;
                     }
                     {
@@ -31312,102 +28758,66 @@ pub fn dorbdb_work_size(
                 if (p > i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 } else if (p == i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 }
                 if ((m - p) > i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 } else if ((m - p) == i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 }
@@ -31671,49 +29081,33 @@ pub fn dorbdb_work_size(
                     if ((q - i) == 1) {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            dlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                            dlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            dlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32));
+
+                            dlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
@@ -31722,61 +29116,33 @@ pub fn dorbdb_work_size(
                     if ((m - q) == i) {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                             dlarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                             dlarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     }
@@ -31983,61 +29349,33 @@ pub fn dorbdb_work_size(
                 if (i >= (m - q)) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                         dlarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                         dlarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 }
@@ -32155,30 +29493,17 @@ pub fn dorbdb_work_size(
                         let mut t1_ = x22[((q + i), (p + i))];
                         let w3_n =
                             (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                        let mut w3_ = swin(
-                            x22,
-                            ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
+                        let ow3_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
                         dlarfgp(
                             ((((m - p) - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx22),
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            ldx22,
                             &mut t4_,
                         );
                         x22[((q + i), (p + i))] = t1_;
-                        sput_(
-                            x22,
-                            ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[(p + i)] = t4_;
                     }
                 } else {
@@ -32186,30 +29511,18 @@ pub fn dorbdb_work_size(
                         let mut t1_ = x22[((q + i), (p + i))];
                         let w3_n =
                             (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                        let mut w3_ = swin(
-                            x22,
-                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
+                        let ow3_ =
+                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32));
+
                         dlarfgp(
                             ((((m - p) - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx22),
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            ldx22,
                             &mut t4_,
                         );
                         x22[((q + i), (p + i))] = t1_;
-                        sput_(
-                            x22,
-                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[(p + i)] = t4_;
                     }
                 }
@@ -32359,91 +29672,49 @@ pub fn dorbdb_work_size(
                 });
                 {
                     let mut t1_ = x11[(i, i)];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                    let mut w3_ = swin(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
+                    let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                     dlarfgp(
                         ((p - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx11),
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        ldx11,
                         &mut t4_,
                     );
                     x11[(i, i)] = t1_;
-                    sput_(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                        &w3_,
-                        &w3_o,
-                    );
                     taup1[i] = t4_;
                 }
                 if (i == (m - p)) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
                         dlarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                         dlarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 }
@@ -32699,45 +29970,33 @@ pub fn dorbdb_work_size(
                     if ((q - i) == 1) {
                         {
                             let mut t1_ = x11[((i + 1), i)];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                            let mut w3_ = vwin(
-                                x11,
-                                ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            dlarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                            x11[((i + 1), i)] = t1_;
-                            vput_(
-                                x11,
-                                ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                                &w3_,
-                                &w3_o,
+                            let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                            dlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
+                                1,
+                                &mut t4_,
                             );
+                            x11[((i + 1), i)] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[((i + 1), i)];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                            let mut w3_ = vwin(
-                                x11,
-                                ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            dlarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                            x11[((i + 1), i)] = t1_;
-                            vput_(
-                                x11,
-                                ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                                &w3_,
-                                &w3_o,
+                            let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                            dlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
+                                1,
+                                &mut t4_,
                             );
+                            x11[((i + 1), i)] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
@@ -32745,57 +30004,33 @@ pub fn dorbdb_work_size(
                 if ((m - q) > i) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x12,
-                            ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
-                        dlarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x12[(i, i)] = t1_;
-                        vput_(
-                            x12,
-                            ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            (((m - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x12[(i, i)] = t1_;
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
-                        dlarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x12[(i, i)] = t1_;
-                        vput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            (((m - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x12[(i, i)] = t1_;
                         tauq2[i] = t4_;
                     }
                 }
@@ -33008,29 +30243,17 @@ pub fn dorbdb_work_size(
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    dlarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (p > i) {
@@ -33149,57 +30372,34 @@ pub fn dorbdb_work_size(
                 if (((m - p) - q) == i) {
                     {
                         let mut t1_ = x22[((p + i), (q + i))];
-                        let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x22,
-                            ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
-                        dlarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x22[((p + i), (q + i))] = t1_;
-                        vput_(
-                            x22,
-                            ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            ((((m - p) - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x22[((p + i), (q + i))] = t1_;
                         tauq2[(p + i)] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x22[((p + i), (q + i))];
-                        let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x22,
-                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
-                        dlarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x22[((p + i), (q + i))] = t1_;
-                        vput_(
-                            x22,
-                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ =
+                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            ((((m - p) - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x22[((p + i), (q + i))] = t1_;
                         tauq2[(p + i)] = t4_;
                     }
                     {
@@ -33465,102 +30665,66 @@ pub fn dorbdb(
                 if (p > i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 } else if (p == i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        dlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 }
                 if ((m - p) > i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 } else if ((m - p) == i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        dlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 }
@@ -33824,49 +30988,33 @@ pub fn dorbdb(
                     if ((q - i) == 1) {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            dlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                            dlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            dlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32));
+
+                            dlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
@@ -33875,61 +31023,33 @@ pub fn dorbdb(
                     if ((m - q) == i) {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                             dlarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                             dlarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     }
@@ -34136,61 +31256,33 @@ pub fn dorbdb(
                 if (i >= (m - q)) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                         dlarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                         dlarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 }
@@ -34308,30 +31400,17 @@ pub fn dorbdb(
                         let mut t1_ = x22[((q + i), (p + i))];
                         let w3_n =
                             (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                        let mut w3_ = swin(
-                            x22,
-                            ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
+                        let ow3_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
                         dlarfgp(
                             ((((m - p) - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx22),
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            ldx22,
                             &mut t4_,
                         );
                         x22[((q + i), (p + i))] = t1_;
-                        sput_(
-                            x22,
-                            ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[(p + i)] = t4_;
                     }
                 } else {
@@ -34339,30 +31418,18 @@ pub fn dorbdb(
                         let mut t1_ = x22[((q + i), (p + i))];
                         let w3_n =
                             (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                        let mut w3_ = swin(
-                            x22,
-                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
+                        let ow3_ =
+                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32));
+
                         dlarfgp(
                             ((((m - p) - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx22),
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            ldx22,
                             &mut t4_,
                         );
                         x22[((q + i), (p + i))] = t1_;
-                        sput_(
-                            x22,
-                            ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                            ((((m - p) - q) - i) + 1) - 1,
-                            ldx22,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[(p + i)] = t4_;
                     }
                 }
@@ -34512,91 +31579,49 @@ pub fn dorbdb(
                 });
                 {
                     let mut t1_ = x11[(i, i)];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                    let mut w3_ = swin(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
+                    let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                     dlarfgp(
                         ((p - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx11),
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        ldx11,
                         &mut t4_,
                     );
                     x11[(i, i)] = t1_;
-                    sput_(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                        &w3_,
-                        &w3_o,
-                    );
                     taup1[i] = t4_;
                 }
                 if (i == (m - p)) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
                         dlarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                         dlarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 }
@@ -34852,45 +31877,33 @@ pub fn dorbdb(
                     if ((q - i) == 1) {
                         {
                             let mut t1_ = x11[((i + 1), i)];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                            let mut w3_ = vwin(
-                                x11,
-                                ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            dlarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                            x11[((i + 1), i)] = t1_;
-                            vput_(
-                                x11,
-                                ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                                &w3_,
-                                &w3_o,
+                            let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                            dlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
+                                1,
+                                &mut t4_,
                             );
+                            x11[((i + 1), i)] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[((i + 1), i)];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                            let mut w3_ = vwin(
-                                x11,
-                                ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            dlarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                            x11[((i + 1), i)] = t1_;
-                            vput_(
-                                x11,
-                                ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                                i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                                &w3_,
-                                &w3_o,
+                            let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                            dlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
+                                1,
+                                &mut t4_,
                             );
+                            x11[((i + 1), i)] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
@@ -34898,57 +31911,33 @@ pub fn dorbdb(
                 if ((m - q) > i) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x12,
-                            ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
-                        dlarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x12[(i, i)] = t1_;
-                        vput_(
-                            x12,
-                            ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            (((m - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x12[(i, i)] = t1_;
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
-                        dlarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x12[(i, i)] = t1_;
-                        vput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            (((m - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x12[(i, i)] = t1_;
                         tauq2[i] = t4_;
                     }
                 }
@@ -35161,29 +32150,17 @@ pub fn dorbdb(
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    dlarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    dlarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (p > i) {
@@ -35302,57 +32279,34 @@ pub fn dorbdb(
                 if (((m - p) - q) == i) {
                     {
                         let mut t1_ = x22[((p + i), (q + i))];
-                        let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x22,
-                            ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
-                        dlarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x22[((p + i), (q + i))] = t1_;
-                        vput_(
-                            x22,
-                            ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((p + i) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            ((((m - p) - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x22[((p + i), (q + i))] = t1_;
                         tauq2[(p + i)] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x22[((p + i), (q + i))];
-                        let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x22,
-                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[(p + i)];
-                        dlarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x22[((p + i), (q + i))] = t1_;
-                        vput_(
-                            x22,
-                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ =
+                            (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                        dlarfgp(
+                            ((((m - p) - q) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x22.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x22[((p + i), (q + i))] = t1_;
                         tauq2[(p + i)] = t4_;
                     }
                     {
@@ -35637,102 +32591,66 @@ pub fn cunbdb_work_size(
                 if (p > i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        clarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 } else if (p == i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        clarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 }
                 if ((m - p) > i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        clarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 } else if ((m - p) == i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        clarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 }
@@ -35990,152 +32908,84 @@ pub fn cunbdb_work_size(
                 }
                 if (i < q) {
                     {
-                        let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx11)))).max(1);
-                        let mut w2_ = swin(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                        );
-                        let w2_o = w2_.clone();
-                        clacgv((q - i), &mut w2_, i32::signum(ldx11));
-                        sput_(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                        clacgv((q - i), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                     }
                     if (i == (q - 1)) {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            clarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                            clarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            clarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32));
+
+                            clarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
                 }
                 if (((m - q) + 1) > i) {
                     {
-                        let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                        let mut w2_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                        let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        clacgv(
                             (((m - q) - i) + 1),
+                            &mut wview(x12.get_data_mut(), ow2_),
                             ldx12,
-                        );
-                        let w2_o = w2_.clone();
-                        clacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1),
-                            ldx12,
-                            &w2_,
-                            &w2_o,
                         );
                     }
                     if ((m - q) == i) {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                             clarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                             clarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     }
@@ -36324,42 +33174,18 @@ pub fn cunbdb_work_size(
                 }
                 if (i < q) {
                     {
-                        let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx11)))).max(1);
-                        let mut w2_ = swin(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                        );
-                        let w2_o = w2_.clone();
-                        clacgv((q - i), &mut w2_, i32::signum(ldx11));
-                        sput_(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                        clacgv((q - i), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                     }
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    clacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -36380,82 +33206,44 @@ pub fn cunbdb_work_size(
                     );
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    clacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 if (i >= (m - q)) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                         clarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                         clarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 }
@@ -36552,22 +33340,12 @@ pub fn cunbdb_work_size(
                     }
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    clacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -36588,51 +33366,27 @@ pub fn cunbdb_work_size(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((((m - p) - q) - i) + 1) - 1) * i32::abs((ldx22)))).max(1);
-                    let mut w2_ = swin(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
+                    let ow2_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    clacgv(
                         ((((m - p) - q) - i) + 1),
+                        &mut wview(x22.get_data_mut(), ow2_),
                         ldx22,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv(((((m - p) - q) - i) + 1), &mut w2_, i32::signum(ldx22));
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1),
-                        ldx22,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 {
                     let mut t1_ = x22[((q + i), (p + i))];
-                    let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                    let mut w3_ = swin(
-                        x22,
-                        ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1) - 1,
-                        ldx22,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[(p + i)];
+                    let ow3_ = ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32));
+
                     clarfgp(
                         ((((m - p) - q) - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx22),
+                        &mut wview(x22.get_data_mut(), ow3_),
+                        ldx22,
                         &mut t4_,
                     );
                     x22[((q + i), (p + i))] = t1_;
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1) - 1,
-                        ldx22,
-                        &w3_,
-                        &w3_o,
-                    );
                     tauq2[(p + i)] = t4_;
                 }
                 {
@@ -36683,22 +33437,12 @@ pub fn cunbdb_work_size(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((((m - p) - q) - i) + 1) - 1) * i32::abs((ldx22)))).max(1);
-                    let mut w2_ = swin(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
+                    let ow2_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    clacgv(
                         ((((m - p) - q) - i) + 1),
+                        &mut wview(x22.get_data_mut(), ow2_),
                         ldx22,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv(((((m - p) - q) - i) + 1), &mut w2_, i32::signum(ldx22));
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1),
-                        ldx22,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -36794,130 +33538,64 @@ pub fn cunbdb_work_size(
                     r_
                 });
                 {
-                    let w2_n = (1 + ((((p - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                    let mut w2_ = swin(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv(((p - i) + 1), &mut w2_, i32::signum(ldx11));
-                    sput_(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    clacgv(((p - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                 }
                 {
-                    let w2_n = (1 + (((((m - p) - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    clacgv(
                         (((m - p) - i) + 1),
+                        &mut wview(x21.get_data_mut(), ow2_),
                         ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((((m - p) - i) + 1), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        (((m - p) - i) + 1),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 {
                     let mut t1_ = x11[(i, i)];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                    let mut w3_ = swin(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
+                    let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                     clarfgp(
                         ((p - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx11),
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        ldx11,
                         &mut t4_,
                     );
                     x11[(i, i)] = t1_;
-                    sput_(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                        &w3_,
-                        &w3_o,
-                    );
                     taup1[i] = t4_;
                 }
                 if (i == (m - p)) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
                         clarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                         clarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 }
@@ -37094,41 +33772,17 @@ pub fn cunbdb_work_size(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((p - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                    let mut w2_ = swin(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv(((p - i) + 1), &mut w2_, i32::signum(ldx11));
-                    sput_(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    clacgv(((p - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                 }
                 {
-                    let w2_n = (1 + (((((m - p) - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    clacgv(
                         (((m - p) - i) + 1),
+                        &mut wview(x21.get_data_mut(), ow2_),
                         ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((((m - p) - i) + 1), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        (((m - p) - i) + 1),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 if (i < q) {
@@ -37196,51 +33850,33 @@ pub fn cunbdb_work_size(
                 if (i < q) {
                     {
                         let mut t1_ = x11[((i + 1), i)];
-                        let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq1[i];
-                        clarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[((i + 1), i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        clarfgp(
+                            (q - i),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[((i + 1), i)] = t1_;
                         tauq1[i] = t4_;
                     }
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    clarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    clarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (i < q) {
@@ -37452,29 +34088,17 @@ pub fn cunbdb_work_size(
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    clarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    clarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (p > i) {
@@ -37592,29 +34216,17 @@ pub fn cunbdb_work_size(
                 }
                 {
                     let mut t1_ = x22[((p + i), (q + i))];
-                    let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x22,
-                        (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[(p + i)];
-                    clarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x22[((p + i), (q + i))] = t1_;
-                    vput_(
-                        x22,
-                        (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    clarfgp(
+                        ((((m - p) - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x22.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x22[((p + i), (q + i))] = t1_;
                     tauq2[(p + i)] = t4_;
                 }
                 if (((m - p) - q) != i) {
@@ -37889,102 +34501,66 @@ pub fn cunbdb(
                 if (p > i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        clarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 } else if (p == i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        clarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        clarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 }
                 if ((m - p) > i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        clarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 } else if ((m - p) == i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        clarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        clarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 }
@@ -38242,152 +34818,84 @@ pub fn cunbdb(
                 }
                 if (i < q) {
                     {
-                        let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx11)))).max(1);
-                        let mut w2_ = swin(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                        );
-                        let w2_o = w2_.clone();
-                        clacgv((q - i), &mut w2_, i32::signum(ldx11));
-                        sput_(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                        clacgv((q - i), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                     }
                     if (i == (q - 1)) {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            clarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                            clarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            clarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32));
+
+                            clarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
                 }
                 if (((m - q) + 1) > i) {
                     {
-                        let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                        let mut w2_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                        let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        clacgv(
                             (((m - q) - i) + 1),
+                            &mut wview(x12.get_data_mut(), ow2_),
                             ldx12,
-                        );
-                        let w2_o = w2_.clone();
-                        clacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1),
-                            ldx12,
-                            &w2_,
-                            &w2_o,
                         );
                     }
                     if ((m - q) == i) {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                             clarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                             clarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     }
@@ -38576,42 +35084,18 @@ pub fn cunbdb(
                 }
                 if (i < q) {
                     {
-                        let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx11)))).max(1);
-                        let mut w2_ = swin(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                        );
-                        let w2_o = w2_.clone();
-                        clacgv((q - i), &mut w2_, i32::signum(ldx11));
-                        sput_(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                        clacgv((q - i), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                     }
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    clacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -38632,82 +35116,44 @@ pub fn cunbdb(
                     );
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    clacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 if (i >= (m - q)) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                         clarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                         clarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 }
@@ -38804,22 +35250,12 @@ pub fn cunbdb(
                     }
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    clacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -38840,51 +35276,27 @@ pub fn cunbdb(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((((m - p) - q) - i) + 1) - 1) * i32::abs((ldx22)))).max(1);
-                    let mut w2_ = swin(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
+                    let ow2_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    clacgv(
                         ((((m - p) - q) - i) + 1),
+                        &mut wview(x22.get_data_mut(), ow2_),
                         ldx22,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv(((((m - p) - q) - i) + 1), &mut w2_, i32::signum(ldx22));
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1),
-                        ldx22,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 {
                     let mut t1_ = x22[((q + i), (p + i))];
-                    let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                    let mut w3_ = swin(
-                        x22,
-                        ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1) - 1,
-                        ldx22,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[(p + i)];
+                    let ow3_ = ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32));
+
                     clarfgp(
                         ((((m - p) - q) - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx22),
+                        &mut wview(x22.get_data_mut(), ow3_),
+                        ldx22,
                         &mut t4_,
                     );
                     x22[((q + i), (p + i))] = t1_;
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1) - 1,
-                        ldx22,
-                        &w3_,
-                        &w3_o,
-                    );
                     tauq2[(p + i)] = t4_;
                 }
                 {
@@ -38935,22 +35347,12 @@ pub fn cunbdb(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((((m - p) - q) - i) + 1) - 1) * i32::abs((ldx22)))).max(1);
-                    let mut w2_ = swin(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
+                    let ow2_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    clacgv(
                         ((((m - p) - q) - i) + 1),
+                        &mut wview(x22.get_data_mut(), ow2_),
                         ldx22,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv(((((m - p) - q) - i) + 1), &mut w2_, i32::signum(ldx22));
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1),
-                        ldx22,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -39046,130 +35448,64 @@ pub fn cunbdb(
                     r_
                 });
                 {
-                    let w2_n = (1 + ((((p - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                    let mut w2_ = swin(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv(((p - i) + 1), &mut w2_, i32::signum(ldx11));
-                    sput_(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    clacgv(((p - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                 }
                 {
-                    let w2_n = (1 + (((((m - p) - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    clacgv(
                         (((m - p) - i) + 1),
+                        &mut wview(x21.get_data_mut(), ow2_),
                         ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((((m - p) - i) + 1), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        (((m - p) - i) + 1),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 {
                     let mut t1_ = x11[(i, i)];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                    let mut w3_ = swin(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
+                    let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                     clarfgp(
                         ((p - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx11),
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        ldx11,
                         &mut t4_,
                     );
                     x11[(i, i)] = t1_;
-                    sput_(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                        &w3_,
-                        &w3_o,
-                    );
                     taup1[i] = t4_;
                 }
                 if (i == (m - p)) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
                         clarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                         clarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 }
@@ -39346,41 +35682,17 @@ pub fn cunbdb(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((p - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                    let mut w2_ = swin(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv(((p - i) + 1), &mut w2_, i32::signum(ldx11));
-                    sput_(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    clacgv(((p - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                 }
                 {
-                    let w2_n = (1 + (((((m - p) - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    clacgv(
                         (((m - p) - i) + 1),
+                        &mut wview(x21.get_data_mut(), ow2_),
                         ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    clacgv((((m - p) - i) + 1), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        (((m - p) - i) + 1),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 if (i < q) {
@@ -39448,51 +35760,33 @@ pub fn cunbdb(
                 if (i < q) {
                     {
                         let mut t1_ = x11[((i + 1), i)];
-                        let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq1[i];
-                        clarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[((i + 1), i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        clarfgp(
+                            (q - i),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[((i + 1), i)] = t1_;
                         tauq1[i] = t4_;
                     }
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    clarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    clarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (i < q) {
@@ -39704,29 +35998,17 @@ pub fn cunbdb(
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    clarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    clarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (p > i) {
@@ -39844,29 +36126,17 @@ pub fn cunbdb(
                 }
                 {
                     let mut t1_ = x22[((p + i), (q + i))];
-                    let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x22,
-                        (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[(p + i)];
-                    clarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x22[((p + i), (q + i))] = t1_;
-                    vput_(
-                        x22,
-                        (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    clarfgp(
+                        ((((m - p) - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x22.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x22[((p + i), (q + i))] = t1_;
                     tauq2[(p + i)] = t4_;
                 }
                 if (((m - p) - q) != i) {
@@ -40149,102 +36419,66 @@ pub fn zunbdb_work_size(
                 if (p > i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        zlarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 } else if (p == i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        zlarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 }
                 if ((m - p) > i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        zlarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 } else if ((m - p) == i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        zlarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 }
@@ -40502,152 +36736,84 @@ pub fn zunbdb_work_size(
                 }
                 if (i < q) {
                     {
-                        let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx11)))).max(1);
-                        let mut w2_ = swin(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                        );
-                        let w2_o = w2_.clone();
-                        zlacgv((q - i), &mut w2_, i32::signum(ldx11));
-                        sput_(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                        zlacgv((q - i), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                     }
                     if (i == (q - 1)) {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            zlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                            zlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            zlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32));
+
+                            zlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
                 }
                 if (((m - q) + 1) > i) {
                     {
-                        let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                        let mut w2_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                        let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        zlacgv(
                             (((m - q) - i) + 1),
+                            &mut wview(x12.get_data_mut(), ow2_),
                             ldx12,
-                        );
-                        let w2_o = w2_.clone();
-                        zlacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1),
-                            ldx12,
-                            &w2_,
-                            &w2_o,
                         );
                     }
                     if ((m - q) == i) {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                             zlarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                             zlarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     }
@@ -40836,42 +37002,18 @@ pub fn zunbdb_work_size(
                 }
                 if (i < q) {
                     {
-                        let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx11)))).max(1);
-                        let mut w2_ = swin(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                        );
-                        let w2_o = w2_.clone();
-                        zlacgv((q - i), &mut w2_, i32::signum(ldx11));
-                        sput_(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                        zlacgv((q - i), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                     }
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    zlacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -40892,82 +37034,44 @@ pub fn zunbdb_work_size(
                     );
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    zlacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 if (i >= (m - q)) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                         zlarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                         zlarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 }
@@ -41064,22 +37168,12 @@ pub fn zunbdb_work_size(
                     }
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    zlacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -41100,51 +37194,27 @@ pub fn zunbdb_work_size(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((((m - p) - q) - i) + 1) - 1) * i32::abs((ldx22)))).max(1);
-                    let mut w2_ = swin(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
+                    let ow2_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    zlacgv(
                         ((((m - p) - q) - i) + 1),
+                        &mut wview(x22.get_data_mut(), ow2_),
                         ldx22,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv(((((m - p) - q) - i) + 1), &mut w2_, i32::signum(ldx22));
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1),
-                        ldx22,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 {
                     let mut t1_ = x22[((q + i), (p + i))];
-                    let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                    let mut w3_ = swin(
-                        x22,
-                        ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1) - 1,
-                        ldx22,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[(p + i)];
+                    let ow3_ = ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32));
+
                     zlarfgp(
                         ((((m - p) - q) - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx22),
+                        &mut wview(x22.get_data_mut(), ow3_),
+                        ldx22,
                         &mut t4_,
                     );
                     x22[((q + i), (p + i))] = t1_;
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1) - 1,
-                        ldx22,
-                        &w3_,
-                        &w3_o,
-                    );
                     tauq2[(p + i)] = t4_;
                 }
                 {
@@ -41195,22 +37265,12 @@ pub fn zunbdb_work_size(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((((m - p) - q) - i) + 1) - 1) * i32::abs((ldx22)))).max(1);
-                    let mut w2_ = swin(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
+                    let ow2_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    zlacgv(
                         ((((m - p) - q) - i) + 1),
+                        &mut wview(x22.get_data_mut(), ow2_),
                         ldx22,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv(((((m - p) - q) - i) + 1), &mut w2_, i32::signum(ldx22));
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1),
-                        ldx22,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -41306,130 +37366,64 @@ pub fn zunbdb_work_size(
                     r_
                 });
                 {
-                    let w2_n = (1 + ((((p - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                    let mut w2_ = swin(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv(((p - i) + 1), &mut w2_, i32::signum(ldx11));
-                    sput_(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    zlacgv(((p - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                 }
                 {
-                    let w2_n = (1 + (((((m - p) - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    zlacgv(
                         (((m - p) - i) + 1),
+                        &mut wview(x21.get_data_mut(), ow2_),
                         ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((((m - p) - i) + 1), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        (((m - p) - i) + 1),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 {
                     let mut t1_ = x11[(i, i)];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                    let mut w3_ = swin(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
+                    let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                     zlarfgp(
                         ((p - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx11),
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        ldx11,
                         &mut t4_,
                     );
                     x11[(i, i)] = t1_;
-                    sput_(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                        &w3_,
-                        &w3_o,
-                    );
                     taup1[i] = t4_;
                 }
                 if (i == (m - p)) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
                         zlarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                         zlarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 }
@@ -41606,41 +37600,17 @@ pub fn zunbdb_work_size(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((p - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                    let mut w2_ = swin(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv(((p - i) + 1), &mut w2_, i32::signum(ldx11));
-                    sput_(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    zlacgv(((p - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                 }
                 {
-                    let w2_n = (1 + (((((m - p) - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    zlacgv(
                         (((m - p) - i) + 1),
+                        &mut wview(x21.get_data_mut(), ow2_),
                         ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((((m - p) - i) + 1), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        (((m - p) - i) + 1),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 if (i < q) {
@@ -41708,51 +37678,33 @@ pub fn zunbdb_work_size(
                 if (i < q) {
                     {
                         let mut t1_ = x11[((i + 1), i)];
-                        let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq1[i];
-                        zlarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[((i + 1), i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        zlarfgp(
+                            (q - i),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[((i + 1), i)] = t1_;
                         tauq1[i] = t4_;
                     }
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    zlarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (i < q) {
@@ -41964,29 +37916,17 @@ pub fn zunbdb_work_size(
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    zlarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (p > i) {
@@ -42104,29 +38044,17 @@ pub fn zunbdb_work_size(
                 }
                 {
                     let mut t1_ = x22[((p + i), (q + i))];
-                    let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x22,
-                        (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[(p + i)];
-                    zlarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x22[((p + i), (q + i))] = t1_;
-                    vput_(
-                        x22,
-                        (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        ((((m - p) - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x22.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x22[((p + i), (q + i))] = t1_;
                     tauq2[(p + i)] = t4_;
                 }
                 if (((m - p) - q) != i) {
@@ -42398,102 +38326,66 @@ pub fn zunbdb(
                 if (p > i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        zlarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 } else if (p == i) {
                     {
                         let mut t1_ = x11[(i, i)];
-                        let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup1[i];
-                        zlarfgp(((p - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[(i, i)] = t1_;
-                        vput_(
-                            x11,
-                            (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + (((p - i) + 1) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        zlarfgp(
+                            ((p - i) + 1),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[(i, i)] = t1_;
                         taup1[i] = t4_;
                     }
                 }
                 if ((m - p) > i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 1) - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        zlarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 } else if ((m - p) == i) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
-                        zlarfgp((((m - p) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x21[(i, i)] = t1_;
-                        vput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            i32::min(
-                                w3_n,
-                                i32::max(1, 1 + ((((m - p) - i) + 1) - 1) * i32::abs((1))),
-                            ),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                        zlarfgp(
+                            (((m - p) - i) + 1),
+                            &mut t1_,
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x21[(i, i)] = t1_;
                         taup2[i] = t4_;
                     }
                 }
@@ -42751,152 +38643,84 @@ pub fn zunbdb(
                 }
                 if (i < q) {
                     {
-                        let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx11)))).max(1);
-                        let mut w2_ = swin(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                        );
-                        let w2_o = w2_.clone();
-                        zlacgv((q - i), &mut w2_, i32::signum(ldx11));
-                        sput_(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                        zlacgv((q - i), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                     }
                     if (i == (q - 1)) {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            zlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                            zlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x11[(i, (i + 1))];
-                            let w3_n = (1 + (((q - i) - 2) * i32::abs((ldx11)))).max(1);
-                            let mut w3_ = swin(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
-                                ldx11,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq1[i];
-                            zlarfgp((q - i), &mut t1_, &mut w3_, i32::signum(ldx11), &mut t4_);
-                            x11[(i, (i + 1))] = t1_;
-                            sput_(
-                                x11,
-                                (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32)),
-                                (q - i) - 1,
+                            let ow3_ = (i - 1 + ((i + 2) - 1) * (x11.get_shape()[0] as i32));
+
+                            zlarfgp(
+                                (q - i),
+                                &mut t1_,
+                                &mut wview(x11.get_data_mut(), ow3_),
                                 ldx11,
-                                &w3_,
-                                &w3_o,
+                                &mut t4_,
                             );
+                            x11[(i, (i + 1))] = t1_;
                             tauq1[i] = t4_;
                         }
                     }
                 }
                 if (((m - q) + 1) > i) {
                     {
-                        let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                        let mut w2_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                        let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                        zlacgv(
                             (((m - q) - i) + 1),
+                            &mut wview(x12.get_data_mut(), ow2_),
                             ldx12,
-                        );
-                        let w2_o = w2_.clone();
-                        zlacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1),
-                            ldx12,
-                            &w2_,
-                            &w2_o,
                         );
                     }
                     if ((m - q) == i) {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                             zlarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     } else {
                         {
                             let mut t1_ = x12[(i, i)];
-                            let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                            let mut w3_ = swin(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                            );
-                            let w3_o = w3_.clone();
                             let mut t4_ = tauq2[i];
+                            let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                             zlarfgp(
                                 (((m - q) - i) + 1),
                                 &mut t1_,
-                                &mut w3_,
-                                i32::signum(ldx12),
+                                &mut wview(x12.get_data_mut(), ow3_),
+                                ldx12,
                                 &mut t4_,
                             );
                             x12[(i, i)] = t1_;
-                            sput_(
-                                x12,
-                                (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                                (((m - q) - i) + 1) - 1,
-                                ldx12,
-                                &w3_,
-                                &w3_o,
-                            );
                             tauq2[i] = t4_;
                         }
                     }
@@ -43085,42 +38909,18 @@ pub fn zunbdb(
                 }
                 if (i < q) {
                     {
-                        let w2_n = (1 + (((q - i) - 1) * i32::abs((ldx11)))).max(1);
-                        let mut w2_ = swin(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                        );
-                        let w2_o = w2_.clone();
-                        zlacgv((q - i), &mut w2_, i32::signum(ldx11));
-                        sput_(
-                            x11,
-                            (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                            (q - i),
-                            ldx11,
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
+                        zlacgv((q - i), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                     }
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    zlacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -43141,82 +38941,44 @@ pub fn zunbdb(
                     );
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    zlacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 if (i >= (m - q)) {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
                         zlarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x12[(i, i)];
-                        let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((ldx12)))).max(1);
-                        let mut w3_ = swin(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32));
+
                         zlarfgp(
                             (((m - q) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx12),
+                            &mut wview(x12.get_data_mut(), ow3_),
+                            ldx12,
                             &mut t4_,
                         );
                         x12[(i, i)] = t1_;
-                        sput_(
-                            x12,
-                            (i - 1 + ((i + 1) - 1) * (x12.get_shape()[0] as i32)),
-                            (((m - q) - i) + 1) - 1,
-                            ldx12,
-                            &w3_,
-                            &w3_o,
-                        );
                         tauq2[i] = t4_;
                     }
                 }
@@ -43313,22 +39075,12 @@ pub fn zunbdb(
                     }
                 }
                 {
-                    let w2_n = (1 + (((((m - q) - i) + 1) - 1) * i32::abs((ldx12)))).max(1);
-                    let mut w2_ = swin(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    zlacgv(
                         (((m - q) - i) + 1),
+                        &mut wview(x12.get_data_mut(), ow2_),
                         ldx12,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((((m - q) - i) + 1), &mut w2_, i32::signum(ldx12));
-                    sput_(
-                        x12,
-                        (i - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        (((m - q) - i) + 1),
-                        ldx12,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -43349,51 +39101,27 @@ pub fn zunbdb(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((((m - p) - q) - i) + 1) - 1) * i32::abs((ldx22)))).max(1);
-                    let mut w2_ = swin(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
+                    let ow2_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    zlacgv(
                         ((((m - p) - q) - i) + 1),
+                        &mut wview(x22.get_data_mut(), ow2_),
                         ldx22,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv(((((m - p) - q) - i) + 1), &mut w2_, i32::signum(ldx22));
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1),
-                        ldx22,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 {
                     let mut t1_ = x22[((q + i), (p + i))];
-                    let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((ldx22)))).max(1);
-                    let mut w3_ = swin(
-                        x22,
-                        ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1) - 1,
-                        ldx22,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[(p + i)];
+                    let ow3_ = ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32));
+
                     zlarfgp(
                         ((((m - p) - q) - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx22),
+                        &mut wview(x22.get_data_mut(), ow3_),
+                        ldx22,
                         &mut t4_,
                     );
                     x22[((q + i), (p + i))] = t1_;
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + (((p + i) + 1) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1) - 1,
-                        ldx22,
-                        &w3_,
-                        &w3_o,
-                    );
                     tauq2[(p + i)] = t4_;
                 }
                 {
@@ -43444,22 +39172,12 @@ pub fn zunbdb(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((((m - p) - q) - i) + 1) - 1) * i32::abs((ldx22)))).max(1);
-                    let mut w2_ = swin(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
+                    let ow2_ = ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    zlacgv(
                         ((((m - p) - q) - i) + 1),
+                        &mut wview(x22.get_data_mut(), ow2_),
                         ldx22,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv(((((m - p) - q) - i) + 1), &mut w2_, i32::signum(ldx22));
-                    sput_(
-                        x22,
-                        ((q + i) - 1 + ((p + i) - 1) * (x22.get_shape()[0] as i32)),
-                        ((((m - p) - q) - i) + 1),
-                        ldx22,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 i += st_;
@@ -43555,130 +39273,64 @@ pub fn zunbdb(
                     r_
                 });
                 {
-                    let w2_n = (1 + ((((p - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                    let mut w2_ = swin(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv(((p - i) + 1), &mut w2_, i32::signum(ldx11));
-                    sput_(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    zlacgv(((p - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                 }
                 {
-                    let w2_n = (1 + (((((m - p) - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    zlacgv(
                         (((m - p) - i) + 1),
+                        &mut wview(x21.get_data_mut(), ow2_),
                         ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((((m - p) - i) + 1), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        (((m - p) - i) + 1),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 {
                     let mut t1_ = x11[(i, i)];
-                    let w3_n = (1 + ((((p - i) + 1) - 2) * i32::abs((ldx11)))).max(1);
-                    let mut w3_ = swin(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = taup1[i];
+                    let ow3_ = (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32));
+
                     zlarfgp(
                         ((p - i) + 1),
                         &mut t1_,
-                        &mut w3_,
-                        i32::signum(ldx11),
+                        &mut wview(x11.get_data_mut(), ow3_),
+                        ldx11,
                         &mut t4_,
                     );
                     x11[(i, i)] = t1_;
-                    sput_(
-                        x11,
-                        (i - 1 + ((i + 1) - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1) - 1,
-                        ldx11,
-                        &w3_,
-                        &w3_o,
-                    );
                     taup1[i] = t4_;
                 }
                 if (i == (m - p)) {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
                         zlarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 } else {
                     {
                         let mut t1_ = x21[(i, i)];
-                        let w3_n = (1 + (((((m - p) - i) + 1) - 2) * i32::abs((ldx21)))).max(1);
-                        let mut w3_ = swin(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = taup2[i];
+                        let ow3_ = (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32));
+
                         zlarfgp(
                             (((m - p) - i) + 1),
                             &mut t1_,
-                            &mut w3_,
-                            i32::signum(ldx21),
+                            &mut wview(x21.get_data_mut(), ow3_),
+                            ldx21,
                             &mut t4_,
                         );
                         x21[(i, i)] = t1_;
-                        sput_(
-                            x21,
-                            (i - 1 + ((i + 1) - 1) * (x21.get_shape()[0] as i32)),
-                            (((m - p) - i) + 1) - 1,
-                            ldx21,
-                            &w3_,
-                            &w3_o,
-                        );
                         taup2[i] = t4_;
                     }
                 }
@@ -43855,41 +39507,17 @@ pub fn zunbdb(
                     );
                 }
                 {
-                    let w2_n = (1 + ((((p - i) + 1) - 1) * i32::abs((ldx11)))).max(1);
-                    let mut w2_ = swin(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv(((p - i) + 1), &mut w2_, i32::signum(ldx11));
-                    sput_(
-                        x11,
-                        (i - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                        ((p - i) + 1),
-                        ldx11,
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (i - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                    zlacgv(((p - i) + 1), &mut wview(x11.get_data_mut(), ow2_), ldx11);
                 }
                 {
-                    let w2_n = (1 + (((((m - p) - i) + 1) - 1) * i32::abs((ldx21)))).max(1);
-                    let mut w2_ = swin(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (i - 1) * (x21.get_shape()[0] as i32));
+
+                    zlacgv(
                         (((m - p) - i) + 1),
+                        &mut wview(x21.get_data_mut(), ow2_),
                         ldx21,
-                    );
-                    let w2_o = w2_.clone();
-                    zlacgv((((m - p) - i) + 1), &mut w2_, i32::signum(ldx21));
-                    sput_(
-                        x21,
-                        (i - 1 + (i - 1) * (x21.get_shape()[0] as i32)),
-                        (((m - p) - i) + 1),
-                        ldx21,
-                        &w2_,
-                        &w2_o,
                     );
                 }
                 if (i < q) {
@@ -43957,51 +39585,33 @@ pub fn zunbdb(
                 if (i < q) {
                     {
                         let mut t1_ = x11[((i + 1), i)];
-                        let w3_n = (1 + (((q - i) - 2) * i32::abs((1)))).max(1);
-                        let mut w3_ = vwin(
-                            x11,
-                            ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                        );
-                        let w3_o = w3_.clone();
                         let mut t4_ = tauq1[i];
-                        zlarfgp((q - i), &mut t1_, &mut w3_, 1, &mut t4_);
-                        x11[((i + 1), i)] = t1_;
-                        vput_(
-                            x11,
-                            ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32)),
-                            i32::min(w3_n, i32::max(1, 1 + ((q - i) - 1) * i32::abs((1)))),
-                            &w3_,
-                            &w3_o,
+                        let ow3_ = ((i + 2) - 1 + (i - 1) * (x11.get_shape()[0] as i32));
+
+                        zlarfgp(
+                            (q - i),
+                            &mut t1_,
+                            &mut wview(x11.get_data_mut(), ow3_),
+                            1,
+                            &mut t4_,
                         );
+                        x11[((i + 1), i)] = t1_;
                         tauq1[i] = t4_;
                     }
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    zlarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (i < q) {
@@ -44213,29 +39823,17 @@ pub fn zunbdb(
                 }
                 {
                     let mut t1_ = x12[(i, i)];
-                    let w3_n = (1 + (((((m - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[i];
-                    zlarfgp((((m - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x12[(i, i)] = t1_;
-                    vput_(
-                        x12,
-                        ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + ((((m - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = ((i + 1) - 1 + (i - 1) * (x12.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        (((m - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x12.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x12[(i, i)] = t1_;
                     tauq2[i] = t4_;
                 }
                 if (p > i) {
@@ -44353,29 +39951,17 @@ pub fn zunbdb(
                 }
                 {
                     let mut t1_ = x22[((p + i), (q + i))];
-                    let w3_n = (1 + ((((((m - p) - q) - i) + 1) - 2) * i32::abs((1)))).max(1);
-                    let mut w3_ = vwin(
-                        x22,
-                        (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w3_o = w3_.clone();
                     let mut t4_ = tauq2[(p + i)];
-                    zlarfgp(((((m - p) - q) - i) + 1), &mut t1_, &mut w3_, 1, &mut t4_);
-                    x22[((p + i), (q + i))] = t1_;
-                    vput_(
-                        x22,
-                        (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32)),
-                        i32::min(
-                            w3_n,
-                            i32::max(1, 1 + (((((m - p) - q) - i) + 1) - 1) * i32::abs((1))),
-                        ),
-                        &w3_,
-                        &w3_o,
+                    let ow3_ = (((p + i) + 1) - 1 + ((q + i) - 1) * (x22.get_shape()[0] as i32));
+
+                    zlarfgp(
+                        ((((m - p) - q) - i) + 1),
+                        &mut t1_,
+                        &mut wview(x22.get_data_mut(), ow3_),
+                        1,
+                        &mut t4_,
                     );
+                    x22[((p + i), (q + i))] = t1_;
                     tauq2[(p + i)] = t4_;
                 }
                 if (((m - p) - q) != i) {
@@ -45717,68 +41303,20 @@ pub fn sbbcsd_work_size(
                 if colmajor {
                     if wantu1 {
                         {
-                            let w2_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            sswap(p, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u1.get_data_mut(), [ow2_, ow4_]);
+
+                            sswap(p, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantu2 {
                         {
-                            let w2_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            sswap((m - p), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u2.get_data_mut(), [ow2_, ow4_]);
+
+                            sswap((m - p), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv1t {
@@ -45946,68 +41484,20 @@ pub fn sbbcsd_work_size(
                     }
                     if wantv1t {
                         {
-                            let w2_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            sswap(q, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v1t.get_data_mut(), [ow2_, ow4_]);
+
+                            sswap(q, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv2t {
                         {
-                            let w2_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            sswap((m - q), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v2t.get_data_mut(), [ow2_, ow4_]);
+
+                            sswap((m - q), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                 }
@@ -47281,68 +42771,20 @@ pub fn sbbcsd(
                 if colmajor {
                     if wantu1 {
                         {
-                            let w2_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            sswap(p, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u1.get_data_mut(), [ow2_, ow4_]);
+
+                            sswap(p, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantu2 {
                         {
-                            let w2_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            sswap((m - p), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u2.get_data_mut(), [ow2_, ow4_]);
+
+                            sswap((m - p), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv1t {
@@ -47510,68 +42952,20 @@ pub fn sbbcsd(
                     }
                     if wantv1t {
                         {
-                            let w2_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            sswap(q, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v1t.get_data_mut(), [ow2_, ow4_]);
+
+                            sswap(q, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv2t {
                         {
-                            let w2_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            sswap((m - q), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v2t.get_data_mut(), [ow2_, ow4_]);
+
+                            sswap((m - q), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                 }
@@ -48859,68 +44253,20 @@ pub fn dbbcsd_work_size(
                 if colmajor {
                     if wantu1 {
                         {
-                            let w2_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            dswap(p, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u1.get_data_mut(), [ow2_, ow4_]);
+
+                            dswap(p, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantu2 {
                         {
-                            let w2_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            dswap((m - p), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u2.get_data_mut(), [ow2_, ow4_]);
+
+                            dswap((m - p), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv1t {
@@ -49088,68 +44434,20 @@ pub fn dbbcsd_work_size(
                     }
                     if wantv1t {
                         {
-                            let w2_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            dswap(q, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v1t.get_data_mut(), [ow2_, ow4_]);
+
+                            dswap(q, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv2t {
                         {
-                            let w2_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            dswap((m - q), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v2t.get_data_mut(), [ow2_, ow4_]);
+
+                            dswap((m - q), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                 }
@@ -50423,68 +45721,20 @@ pub fn dbbcsd(
                 if colmajor {
                     if wantu1 {
                         {
-                            let w2_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            dswap(p, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u1.get_data_mut(), [ow2_, ow4_]);
+
+                            dswap(p, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantu2 {
                         {
-                            let w2_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            dswap((m - p), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u2.get_data_mut(), [ow2_, ow4_]);
+
+                            dswap((m - p), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv1t {
@@ -50652,68 +45902,20 @@ pub fn dbbcsd(
                     }
                     if wantv1t {
                         {
-                            let w2_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            dswap(q, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v1t.get_data_mut(), [ow2_, ow4_]);
+
+                            dswap(q, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv2t {
                         {
-                            let w2_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            dswap((m - q), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v2t.get_data_mut(), [ow2_, ow4_]);
+
+                            dswap((m - q), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                 }
@@ -52033,68 +47235,20 @@ pub fn cbbcsd_work_size(
                 if colmajor {
                     if wantu1 {
                         {
-                            let w2_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            cswap(p, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u1.get_data_mut(), [ow2_, ow4_]);
+
+                            cswap(p, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantu2 {
                         {
-                            let w2_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            cswap((m - p), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u2.get_data_mut(), [ow2_, ow4_]);
+
+                            cswap((m - p), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv1t {
@@ -52262,68 +47416,20 @@ pub fn cbbcsd_work_size(
                     }
                     if wantv1t {
                         {
-                            let w2_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            cswap(q, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v1t.get_data_mut(), [ow2_, ow4_]);
+
+                            cswap(q, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv2t {
                         {
-                            let w2_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            cswap((m - q), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v2t.get_data_mut(), [ow2_, ow4_]);
+
+                            cswap((m - q), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                 }
@@ -53628,68 +48734,20 @@ pub fn cbbcsd(
                 if colmajor {
                     if wantu1 {
                         {
-                            let w2_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            cswap(p, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u1.get_data_mut(), [ow2_, ow4_]);
+
+                            cswap(p, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantu2 {
                         {
-                            let w2_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            cswap((m - p), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u2.get_data_mut(), [ow2_, ow4_]);
+
+                            cswap((m - p), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv1t {
@@ -53857,68 +48915,20 @@ pub fn cbbcsd(
                     }
                     if wantv1t {
                         {
-                            let w2_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            cswap(q, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v1t.get_data_mut(), [ow2_, ow4_]);
+
+                            cswap(q, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv2t {
                         {
-                            let w2_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            cswap((m - q), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v2t.get_data_mut(), [ow2_, ow4_]);
+
+                            cswap((m - q), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                 }
@@ -55238,68 +50248,20 @@ pub fn zbbcsd_work_size(
                 if colmajor {
                     if wantu1 {
                         {
-                            let w2_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            zswap(p, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u1.get_data_mut(), [ow2_, ow4_]);
+
+                            zswap(p, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantu2 {
                         {
-                            let w2_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            zswap((m - p), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u2.get_data_mut(), [ow2_, ow4_]);
+
+                            zswap((m - p), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv1t {
@@ -55467,68 +50429,20 @@ pub fn zbbcsd_work_size(
                     }
                     if wantv1t {
                         {
-                            let w2_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            zswap(q, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v1t.get_data_mut(), [ow2_, ow4_]);
+
+                            zswap(q, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv2t {
                         {
-                            let w2_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            zswap((m - q), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v2t.get_data_mut(), [ow2_, ow4_]);
+
+                            zswap((m - q), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                 }
@@ -56833,68 +51747,20 @@ pub fn zbbcsd(
                 if colmajor {
                     if wantu1 {
                         {
-                            let w2_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            zswap(p, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u1,
-                                (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u1,
-                                (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u1.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u1.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u1.get_data_mut(), [ow2_, ow4_]);
+
+                            zswap(p, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantu2 {
                         {
-                            let w2_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - p) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            zswap((m - p), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                u2,
-                                (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                u2,
-                                (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - p) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (u2.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (u2.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(u2.get_data_mut(), [ow2_, ow4_]);
+
+                            zswap((m - p), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv1t {
@@ -57062,68 +51928,20 @@ pub fn zbbcsd(
                     }
                     if wantv1t {
                         {
-                            let w2_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            zswap(q, &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v1t,
-                                (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v1t,
-                                (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v1t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v1t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v1t.get_data_mut(), [ow2_, ow4_]);
+
+                            zswap(q, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                     if wantv2t {
                         {
-                            let w2_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            let w4_n = (1 + (((m - q) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            zswap((m - q), &mut w2_, 1, &mut w4_, 1);
-                            vput_(
-                                v2t,
-                                (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
-                            vput_(
-                                v2t,
-                                (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((m - q) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
-                            );
+                            let ow2_ = (1 - 1 + (i - 1) * (v2t.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (mini - 1) * (v2t.get_shape()[0] as i32));
+                            let [pw2_, pw4_] = split_windows(v2t.get_data_mut(), [ow2_, ow4_]);
+
+                            zswap((m - q), &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                         }
                     }
                 }

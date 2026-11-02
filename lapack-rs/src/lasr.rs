@@ -48,17 +48,16 @@ macro_rules! lasr_wrapper {
         /// # Errors
         ///
         /// This function validates its arguments.
-        pub fn $name(
-            side: Side,
-            pivot: Pivot,
-            direct: Direct,
-            m: i32,
-            n: i32,
-            c: &FortranArray<$r>,
-            s: &FortranArray<$r>,
-            a: &mut impl AsMatMut<$t>,
-            lda: i32,
-        ) -> Result<()> {
+        pub fn $name(side: Side,
+    pivot: Pivot,
+    direct: Direct,
+    m: i32,
+    n: i32,
+    c: &impl AsMat<$r>,
+    s: &impl AsMat<$r>,
+    a: &mut impl AsMatMut<$t>,
+    lda: i32,
+) -> Result<()> {
             lasr(side, pivot, direct, m, n, c, s, a, lda)
         }
     };
@@ -95,8 +94,8 @@ fn lasr<T, R>(
     direct: Direct,
     m: i32,
     n: i32,
-    c: &FortranArray<R>,
-    s: &FortranArray<R>,
+    c: &impl AsMat<R>,
+    s: &impl AsMat<R>,
     a: &mut impl AsMatMut<T>,
     lda: i32,
 ) -> Result<()>
@@ -104,6 +103,8 @@ where
     T: Scalar<Real = R> + Number,
     R: RealScalar,
 {
+    let c = &c.as_mat();
+    let s = &s.as_mat();
     if m < 0 {
         return Err(LapackError::invalid_argument(4, "M must be non-negative"));
     }

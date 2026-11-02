@@ -178,7 +178,8 @@ lagtm_wrapper!(
 macro_rules! lascl2_wrapper {
     ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty) => {
         $(#[$doc])*
-        pub fn $name(m: i32, n: i32, d: &FortranArray<$r>, x: &mut FortranArray<$t>, ldx: i32) {
+        pub fn $name(m: i32, n: i32, d: &impl AsMat<$r>, x: &mut impl AsMatMut<$t>, ldx: i32) {
+            let (d, x) = (&d.as_mat(), &mut x.as_mat_mut());
             let ldx = ldx.max(1) as usize;
             for j in 0..n.max(0) as usize {
                 for i in 0..m.max(0) as usize {

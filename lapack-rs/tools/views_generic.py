@@ -31,6 +31,17 @@ KERNELS = [
     (r"i[sdcz]amax", [(1, 2)]),
     (r"[sdcz]lassq", [(1, 2)]),
     (r"[sdcz]lange", [(3, None), (5, None)]),
+    (r"[sdcz]larfgp", [(2, 3)]),
+    (r"[sdcz]lasr", [(5, None), (6, None), (7, None)]),
+    (r"[sdcz]lascl2", [(2, None), (3, None)]),
+    (r"[sdcz]gemm", [(6, None), (8, None), (11, None)]),
+    (r"[sdcz]lacpy", [(3, None), (5, None)]),
+    (r"[sdcz]laset", [(5, None)]),
+    (r"[sdcz]lascl", [(7, None)]),
+    (r"[sdcz]tr[ms]m", [(7, None), (9, None)]),
+    (r"[sdcz](?:syrk|herk)", [(5, None), (8, None)]),
+    (r"[sdcz]tr[ms]v", [(4, None), (6, 7)]),
+    (r"[cz]lacgv", [(1, 2)]),
     (r"[sd]laln2", [(5, None), (9, None), (13, None)]),
     (r"[sdcz]gemv", [(4, None), (6, 7), (9, 10)]),
     (r"[sdcz]ger[cu]?", [(3, 4), (5, 6), (7, None)]),
@@ -39,67 +50,90 @@ KERNELS = [
 ]
 
 
+SKIPS = {}
+
+
+def skip(code):
+    SKIPS[code] = SKIPS.get(code, 0) + 1
+    return None
+
+
 def rebuild(text, call_at, name, spec):
     try:
         bs, be = enclosing_block(text, call_at)
     except IndexError:
-        return None
+        return skip(1)
     stmts = statements(text[bs + 1:be])
     ci = next((i for i, s in enumerate(stmts) if re.search(r"\b%s\(" % name, s)), None)
     if ci is None:
-        return None
+        return skip(2)
     m = re.search(r"\b%s\(" % name, stmts[ci])
     args, _ = call_args(stmts[ci], m.end() - 1)
     wins = {}
     for idx, inc in spec:
         if idx >= len(args):
-            return None
+            return skip(3)
         am = re.fullmatch(r"&(mut )?(w\d+_)", args[idx].strip())
         if not am:
             if re.fullmatch(r"&(mut )?w\d+_", args[idx].strip()) is None and "w" in args[idx] and re.search(r"\bw\d+_\b", args[idx]):
-                return None
+                return skip(4)
             continue
         wins[am.group(2)] = (bool(am.group(1)), idx, inc)
     if not wins:
-        return None
-    defs, drop = {}, set()
+        return skip(5)
+    defs, own = {}, {w: set() for w in wins}
     for i, s in enumerate(stmts[:ci]):
         for w in wins:
             dm = re.match(r"\s*let (?:mut )?%s =\s*(vwin|swin|mwin)\(" % w, s)
             if dm:
                 dargs, _ = call_args(s, dm.end() - 1)
                 defs[w] = (dm.group(1), dargs)
-                drop.add(i)
-            if re.match(r"\s*let %s[no] = " % w[:-1] + "_|" if False else r"\s*let (%sn|%so) = " % (w[:-1] + "_", w), s) and re.match(r"\s*let %sn = |\s*let %so = " % (w, w), s):
-                drop.add(i)
+                own[w].add(i)
+            if re.match(r"\s*let %sn = |\s*let %so = " % (w, w), s):
+                own[w].add(i)
     if set(defs) != set(wins):
-        return None
+        return skip(6)
     # every other mention of a window must be its write-back
     for i, s in enumerate(stmts):
-        if i == ci or i in drop:
+        if i == ci:
             continue
         for w in wins:
+            if i in own[w]:
+                continue
             if re.search(r"\b%s\b" % w, s):
-                if re.match(r"\s*[svm]put_\(", s) and i > ci:
-                    drop.add(i)
+                if re.match(r"\s*[svm]put_\(", s) and i > ci and re.search(r"&%s\b" % w, s):
+                    own[w].add(i)
                 else:
-                    return None
-    # borrow rules: one write among several windows of a parent splits the parent into disjoint pieces
+                    return skip(7)
+    # borrow rules. Per parent: windows of vectors that lie side by side are cut out of it in pieces;
+    # otherwise a single written window works in place and the other windows stay copies.
     parents = {}
-    for w, (mut, _, _) in wins.items():
-        arr = defs[w][1][0].strip()
-        parents.setdefault(arr, []).append(w)
-    split = {}
+    for w in wins:
+        parents.setdefault(defs[w][1][0].strip(), []).append(w)
+    split, retain = {}, set()
     for arr, ws in parents.items():
         for a in args:
-            if re.fullmatch(r"(&mut )?\*?%s" % re.escape(arr), a.strip()):
-                return None
-        if len(ws) > 1 and any(wins[w][0] for w in ws):
-            if any(defs[w][0] == "swin" for w in ws):
-                return None
-            split[arr] = ws
+            if re.fullmatch(r"(&mut )?\*?%s" % re.escape(arr), a.strip()) or (
+                not re.fullmatch(r"&(mut )?w\d+_", a.strip()) and re.search(r"\b%s\.get_data" % re.escape(arr), a)
+            ):
+                return skip(8)
+        muts = [w for w in ws if wins[w][0]]
+        if len(ws) > 1 and muts:
+            if all(defs[w][0] == "vwin" for w in ws):
+                split[arr] = ws
+            elif len(muts) == 1:
+                retain.update(w for w in ws if w != muts[0])
+            else:
+                retain.update(ws)
+    conv = [w for w in wins if w not in retain]
+    if not conv:
+        return skip(9)
+    drop = set()
+    for w in conv:
+        drop |= own[w]
     pre, new_args = [], list(args)
-    for w, (mut, idx, inc) in wins.items():
+    for w in conv:
+        mut, idx, inc = wins[w]
         kind, dargs = defs[w]
         pre.append(f"let o{w} = {dargs[1]};")
         if kind == "mwin":
@@ -107,18 +141,17 @@ def rebuild(text, call_at, name, spec):
     for arr, ws in split.items():
         names = ", ".join(f"p{w}" for w in ws)
         pre.append(f"let [{names}] = split_windows({arr}.get_data_mut(), [{', '.join('o' + w for w in ws)}]);")
-    for w, (mut, idx, inc) in wins.items():
+    for w in conv:
+        mut, idx, inc = wins[w]
         kind, dargs = defs[w]
         arr = dargs[0].strip()
         if arr in split:
             src, off = (f"p{w}" if mut else f"&*p{w}"), "0"
-            fn_ = "wview" if mut else "rview"
-            mfn = "mwview" if mut else "mview"
         else:
             src = f"{arr}.get_data_mut()" if mut else f"{arr}.get_data()"
             off = f"o{w}"
-            fn_ = "wview" if mut else "rview"
-            mfn = "mwview" if mut else "mview"
+        fn_ = "wview" if mut else "rview"
+        mfn = "mwview" if mut else "mview"
         if kind in ("vwin", "swin"):
             expr = f"{fn_}({src}, {off})"
             if kind == "swin" and inc is not None:
@@ -169,6 +202,8 @@ def main(path, only_fn):
         parts[k] = part
     open(path, "w").write("".join(parts))
     print(path, "calls on views:", total)
+    if "--why" in sys.argv:
+        print("skips", sorted(SKIPS.items()))
 
 
 if __name__ == "__main__":

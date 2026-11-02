@@ -7262,13 +7262,10 @@ pub fn slalsd(
                 (n).max(1),
                 (((work.len() as i32 - (nwork - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w4_ = mwin(
-                work,
-                (nwork - 1),
-                w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
-            );
-            let w4_o = w4_.clone();
+            let ow4_ = (nwork - 1);
+            let lw4_ = w4_ld;
+            let cw4_ = i32::min(w4_c, i32::max(1, (nrhs)));
+
             sgemm(
                 Trans::Transpose,
                 Trans::NoTranspose,
@@ -7281,30 +7278,28 @@ pub fn slalsd(
                 b,
                 ldb,
                 zero,
-                &mut w4_,
+                &mut mwview(work.get_data_mut(), ow4_, lw4_, cw4_),
                 n,
             )?;
-            mput_(
-                work,
-                (nwork - 1),
-                w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
-                &w4_,
-                &w4_o,
-            );
         }
         {
             let w2_ld = (n).max(1);
-            let w2_ = mwin(
-                work,
-                (nwork - 1),
-                w2_ld,
-                i32::min(
-                    ((work.len() as i32 - (nwork - 1)).max(1) + w2_ld - 1) / w2_ld,
-                    i32::max(1, (nrhs)),
-                ),
+            let ow2_ = (nwork - 1);
+            let lw2_ = w2_ld;
+            let cw2_ = i32::min(
+                ((work.len() as i32 - (nwork - 1)).max(1) + w2_ld - 1) / w2_ld,
+                i32::max(1, (nrhs)),
             );
-            slacpy(None, n, nrhs, &w2_, n, b, ldb);
+
+            slacpy(
+                None,
+                n,
+                nrhs,
+                &mview(work.get_data(), ow2_, lw2_, cw2_),
+                n,
+                b,
+                ldb,
+            );
         }
         {
             let (w2_ld, w2_c) = (
@@ -8794,13 +8789,10 @@ pub fn dlalsd(
                 (n).max(1),
                 (((work.len() as i32 - (nwork - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w4_ = mwin(
-                work,
-                (nwork - 1),
-                w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
-            );
-            let w4_o = w4_.clone();
+            let ow4_ = (nwork - 1);
+            let lw4_ = w4_ld;
+            let cw4_ = i32::min(w4_c, i32::max(1, (nrhs)));
+
             dgemm(
                 Trans::Transpose,
                 Trans::NoTranspose,
@@ -8813,30 +8805,28 @@ pub fn dlalsd(
                 b,
                 ldb,
                 zero,
-                &mut w4_,
+                &mut mwview(work.get_data_mut(), ow4_, lw4_, cw4_),
                 n,
             )?;
-            mput_(
-                work,
-                (nwork - 1),
-                w4_ld,
-                i32::min(w4_c, i32::max(1, (nrhs))),
-                &w4_,
-                &w4_o,
-            );
         }
         {
             let w2_ld = (n).max(1);
-            let w2_ = mwin(
-                work,
-                (nwork - 1),
-                w2_ld,
-                i32::min(
-                    ((work.len() as i32 - (nwork - 1)).max(1) + w2_ld - 1) / w2_ld,
-                    i32::max(1, (nrhs)),
-                ),
+            let ow2_ = (nwork - 1);
+            let lw2_ = w2_ld;
+            let cw2_ = i32::min(
+                ((work.len() as i32 - (nwork - 1)).max(1) + w2_ld - 1) / w2_ld,
+                i32::max(1, (nrhs)),
             );
-            dlacpy(None, n, nrhs, &w2_, n, b, ldb);
+
+            dlacpy(
+                None,
+                n,
+                nrhs,
+                &mview(work.get_data(), ow2_, lw2_, cw2_),
+                n,
+                b,
+                ldb,
+            );
         }
         {
             let (w2_ld, w2_c) = (
@@ -10363,13 +10353,10 @@ pub fn clalsd(
                 (n).max(1),
                 (((rwork.len() as i32 - (irwrb - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w6_ = mwin(
-                rwork,
-                (irwrb - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-            );
-            let w6_o = w6_.clone();
+            let ow6_ = (irwrb - 1);
+            let lw6_ = w6_ld;
+            let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
             sgemm(
                 Trans::Transpose,
                 Trans::NoTranspose,
@@ -10382,17 +10369,9 @@ pub fn clalsd(
                 &w4_,
                 n,
                 zero,
-                &mut w6_,
+                &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                 n,
             )?;
-            mput_(
-                rwork,
-                (irwrb - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-                &w6_,
-                &w6_o,
-            );
         }
         j = (irwb - 1);
         {
@@ -10436,13 +10415,10 @@ pub fn clalsd(
                 (n).max(1),
                 (((rwork.len() as i32 - (irwib - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w6_ = mwin(
-                rwork,
-                (irwib - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-            );
-            let w6_o = w6_.clone();
+            let ow6_ = (irwib - 1);
+            let lw6_ = w6_ld;
+            let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
             sgemm(
                 Trans::Transpose,
                 Trans::NoTranspose,
@@ -10455,17 +10431,9 @@ pub fn clalsd(
                 &w4_,
                 n,
                 zero,
-                &mut w6_,
+                &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                 n,
             )?;
-            mput_(
-                rwork,
-                (irwib - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-                &w6_,
-                &w6_o,
-            );
         }
         jreal = (irwrb - 1);
         jimag = (irwib - 1);
@@ -10605,13 +10573,10 @@ pub fn clalsd(
                 (n).max(1),
                 (((rwork.len() as i32 - (irwrb - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w6_ = mwin(
-                rwork,
-                (irwrb - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-            );
-            let w6_o = w6_.clone();
+            let ow6_ = (irwrb - 1);
+            let lw6_ = w6_ld;
+            let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
             sgemm(
                 Trans::Transpose,
                 Trans::NoTranspose,
@@ -10624,17 +10589,9 @@ pub fn clalsd(
                 &w4_,
                 n,
                 zero,
-                &mut w6_,
+                &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                 n,
             )?;
-            mput_(
-                rwork,
-                (irwrb - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-                &w6_,
-                &w6_o,
-            );
         }
         j = (irwb - 1);
         {
@@ -10678,13 +10635,10 @@ pub fn clalsd(
                 (n).max(1),
                 (((rwork.len() as i32 - (irwib - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w6_ = mwin(
-                rwork,
-                (irwib - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-            );
-            let w6_o = w6_.clone();
+            let ow6_ = (irwib - 1);
+            let lw6_ = w6_ld;
+            let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
             sgemm(
                 Trans::Transpose,
                 Trans::NoTranspose,
@@ -10697,17 +10651,9 @@ pub fn clalsd(
                 &w4_,
                 n,
                 zero,
-                &mut w6_,
+                &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                 n,
             )?;
-            mput_(
-                rwork,
-                (irwib - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-                &w6_,
-                &w6_o,
-            );
         }
         jreal = (irwrb - 1);
         jimag = (irwib - 1);
@@ -11038,13 +10984,10 @@ pub fn clalsd(
                                 / (nsize).max(1))
                             .max(1),
                         );
-                        let mut w6_ = mwin(
-                            rwork,
-                            (irwrb - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (nrhs))),
-                        );
-                        let w6_o = w6_.clone();
+                        let ow6_ = (irwrb - 1);
+                        let lw6_ = w6_ld;
+                        let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
                         sgemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
@@ -11057,17 +11000,9 @@ pub fn clalsd(
                             &w4_,
                             nsize,
                             zero,
-                            &mut w6_,
+                            &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                             nsize,
                         )?;
-                        mput_(
-                            rwork,
-                            (irwrb - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (nrhs))),
-                            &w6_,
-                            &w6_o,
-                        );
                     }
                     j = (irwb - 1);
                     {
@@ -11113,13 +11048,10 @@ pub fn clalsd(
                                 / (nsize).max(1))
                             .max(1),
                         );
-                        let mut w6_ = mwin(
-                            rwork,
-                            (irwib - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (nrhs))),
-                        );
-                        let w6_o = w6_.clone();
+                        let ow6_ = (irwib - 1);
+                        let lw6_ = w6_ld;
+                        let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
                         sgemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
@@ -11132,17 +11064,9 @@ pub fn clalsd(
                             &w4_,
                             nsize,
                             zero,
-                            &mut w6_,
+                            &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                             nsize,
                         )?;
-                        mput_(
-                            rwork,
-                            (irwib - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (nrhs))),
-                            &w6_,
-                            &w6_o,
-                        );
                     }
                     jreal = (irwrb - 1);
                     jimag = (irwib - 1);
@@ -11800,13 +11724,10 @@ pub fn clalsd(
                             / (nsize).max(1))
                         .max(1),
                     );
-                    let mut w6_ = mwin(
-                        rwork,
-                        (irwrb - 1),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (nrhs))),
-                    );
-                    let w6_o = w6_.clone();
+                    let ow6_ = (irwrb - 1);
+                    let lw6_ = w6_ld;
+                    let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
                     sgemm(
                         Trans::Transpose,
                         Trans::NoTranspose,
@@ -11819,17 +11740,9 @@ pub fn clalsd(
                         &w4_,
                         nsize,
                         zero,
-                        &mut w6_,
+                        &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                         nsize,
                     )?;
-                    mput_(
-                        rwork,
-                        (irwrb - 1),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (nrhs))),
-                        &w6_,
-                        &w6_o,
-                    );
                 }
                 j = ((bxst - n) - 1);
                 jimag = (irwb - 1);
@@ -11877,13 +11790,10 @@ pub fn clalsd(
                             / (nsize).max(1))
                         .max(1),
                     );
-                    let mut w6_ = mwin(
-                        rwork,
-                        (irwib - 1),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (nrhs))),
-                    );
-                    let w6_o = w6_.clone();
+                    let ow6_ = (irwib - 1);
+                    let lw6_ = w6_ld;
+                    let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
                     sgemm(
                         Trans::Transpose,
                         Trans::NoTranspose,
@@ -11896,17 +11806,9 @@ pub fn clalsd(
                         &w4_,
                         nsize,
                         zero,
-                        &mut w6_,
+                        &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                         nsize,
                     )?;
-                    mput_(
-                        rwork,
-                        (irwib - 1),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (nrhs))),
-                        &w6_,
-                        &w6_o,
-                    );
                 }
                 jreal = (irwrb - 1);
                 jimag = (irwib - 1);
@@ -12574,13 +12476,10 @@ pub fn zlalsd(
                 (n).max(1),
                 (((rwork.len() as i32 - (irwrb - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w6_ = mwin(
-                rwork,
-                (irwrb - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-            );
-            let w6_o = w6_.clone();
+            let ow6_ = (irwrb - 1);
+            let lw6_ = w6_ld;
+            let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
             dgemm(
                 Trans::Transpose,
                 Trans::NoTranspose,
@@ -12593,17 +12492,9 @@ pub fn zlalsd(
                 &w4_,
                 n,
                 zero,
-                &mut w6_,
+                &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                 n,
             )?;
-            mput_(
-                rwork,
-                (irwrb - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-                &w6_,
-                &w6_o,
-            );
         }
         j = (irwb - 1);
         {
@@ -12647,13 +12538,10 @@ pub fn zlalsd(
                 (n).max(1),
                 (((rwork.len() as i32 - (irwib - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w6_ = mwin(
-                rwork,
-                (irwib - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-            );
-            let w6_o = w6_.clone();
+            let ow6_ = (irwib - 1);
+            let lw6_ = w6_ld;
+            let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
             dgemm(
                 Trans::Transpose,
                 Trans::NoTranspose,
@@ -12666,17 +12554,9 @@ pub fn zlalsd(
                 &w4_,
                 n,
                 zero,
-                &mut w6_,
+                &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                 n,
             )?;
-            mput_(
-                rwork,
-                (irwib - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-                &w6_,
-                &w6_o,
-            );
         }
         jreal = (irwrb - 1);
         jimag = (irwib - 1);
@@ -12816,13 +12696,10 @@ pub fn zlalsd(
                 (n).max(1),
                 (((rwork.len() as i32 - (irwrb - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w6_ = mwin(
-                rwork,
-                (irwrb - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-            );
-            let w6_o = w6_.clone();
+            let ow6_ = (irwrb - 1);
+            let lw6_ = w6_ld;
+            let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
             dgemm(
                 Trans::Transpose,
                 Trans::NoTranspose,
@@ -12835,17 +12712,9 @@ pub fn zlalsd(
                 &w4_,
                 n,
                 zero,
-                &mut w6_,
+                &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                 n,
             )?;
-            mput_(
-                rwork,
-                (irwrb - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-                &w6_,
-                &w6_o,
-            );
         }
         j = (irwb - 1);
         {
@@ -12889,13 +12758,10 @@ pub fn zlalsd(
                 (n).max(1),
                 (((rwork.len() as i32 - (irwib - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
             );
-            let mut w6_ = mwin(
-                rwork,
-                (irwib - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-            );
-            let w6_o = w6_.clone();
+            let ow6_ = (irwib - 1);
+            let lw6_ = w6_ld;
+            let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
             dgemm(
                 Trans::Transpose,
                 Trans::NoTranspose,
@@ -12908,17 +12774,9 @@ pub fn zlalsd(
                 &w4_,
                 n,
                 zero,
-                &mut w6_,
+                &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                 n,
             )?;
-            mput_(
-                rwork,
-                (irwib - 1),
-                w6_ld,
-                i32::min(w6_c, i32::max(1, (nrhs))),
-                &w6_,
-                &w6_o,
-            );
         }
         jreal = (irwrb - 1);
         jimag = (irwib - 1);
@@ -13249,13 +13107,10 @@ pub fn zlalsd(
                                 / (nsize).max(1))
                             .max(1),
                         );
-                        let mut w6_ = mwin(
-                            rwork,
-                            (irwrb - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (nrhs))),
-                        );
-                        let w6_o = w6_.clone();
+                        let ow6_ = (irwrb - 1);
+                        let lw6_ = w6_ld;
+                        let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
                         dgemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
@@ -13268,17 +13123,9 @@ pub fn zlalsd(
                             &w4_,
                             nsize,
                             zero,
-                            &mut w6_,
+                            &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                             nsize,
                         )?;
-                        mput_(
-                            rwork,
-                            (irwrb - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (nrhs))),
-                            &w6_,
-                            &w6_o,
-                        );
                     }
                     j = (irwb - 1);
                     {
@@ -13324,13 +13171,10 @@ pub fn zlalsd(
                                 / (nsize).max(1))
                             .max(1),
                         );
-                        let mut w6_ = mwin(
-                            rwork,
-                            (irwib - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (nrhs))),
-                        );
-                        let w6_o = w6_.clone();
+                        let ow6_ = (irwib - 1);
+                        let lw6_ = w6_ld;
+                        let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
                         dgemm(
                             Trans::Transpose,
                             Trans::NoTranspose,
@@ -13343,17 +13187,9 @@ pub fn zlalsd(
                             &w4_,
                             nsize,
                             zero,
-                            &mut w6_,
+                            &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                             nsize,
                         )?;
-                        mput_(
-                            rwork,
-                            (irwib - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (nrhs))),
-                            &w6_,
-                            &w6_o,
-                        );
                     }
                     jreal = (irwrb - 1);
                     jimag = (irwib - 1);
@@ -14011,13 +13847,10 @@ pub fn zlalsd(
                             / (nsize).max(1))
                         .max(1),
                     );
-                    let mut w6_ = mwin(
-                        rwork,
-                        (irwrb - 1),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (nrhs))),
-                    );
-                    let w6_o = w6_.clone();
+                    let ow6_ = (irwrb - 1);
+                    let lw6_ = w6_ld;
+                    let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
                     dgemm(
                         Trans::Transpose,
                         Trans::NoTranspose,
@@ -14030,17 +13863,9 @@ pub fn zlalsd(
                         &w4_,
                         nsize,
                         zero,
-                        &mut w6_,
+                        &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                         nsize,
                     )?;
-                    mput_(
-                        rwork,
-                        (irwrb - 1),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (nrhs))),
-                        &w6_,
-                        &w6_o,
-                    );
                 }
                 j = ((bxst - n) - 1);
                 jimag = (irwb - 1);
@@ -14088,13 +13913,10 @@ pub fn zlalsd(
                             / (nsize).max(1))
                         .max(1),
                     );
-                    let mut w6_ = mwin(
-                        rwork,
-                        (irwib - 1),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (nrhs))),
-                    );
-                    let w6_o = w6_.clone();
+                    let ow6_ = (irwib - 1);
+                    let lw6_ = w6_ld;
+                    let cw6_ = i32::min(w6_c, i32::max(1, (nrhs)));
+
                     dgemm(
                         Trans::Transpose,
                         Trans::NoTranspose,
@@ -14107,17 +13929,9 @@ pub fn zlalsd(
                         &w4_,
                         nsize,
                         zero,
-                        &mut w6_,
+                        &mut mwview(rwork.get_data_mut(), ow6_, lw6_, cw6_),
                         nsize,
                     )?;
-                    mput_(
-                        rwork,
-                        (irwib - 1),
-                        w6_ld,
-                        i32::min(w6_c, i32::max(1, (nrhs))),
-                        &w6_,
-                        &w6_o,
-                    );
                 }
                 jreal = (irwrb - 1);
                 jimag = (irwib - 1);

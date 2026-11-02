@@ -46,7 +46,13 @@ use crate::lapy3::{dlapy3, slapy3};
 macro_rules! larfgp_real {
     ($(#[$doc:meta])* $name:ident, $t:ty, $lamch:ident, $nrm2:ident, $lapy2:ident, $scal:ident) => {
         $(#[$doc])*
-        pub fn $name(n: i32, alpha: &mut $t, x: &mut FortranArray<$t>, incx: i32, tau: &mut $t) {
+        pub fn $name(n: i32,
+    alpha: &mut $t,
+    x: &mut impl AsMatMut<$t>,
+    incx: i32,
+    tau: &mut $t,
+) {
+    let x = &mut x.as_mat_mut();
             let (zero, one, two) = (0.0 as $t, 1.0 as $t, 2.0 as $t);
             if n <= 0 {
                 *tau = zero;
@@ -54,7 +60,7 @@ macro_rules! larfgp_real {
             }
             let eps = $lamch(MachineParam::Precision);
             let mut xnorm = $nrm2(n - 1, x, incx);
-            let zero_x = |x: &mut FortranArray<$t>| {
+            let zero_x = |x: &mut MatMut<'_, $t>| {
                 for j in 0..(n - 1) {
                     x.get_data_mut()[(j * incx) as usize] = zero;
                 }
@@ -141,9 +147,13 @@ macro_rules! larfgp_complex {
     ($(#[$doc:meta])* $name:ident, $r:ty, $lamch:ident, $nrm2:ident, $lapy2:ident, $lapy3:ident, $rscal:ident,
      $cscal:ident, $ladiv:ident) => {
         $(#[$doc])*
-        pub fn $name(
-            n: i32, alpha: &mut Complex<$r>, x: &mut FortranArray<Complex<$r>>, incx: i32, tau: &mut Complex<$r>,
-        ) {
+        pub fn $name(n: i32,
+    alpha: &mut Complex<$r>,
+    x: &mut impl AsMatMut<Complex<$r>>,
+    incx: i32,
+    tau: &mut Complex<$r>,
+) {
+    let x = &mut x.as_mat_mut();
             let (zero, one, two) = (0.0 as $r, 1.0 as $r, 2.0 as $r);
             let czero = Complex::new(zero, zero);
             if n <= 0 {
@@ -154,7 +164,7 @@ macro_rules! larfgp_complex {
             let mut xnorm = $nrm2(n - 1, x, incx);
             let mut alphr = alpha.re;
             let mut alphi = alpha.im;
-            let zero_x = |x: &mut FortranArray<Complex<$r>>| {
+            let zero_x = |x: &mut MatMut<'_, Complex<$r>>| {
                 for j in 0..(n - 1) {
                     x.get_data_mut()[(j * incx) as usize] = czero;
                 }

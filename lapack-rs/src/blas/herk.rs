@@ -49,12 +49,14 @@ pub fn cherk(
     n: i32,
     k: i32,
     alpha: f32,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
     beta: f32,
-    c: &mut FortranArray<num_core::complex::Complex<f32>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let c = &mut c.as_mat_mut();
     if trans == Trans::Transpose {
         return Err(LapackError::invalid_argument(
             2,
@@ -86,12 +88,14 @@ pub fn zherk(
     n: i32,
     k: i32,
     alpha: f64,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
     beta: f64,
-    c: &mut FortranArray<num_core::complex::Complex<f64>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let c = &mut c.as_mat_mut();
     if trans == Trans::Transpose {
         return Err(LapackError::invalid_argument(
             2,

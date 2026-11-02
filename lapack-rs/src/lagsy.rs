@@ -1376,27 +1376,9 @@ pub fn clagsy(
                 }
             }
             {
-                let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(
-                    a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    i32::min(
-                        w2_n,
-                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w2_o = w2_.clone();
-                clacgv((((n - k) - i) + 1), &mut w2_, 1);
-                vput_(
-                    a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    i32::min(
-                        w2_n,
-                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+
+                clacgv((((n - k) - i) + 1), &mut wview(a.get_data_mut(), ow2_), 1);
             }
             {
                 let w2_ld = (lda).max(1);
@@ -1433,27 +1415,9 @@ pub fn clagsy(
                 }
             }
             {
-                let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(
-                    a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    i32::min(
-                        w2_n,
-                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w2_o = w2_.clone();
-                clacgv((((n - k) - i) + 1), &mut w2_, 1);
-                vput_(
-                    a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    i32::min(
-                        w2_n,
-                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+
+                clacgv((((n - k) - i) + 1), &mut wview(a.get_data_mut(), ow2_), 1);
             }
             alpha = neg(((T::new(lit(0.5), lit(0.0)) * tau) * {
                 let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
@@ -1840,27 +1804,9 @@ pub fn zlagsy(
                 }
             }
             {
-                let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(
-                    a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    i32::min(
-                        w2_n,
-                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w2_o = w2_.clone();
-                zlacgv((((n - k) - i) + 1), &mut w2_, 1);
-                vput_(
-                    a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    i32::min(
-                        w2_n,
-                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+
+                zlacgv((((n - k) - i) + 1), &mut wview(a.get_data_mut(), ow2_), 1);
             }
             {
                 let w2_ld = (lda).max(1);
@@ -1897,27 +1843,9 @@ pub fn zlagsy(
                 }
             }
             {
-                let w2_n = (1 + (((((n - k) - i) + 1) - 1) * i32::abs((1)))).max(1);
-                let mut w2_ = vwin(
-                    a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    i32::min(
-                        w2_n,
-                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let w2_o = w2_.clone();
-                zlacgv((((n - k) - i) + 1), &mut w2_, 1);
-                vput_(
-                    a,
-                    ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32)),
-                    i32::min(
-                        w2_n,
-                        i32::max(1, 1 + ((((n - k) - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));
+
+                zlacgv((((n - k) - i) + 1), &mut wview(a.get_data_mut(), ow2_), 1);
             }
             alpha = neg(((T::new(lit(0.5), lit(0.0)) * tau) * {
                 let ow2_ = ((k + i) - 1 + (i - 1) * (a.get_shape()[0] as i32));

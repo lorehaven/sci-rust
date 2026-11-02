@@ -50,12 +50,14 @@ pub fn ssyrk(
     n: i32,
     k: i32,
     alpha: f32,
-    a: &FortranArray<f32>,
+    a: &impl AsMat<f32>,
     lda: i32,
     beta: f32,
-    c: &mut FortranArray<f32>,
+    c: &mut impl AsMatMut<f32>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let c = &mut c.as_mat_mut();
     syrk(
         trans == Trans::NoTranspose,
         uplo == Uplo::Upper,
@@ -81,12 +83,14 @@ pub fn dsyrk(
     n: i32,
     k: i32,
     alpha: f64,
-    a: &FortranArray<f64>,
+    a: &impl AsMat<f64>,
     lda: i32,
     beta: f64,
-    c: &mut FortranArray<f64>,
+    c: &mut impl AsMatMut<f64>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let c = &mut c.as_mat_mut();
     syrk(
         trans == Trans::NoTranspose,
         uplo == Uplo::Upper,
@@ -113,12 +117,14 @@ pub fn csyrk(
     n: i32,
     k: i32,
     alpha: num_core::complex::Complex<f32>,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
     beta: num_core::complex::Complex<f32>,
-    c: &mut FortranArray<num_core::complex::Complex<f32>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let c = &mut c.as_mat_mut();
     if trans == Trans::ConjugateTranspose {
         return Err(LapackError::invalid_argument(
             2,
@@ -151,12 +157,14 @@ pub fn zsyrk(
     n: i32,
     k: i32,
     alpha: num_core::complex::Complex<f64>,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
     beta: num_core::complex::Complex<f64>,
-    c: &mut FortranArray<num_core::complex::Complex<f64>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let c = &mut c.as_mat_mut();
     if trans == Trans::ConjugateTranspose {
         return Err(LapackError::invalid_argument(
             2,

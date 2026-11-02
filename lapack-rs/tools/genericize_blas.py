@@ -29,7 +29,7 @@ def fn_body(text, i):
 
 def process(text):
     out, pos, n = [], 0, 0
-    for m in re.finditer(r"(?:pub(?:\(crate\))? )?fn (\w+)(<[^()]*?>)?\s*\(", text):
+    for m in re.finditer(r"(?:pub(?:\(crate\))? )?fn ([$]?\w+)(<[^()]*?>)?\s*\(", text):
         if m.start() < pos or (ONLY and not re.fullmatch(ONLY, m.group(1))):
             continue
         args, aend = call_args(text, m.end() - 1)

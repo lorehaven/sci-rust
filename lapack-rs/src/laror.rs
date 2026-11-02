@@ -831,21 +831,9 @@ pub fn claror(
             if ((itype >= 2) && (itype <= 4)) {
                 if (itype == 4) {
                     {
-                        let w2_n = (1 + (((ixfrm) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            x,
-                            (kbeg - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        clacgv(ixfrm, &mut w2_, 1);
-                        vput_(
-                            x,
-                            (kbeg - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = (kbeg - 1);
+
+                        clacgv(ixfrm, &mut wview(x.get_data_mut(), ow2_), 1);
                     }
                 }
                 laror_reflect(
@@ -1094,21 +1082,9 @@ pub fn zlaror(
             if ((itype >= 2) && (itype <= 4)) {
                 if (itype == 4) {
                     {
-                        let w2_n = (1 + (((ixfrm) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            x,
-                            (kbeg - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        zlacgv(ixfrm, &mut w2_, 1);
-                        vput_(
-                            x,
-                            (kbeg - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = (kbeg - 1);
+
+                        zlacgv(ixfrm, &mut wview(x.get_data_mut(), ow2_), 1);
                     }
                 }
                 laror_reflect(

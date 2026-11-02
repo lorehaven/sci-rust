@@ -259,12 +259,21 @@ pub fn sla_gerfsx_extended(
                         }
                         if (y_prec_state == 0) {
                             {
-                                let w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                );
-                                sgemv(trans, n, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                sgemv(
+                                    trans,
+                                    n,
+                                    n,
+                                    -(one),
+                                    a,
+                                    lda,
+                                    &rview(y.get_data(), ow2_),
+                                    1,
+                                    one,
+                                    res,
+                                    1,
+                                )?;
                             }
                         } else if (y_prec_state == 1) {
                             {
@@ -481,12 +490,21 @@ pub fn sla_gerfsx_extended(
                 scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
-                let w2_ = vwin(
-                    y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                    y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                );
-                sgemv(trans, n, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
+                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                sgemv(
+                    trans,
+                    n,
+                    n,
+                    -(one),
+                    a,
+                    lda,
+                    &rview(y.get_data(), ow2_),
+                    1,
+                    one,
+                    res,
+                    1,
+                )?;
             }
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -699,12 +717,21 @@ pub fn dla_gerfsx_extended(
                         }
                         if (y_prec_state == 0) {
                             {
-                                let w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                );
-                                dgemv(trans, n, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                dgemv(
+                                    trans,
+                                    n,
+                                    n,
+                                    -(one),
+                                    a,
+                                    lda,
+                                    &rview(y.get_data(), ow2_),
+                                    1,
+                                    one,
+                                    res,
+                                    1,
+                                )?;
                             }
                         } else if (y_prec_state == 1) {
                             {
@@ -921,12 +948,21 @@ pub fn dla_gerfsx_extended(
                 dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
-                let w2_ = vwin(
-                    y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                    y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                );
-                dgemv(trans, n, n, -(one), a, lda, &w2_, 1, one, res, 1)?;
+                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                dgemv(
+                    trans,
+                    n,
+                    n,
+                    -(one),
+                    a,
+                    lda,
+                    &rview(y.get_data(), ow2_),
+                    1,
+                    one,
+                    res,
+                    1,
+                )?;
             }
             {
                 let (lo_, hi_, st_): (i32, i32, i32) = (1, n, 1);
@@ -1141,11 +1177,8 @@ pub fn cla_gerfsx_extended(
                         }
                         if (y_prec_state == 0) {
                             {
-                                let w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                );
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
                                 cgemv(
                                     trans,
                                     n,
@@ -1153,7 +1186,7 @@ pub fn cla_gerfsx_extended(
                                     T::new(-(one), zero),
                                     a,
                                     lda,
-                                    &w2_,
+                                    &rview(y.get_data(), ow2_),
                                     1,
                                     T::new(one, zero),
                                     res,
@@ -1382,11 +1415,8 @@ pub fn cla_gerfsx_extended(
                 ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
-                let w2_ = vwin(
-                    y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                    y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                );
+                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
                 cgemv(
                     trans,
                     n,
@@ -1394,7 +1424,7 @@ pub fn cla_gerfsx_extended(
                     T::new(-(one), zero),
                     a,
                     lda,
-                    &w2_,
+                    &rview(y.get_data(), ow2_),
                     1,
                     T::new(one, zero),
                     res,
@@ -1614,11 +1644,8 @@ pub fn zla_gerfsx_extended(
                         }
                         if (y_prec_state == 0) {
                             {
-                                let w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                );
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
                                 zgemv(
                                     trans,
                                     n,
@@ -1626,7 +1653,7 @@ pub fn zla_gerfsx_extended(
                                     T::new(-(one), zero),
                                     a,
                                     lda,
-                                    &w2_,
+                                    &rview(y.get_data(), ow2_),
                                     1,
                                     T::new(one, zero),
                                     res,
@@ -1855,11 +1882,8 @@ pub fn zla_gerfsx_extended(
                 zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
-                let w2_ = vwin(
-                    y,
-                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                    y.len() as i32 - (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                );
+                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
                 zgemv(
                     trans,
                     n,
@@ -1867,7 +1891,7 @@ pub fn zla_gerfsx_extended(
                     T::new(-(one), zero),
                     a,
                     lda,
-                    &w2_,
+                    &rview(y.get_data(), ow2_),
                     1,
                     T::new(one, zero),
                     res,

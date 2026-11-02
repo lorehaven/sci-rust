@@ -50,12 +50,12 @@ pub fn ssymm(
     m: i32,
     n: i32,
     alpha: f32,
-    a: &FortranArray<f32>,
+    a: &impl AsMat<f32>,
     lda: i32,
-    b: &FortranArray<f32>,
+    b: &impl AsMat<f32>,
     ldb: i32,
     beta: f32,
-    c: &mut FortranArray<f32>,
+    c: &mut impl AsMatMut<f32>,
     ldc: i32,
 ) -> Result<()> {
     symm(false, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -73,12 +73,12 @@ pub fn dsymm(
     m: i32,
     n: i32,
     alpha: f64,
-    a: &FortranArray<f64>,
+    a: &impl AsMat<f64>,
     lda: i32,
-    b: &FortranArray<f64>,
+    b: &impl AsMat<f64>,
     ldb: i32,
     beta: f64,
-    c: &mut FortranArray<f64>,
+    c: &mut impl AsMatMut<f64>,
     ldc: i32,
 ) -> Result<()> {
     symm(false, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -96,12 +96,12 @@ pub fn csymm(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f32>,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &FortranArray<num_core::complex::Complex<f32>>,
+    b: &impl AsMat<num_core::complex::Complex<f32>>,
     ldb: i32,
     beta: num_core::complex::Complex<f32>,
-    c: &mut FortranArray<num_core::complex::Complex<f32>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
     symm(false, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -119,12 +119,12 @@ pub fn zsymm(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f64>,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &FortranArray<num_core::complex::Complex<f64>>,
+    b: &impl AsMat<num_core::complex::Complex<f64>>,
     ldb: i32,
     beta: num_core::complex::Complex<f64>,
-    c: &mut FortranArray<num_core::complex::Complex<f64>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
     symm(false, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -142,12 +142,12 @@ pub fn chemm(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f32>,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &FortranArray<num_core::complex::Complex<f32>>,
+    b: &impl AsMat<num_core::complex::Complex<f32>>,
     ldb: i32,
     beta: num_core::complex::Complex<f32>,
-    c: &mut FortranArray<num_core::complex::Complex<f32>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
     symm(true, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -165,12 +165,12 @@ pub fn zhemm(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f64>,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &FortranArray<num_core::complex::Complex<f64>>,
+    b: &impl AsMat<num_core::complex::Complex<f64>>,
     ldb: i32,
     beta: num_core::complex::Complex<f64>,
-    c: &mut FortranArray<num_core::complex::Complex<f64>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
     symm(true, side, uplo, m, n, alpha, a, lda, b, ldb, beta, c, ldc)
@@ -231,14 +231,17 @@ pub(crate) fn symm<N: Number + Scalar>(
     m: i32,
     n: i32,
     alpha: N,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
-    b: &FortranArray<N>,
+    b: &impl AsMat<N>,
     ldb: i32,
     beta: N,
-    c: &mut FortranArray<N>,
+    c: &mut impl AsMatMut<N>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let c = &mut c.as_mat_mut();
     let lside = side == Side::Left;
     let upper = uplo == Uplo::Upper;
     let nrowa = if lside { m } else { n };
@@ -301,7 +304,7 @@ pub(crate) fn symm<N: Number + Scalar>(
         // descending and accumulates from rows below, matching the reference so
         // each C(i,j) is still holding its original value when beta-scaled.
         let (mu, nu) = (m.unsigned_abs() as usize, n.unsigned_abs() as usize);
-        let (lda_s, ldb_s, ldc_s) = (a.get_shape()[0], b.get_shape()[0], c.get_shape()[0]);
+        let (lda_s, ldb_s, ldc_s) = (a.ld(), b.ld(), c.ld());
         let a_data = a.get_data();
         let b_data = b.get_data();
         let c_data = c.get_data_mut();
@@ -337,11 +340,7 @@ pub(crate) fn symm<N: Number + Scalar>(
     } else {
         // Form C := alpha*B*A + beta*C. Whole columns of C and B are updated
         // element-wise.
-        let (mu, ldb_s, ldc_s) = (
-            m.unsigned_abs() as usize,
-            b.get_shape()[0],
-            c.get_shape()[0],
-        );
+        let (mu, ldb_s, ldc_s) = (m.unsigned_abs() as usize, b.ld(), c.ld());
         for j in 1..=n {
             let ju = (j - 1).unsigned_abs() as usize;
             let temp1 = alpha * diag(a[(j, j)]);

@@ -68,7 +68,9 @@ use crate::blas::nrm2::{dnrm2, snrm2};
 use crate::blas::scal::{dscal, sscal};
 use crate::blas::swap::{dswap, sswap};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, rview, sput_, swin, vput_, vwin, wview};
+use crate::helpers::win::{
+    mput_, mwin, orm_query, rview, split_windows, sput_, swin, vput_, vwin, wview,
+};
 use crate::ilaenv::ilaenv;
 use crate::lamch::MachineParam;
 use crate::lamch::{dlamch, slamch};
@@ -4911,53 +4913,27 @@ pub fn slarrv_tgk(
                                                                         r_
                                                                     });
                                                                     {
-                                                                        let w2_ = vwin(z, (ibegin - 1 + (q - 1) * (z.get_shape()[0] as i32)), i32::min(i32::min(z.len() as i32 - (ibegin - 1 + (q - 1) * (z.get_shape()[0] as i32)), cap_), i32::max(1, 1+((in_)-1)*i32::abs((1)))));
-                                                                        let w4_n = (1
-                                                                            + (((in_) - 1)
-                                                                                * i32::abs((1))))
-                                                                        .max(1);
-                                                                        let mut w4_ = vwin(
-                                                                            z,
-                                                                            (ibegin - 1
-                                                                                + (p - 1)
-                                                                                    * (z.get_shape()
-                                                                                        [0]
-                                                                                        as i32)),
-                                                                            i32::min(
-                                                                                w4_n,
-                                                                                i32::max(
-                                                                                    1,
-                                                                                    1 + ((in_) - 1)
-                                                                                        * i32::abs(
-                                                                                            (1),
-                                                                                        ),
-                                                                                ),
-                                                                            ),
-                                                                        );
-                                                                        let w4_o = w4_.clone();
+                                                                        let ow2_ = (ibegin - 1
+                                                                            + (q - 1)
+                                                                                * (z.get_shape()[0]
+                                                                                    as i32));
+                                                                        let ow4_ = (ibegin - 1
+                                                                            + (p - 1)
+                                                                                * (z.get_shape()[0]
+                                                                                    as i32));
+                                                                        let [pw2_, pw4_] =
+                                                                            split_windows(
+                                                                                z.get_data_mut(),
+                                                                                [ow2_, ow4_],
+                                                                            );
+
                                                                         saxpy(
-                                                                            in_, tmp, &w2_, 1,
-                                                                            &mut w4_, 1,
-                                                                        );
-                                                                        vput_(
-                                                                            z,
-                                                                            (ibegin - 1
-                                                                                + (p - 1)
-                                                                                    * (z.get_shape()
-                                                                                        [0]
-                                                                                        as i32)),
-                                                                            i32::min(
-                                                                                w4_n,
-                                                                                i32::max(
-                                                                                    1,
-                                                                                    1 + ((in_) - 1)
-                                                                                        * i32::abs(
-                                                                                            (1),
-                                                                                        ),
-                                                                                ),
-                                                                            ),
-                                                                            &w4_,
-                                                                            &w4_o,
+                                                                            in_,
+                                                                            tmp,
+                                                                            &rview(&*pw2_, 0),
+                                                                            1,
+                                                                            &mut wview(pw4_, 0),
+                                                                            1,
                                                                         );
                                                                     }
 
@@ -6304,53 +6280,27 @@ pub fn dlarrv_tgk(
                                                                         r_
                                                                     });
                                                                     {
-                                                                        let w2_ = vwin(z, (ibegin - 1 + (q - 1) * (z.get_shape()[0] as i32)), i32::min(i32::min(z.len() as i32 - (ibegin - 1 + (q - 1) * (z.get_shape()[0] as i32)), cap_), i32::max(1, 1+((in_)-1)*i32::abs((1)))));
-                                                                        let w4_n = (1
-                                                                            + (((in_) - 1)
-                                                                                * i32::abs((1))))
-                                                                        .max(1);
-                                                                        let mut w4_ = vwin(
-                                                                            z,
-                                                                            (ibegin - 1
-                                                                                + (p - 1)
-                                                                                    * (z.get_shape()
-                                                                                        [0]
-                                                                                        as i32)),
-                                                                            i32::min(
-                                                                                w4_n,
-                                                                                i32::max(
-                                                                                    1,
-                                                                                    1 + ((in_) - 1)
-                                                                                        * i32::abs(
-                                                                                            (1),
-                                                                                        ),
-                                                                                ),
-                                                                            ),
-                                                                        );
-                                                                        let w4_o = w4_.clone();
+                                                                        let ow2_ = (ibegin - 1
+                                                                            + (q - 1)
+                                                                                * (z.get_shape()[0]
+                                                                                    as i32));
+                                                                        let ow4_ = (ibegin - 1
+                                                                            + (p - 1)
+                                                                                * (z.get_shape()[0]
+                                                                                    as i32));
+                                                                        let [pw2_, pw4_] =
+                                                                            split_windows(
+                                                                                z.get_data_mut(),
+                                                                                [ow2_, ow4_],
+                                                                            );
+
                                                                         daxpy(
-                                                                            in_, tmp, &w2_, 1,
-                                                                            &mut w4_, 1,
-                                                                        );
-                                                                        vput_(
-                                                                            z,
-                                                                            (ibegin - 1
-                                                                                + (p - 1)
-                                                                                    * (z.get_shape()
-                                                                                        [0]
-                                                                                        as i32)),
-                                                                            i32::min(
-                                                                                w4_n,
-                                                                                i32::max(
-                                                                                    1,
-                                                                                    1 + ((in_) - 1)
-                                                                                        * i32::abs(
-                                                                                            (1),
-                                                                                        ),
-                                                                                ),
-                                                                            ),
-                                                                            &w4_,
-                                                                            &w4_o,
+                                                                            in_,
+                                                                            tmp,
+                                                                            &rview(&*pw2_, 0),
+                                                                            1,
+                                                                            &mut wview(pw4_, 0),
+                                                                            1,
                                                                         );
                                                                     }
 
@@ -6822,35 +6772,11 @@ pub fn sbsort(
                 s[i] = p;
                 if wantz {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            u,
-                            (1 - 1 + (i - 1) * (u.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(
-                            u,
-                            (1 - 1 + (k - 1) * (u.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w4_o = w4_.clone();
-                        sswap(n, &mut w2_, 1, &mut w4_, 1);
-                        vput_(
-                            u,
-                            (1 - 1 + (i - 1) * (u.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            u,
-                            (1 - 1 + (k - 1) * (u.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w4_,
-                            &w4_o,
-                        );
+                        let ow2_ = (1 - 1 + (i - 1) * (u.get_shape()[0] as i32));
+                        let ow4_ = (1 - 1 + (k - 1) * (u.get_shape()[0] as i32));
+                        let [pw2_, pw4_] = split_windows(u.get_data_mut(), [ow2_, ow4_]);
+
+                        sswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
                         let w2_n = (1 + (((n) - 1) * i32::abs((ldvt)))).max(1);
@@ -6950,35 +6876,11 @@ pub fn dbsort(
                 s[i] = p;
                 if wantz {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            u,
-                            (1 - 1 + (i - 1) * (u.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(
-                            u,
-                            (1 - 1 + (k - 1) * (u.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w4_o = w4_.clone();
-                        dswap(n, &mut w2_, 1, &mut w4_, 1);
-                        vput_(
-                            u,
-                            (1 - 1 + (i - 1) * (u.get_shape()[0] as i32)),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            u,
-                            (1 - 1 + (k - 1) * (u.get_shape()[0] as i32)),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w4_,
-                            &w4_o,
-                        );
+                        let ow2_ = (1 - 1 + (i - 1) * (u.get_shape()[0] as i32));
+                        let ow4_ = (1 - 1 + (k - 1) * (u.get_shape()[0] as i32));
+                        let [pw2_, pw4_] = split_windows(u.get_data_mut(), [ow2_, ow4_]);
+
+                        dswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
                         let w2_n = (1 + (((n) - 1) * i32::abs((ldvt)))).max(1);
@@ -10110,96 +10012,30 @@ pub fn sbdsvdmr3_work_size(
             }
         }
         {
-            let w2_ = vwin(
-                work,
-                (idcopy - 1),
-                i32::min(
-                    work.len() as i32 - (idcopy - 1),
-                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                ),
-            );
-            let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-            let mut w4_ = vwin(
-                work,
-                (isfull - 1),
-                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-            );
-            let w4_o = w4_.clone();
-            scopy(n, &w2_, 1, &mut w4_, 1);
-            vput_(
-                work,
-                (isfull - 1),
-                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                &w4_,
-                &w4_o,
-            );
+            let ow2_ = (idcopy - 1);
+            let ow4_ = (isfull - 1);
+            let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+            scopy(n, &rview(&*pw2_, 0), 1, &mut wview(pw4_, 0), 1);
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (n / 2), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        work,
-                        (((isfull + i) - 1) - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                    let mut w4_ = vwin(
-                        work,
-                        (((isfull + n) - i) - 1),
-                        i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                    );
-                    let w4_o = w4_.clone();
-                    sswap(1, &mut w2_, 1, &mut w4_, 1);
-                    vput_(
-                        work,
-                        (((isfull + i) - 1) - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
-                    vput_(
-                        work,
-                        (((isfull + n) - i) - 1),
-                        i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                        &w4_,
-                        &w4_o,
-                    );
+                    let ow2_ = (((isfull + i) - 1) - 1);
+                    let ow4_ = (((isfull + n) - i) - 1);
+                    let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+                    sswap(1, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                 }
                 if wantz {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            work,
-                            ((iufull + ((i - 1) * n)) - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(
-                            work,
-                            ((iufull + ((n - i) * n)) - 1),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w4_o = w4_.clone();
-                        sswap(n, &mut w2_, 1, &mut w4_, 1);
-                        vput_(
-                            work,
-                            ((iufull + ((i - 1) * n)) - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            work,
-                            ((iufull + ((n - i) * n)) - 1),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w4_,
-                            &w4_o,
-                        );
+                        let ow2_ = ((iufull + ((i - 1) * n)) - 1);
+                        let ow4_ = ((iufull + ((n - i) * n)) - 1);
+                        let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+                        sswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
                         let w2_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
@@ -10821,96 +10657,30 @@ pub fn sbdsvdmr3(
             }
         }
         {
-            let w2_ = vwin(
-                work,
-                (idcopy - 1),
-                i32::min(
-                    work.len() as i32 - (idcopy - 1),
-                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                ),
-            );
-            let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-            let mut w4_ = vwin(
-                work,
-                (isfull - 1),
-                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-            );
-            let w4_o = w4_.clone();
-            scopy(n, &w2_, 1, &mut w4_, 1);
-            vput_(
-                work,
-                (isfull - 1),
-                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                &w4_,
-                &w4_o,
-            );
+            let ow2_ = (idcopy - 1);
+            let ow4_ = (isfull - 1);
+            let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+            scopy(n, &rview(&*pw2_, 0), 1, &mut wview(pw4_, 0), 1);
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (n / 2), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        work,
-                        (((isfull + i) - 1) - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                    let mut w4_ = vwin(
-                        work,
-                        (((isfull + n) - i) - 1),
-                        i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                    );
-                    let w4_o = w4_.clone();
-                    sswap(1, &mut w2_, 1, &mut w4_, 1);
-                    vput_(
-                        work,
-                        (((isfull + i) - 1) - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
-                    vput_(
-                        work,
-                        (((isfull + n) - i) - 1),
-                        i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                        &w4_,
-                        &w4_o,
-                    );
+                    let ow2_ = (((isfull + i) - 1) - 1);
+                    let ow4_ = (((isfull + n) - i) - 1);
+                    let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+                    sswap(1, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                 }
                 if wantz {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            work,
-                            ((iufull + ((i - 1) * n)) - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(
-                            work,
-                            ((iufull + ((n - i) * n)) - 1),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w4_o = w4_.clone();
-                        sswap(n, &mut w2_, 1, &mut w4_, 1);
-                        vput_(
-                            work,
-                            ((iufull + ((i - 1) * n)) - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            work,
-                            ((iufull + ((n - i) * n)) - 1),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w4_,
-                            &w4_o,
-                        );
+                        let ow2_ = ((iufull + ((i - 1) * n)) - 1);
+                        let ow4_ = ((iufull + ((n - i) * n)) - 1);
+                        let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+                        sswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
                         let w2_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
@@ -11531,96 +11301,30 @@ pub fn dbdsvdmr3_work_size(
             }
         }
         {
-            let w2_ = vwin(
-                work,
-                (idcopy - 1),
-                i32::min(
-                    work.len() as i32 - (idcopy - 1),
-                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                ),
-            );
-            let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-            let mut w4_ = vwin(
-                work,
-                (isfull - 1),
-                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-            );
-            let w4_o = w4_.clone();
-            dcopy(n, &w2_, 1, &mut w4_, 1);
-            vput_(
-                work,
-                (isfull - 1),
-                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                &w4_,
-                &w4_o,
-            );
+            let ow2_ = (idcopy - 1);
+            let ow4_ = (isfull - 1);
+            let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+            dcopy(n, &rview(&*pw2_, 0), 1, &mut wview(pw4_, 0), 1);
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (n / 2), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        work,
-                        (((isfull + i) - 1) - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                    let mut w4_ = vwin(
-                        work,
-                        (((isfull + n) - i) - 1),
-                        i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                    );
-                    let w4_o = w4_.clone();
-                    dswap(1, &mut w2_, 1, &mut w4_, 1);
-                    vput_(
-                        work,
-                        (((isfull + i) - 1) - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
-                    vput_(
-                        work,
-                        (((isfull + n) - i) - 1),
-                        i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                        &w4_,
-                        &w4_o,
-                    );
+                    let ow2_ = (((isfull + i) - 1) - 1);
+                    let ow4_ = (((isfull + n) - i) - 1);
+                    let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+                    dswap(1, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                 }
                 if wantz {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            work,
-                            ((iufull + ((i - 1) * n)) - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(
-                            work,
-                            ((iufull + ((n - i) * n)) - 1),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w4_o = w4_.clone();
-                        dswap(n, &mut w2_, 1, &mut w4_, 1);
-                        vput_(
-                            work,
-                            ((iufull + ((i - 1) * n)) - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            work,
-                            ((iufull + ((n - i) * n)) - 1),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w4_,
-                            &w4_o,
-                        );
+                        let ow2_ = ((iufull + ((i - 1) * n)) - 1);
+                        let ow4_ = ((iufull + ((n - i) * n)) - 1);
+                        let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+                        dswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
                         let w2_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);
@@ -12239,96 +11943,30 @@ pub fn dbdsvdmr3(
             }
         }
         {
-            let w2_ = vwin(
-                work,
-                (idcopy - 1),
-                i32::min(
-                    work.len() as i32 - (idcopy - 1),
-                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                ),
-            );
-            let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-            let mut w4_ = vwin(
-                work,
-                (isfull - 1),
-                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-            );
-            let w4_o = w4_.clone();
-            dcopy(n, &w2_, 1, &mut w4_, 1);
-            vput_(
-                work,
-                (isfull - 1),
-                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                &w4_,
-                &w4_o,
-            );
+            let ow2_ = (idcopy - 1);
+            let ow4_ = (isfull - 1);
+            let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+            dcopy(n, &rview(&*pw2_, 0), 1, &mut wview(pw4_, 0), 1);
         }
         {
             let (lo_, hi_, st_): (i32, i32, i32) = (1, (n / 2), 1);
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        work,
-                        (((isfull + i) - 1) - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    let w4_n = (1 + (((1) - 1) * i32::abs((1)))).max(1);
-                    let mut w4_ = vwin(
-                        work,
-                        (((isfull + n) - i) - 1),
-                        i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                    );
-                    let w4_o = w4_.clone();
-                    dswap(1, &mut w2_, 1, &mut w4_, 1);
-                    vput_(
-                        work,
-                        (((isfull + i) - 1) - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
-                    vput_(
-                        work,
-                        (((isfull + n) - i) - 1),
-                        i32::min(w4_n, i32::max(1, 1 + ((1) - 1) * i32::abs((1)))),
-                        &w4_,
-                        &w4_o,
-                    );
+                    let ow2_ = (((isfull + i) - 1) - 1);
+                    let ow4_ = (((isfull + n) - i) - 1);
+                    let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+                    dswap(1, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                 }
                 if wantz {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            work,
-                            ((iufull + ((i - 1) * n)) - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w4_ = vwin(
-                            work,
-                            ((iufull + ((n - i) * n)) - 1),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w4_o = w4_.clone();
-                        dswap(n, &mut w2_, 1, &mut w4_, 1);
-                        vput_(
-                            work,
-                            ((iufull + ((i - 1) * n)) - 1),
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(
-                            work,
-                            ((iufull + ((n - i) * n)) - 1),
-                            i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w4_,
-                            &w4_o,
-                        );
+                        let ow2_ = ((iufull + ((i - 1) * n)) - 1);
+                        let ow4_ = ((iufull + ((n - i) * n)) - 1);
+                        let [pw2_, pw4_] = split_windows(work.get_data_mut(), [ow2_, ow4_]);
+
+                        dswap(n, &mut wview(pw2_, 0), 1, &mut wview(pw4_, 0), 1);
                     }
                     {
                         let w2_n = (1 + (((n) - 1) * i32::abs((n)))).max(1);

@@ -43,14 +43,17 @@ pub fn ssyr2k(
     n: i32,
     k: i32,
     alpha: f32,
-    a: &FortranArray<f32>,
+    a: &impl AsMat<f32>,
     lda: i32,
-    b: &FortranArray<f32>,
+    b: &impl AsMat<f32>,
     ldb: i32,
     beta: f32,
-    c: &mut FortranArray<f32>,
+    c: &mut impl AsMatMut<f32>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let c = &mut c.as_mat_mut();
     syr2k(
         trans == Trans::NoTranspose,
         uplo == Uplo::Upper,
@@ -78,14 +81,17 @@ pub fn dsyr2k(
     n: i32,
     k: i32,
     alpha: f64,
-    a: &FortranArray<f64>,
+    a: &impl AsMat<f64>,
     lda: i32,
-    b: &FortranArray<f64>,
+    b: &impl AsMat<f64>,
     ldb: i32,
     beta: f64,
-    c: &mut FortranArray<f64>,
+    c: &mut impl AsMatMut<f64>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let c = &mut c.as_mat_mut();
     syr2k(
         trans == Trans::NoTranspose,
         uplo == Uplo::Upper,
@@ -114,14 +120,17 @@ pub fn csyr2k(
     n: i32,
     k: i32,
     alpha: num_core::complex::Complex<f32>,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &FortranArray<num_core::complex::Complex<f32>>,
+    b: &impl AsMat<num_core::complex::Complex<f32>>,
     ldb: i32,
     beta: num_core::complex::Complex<f32>,
-    c: &mut FortranArray<num_core::complex::Complex<f32>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let c = &mut c.as_mat_mut();
     if trans == Trans::ConjugateTranspose {
         return Err(LapackError::invalid_argument(
             2,
@@ -156,14 +165,17 @@ pub fn zsyr2k(
     n: i32,
     k: i32,
     alpha: num_core::complex::Complex<f64>,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &FortranArray<num_core::complex::Complex<f64>>,
+    b: &impl AsMat<num_core::complex::Complex<f64>>,
     ldb: i32,
     beta: num_core::complex::Complex<f64>,
-    c: &mut FortranArray<num_core::complex::Complex<f64>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let c = &mut c.as_mat_mut();
     if trans == Trans::ConjugateTranspose {
         return Err(LapackError::invalid_argument(
             2,
@@ -197,14 +209,17 @@ pub fn cher2k(
     n: i32,
     k: i32,
     alpha: num_core::complex::Complex<f32>,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
-    b: &FortranArray<num_core::complex::Complex<f32>>,
+    b: &impl AsMat<num_core::complex::Complex<f32>>,
     ldb: i32,
     beta: f32,
-    c: &mut FortranArray<num_core::complex::Complex<f32>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let c = &mut c.as_mat_mut();
     if trans == Trans::Transpose {
         return Err(LapackError::invalid_argument(
             2,
@@ -238,14 +253,17 @@ pub fn zher2k(
     n: i32,
     k: i32,
     alpha: num_core::complex::Complex<f64>,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
-    b: &FortranArray<num_core::complex::Complex<f64>>,
+    b: &impl AsMat<num_core::complex::Complex<f64>>,
     ldb: i32,
     beta: f64,
-    c: &mut FortranArray<num_core::complex::Complex<f64>>,
+    c: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let c = &mut c.as_mat_mut();
     if trans == Trans::Transpose {
         return Err(LapackError::invalid_argument(
             2,
@@ -299,14 +317,17 @@ pub(crate) fn syr2k<N: Number + Scalar>(
     n: i32,
     k: i32,
     alpha: N,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
-    b: &FortranArray<N>,
+    b: &impl AsMat<N>,
     ldb: i32,
     beta: N,
-    c: &mut FortranArray<N>,
+    c: &mut impl AsMatMut<N>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let c = &mut c.as_mat_mut();
     validate(nota, n, k, lda, ldb, ldc)?;
 
     if n == 0 || ((alpha == N::zero() || k == 0) && beta == N::one()) {
@@ -406,14 +427,17 @@ pub(crate) fn her2k<N: Number + Scalar>(
     n: i32,
     k: i32,
     alpha: N,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
-    b: &FortranArray<N>,
+    b: &impl AsMat<N>,
     ldb: i32,
     beta: N::Real,
-    c: &mut FortranArray<N>,
+    c: &mut impl AsMatMut<N>,
     ldc: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let c = &mut c.as_mat_mut();
     validate(nota, n, k, lda, ldb, ldc)?;
 
     let zero_r = <N::Real as num_core::Zero>::zero();

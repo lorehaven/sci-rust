@@ -60,7 +60,7 @@ use crate::error::{LapackError, Result};
 use crate::gebrd::{cgebrd, dgebrd, sgebrd, zgebrd};
 use crate::gelqf::{cgelqf, dgelqf, sgelqf, zgelqf};
 use crate::geqrf::{cgeqrf, dgeqrf, sgeqrf, zgeqrf};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin, wview};
+use crate::helpers::win::{mput_, mwin, mwview, orm_query, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lals::{clalsd, dlalsd, slalsd, zlalsd};
@@ -724,16 +724,18 @@ pub fn sgelsd(
                         / (ldwork).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(work, (il - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                slacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, ldwork);
-                mput_(
-                    work,
-                    (il - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (il - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                slacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    ldwork,
                 );
             }
             {
@@ -1823,16 +1825,18 @@ pub fn dgelsd(
                         / (ldwork).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(work, (il - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                dlacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, ldwork);
-                mput_(
-                    work,
-                    (il - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (il - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                dlacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    ldwork,
                 );
             }
             {
@@ -2935,16 +2939,18 @@ pub fn cgelsd(
                         / (ldwork).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(work, (il - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                clacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, ldwork);
-                mput_(
-                    work,
-                    (il - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (il - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                clacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    ldwork,
                 );
             }
             {
@@ -4072,16 +4078,18 @@ pub fn zgelsd(
                         / (ldwork).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(work, (il - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
-                let w2_o = w2_.clone();
-                zlacpy(Some(Uplo::Lower), m, m, a, lda, &mut w2_, ldwork);
-                mput_(
-                    work,
-                    (il - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m))),
-                    &w2_,
-                    &w2_o,
+                let ow2_ = (il - 1);
+                let lw2_ = w2_ld;
+                let cw2_ = i32::min(w2_c, i32::max(1, (m)));
+
+                zlacpy(
+                    Some(Uplo::Lower),
+                    m,
+                    m,
+                    a,
+                    lda,
+                    &mut mwview(work.get_data_mut(), ow2_, lw2_, cw2_),
+                    ldwork,
                 );
             }
             {

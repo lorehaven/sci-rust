@@ -48,9 +48,9 @@ pub fn strmv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    a: &FortranArray<f32>,
+    a: &impl AsMat<f32>,
     lda: i32,
-    x: &mut FortranArray<f32>,
+    x: &mut impl AsMatMut<f32>,
     incx: i32,
 ) -> Result<()> {
     trmv(uplo, trans, diag, n, a, lda, x, incx)
@@ -66,9 +66,9 @@ pub fn dtrmv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    a: &FortranArray<f64>,
+    a: &impl AsMat<f64>,
     lda: i32,
-    x: &mut FortranArray<f64>,
+    x: &mut impl AsMatMut<f64>,
     incx: i32,
 ) -> Result<()> {
     trmv(uplo, trans, diag, n, a, lda, x, incx)
@@ -84,9 +84,9 @@ pub fn ctrmv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
-    x: &mut FortranArray<num_core::complex::Complex<f32>>,
+    x: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     incx: i32,
 ) -> Result<()> {
     trmv(uplo, trans, diag, n, a, lda, x, incx)
@@ -102,9 +102,9 @@ pub fn ztrmv(
     trans: Trans,
     diag: Diag,
     n: i32,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
-    x: &mut FortranArray<num_core::complex::Complex<f64>>,
+    x: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     incx: i32,
 ) -> Result<()> {
     trmv(uplo, trans, diag, n, a, lda, x, incx)
@@ -117,9 +117,10 @@ pub(crate) fn trmv<N: Number + Scalar>(
     n: i32,
     a: &impl AsMat<N>,
     lda: i32,
-    x: &mut FortranArray<N>,
+    x: &mut impl AsMatMut<N>,
     incx: i32,
 ) -> Result<()> {
+    let x = &mut x.as_mat_mut();
     let a = &a.as_mat();
     // Argument validation. The reference also checks UPLO, TRANS and DIAG
     // (arguments 1, 2 and 3); those checks are absent because the enums make an

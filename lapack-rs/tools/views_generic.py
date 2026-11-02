@@ -31,6 +31,7 @@ KERNELS = [
     (r"i[sdcz]amax", [(1, 2)]),
     (r"[sdcz]lassq", [(1, 2)]),
     (r"[sdcz]lange", [(3, None), (5, None)]),
+    (r"[sd]laln2", [(5, None), (9, None), (13, None)]),
     (r"[sdcz]gemv", [(4, None), (6, 7), (9, 10)]),
     (r"[sdcz]ger[cu]?", [(3, 4), (5, 6), (7, None)]),
     (r"[sdcz]lals0", [(5, None), (7, None), (9, None), (11, None), (13, None), (15, None), (16, None), (17, None), (18, None), (22, None)]),

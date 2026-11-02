@@ -64,20 +64,23 @@ pub fn slaln2(
     nw: i32,
     smin: f32,
     ca: f32,
-    a: &FortranArray<f32>,
+    a: &impl AsMat<f32>,
     lda: i32,
     d1: f32,
     d2: f32,
-    b: &FortranArray<f32>,
+    b: &impl AsMat<f32>,
     ldb: i32,
     wr: f32,
     wi: f32,
-    x: &mut FortranArray<f32>,
+    x: &mut impl AsMatMut<f32>,
     ldx: i32,
     scale: &mut f32,
     xnorm: &mut f32,
     info: &mut i32,
 ) {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let x = &mut x.as_mat_mut();
     let safmin = crate::lamch::slamch(crate::lamch::MachineParam::SafeMin);
     let (s, xn, inf) = laln2(
         ltrans, na, nw, smin, ca, a, lda, d1, d2, b, ldb, wr, wi, x, ldx, safmin, sladiv,
@@ -95,15 +98,80 @@ pub fn dlaln2(
     nw: i32,
     smin: f64,
     ca: f64,
-    a: &FortranArray<f64>,
+    a: &impl AsMat<f64>,
     lda: i32,
     d1: f64,
     d2: f64,
-    b: &FortranArray<f64>,
+    b: &impl AsMat<f64>,
     ldb: i32,
     wr: f64,
     wi: f64,
-    x: &mut FortranArray<f64>,
+    x: &mut impl AsMatMut<f64>,
+    ldx: i32,
+    scale: &mut f64,
+    xnorm: &mut f64,
+    info: &mut i32,
+) {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let x = &mut x.as_mat_mut();
+    let safmin = crate::lamch::dlamch(crate::lamch::MachineParam::SafeMin);
+    let (s, xn, inf) = laln2(
+        ltrans, na, nw, smin, ca, a, lda, d1, d2, b, ldb, wr, wi, x, ldx, safmin, dladiv,
+    );
+    *scale = s;
+    *xnorm = xn;
+    *info = inf;
+}
+
+/// `slaln2` on views, so a caller can solve a 2 by 2 system without building arrays.
+#[allow(clippy::too_many_arguments)]
+pub fn slaln2_v(
+    ltrans: bool,
+    na: i32,
+    nw: i32,
+    smin: f32,
+    ca: f32,
+    a: &MatRef<'_, f32>,
+    lda: i32,
+    d1: f32,
+    d2: f32,
+    b: &MatRef<'_, f32>,
+    ldb: i32,
+    wr: f32,
+    wi: f32,
+    x: &mut MatMut<'_, f32>,
+    ldx: i32,
+    scale: &mut f32,
+    xnorm: &mut f32,
+    info: &mut i32,
+) {
+    let safmin = crate::lamch::slamch(crate::lamch::MachineParam::SafeMin);
+    let (s, xn, inf) = laln2(
+        ltrans, na, nw, smin, ca, a, lda, d1, d2, b, ldb, wr, wi, x, ldx, safmin, sladiv,
+    );
+    *scale = s;
+    *xnorm = xn;
+    *info = inf;
+}
+
+/// `dlaln2` on views, so a caller can solve a 2 by 2 system without building arrays.
+#[allow(clippy::too_many_arguments)]
+pub fn dlaln2_v(
+    ltrans: bool,
+    na: i32,
+    nw: i32,
+    smin: f64,
+    ca: f64,
+    a: &MatRef<'_, f64>,
+    lda: i32,
+    d1: f64,
+    d2: f64,
+    b: &MatRef<'_, f64>,
+    ldb: i32,
+    wr: f64,
+    wi: f64,
+    x: &mut MatMut<'_, f64>,
     ldx: i32,
     scale: &mut f64,
     xnorm: &mut f64,
@@ -137,19 +205,22 @@ fn laln2<T: Number + num_core::traits::Float>(
     nw: i32,
     smin: T,
     ca: T,
-    a: &FortranArray<T>,
+    a: &impl AsMat<T>,
     _lda: i32,
     d1: T,
     d2: T,
-    b: &FortranArray<T>,
+    b: &impl AsMat<T>,
     _ldb: i32,
     wr: T,
     wi: T,
-    x: &mut FortranArray<T>,
+    x: &mut impl AsMatMut<T>,
     _ldx: i32,
     safmin: T,
     ladiv: fn(T, T, T, T) -> (T, T),
 ) -> (T, T, i32) {
+    let a = &a.as_mat();
+    let b = &b.as_mat();
+    let x = &mut x.as_mat_mut();
     let zero = T::zero();
     let one = T::one();
     let two = one + one;

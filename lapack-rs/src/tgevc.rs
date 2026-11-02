@@ -65,7 +65,7 @@ use crate::error::{LapackError, Result};
 use crate::helpers::jacobi::Ops;
 use crate::ladiv::{cladiv, zladiv};
 use crate::lag2::lag2;
-use crate::laln2::{dlaln2, slaln2};
+use crate::laln2::{dlaln2_v, slaln2_v};
 use crate::options::{EigSide, Howmny};
 
 type Laln2<R> = fn(
@@ -74,15 +74,15 @@ type Laln2<R> = fn(
     i32,
     R,
     R,
-    &FortranArray<R>,
+    &MatRef<'_, R>,
     i32,
     R,
     R,
-    &FortranArray<R>,
+    &MatRef<'_, R>,
     i32,
     R,
     R,
-    &mut FortranArray<R>,
+    &mut MatMut<'_, R>,
     i32,
     &mut R,
     &mut R,
@@ -115,14 +115,14 @@ tgevc_wrapper!(
     /// Real Single Precision implementation of tgevc
     stgevc,
     f32,
-    slaln2,
+    slaln2_v,
     slamch
 );
 tgevc_wrapper!(
     /// Real Double Precision implementation of tgevc
     dtgevc,
     f64,
-    dlaln2,
+    dlaln2_v,
     dlamch
 );
 
@@ -261,7 +261,7 @@ fn tgevc_real<R: RealScalar + Ops>(
     let mut info = 0;
 
     // 2x2 window of S at (j, j) in LAPACK column order
-    let win_s = |j: i32, na: i32| {
+    let win_s_arr = |j: i32, na: i32| {
         let mut v = [zero; 4];
         v[0] = sd[is(j, j)];
         if na == 2 {
@@ -269,8 +269,9 @@ fn tgevc_real<R: RealScalar + Ops>(
             v[2] = sd[is(j, j + 1)];
             v[3] = sd[is(j + 1, j + 1)];
         }
-        FortranArray::new(&v, &[2, 2])
+        v
     };
+    let win_s = |j: i32, na: i32| FortranArray::new(&win_s_arr(j, na), &[2, 2]);
 
     if compl {
         let mut ieig = 0i32;
@@ -446,16 +447,23 @@ fn tgevc_real<R: RealScalar + Ops>(
                 let mut sump = [[zero; 2]; 2];
                 for jw in 1..=nw {
                     for ja in 1..=na {
-                        sums[(ja - 1) as usize][(jw - 1) as usize] = zero;
-                        sump[(ja - 1) as usize][(jw - 1) as usize] = zero;
-                        for jr in je..=j - 1 {
-                            sums[(ja - 1) as usize][(jw - 1) as usize] = sums[(ja - 1) as usize]
-                                [(jw - 1) as usize]
-                                + sd[is(jr, j + ja - 1)] * w[wi((jw + 1) * nn + jr)];
-                            sump[(ja - 1) as usize][(jw - 1) as usize] = sump[(ja - 1) as usize]
-                                [(jw - 1) as usize]
-                                + pd[ip(jr, j + ja - 1)] * w[wi((jw + 1) * nn + jr)];
+                        let (mut acc_s, mut acc_p) = (zero, zero);
+                        let len = (j - je).max(0) as usize;
+                        let (s0, p0, w0) = (
+                            is(je, j + ja - 1),
+                            ip(je, j + ja - 1),
+                            wi((jw + 1) * nn + je),
+                        );
+                        for ((sv, pv), wv) in sd[s0..s0 + len]
+                            .iter()
+                            .zip(&pd[p0..p0 + len])
+                            .zip(&w[w0..w0 + len])
+                        {
+                            acc_s = acc_s + *sv * *wv;
+                            acc_p = acc_p + *pv * *wv;
                         }
+                        sums[(ja - 1) as usize][(jw - 1) as usize] = acc_s;
+                        sump[(ja - 1) as usize][(jw - 1) as usize] = acc_p;
                     }
                 }
                 let mut sum = [zero; 4]; // column-major 2x2
@@ -469,8 +477,7 @@ fn tgevc_real<R: RealScalar + Ops>(
                         sum[ja] = -acoef * sums[ja][0] + bcoefr * sump[ja][0];
                     }
                 }
-                let sum_a = FortranArray::new(&sum, &[2, 2]);
-                let mut xw = FortranArray::new(&[zero; 4], &[2, 2]);
+                let mut xw_arr = [zero; 4];
                 let (mut sc, mut xn, mut iinfo) = (zero, zero, 0);
                 laln2(
                     true,
@@ -478,15 +485,15 @@ fn tgevc_real<R: RealScalar + Ops>(
                     nw,
                     dmin,
                     acoef,
-                    &win_s(j, na),
+                    &MatRef::new(&win_s_arr(j, na), 2, 2, 2),
                     2,
                     bdiag[0],
                     bdiag[1],
-                    &sum_a,
+                    &MatRef::new(&sum, 2, 2, 2),
                     2,
                     bcoefr,
                     bcoefi,
-                    &mut xw,
+                    &mut MatMut::new(&mut xw_arr, 2, 2, 2),
                     2,
                     &mut sc,
                     &mut xn,
@@ -497,7 +504,7 @@ fn tgevc_real<R: RealScalar + Ops>(
                 temp = xn;
                 for jw in 0..nw {
                     for ja in 0..na {
-                        w[wi((jw + 2) * nn + j + ja)] = xw.get_data()[(ja + 2 * jw) as usize];
+                        w[wi((jw + 2) * nn + j + ja)] = xw_arr[(ja + 2 * jw) as usize];
                     }
                 }
                 if scale < one {
@@ -749,8 +756,7 @@ fn tgevc_real<R: RealScalar + Ops>(
                         bv[(ja + 2 * jw) as usize] = w[wi((jw + 2) * nn + j + ja)];
                     }
                 }
-                let b_a = FortranArray::new(&bv, &[2, 2]);
-                let mut sumv = FortranArray::new(&[zero; 4], &[2, 2]);
+                let mut sumv_arr = [zero; 4];
                 let (mut sc, mut xn, mut iinfo) = (zero, zero, 0);
                 laln2(
                     false,
@@ -758,15 +764,15 @@ fn tgevc_real<R: RealScalar + Ops>(
                     nw,
                     dmin,
                     acoef,
-                    &win_s(j, na),
+                    &MatRef::new(&win_s_arr(j, na), 2, 2, 2),
                     2,
                     bdiag[0],
                     bdiag[1],
-                    &b_a,
+                    &MatRef::new(&bv, 2, 2, 2),
                     2,
                     bcoefr,
                     bcoefi,
-                    &mut sumv,
+                    &mut MatMut::new(&mut sumv_arr, 2, 2, 2),
                     2,
                     &mut sc,
                     &mut xn,
@@ -786,7 +792,7 @@ fn tgevc_real<R: RealScalar + Ops>(
                 for jw in 1..=nw {
                     for ja in 1..=na {
                         w[wi((jw + 1) * nn + j + ja - 1)] =
-                            sumv.get_data()[((ja - 1) + 2 * (jw - 1)) as usize];
+                            sumv_arr[((ja - 1) + 2 * (jw - 1)) as usize];
                     }
                 }
                 if j > 1 {
@@ -812,21 +818,32 @@ fn tgevc_real<R: RealScalar + Ops>(
                                 - bcoefi * w[wi(3 * nn + j + ja - 1)];
                             let cimagb = bcoefi * w[wi(2 * nn + j + ja - 1)]
                                 + bcoefr * w[wi(3 * nn + j + ja - 1)];
-                            for jr in 1..=j - 1 {
-                                w[wi(2 * nn + jr)] = w[wi(2 * nn + jr)]
-                                    - creala * sd[is(jr, j + ja - 1)]
-                                    + crealb * pd[ip(jr, j + ja - 1)];
-                                w[wi(3 * nn + jr)] = w[wi(3 * nn + jr)]
-                                    - cimaga * sd[is(jr, j + ja - 1)]
-                                    + cimagb * pd[ip(jr, j + ja - 1)];
+                            let len = (j - 1).max(0) as usize;
+                            let (s0, p0) = (is(1, j + ja - 1), ip(1, j + ja - 1));
+                            let (lo, hi) = w.split_at_mut(wi(3 * nn + 1));
+                            let w2 = &mut lo[wi(2 * nn + 1)..][..len];
+                            let w3 = &mut hi[..len];
+                            for (((x2, x3), sv), pv) in w2
+                                .iter_mut()
+                                .zip(w3.iter_mut())
+                                .zip(&sd[s0..s0 + len])
+                                .zip(&pd[p0..p0 + len])
+                            {
+                                *x2 = *x2 - creala * *sv + crealb * *pv;
+                                *x3 = *x3 - cimaga * *sv + cimagb * *pv;
                             }
                         } else {
                             let creala = acoef * w[wi(2 * nn + j + ja - 1)];
                             let crealb = bcoefr * w[wi(2 * nn + j + ja - 1)];
-                            for jr in 1..=j - 1 {
-                                w[wi(2 * nn + jr)] = w[wi(2 * nn + jr)]
-                                    - creala * sd[is(jr, j + ja - 1)]
-                                    + crealb * pd[ip(jr, j + ja - 1)];
+                            let len = (j - 1).max(0) as usize;
+                            let (s0, p0, w0) =
+                                (is(1, j + ja - 1), ip(1, j + ja - 1), wi(2 * nn + 1));
+                            for ((x2, sv), pv) in w[w0..w0 + len]
+                                .iter_mut()
+                                .zip(&sd[s0..s0 + len])
+                                .zip(&pd[p0..p0 + len])
+                            {
+                                *x2 = *x2 - creala * *sv + crealb * *pv;
                             }
                         }
                     }

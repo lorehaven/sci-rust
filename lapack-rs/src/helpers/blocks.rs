@@ -175,7 +175,11 @@ pub(crate) fn vget<T: Number>(data: &[T], off: usize, inc: usize, n: usize) -> F
     if n == 0 {
         return FortranArray::new(&[T::zero()], &[1]);
     }
-    let v: Vec<T> = (0..n).map(|k| data[off + k * inc]).collect();
+    let v: Vec<T> = if inc == 1 {
+        data[off..off + n].to_vec()
+    } else {
+        (0..n).map(|k| data[off + k * inc]).collect()
+    };
     FortranArray::from_vec(v, &[n])
 }
 

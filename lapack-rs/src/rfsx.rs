@@ -64,7 +64,7 @@ use crate::blas::lsame::lsame;
 use crate::error::{LapackError, Result};
 use crate::gbcon::{cgbcon, dgbcon, sgbcon, zgbcon};
 use crate::gecon::{cgecon, dgecon, sgecon, zgecon};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::ilaprec::ilaprec;
 use crate::ilatrans::ilatrans;
@@ -331,17 +331,9 @@ pub fn sgerfsx(
         norm = Norm::One;
     }
     anorm = {
-        let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, i32::max((n), (n)))));
-        let w2_o = w2_.clone();
-        let r_ = slange(norm, n, n, a, lda, &mut w2_);
-        vput_(
-            work,
-            0,
-            i32::min(w2_n, i32::max(1, i32::max((n), (n)))),
-            &w2_,
-            &w2_o,
-        );
+        let ow2_ = 0;
+
+        let r_ = slange(norm, n, n, a, lda, &mut wview(work.get_data_mut(), ow2_));
         r_
     };
     {
@@ -826,17 +818,9 @@ pub fn dgerfsx(
         norm = Norm::One;
     }
     anorm = {
-        let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, i32::max((n), (n)))));
-        let w2_o = w2_.clone();
-        let r_ = dlange(norm, n, n, a, lda, &mut w2_);
-        vput_(
-            work,
-            0,
-            i32::min(w2_n, i32::max(1, i32::max((n), (n)))),
-            &w2_,
-            &w2_o,
-        );
+        let ow2_ = 0;
+
+        let r_ = dlange(norm, n, n, a, lda, &mut wview(work.get_data_mut(), ow2_));
         r_
     };
     {
@@ -1324,17 +1308,9 @@ pub fn cgerfsx(
         norm = Norm::One;
     }
     anorm = {
-        let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, i32::max((n), (n)))));
-        let w2_o = w2_.clone();
-        let r_ = clange(norm, n, n, a, lda, &mut w2_);
-        vput_(
-            rwork,
-            0,
-            i32::min(w2_n, i32::max(1, i32::max((n), (n)))),
-            &w2_,
-            &w2_o,
-        );
+        let ow2_ = 0;
+
+        let r_ = clange(norm, n, n, a, lda, &mut wview(rwork.get_data_mut(), ow2_));
         r_
     };
     {
@@ -1768,17 +1744,9 @@ pub fn zgerfsx(
         norm = Norm::One;
     }
     anorm = {
-        let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, i32::max((n), (n)))));
-        let w2_o = w2_.clone();
-        let r_ = zlange(norm, n, n, a, lda, &mut w2_);
-        vput_(
-            rwork,
-            0,
-            i32::min(w2_n, i32::max(1, i32::max((n), (n)))),
-            &w2_,
-            &w2_o,
-        );
+        let ow2_ = 0;
+
+        let r_ = zlange(norm, n, n, a, lda, &mut wview(rwork.get_data_mut(), ow2_));
         r_
     };
     {

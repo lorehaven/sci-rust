@@ -28,12 +28,12 @@
 use fortran_array::prelude::*;
 
 /// Real Single Precision implementation of scal
-pub fn sscal(n: i32, sa: f32, sx: &mut FortranArray<f32>, incx: i32) {
+pub fn sscal(n: i32, sa: f32, sx: &mut impl AsMatMut<f32>, incx: i32) {
     scal(n, sa, sx, incx);
 }
 
 /// Real Double Precision implementation of scal
-pub fn dscal(n: i32, sa: f64, sx: &mut FortranArray<f64>, incx: i32) {
+pub fn dscal(n: i32, sa: f64, sx: &mut impl AsMatMut<f64>, incx: i32) {
     scal(n, sa, sx, incx);
 }
 
@@ -41,7 +41,7 @@ pub fn dscal(n: i32, sa: f64, sx: &mut FortranArray<f64>, incx: i32) {
 pub fn cscal(
     n: i32,
     ca: num_core::complex::Complex<f32>,
-    cx: &mut FortranArray<num_core::complex::Complex<f32>>,
+    cx: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     incx: i32,
 ) {
     scal(n, ca, cx, incx);
@@ -51,7 +51,7 @@ pub fn cscal(
 pub fn zscal(
     n: i32,
     ca: num_core::complex::Complex<f64>,
-    cx: &mut FortranArray<num_core::complex::Complex<f64>>,
+    cx: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     incx: i32,
 ) {
     scal(n, ca, cx, incx);
@@ -62,24 +62,25 @@ pub fn zscal(
 /// The reference `CSSCAL` multiplies the real and imaginary parts separately
 /// rather than promoting the scalar to a complex value, so the scalar type is
 /// `f32` here and not `Complex<f32>`.
-pub fn csscal(n: i32, sa: f32, cx: &mut FortranArray<num_core::complex::Complex<f32>>, incx: i32) {
+pub fn csscal(n: i32, sa: f32, cx: &mut impl AsMatMut<num_core::complex::Complex<f32>>, incx: i32) {
     scal(n, sa, cx, incx);
 }
 
 /// Scales a Complex Double Precision vector by a *real* scalar
 ///
 /// See [`csscal`] for why the scalar is real.
-pub fn zdscal(n: i32, sa: f64, cx: &mut FortranArray<num_core::complex::Complex<f64>>, incx: i32) {
+pub fn zdscal(n: i32, sa: f64, cx: &mut impl AsMatMut<num_core::complex::Complex<f64>>, incx: i32) {
     scal(n, sa, cx, incx);
 }
 
 /// The scalar has its own type `S`: `csscal`/`zdscal` scale a complex vector
 /// by a real scalar, so `S` is not always `N`.
-pub(crate) fn scal<N, S>(n: i32, sa: S, sx: &mut FortranArray<N>, incx: i32)
+pub(crate) fn scal<N, S>(n: i32, sa: S, sx: &mut impl AsMatMut<N>, incx: i32)
 where
     N: Number + core::ops::MulAssign<S>,
     S: Number + Copy,
 {
+    let sx = &mut sx.as_mat_mut();
     // Quick return. Note that `incx <= 0` returns rather than iterating
     // backwards, and that a scalar of exactly one leaves the vector untouched.
     if n <= 0 || incx <= 0 || sa == S::one() {

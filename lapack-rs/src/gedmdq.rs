@@ -452,30 +452,24 @@ pub fn sgedmdq_work_size(
                     / (ldy).max(1))
                 .max(1),
             );
-            let mut w2_ = mwin(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-            );
-            let w2_o = w2_.clone();
-            slaset(
-                Some(Uplo::Lower),
-                (minmn - 2),
-                (n - 2),
-                zero,
-                zero,
-                &mut w2_,
-                ldy,
-            );
-            mput_(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-                &w2_,
-                &w2_o,
-            );
+
+            {
+                let (o0_, l0_, c0_) = (
+                    ((3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
+                        .min(y.get_data().len()),
+                    (w2_ld) as usize,
+                    (i32::min(w2_c, i32::max(1, (n - 2)))) as usize,
+                );
+                slaset(
+                    Some(Uplo::Lower),
+                    (minmn - 2),
+                    (n - 2),
+                    zero,
+                    zero,
+                    &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
+                    ldy,
+                );
+            }
         }
     }
     if wntvl {
@@ -689,22 +683,24 @@ pub fn sgedmdq_work_size(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                slaset(None, (m - minmn), k, zero, zero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    slaset(
+                        None,
+                        (m - minmn),
+                        k,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -742,22 +738,24 @@ pub fn sgedmdq_work_size(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                slaset(None, (m - n), k, zero, zero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    slaset(
+                        None,
+                        (m - n),
+                        k,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -1126,30 +1124,24 @@ pub fn sgedmdq(
                     / (ldy).max(1))
                 .max(1),
             );
-            let mut w2_ = mwin(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-            );
-            let w2_o = w2_.clone();
-            slaset(
-                Some(Uplo::Lower),
-                (minmn - 2),
-                (n - 2),
-                zero,
-                zero,
-                &mut w2_,
-                ldy,
-            );
-            mput_(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-                &w2_,
-                &w2_o,
-            );
+
+            {
+                let (o0_, l0_, c0_) = (
+                    ((3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
+                        .min(y.get_data().len()),
+                    (w2_ld) as usize,
+                    (i32::min(w2_c, i32::max(1, (n - 2)))) as usize,
+                );
+                slaset(
+                    Some(Uplo::Lower),
+                    (minmn - 2),
+                    (n - 2),
+                    zero,
+                    zero,
+                    &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
+                    ldy,
+                );
+            }
         }
     }
     if wntvl {
@@ -1363,22 +1355,24 @@ pub fn sgedmdq(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                slaset(None, (m - minmn), k, zero, zero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    slaset(
+                        None,
+                        (m - minmn),
+                        k,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -1416,22 +1410,24 @@ pub fn sgedmdq(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                slaset(None, (m - n), k, zero, zero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    slaset(
+                        None,
+                        (m - n),
+                        k,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -1812,30 +1808,24 @@ pub fn dgedmdq_work_size(
                     / (ldy).max(1))
                 .max(1),
             );
-            let mut w2_ = mwin(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-            );
-            let w2_o = w2_.clone();
-            dlaset(
-                Some(Uplo::Lower),
-                (minmn - 2),
-                (n - 2),
-                zero,
-                zero,
-                &mut w2_,
-                ldy,
-            );
-            mput_(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-                &w2_,
-                &w2_o,
-            );
+
+            {
+                let (o0_, l0_, c0_) = (
+                    ((3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
+                        .min(y.get_data().len()),
+                    (w2_ld) as usize,
+                    (i32::min(w2_c, i32::max(1, (n - 2)))) as usize,
+                );
+                dlaset(
+                    Some(Uplo::Lower),
+                    (minmn - 2),
+                    (n - 2),
+                    zero,
+                    zero,
+                    &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
+                    ldy,
+                );
+            }
         }
     }
     if wntvl {
@@ -2049,22 +2039,24 @@ pub fn dgedmdq_work_size(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                dlaset(None, (m - minmn), k, zero, zero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    dlaset(
+                        None,
+                        (m - minmn),
+                        k,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -2102,22 +2094,24 @@ pub fn dgedmdq_work_size(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                dlaset(None, (m - n), k, zero, zero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    dlaset(
+                        None,
+                        (m - n),
+                        k,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -2486,30 +2480,24 @@ pub fn dgedmdq(
                     / (ldy).max(1))
                 .max(1),
             );
-            let mut w2_ = mwin(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-            );
-            let w2_o = w2_.clone();
-            dlaset(
-                Some(Uplo::Lower),
-                (minmn - 2),
-                (n - 2),
-                zero,
-                zero,
-                &mut w2_,
-                ldy,
-            );
-            mput_(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-                &w2_,
-                &w2_o,
-            );
+
+            {
+                let (o0_, l0_, c0_) = (
+                    ((3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
+                        .min(y.get_data().len()),
+                    (w2_ld) as usize,
+                    (i32::min(w2_c, i32::max(1, (n - 2)))) as usize,
+                );
+                dlaset(
+                    Some(Uplo::Lower),
+                    (minmn - 2),
+                    (n - 2),
+                    zero,
+                    zero,
+                    &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
+                    ldy,
+                );
+            }
         }
     }
     if wntvl {
@@ -2723,22 +2711,24 @@ pub fn dgedmdq(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                dlaset(None, (m - minmn), k, zero, zero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    dlaset(
+                        None,
+                        (m - minmn),
+                        k,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -2776,22 +2766,24 @@ pub fn dgedmdq(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                dlaset(None, (m - n), k, zero, zero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    dlaset(
+                        None,
+                        (m - n),
+                        k,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -3185,30 +3177,24 @@ pub fn cgedmdq_work_size(
                     / (ldy).max(1))
                 .max(1),
             );
-            let mut w2_ = mwin(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-            );
-            let w2_o = w2_.clone();
-            claset(
-                Some(Uplo::Lower),
-                (minmn - 2),
-                (n - 2),
-                czero,
-                czero,
-                &mut w2_,
-                ldy,
-            );
-            mput_(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-                &w2_,
-                &w2_o,
-            );
+
+            {
+                let (o0_, l0_, c0_) = (
+                    ((3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
+                        .min(y.get_data().len()),
+                    (w2_ld) as usize,
+                    (i32::min(w2_c, i32::max(1, (n - 2)))) as usize,
+                );
+                claset(
+                    Some(Uplo::Lower),
+                    (minmn - 2),
+                    (n - 2),
+                    czero,
+                    czero,
+                    &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
+                    ldy,
+                );
+            }
         }
     }
     if wntvl {
@@ -3422,22 +3408,24 @@ pub fn cgedmdq_work_size(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                claset(None, (m - minmn), k, czero, czero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    claset(
+                        None,
+                        (m - minmn),
+                        k,
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -3475,22 +3463,24 @@ pub fn cgedmdq_work_size(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                claset(None, (m - n), k, czero, czero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    claset(
+                        None,
+                        (m - n),
+                        k,
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -3872,30 +3862,24 @@ pub fn cgedmdq(
                     / (ldy).max(1))
                 .max(1),
             );
-            let mut w2_ = mwin(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-            );
-            let w2_o = w2_.clone();
-            claset(
-                Some(Uplo::Lower),
-                (minmn - 2),
-                (n - 2),
-                czero,
-                czero,
-                &mut w2_,
-                ldy,
-            );
-            mput_(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-                &w2_,
-                &w2_o,
-            );
+
+            {
+                let (o0_, l0_, c0_) = (
+                    ((3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
+                        .min(y.get_data().len()),
+                    (w2_ld) as usize,
+                    (i32::min(w2_c, i32::max(1, (n - 2)))) as usize,
+                );
+                claset(
+                    Some(Uplo::Lower),
+                    (minmn - 2),
+                    (n - 2),
+                    czero,
+                    czero,
+                    &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
+                    ldy,
+                );
+            }
         }
     }
     if wntvl {
@@ -4109,22 +4093,24 @@ pub fn cgedmdq(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                claset(None, (m - minmn), k, czero, czero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    claset(
+                        None,
+                        (m - minmn),
+                        k,
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -4162,22 +4148,24 @@ pub fn cgedmdq(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                claset(None, (m - n), k, czero, czero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    claset(
+                        None,
+                        (m - n),
+                        k,
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -4573,30 +4561,24 @@ pub fn zgedmdq_work_size(
                     / (ldy).max(1))
                 .max(1),
             );
-            let mut w2_ = mwin(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-            );
-            let w2_o = w2_.clone();
-            zlaset(
-                Some(Uplo::Lower),
-                (minmn - 2),
-                (n - 2),
-                czero,
-                czero,
-                &mut w2_,
-                ldy,
-            );
-            mput_(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-                &w2_,
-                &w2_o,
-            );
+
+            {
+                let (o0_, l0_, c0_) = (
+                    ((3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
+                        .min(y.get_data().len()),
+                    (w2_ld) as usize,
+                    (i32::min(w2_c, i32::max(1, (n - 2)))) as usize,
+                );
+                zlaset(
+                    Some(Uplo::Lower),
+                    (minmn - 2),
+                    (n - 2),
+                    czero,
+                    czero,
+                    &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
+                    ldy,
+                );
+            }
         }
     }
     if wntvl {
@@ -4810,22 +4792,24 @@ pub fn zgedmdq_work_size(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                zlaset(None, (m - minmn), k, czero, czero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    zlaset(
+                        None,
+                        (m - minmn),
+                        k,
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -4863,22 +4847,24 @@ pub fn zgedmdq_work_size(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                zlaset(None, (m - n), k, czero, czero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    zlaset(
+                        None,
+                        (m - n),
+                        k,
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -5262,30 +5248,24 @@ pub fn zgedmdq(
                     / (ldy).max(1))
                 .max(1),
             );
-            let mut w2_ = mwin(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-            );
-            let w2_o = w2_.clone();
-            zlaset(
-                Some(Uplo::Lower),
-                (minmn - 2),
-                (n - 2),
-                czero,
-                czero,
-                &mut w2_,
-                ldy,
-            );
-            mput_(
-                y,
-                (3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)),
-                w2_ld,
-                i32::min(w2_c, i32::max(1, (n - 2))),
-                &w2_,
-                &w2_o,
-            );
+
+            {
+                let (o0_, l0_, c0_) = (
+                    ((3 - 1 + (1 - 1) * (y.get_shape()[0] as i32)).max(0) as usize)
+                        .min(y.get_data().len()),
+                    (w2_ld) as usize,
+                    (i32::min(w2_c, i32::max(1, (n - 2)))) as usize,
+                );
+                zlaset(
+                    Some(Uplo::Lower),
+                    (minmn - 2),
+                    (n - 2),
+                    czero,
+                    czero,
+                    &mut MatMut::new(&mut y.get_data_mut()[o0_..], l0_, l0_, c0_),
+                    ldy,
+                );
+            }
         }
     }
     if wntvl {
@@ -5499,22 +5479,24 @@ pub fn zgedmdq(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                zlaset(None, (m - minmn), k, czero, czero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((minmn + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    zlaset(
+                        None,
+                        (m - minmn),
+                        k,
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {
@@ -5552,22 +5534,24 @@ pub fn zgedmdq(
                         / (ldz).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                );
-                let w2_o = w2_.clone();
-                zlaset(None, (m - n), k, czero, czero, &mut w2_, ldz);
-                mput_(
-                    z,
-                    ((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (k))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((n + 1) - 1 + (1 - 1) * (z.get_shape()[0] as i32)).max(0) as usize)
+                            .min(z.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (k)))) as usize,
+                    );
+                    zlaset(
+                        None,
+                        (m - n),
+                        k,
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut z.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldz,
+                    );
+                }
             }
         }
         {

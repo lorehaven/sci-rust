@@ -25,21 +25,33 @@ use fortran_array::prelude::*;
 use super::start_index;
 
 /// Real Single Precision implementation of swap
-pub fn sswap(n: i32, sx: &mut FortranArray<f32>, incx: i32, sy: &mut FortranArray<f32>, incy: i32) {
+pub fn sswap(
+    n: i32,
+    sx: &mut impl AsMatMut<f32>,
+    incx: i32,
+    sy: &mut impl AsMatMut<f32>,
+    incy: i32,
+) {
     swap(n, sx, incx, sy, incy);
 }
 
 /// Real Double Precision implementation of swap
-pub fn dswap(n: i32, sx: &mut FortranArray<f64>, incx: i32, sy: &mut FortranArray<f64>, incy: i32) {
+pub fn dswap(
+    n: i32,
+    sx: &mut impl AsMatMut<f64>,
+    incx: i32,
+    sy: &mut impl AsMatMut<f64>,
+    incy: i32,
+) {
     swap(n, sx, incx, sy, incy);
 }
 
 /// Complex Single Precision implementation of swap
 pub fn cswap(
     n: i32,
-    cx: &mut FortranArray<num_core::complex::Complex<f32>>,
+    cx: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     incx: i32,
-    cy: &mut FortranArray<num_core::complex::Complex<f32>>,
+    cy: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     incy: i32,
 ) {
     swap(n, cx, incx, cy, incy);
@@ -48,9 +60,9 @@ pub fn cswap(
 /// Complex Double Precision implementation of swap
 pub fn zswap(
     n: i32,
-    cx: &mut FortranArray<num_core::complex::Complex<f64>>,
+    cx: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     incx: i32,
-    cy: &mut FortranArray<num_core::complex::Complex<f64>>,
+    cy: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     incy: i32,
 ) {
     swap(n, cx, incx, cy, incy);
@@ -58,11 +70,13 @@ pub fn zswap(
 
 pub(crate) fn swap<N: Number>(
     n: i32,
-    sx: &mut FortranArray<N>,
+    sx: &mut impl AsMatMut<N>,
     incx: i32,
-    sy: &mut FortranArray<N>,
+    sy: &mut impl AsMatMut<N>,
     incy: i32,
 ) {
+    let sx = &mut sx.as_mat_mut();
+    let sy = &mut sy.as_mat_mut();
     if n <= 0 {
         return;
     }

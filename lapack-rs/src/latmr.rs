@@ -348,7 +348,7 @@ use num_core::{One, Zero};
 use crate::blas::lsame::lsame;
 use crate::blas::scal::{csscal, dscal, sscal, zdscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lamch::MachineParam;
 use crate::langb::{clangb, dlangb, slangb, zlangb};
@@ -810,17 +810,9 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -844,17 +836,9 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -878,17 +862,9 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = slatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -916,17 +892,9 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = slatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -954,17 +922,9 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = slatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -992,17 +952,9 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = slatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -1041,17 +993,9 @@ pub fn slatmr(
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 temp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -1077,17 +1021,9 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = slatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -1113,17 +1049,9 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -1154,17 +1082,9 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -1191,17 +1111,9 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -1224,17 +1136,9 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -1257,17 +1161,9 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(i, j)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = slatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -1292,17 +1188,9 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(j, i)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = slatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -1334,17 +1222,9 @@ pub fn slatmr(
                                 jsub = (jsub + 1);
                             }
                             a[(isub, jsub)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = slatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -1378,17 +1258,9 @@ pub fn slatmr(
                                 jsub = (((k - 1) / lda) + 1);
                                 isub = (k - (lda * (jsub - 1)));
                                 a[(isub, jsub)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -1417,17 +1289,9 @@ pub fn slatmr(
                                     jsub = (jsub + 1);
                                 }
                                 a[(isub, jsub)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -1453,17 +1317,9 @@ pub fn slatmr(
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 a[(((j - i) + 1), i)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -1486,17 +1342,9 @@ pub fn slatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + kuu) + 1), j)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = slatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -1519,17 +1367,9 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -1557,17 +1397,9 @@ pub fn slatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = slatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -1584,16 +1416,15 @@ pub fn slatmr(
     }
     if (ipack == 0) {
         onorm = {
-            let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, i32::max((m), (n)))));
-            let w2_o = w2_.clone();
-            let r_ = slange(Norm::Max, m, n, a, lda, &mut w2_);
-            vput_(
-                tempa,
-                0,
-                i32::min(w2_n, i32::max(1, i32::max((m), (n)))),
-                &w2_,
-                &w2_o,
+            let ow2_ = 0;
+
+            let r_ = slange(
+                Norm::Max,
+                m,
+                n,
+                a,
+                lda,
+                &mut wview(tempa.get_data_mut(), ow2_),
             );
             r_
         };
@@ -1617,29 +1448,19 @@ pub fn slatmr(
         };
     } else if (ipack == 3) {
         onorm = {
-            let w2_ = vwin(
-                a,
-                0,
-                i32::min(a.len() as i32 - 0, i32::max(1, (n) * ((n) + 1) / 2)),
-            );
             let w4_n = (tempa.len() as i32 - 0).max(1);
             let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
             let w4_o = w4_.clone();
-            let r_ = slansp(Norm::Max, Uplo::Upper, n, &w2_, &mut w4_);
+            let r_ = slansp(Norm::Max, Uplo::Upper, n, &*a, &mut w4_);
             vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
             r_
         };
     } else if (ipack == 4) {
         onorm = {
-            let w2_ = vwin(
-                a,
-                0,
-                i32::min(a.len() as i32 - 0, i32::max(1, (n) * ((n) + 1) / 2)),
-            );
             let w4_n = (tempa.len() as i32 - 0).max(1);
             let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
             let w4_o = w4_.clone();
-            let r_ = slansp(Norm::Max, Uplo::Lower, n, &w2_, &mut w4_);
+            let r_ = slansp(Norm::Max, Uplo::Lower, n, &*a, &mut w4_);
             vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
             r_
         };
@@ -1684,38 +1505,14 @@ pub fn slatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            sscal(m, (one / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            sscal(m, (one / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
                         }
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            sscal(m, anorm, &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            sscal(m, anorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
@@ -1723,49 +1520,23 @@ pub fn slatmr(
                 }
             } else if ((ipack == 3) || (ipack == 4)) {
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    sscal(((n * (n + 1)) / 2), (one / onorm), &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    sscal(
+                        ((n * (n + 1)) / 2),
+                        (one / onorm),
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    sscal(((n * (n + 1)) / 2), anorm, &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    sscal(
+                        ((n * (n + 1)) / 2),
+                        anorm,
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
             } else if (ipack >= 5) {
@@ -1774,49 +1545,23 @@ pub fn slatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            sscal(((kll + kuu) + 1), (one / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            sscal(
+                                ((kll + kuu) + 1),
+                                (one / onorm),
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            sscal(((kll + kuu) + 1), anorm, &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            sscal(
+                                ((kll + kuu) + 1),
+                                anorm,
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
 
@@ -1831,21 +1576,9 @@ pub fn slatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            sscal(m, (anorm / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            sscal(m, (anorm / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
@@ -1853,26 +1586,13 @@ pub fn slatmr(
                 }
             } else if ((ipack == 3) || (ipack == 4)) {
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    sscal(((n * (n + 1)) / 2), (anorm / onorm), &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    sscal(
+                        ((n * (n + 1)) / 2),
+                        (anorm / onorm),
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
             } else if (ipack >= 5) {
@@ -1881,26 +1601,13 @@ pub fn slatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            sscal(((kll + kuu) + 1), (anorm / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            sscal(
+                                ((kll + kuu) + 1),
+                                (anorm / onorm),
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
 
@@ -2307,17 +2014,9 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -2341,17 +2040,9 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -2375,17 +2066,9 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = dlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -2413,17 +2096,9 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = dlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -2451,17 +2126,9 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = dlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -2489,17 +2156,9 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = dlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -2538,17 +2197,9 @@ pub fn dlatmr(
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 temp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -2574,17 +2225,9 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             temp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = dlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -2610,17 +2253,9 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -2651,17 +2286,9 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 temp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -2688,17 +2315,9 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -2721,17 +2340,9 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -2754,17 +2365,9 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(i, j)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = dlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -2789,17 +2392,9 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(j, i)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = dlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -2831,17 +2426,9 @@ pub fn dlatmr(
                                 jsub = (jsub + 1);
                             }
                             a[(isub, jsub)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = dlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -2875,17 +2462,9 @@ pub fn dlatmr(
                                 jsub = (((k - 1) / lda) + 1);
                                 isub = (k - (lda * (jsub - 1)));
                                 a[(isub, jsub)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -2914,17 +2493,9 @@ pub fn dlatmr(
                                     jsub = (jsub + 1);
                                 }
                                 a[(isub, jsub)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -2950,17 +2521,9 @@ pub fn dlatmr(
                                 a[(((j - i) + 1), (i + n))] = zero;
                             } else {
                                 a[(((j - i) + 1), i)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -2983,17 +2546,9 @@ pub fn dlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + kuu) + 1), j)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = dlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -3016,17 +2571,9 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -3054,17 +2601,9 @@ pub fn dlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = dlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -3081,16 +2620,15 @@ pub fn dlatmr(
     }
     if (ipack == 0) {
         onorm = {
-            let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, i32::max((m), (n)))));
-            let w2_o = w2_.clone();
-            let r_ = dlange(Norm::Max, m, n, a, lda, &mut w2_);
-            vput_(
-                tempa,
-                0,
-                i32::min(w2_n, i32::max(1, i32::max((m), (n)))),
-                &w2_,
-                &w2_o,
+            let ow2_ = 0;
+
+            let r_ = dlange(
+                Norm::Max,
+                m,
+                n,
+                a,
+                lda,
+                &mut wview(tempa.get_data_mut(), ow2_),
             );
             r_
         };
@@ -3114,29 +2652,19 @@ pub fn dlatmr(
         };
     } else if (ipack == 3) {
         onorm = {
-            let w2_ = vwin(
-                a,
-                0,
-                i32::min(a.len() as i32 - 0, i32::max(1, (n) * ((n) + 1) / 2)),
-            );
             let w4_n = (tempa.len() as i32 - 0).max(1);
             let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
             let w4_o = w4_.clone();
-            let r_ = dlansp(Norm::Max, Uplo::Upper, n, &w2_, &mut w4_);
+            let r_ = dlansp(Norm::Max, Uplo::Upper, n, &*a, &mut w4_);
             vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
             r_
         };
     } else if (ipack == 4) {
         onorm = {
-            let w2_ = vwin(
-                a,
-                0,
-                i32::min(a.len() as i32 - 0, i32::max(1, (n) * ((n) + 1) / 2)),
-            );
             let w4_n = (tempa.len() as i32 - 0).max(1);
             let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
             let w4_o = w4_.clone();
-            let r_ = dlansp(Norm::Max, Uplo::Lower, n, &w2_, &mut w4_);
+            let r_ = dlansp(Norm::Max, Uplo::Lower, n, &*a, &mut w4_);
             vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
             r_
         };
@@ -3181,38 +2709,14 @@ pub fn dlatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            dscal(m, (one / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            dscal(m, (one / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
                         }
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            dscal(m, anorm, &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            dscal(m, anorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
@@ -3220,49 +2724,23 @@ pub fn dlatmr(
                 }
             } else if ((ipack == 3) || (ipack == 4)) {
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    dscal(((n * (n + 1)) / 2), (one / onorm), &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    dscal(
+                        ((n * (n + 1)) / 2),
+                        (one / onorm),
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    dscal(((n * (n + 1)) / 2), anorm, &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    dscal(
+                        ((n * (n + 1)) / 2),
+                        anorm,
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
             } else if (ipack >= 5) {
@@ -3271,49 +2749,23 @@ pub fn dlatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            dscal(((kll + kuu) + 1), (one / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            dscal(
+                                ((kll + kuu) + 1),
+                                (one / onorm),
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            dscal(((kll + kuu) + 1), anorm, &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            dscal(
+                                ((kll + kuu) + 1),
+                                anorm,
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
 
@@ -3328,21 +2780,9 @@ pub fn dlatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            dscal(m, (anorm / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            dscal(m, (anorm / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
@@ -3350,26 +2790,13 @@ pub fn dlatmr(
                 }
             } else if ((ipack == 3) || (ipack == 4)) {
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    dscal(((n * (n + 1)) / 2), (anorm / onorm), &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    dscal(
+                        ((n * (n + 1)) / 2),
+                        (anorm / onorm),
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
             } else if (ipack >= 5) {
@@ -3378,26 +2805,13 @@ pub fn dlatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            dscal(((kll + kuu) + 1), (anorm / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            dscal(
+                                ((kll + kuu) + 1),
+                                (anorm / onorm),
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
 
@@ -3827,17 +3241,9 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -3861,17 +3267,9 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -3894,17 +3292,9 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -3929,17 +3319,9 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = clatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -3971,17 +3353,9 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = clatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -4013,17 +3387,9 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = clatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -4055,17 +3421,9 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = clatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -4108,17 +3466,9 @@ pub fn clatmr(
                                 a[(((j - i) + 1), (i + n))] = czero;
                             } else {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4148,17 +3498,9 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = clatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -4188,17 +3530,9 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4238,17 +3572,9 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4275,17 +3601,9 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4308,17 +3626,9 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4340,17 +3650,9 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4374,17 +3676,9 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(i, j)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = clatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -4410,34 +3704,18 @@ pub fn clatmr(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             if (isym == 0) {
                                 a[(j, i)] = ({
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 })
                                 .conjugate();
                             } else {
                                 a[(j, i)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4470,17 +3748,9 @@ pub fn clatmr(
                                 jsub = (jsub + 1);
                             }
                             a[(isub, jsub)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = clatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -4514,17 +3784,9 @@ pub fn clatmr(
                                 jsub = (((k - 1) / lda) + 1);
                                 isub = (k - (lda * (jsub - 1)));
                                 a[(isub, jsub)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4556,17 +3818,9 @@ pub fn clatmr(
                                     jsub = (jsub + 1);
                                 }
                                 a[(isub, jsub)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4593,34 +3847,18 @@ pub fn clatmr(
                             } else {
                                 if (isym == 0) {
                                     a[(((j - i) + 1), i)] = ({
-                                        let w2_ = vwin(
-                                            iwork,
-                                            0,
-                                            i32::min(
-                                                iwork.len() as i32 - 0,
-                                                i32::max(1, i32::max((m), (n))),
-                                            ),
-                                        );
                                         let r_ = clatm2(
                                             m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                            ipvtng, &w2_, sparse,
+                                            ipvtng, &*iwork, sparse,
                                         )?;
                                         r_
                                     })
                                     .conjugate();
                                 } else {
                                     a[(((j - i) + 1), i)] = {
-                                        let w2_ = vwin(
-                                            iwork,
-                                            0,
-                                            i32::min(
-                                                iwork.len() as i32 - 0,
-                                                i32::max(1, i32::max((m), (n))),
-                                            ),
-                                        );
                                         let r_ = clatm2(
                                             m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                            ipvtng, &w2_, sparse,
+                                            ipvtng, &*iwork, sparse,
                                         )?;
                                         r_
                                     };
@@ -4644,17 +3882,9 @@ pub fn clatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + kuu) + 1), j)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = clatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -4677,17 +3907,9 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4721,17 +3943,9 @@ pub fn clatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = clatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -4748,16 +3962,15 @@ pub fn clatmr(
     }
     if (ipack == 0) {
         onorm = {
-            let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, i32::max((m), (n)))));
-            let w2_o = w2_.clone();
-            let r_ = clange(Norm::Max, m, n, a, lda, &mut w2_);
-            vput_(
-                tempa,
-                0,
-                i32::min(w2_n, i32::max(1, i32::max((m), (n)))),
-                &w2_,
-                &w2_o,
+            let ow2_ = 0;
+
+            let r_ = clange(
+                Norm::Max,
+                m,
+                n,
+                a,
+                lda,
+                &mut wview(tempa.get_data_mut(), ow2_),
             );
             r_
         };
@@ -4781,29 +3994,19 @@ pub fn clatmr(
         };
     } else if (ipack == 3) {
         onorm = {
-            let w2_ = vwin(
-                a,
-                0,
-                i32::min(a.len() as i32 - 0, i32::max(1, (n) * ((n) + 1) / 2)),
-            );
             let w4_n = (tempa.len() as i32 - 0).max(1);
             let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
             let w4_o = w4_.clone();
-            let r_ = clansp(Norm::Max, Uplo::Upper, n, &w2_, &mut w4_);
+            let r_ = clansp(Norm::Max, Uplo::Upper, n, &*a, &mut w4_);
             vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
             r_
         };
     } else if (ipack == 4) {
         onorm = {
-            let w2_ = vwin(
-                a,
-                0,
-                i32::min(a.len() as i32 - 0, i32::max(1, (n) * ((n) + 1) / 2)),
-            );
             let w4_n = (tempa.len() as i32 - 0).max(1);
             let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
             let w4_o = w4_.clone();
-            let r_ = clansp(Norm::Max, Uplo::Lower, n, &w2_, &mut w4_);
+            let r_ = clansp(Norm::Max, Uplo::Lower, n, &*a, &mut w4_);
             vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
             r_
         };
@@ -4848,38 +4051,14 @@ pub fn clatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            csscal(m, (one / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            csscal(m, (one / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
                         }
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            csscal(m, anorm, &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            csscal(m, anorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
@@ -4887,49 +4066,23 @@ pub fn clatmr(
                 }
             } else if ((ipack == 3) || (ipack == 4)) {
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    csscal(((n * (n + 1)) / 2), (one / onorm), &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    csscal(
+                        ((n * (n + 1)) / 2),
+                        (one / onorm),
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    csscal(((n * (n + 1)) / 2), anorm, &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    csscal(
+                        ((n * (n + 1)) / 2),
+                        anorm,
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
             } else if (ipack >= 5) {
@@ -4938,49 +4091,23 @@ pub fn clatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            csscal(((kll + kuu) + 1), (one / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            csscal(
+                                ((kll + kuu) + 1),
+                                (one / onorm),
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            csscal(((kll + kuu) + 1), anorm, &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            csscal(
+                                ((kll + kuu) + 1),
+                                anorm,
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
 
@@ -4995,21 +4122,9 @@ pub fn clatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            csscal(m, (anorm / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            csscal(m, (anorm / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
@@ -5017,26 +4132,13 @@ pub fn clatmr(
                 }
             } else if ((ipack == 3) || (ipack == 4)) {
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    csscal(((n * (n + 1)) / 2), (anorm / onorm), &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    csscal(
+                        ((n * (n + 1)) / 2),
+                        (anorm / onorm),
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
             } else if (ipack >= 5) {
@@ -5045,26 +4147,13 @@ pub fn clatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            csscal(((kll + kuu) + 1), (anorm / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            csscal(
+                                ((kll + kuu) + 1),
+                                (anorm / onorm),
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
 
@@ -5494,17 +4583,9 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -5528,17 +4609,9 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -5561,17 +4634,9 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -5596,17 +4661,9 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = zlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -5638,17 +4695,9 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = zlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -5680,17 +4729,9 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = zlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -5722,17 +4763,9 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = zlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -5775,17 +4808,9 @@ pub fn zlatmr(
                                 a[(((j - i) + 1), (i + n))] = czero;
                             } else {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -5815,17 +4840,9 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             ctemp = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = zlatm3(
                                     m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                    igrade, dl, dr, ipvtng, &w2_, sparse,
+                                    igrade, dl, dr, ipvtng, &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -5855,17 +4872,9 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -5905,17 +4914,9 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 ctemp = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm3(
                                         m, n, i, j, &mut isub, &mut jsub, kl, ku, idist, iseed, d,
-                                        igrade, dl, dr, ipvtng, &w2_, sparse,
+                                        igrade, dl, dr, ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -5942,17 +4943,9 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -5975,17 +4968,9 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -6007,17 +4992,9 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[(i, j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -6041,17 +5018,9 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[(i, j)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = zlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -6077,34 +5046,18 @@ pub fn zlatmr(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             if (isym == 0) {
                                 a[(j, i)] = ({
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 })
                                 .conjugate();
                             } else {
                                 a[(j, i)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -6137,17 +5090,9 @@ pub fn zlatmr(
                                 jsub = (jsub + 1);
                             }
                             a[(isub, jsub)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = zlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -6181,17 +5126,9 @@ pub fn zlatmr(
                                 jsub = (((k - 1) / lda) + 1);
                                 isub = (k - (lda * (jsub - 1)));
                                 a[(isub, jsub)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -6223,17 +5160,9 @@ pub fn zlatmr(
                                     jsub = (jsub + 1);
                                 }
                                 a[(isub, jsub)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -6260,34 +5189,18 @@ pub fn zlatmr(
                             } else {
                                 if (isym == 0) {
                                     a[(((j - i) + 1), i)] = ({
-                                        let w2_ = vwin(
-                                            iwork,
-                                            0,
-                                            i32::min(
-                                                iwork.len() as i32 - 0,
-                                                i32::max(1, i32::max((m), (n))),
-                                            ),
-                                        );
                                         let r_ = zlatm2(
                                             m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                            ipvtng, &w2_, sparse,
+                                            ipvtng, &*iwork, sparse,
                                         )?;
                                         r_
                                     })
                                     .conjugate();
                                 } else {
                                     a[(((j - i) + 1), i)] = {
-                                        let w2_ = vwin(
-                                            iwork,
-                                            0,
-                                            i32::min(
-                                                iwork.len() as i32 - 0,
-                                                i32::max(1, i32::max((m), (n))),
-                                            ),
-                                        );
                                         let r_ = zlatm2(
                                             m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                            ipvtng, &w2_, sparse,
+                                            ipvtng, &*iwork, sparse,
                                         )?;
                                         r_
                                     };
@@ -6311,17 +5224,9 @@ pub fn zlatmr(
                         i = lo_;
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             a[((((i - j) + kuu) + 1), j)] = {
-                                let w2_ = vwin(
-                                    iwork,
-                                    0,
-                                    i32::min(
-                                        iwork.len() as i32 - 0,
-                                        i32::max(1, i32::max((m), (n))),
-                                    ),
-                                );
                                 let r_ = zlatm2(
                                     m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr, ipvtng,
-                                    &w2_, sparse,
+                                    &*iwork, sparse,
                                 )?;
                                 r_
                             };
@@ -6344,17 +5249,9 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -6388,17 +5285,9 @@ pub fn zlatmr(
                             i = lo_;
                             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                                 a[((((i - j) + kuu) + 1), j)] = {
-                                    let w2_ = vwin(
-                                        iwork,
-                                        0,
-                                        i32::min(
-                                            iwork.len() as i32 - 0,
-                                            i32::max(1, i32::max((m), (n))),
-                                        ),
-                                    );
                                     let r_ = zlatm2(
                                         m, n, i, j, kl, ku, idist, iseed, d, igrade, dl, dr,
-                                        ipvtng, &w2_, sparse,
+                                        ipvtng, &*iwork, sparse,
                                     )?;
                                     r_
                                 };
@@ -6415,16 +5304,15 @@ pub fn zlatmr(
     }
     if (ipack == 0) {
         onorm = {
-            let w2_n = (tempa.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(tempa, 0, i32::min(w2_n, i32::max(1, i32::max((m), (n)))));
-            let w2_o = w2_.clone();
-            let r_ = zlange(Norm::Max, m, n, a, lda, &mut w2_);
-            vput_(
-                tempa,
-                0,
-                i32::min(w2_n, i32::max(1, i32::max((m), (n)))),
-                &w2_,
-                &w2_o,
+            let ow2_ = 0;
+
+            let r_ = zlange(
+                Norm::Max,
+                m,
+                n,
+                a,
+                lda,
+                &mut wview(tempa.get_data_mut(), ow2_),
             );
             r_
         };
@@ -6448,29 +5336,19 @@ pub fn zlatmr(
         };
     } else if (ipack == 3) {
         onorm = {
-            let w2_ = vwin(
-                a,
-                0,
-                i32::min(a.len() as i32 - 0, i32::max(1, (n) * ((n) + 1) / 2)),
-            );
             let w4_n = (tempa.len() as i32 - 0).max(1);
             let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
             let w4_o = w4_.clone();
-            let r_ = zlansp(Norm::Max, Uplo::Upper, n, &w2_, &mut w4_);
+            let r_ = zlansp(Norm::Max, Uplo::Upper, n, &*a, &mut w4_);
             vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
             r_
         };
     } else if (ipack == 4) {
         onorm = {
-            let w2_ = vwin(
-                a,
-                0,
-                i32::min(a.len() as i32 - 0, i32::max(1, (n) * ((n) + 1) / 2)),
-            );
             let w4_n = (tempa.len() as i32 - 0).max(1);
             let mut w4_ = vwin(tempa, 0, i32::min(w4_n, i32::max(1, (n))));
             let w4_o = w4_.clone();
-            let r_ = zlansp(Norm::Max, Uplo::Lower, n, &w2_, &mut w4_);
+            let r_ = zlansp(Norm::Max, Uplo::Lower, n, &*a, &mut w4_);
             vput_(tempa, 0, i32::min(w4_n, i32::max(1, (n))), &w4_, &w4_o);
             r_
         };
@@ -6515,38 +5393,14 @@ pub fn zlatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            zdscal(m, (one / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            zdscal(m, (one / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
                         }
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            zdscal(m, anorm, &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            zdscal(m, anorm, &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
@@ -6554,49 +5408,23 @@ pub fn zlatmr(
                 }
             } else if ((ipack == 3) || (ipack == 4)) {
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    zdscal(((n * (n + 1)) / 2), (one / onorm), &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    zdscal(
+                        ((n * (n + 1)) / 2),
+                        (one / onorm),
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    zdscal(((n * (n + 1)) / 2), anorm, &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    zdscal(
+                        ((n * (n + 1)) / 2),
+                        anorm,
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
             } else if (ipack >= 5) {
@@ -6605,49 +5433,23 @@ pub fn zlatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            zdscal(((kll + kuu) + 1), (one / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            zdscal(
+                                ((kll + kuu) + 1),
+                                (one / onorm),
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            zdscal(((kll + kuu) + 1), anorm, &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            zdscal(
+                                ((kll + kuu) + 1),
+                                anorm,
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
 
@@ -6662,21 +5464,9 @@ pub fn zlatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                            );
-                            let w2_o = w2_.clone();
-                            zdscal(m, (anorm / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            zdscal(m, (anorm / onorm), &mut wview(a.get_data_mut(), ow2_), 1);
                         }
 
                         j += st_;
@@ -6684,26 +5474,13 @@ pub fn zlatmr(
                 }
             } else if ((ipack == 3) || (ipack == 4)) {
                 {
-                    let w2_n = (1 + ((((n * (n + 1)) / 2) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w2_o = w2_.clone();
-                    zdscal(((n * (n + 1)) / 2), (anorm / onorm), &mut w2_, 1);
-                    vput_(
-                        a,
-                        0,
-                        i32::min(
-                            w2_n,
-                            i32::max(1, 1 + (((n * (n + 1)) / 2) - 1) * i32::abs((1))),
-                        ),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = 0;
+
+                    zdscal(
+                        ((n * (n + 1)) / 2),
+                        (anorm / onorm),
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
             } else if (ipack >= 5) {
@@ -6712,26 +5489,13 @@ pub fn zlatmr(
                     j = lo_;
                     while (st_ > 0 && j <= hi_) || (st_ < 0 && j >= hi_) {
                         {
-                            let w2_n = (1 + ((((kll + kuu) + 1) - 1) * i32::abs((1)))).max(1);
-                            let mut w2_ = vwin(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w2_o = w2_.clone();
-                            zdscal(((kll + kuu) + 1), (anorm / onorm), &mut w2_, 1);
-                            vput_(
-                                a,
-                                (1 - 1 + (j - 1) * (a.get_shape()[0] as i32)),
-                                i32::min(
-                                    w2_n,
-                                    i32::max(1, 1 + (((kll + kuu) + 1) - 1) * i32::abs((1))),
-                                ),
-                                &w2_,
-                                &w2_o,
+                            let ow2_ = (1 - 1 + (j - 1) * (a.get_shape()[0] as i32));
+
+                            zdscal(
+                                ((kll + kuu) + 1),
+                                (anorm / onorm),
+                                &mut wview(a.get_data_mut(), ow2_),
+                                1,
                             );
                         }
 

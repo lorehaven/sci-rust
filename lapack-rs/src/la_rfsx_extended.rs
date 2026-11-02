@@ -64,7 +64,7 @@ use crate::blas::symv::{chemv, csymv, dsymv, ssymv, zhemv, zsymv};
 use crate::error::{LapackError, Result};
 use crate::gbtrs::{cgbtrs, dgbtrs, sgbtrs, zgbtrs};
 use crate::getrs::{cgetrs, dgetrs, sgetrs, zgetrs};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, rview, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::ilauplo::ilauplo;
 use crate::la_amv::{
@@ -253,15 +253,9 @@ pub fn sla_gerfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            scopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -441,21 +435,9 @@ pub fn sla_gerfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                saxpy(n, one, dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
-                                );
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                saxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
                         } else {
                             {
@@ -494,15 +476,9 @@ pub fn sla_gerfsx_extended(
                 errs_c[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                scopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -717,15 +693,9 @@ pub fn dla_gerfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            dcopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -905,21 +875,9 @@ pub fn dla_gerfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                daxpy(n, one, dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
-                                );
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                daxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
                         } else {
                             {
@@ -958,15 +916,9 @@ pub fn dla_gerfsx_extended(
                 errs_c[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                dcopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -1183,15 +1135,9 @@ pub fn cla_gerfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            ccopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -1383,20 +1329,15 @@ pub fn cla_gerfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                caxpy(n, T::new(one, zero), dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                caxpy(
+                                    n,
+                                    T::new(one, zero),
+                                    dy,
+                                    1,
+                                    &mut wview(y.get_data_mut(), ow2_),
+                                    1,
                                 );
                             }
                         } else {
@@ -1436,15 +1377,9 @@ pub fn cla_gerfsx_extended(
                 errs_c[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                ccopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -1673,15 +1608,9 @@ pub fn zla_gerfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            zcopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -1873,20 +1802,15 @@ pub fn zla_gerfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                zaxpy(n, T::new(one, zero), dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                zaxpy(
+                                    n,
+                                    T::new(one, zero),
+                                    dy,
+                                    1,
+                                    &mut wview(y.get_data_mut(), ow2_),
+                                    1,
                                 );
                             }
                         } else {
@@ -1926,15 +1850,9 @@ pub fn zla_gerfsx_extended(
                 errs_c[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                zcopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -2165,15 +2083,9 @@ pub fn sla_gbrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            scopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -2357,21 +2269,9 @@ pub fn sla_gbrfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                saxpy(n, one, dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
-                                );
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                saxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
                         } else {
                             {
@@ -2410,15 +2310,9 @@ pub fn sla_gbrfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                scopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -2639,15 +2533,9 @@ pub fn dla_gbrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            dcopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -2831,21 +2719,9 @@ pub fn dla_gbrfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                daxpy(n, one, dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
-                                );
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                daxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
                         } else {
                             {
@@ -2884,15 +2760,9 @@ pub fn dla_gbrfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                dcopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -3115,15 +2985,9 @@ pub fn cla_gbrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            ccopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -3321,20 +3185,15 @@ pub fn cla_gbrfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                caxpy(n, T::new(one, zero), dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                caxpy(
+                                    n,
+                                    T::new(one, zero),
+                                    dy,
+                                    1,
+                                    &mut wview(y.get_data_mut(), ow2_),
+                                    1,
                                 );
                             }
                         } else {
@@ -3374,15 +3233,9 @@ pub fn cla_gbrfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                ccopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -3619,15 +3472,9 @@ pub fn zla_gbrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            zcopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -3825,20 +3672,15 @@ pub fn zla_gbrfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                zaxpy(n, T::new(one, zero), dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                zaxpy(
+                                    n,
+                                    T::new(one, zero),
+                                    dy,
+                                    1,
+                                    &mut wview(y.get_data_mut(), ow2_),
+                                    1,
                                 );
                             }
                         } else {
@@ -3878,15 +3720,9 @@ pub fn zla_gbrfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                zcopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -4126,15 +3962,9 @@ pub fn sla_porfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            scopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -4306,21 +4136,9 @@ pub fn sla_porfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                saxpy(n, one, dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
-                                );
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                saxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
                         } else {
                             {
@@ -4359,15 +4177,9 @@ pub fn sla_porfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                scopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -4593,15 +4405,9 @@ pub fn dla_porfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            dcopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -4773,21 +4579,9 @@ pub fn dla_porfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                daxpy(n, one, dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
-                                );
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                daxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
                         } else {
                             {
@@ -4826,15 +4620,9 @@ pub fn dla_porfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                dcopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -5062,15 +4850,9 @@ pub fn cla_porfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            ccopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -5253,20 +5035,15 @@ pub fn cla_porfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                caxpy(n, T::new(one, zero), dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                caxpy(
+                                    n,
+                                    T::new(one, zero),
+                                    dy,
+                                    1,
+                                    &mut wview(y.get_data_mut(), ow2_),
+                                    1,
                                 );
                             }
                         } else {
@@ -5306,15 +5083,9 @@ pub fn cla_porfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                ccopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -5553,15 +5324,9 @@ pub fn zla_porfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            zcopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -5744,20 +5509,15 @@ pub fn zla_porfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                zaxpy(n, T::new(one, zero), dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                zaxpy(
+                                    n,
+                                    T::new(one, zero),
+                                    dy,
+                                    1,
+                                    &mut wview(y.get_data_mut(), ow2_),
+                                    1,
                                 );
                             }
                         } else {
@@ -5797,15 +5557,9 @@ pub fn zla_porfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                zcopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -6062,15 +5816,9 @@ pub fn sla_syrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            scopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -6242,21 +5990,9 @@ pub fn sla_syrfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                saxpy(n, one, dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
-                                );
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                saxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
                         } else {
                             {
@@ -6295,15 +6031,9 @@ pub fn sla_syrfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                scopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                scopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -6549,15 +6279,9 @@ pub fn dla_syrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            dcopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -6729,21 +6453,9 @@ pub fn dla_syrfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                daxpy(n, one, dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
-                                );
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                daxpy(n, one, dy, 1, &mut wview(y.get_data_mut(), ow2_), 1);
                             }
                         } else {
                             {
@@ -6782,15 +6494,9 @@ pub fn dla_syrfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                dcopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                dcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -7038,15 +6744,9 @@ pub fn cla_syrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            ccopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -7229,20 +6929,15 @@ pub fn cla_syrfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                caxpy(n, T::new(one, zero), dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                caxpy(
+                                    n,
+                                    T::new(one, zero),
+                                    dy,
+                                    1,
+                                    &mut wview(y.get_data_mut(), ow2_),
+                                    1,
                                 );
                             }
                         } else {
@@ -7282,15 +6977,9 @@ pub fn cla_syrfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                ccopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -7549,15 +7238,9 @@ pub fn zla_syrfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            zcopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -7740,20 +7423,15 @@ pub fn zla_syrfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                zaxpy(n, T::new(one, zero), dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                zaxpy(
+                                    n,
+                                    T::new(one, zero),
+                                    dy,
+                                    1,
+                                    &mut wview(y.get_data_mut(), ow2_),
+                                    1,
                                 );
                             }
                         } else {
@@ -7793,15 +7471,9 @@ pub fn zla_syrfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                zcopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -8060,15 +7732,9 @@ pub fn cla_herfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            ccopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -8251,20 +7917,15 @@ pub fn cla_herfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                caxpy(n, T::new(one, zero), dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                caxpy(
+                                    n,
+                                    T::new(one, zero),
+                                    dy,
+                                    1,
+                                    &mut wview(y.get_data_mut(), ow2_),
+                                    1,
                                 );
                             }
                         } else {
@@ -8304,15 +7965,9 @@ pub fn cla_herfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                ccopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                ccopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(
@@ -8571,15 +8226,9 @@ pub fn zla_herfsx_extended(
                     cnt = lo_;
                     while (st_ > 0 && cnt <= hi_) || (st_ < 0 && cnt >= hi_) {
                         {
-                            let w2_ = vwin(
-                                b,
-                                (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                i32::min(
-                                    b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            zcopy(n, &w2_, 1, res, 1);
+                            let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                            zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
                         }
                         if (y_prec_state == 0) {
                             {
@@ -8762,20 +8411,15 @@ pub fn zla_herfsx_extended(
                         prev_dz_z = dz_z;
                         if (y_prec_state < 2) {
                             {
-                                let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                                let mut w2_ = vwin(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                );
-                                let w2_o = w2_.clone();
-                                zaxpy(n, T::new(one, zero), dy, 1, &mut w2_, 1);
-                                vput_(
-                                    y,
-                                    (1 - 1 + (j - 1) * (y.get_shape()[0] as i32)),
-                                    i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                    &w2_,
-                                    &w2_o,
+                                let ow2_ = (1 - 1 + (j - 1) * (y.get_shape()[0] as i32));
+
+                                zaxpy(
+                                    n,
+                                    T::new(one, zero),
+                                    dy,
+                                    1,
+                                    &mut wview(y.get_data_mut(), ow2_),
+                                    1,
                                 );
                             }
                         } else {
@@ -8815,15 +8459,9 @@ pub fn zla_herfsx_extended(
                 err_bnds_comp[(j, 2_i32)] = (final_dz_z / (fr(1) - dzratmax));
             }
             {
-                let w2_ = vwin(
-                    b,
-                    (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                    i32::min(
-                        b.len() as i32 - (1 - 1 + (j - 1) * (b.get_shape()[0] as i32)),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                zcopy(n, &w2_, 1, res, 1);
+                let ow2_ = (1 - 1 + (j - 1) * (b.get_shape()[0] as i32));
+
+                zcopy(n, &rview(b.get_data(), ow2_), 1, res, 1);
             }
             {
                 let w2_ = vwin(

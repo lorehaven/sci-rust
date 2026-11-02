@@ -34,11 +34,11 @@ use fortran_array::prelude::*;
 /// Real Single Precision implementation of laswp
 pub fn slaswp(
     n: i32,
-    a: &mut FortranArray<f32>,
+    a: &mut impl AsMatMut<f32>,
     lda: i32,
     k1: i32,
     k2: i32,
-    ipiv: &FortranArray<i32>,
+    ipiv: &impl AsMat<i32>,
     incx: i32,
 ) {
     laswp(n, a, lda, k1, k2, ipiv, incx);
@@ -47,11 +47,11 @@ pub fn slaswp(
 /// Real Double Precision implementation of laswp
 pub fn dlaswp(
     n: i32,
-    a: &mut FortranArray<f64>,
+    a: &mut impl AsMatMut<f64>,
     lda: i32,
     k1: i32,
     k2: i32,
-    ipiv: &FortranArray<i32>,
+    ipiv: &impl AsMat<i32>,
     incx: i32,
 ) {
     laswp(n, a, lda, k1, k2, ipiv, incx);
@@ -60,11 +60,11 @@ pub fn dlaswp(
 /// Complex Single Precision implementation of laswp
 pub fn claswp(
     n: i32,
-    a: &mut FortranArray<num_core::complex::Complex<f32>>,
+    a: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     lda: i32,
     k1: i32,
     k2: i32,
-    ipiv: &FortranArray<i32>,
+    ipiv: &impl AsMat<i32>,
     incx: i32,
 ) {
     laswp(n, a, lda, k1, k2, ipiv, incx);
@@ -73,11 +73,11 @@ pub fn claswp(
 /// Complex Double Precision implementation of laswp
 pub fn zlaswp(
     n: i32,
-    a: &mut FortranArray<num_core::complex::Complex<f64>>,
+    a: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     lda: i32,
     k1: i32,
     k2: i32,
-    ipiv: &FortranArray<i32>,
+    ipiv: &impl AsMat<i32>,
     incx: i32,
 ) {
     laswp(n, a, lda, k1, k2, ipiv, incx);
@@ -87,13 +87,15 @@ pub fn zlaswp(
 /// arithmetic, so one function serves real and complex alike.
 pub(crate) fn laswp<N: Number>(
     n: i32,
-    a: &mut FortranArray<N>,
+    a: &mut impl AsMatMut<N>,
     lda: i32,
     k1: i32,
     k2: i32,
-    ipiv: &FortranArray<i32>,
+    ipiv: &impl AsMat<i32>,
     incx: i32,
 ) {
+    let a = &mut a.as_mat_mut();
+    let ipiv = &ipiv.as_mat();
     if incx == 0 {
         return;
     }

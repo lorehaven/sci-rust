@@ -74,7 +74,7 @@ use crate::geqrf::{
     cgeqrf, cgeqrf_work_size, dgeqrf, dgeqrf_work_size, sgeqrf, sgeqrf_work_size, zgeqrf,
     zgeqrf_work_size,
 };
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, rview, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lamch::MachineParam;
@@ -388,16 +388,15 @@ pub fn sgelss(
     smlnum = (sfmin / eps);
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, i32::max((m), (n)))));
-        let w2_o = w2_.clone();
-        let r_ = slange(Norm::Max, m, n, a, lda, &mut w2_);
-        vput_(
-            work,
-            0,
-            i32::min(w2_n, i32::max(1, i32::max((m), (n)))),
-            &w2_,
-            &w2_o,
+        let ow2_ = 0;
+
+        let r_ = slange(
+            Norm::Max,
+            m,
+            n,
+            a,
+            lda,
+            &mut wview(work.get_data_mut(), ow2_),
         );
         r_
     };
@@ -424,25 +423,37 @@ pub fn sgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                slaset(None, minmn, 1, zero, zero, &mut w2_, minmn);
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    slaset(
+                        None,
+                        minmn,
+                        1,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    );
+                }
             }
             rank = 0;
             break 'l70;
         }
         bnrm = {
-            let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, i32::max((m), (nrhs)))));
-            let w2_o = w2_.clone();
-            let r_ = slange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
-            vput_(
-                work,
-                0,
-                i32::min(w2_n, i32::max(1, i32::max((m), (nrhs)))),
-                &w2_,
-                &w2_o,
+            let ow2_ = 0;
+
+            let r_ = slange(
+                Norm::Max,
+                m,
+                nrhs,
+                b,
+                ldb,
+                &mut wview(work.get_data_mut(), ow2_),
             );
             r_
         };
@@ -474,9 +485,11 @@ pub fn sgelss(
                         i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = ((lwork - iwork) + 1).max(1);
-                    let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                    let w4_o = w4_.clone();
+                    let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                    let mut w4_ = FortranArray::new(
+                        &vec![Default::default(); w4_n as usize],
+                        &[w4_n as usize],
+                    );
                     sgeqrf(m, n, a, lda, &mut w2_, &mut w4_)?;
                     info = 0;
                     vput_(
@@ -486,7 +499,6 @@ pub fn sgelss(
                         &w2_,
                         &w2_o,
                     );
-                    vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
                 }
                 {
                     let w2_ = vwin(
@@ -494,9 +506,11 @@ pub fn sgelss(
                         (itau - 1),
                         i32::min(work.len() as i32 - (itau - 1), i32::max(1, (n))),
                     );
-                    let w4_n = ((lwork - iwork) + 1).max(1);
-                    let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                    let w4_o = w4_.clone();
+                    let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                    let mut w4_ = FortranArray::new(
+                        &vec![Default::default(); w4_n as usize],
+                        &[w4_n as usize],
+                    );
                     sormqr(
                         Side::Left,
                         Trans::Transpose,
@@ -511,7 +525,6 @@ pub fn sgelss(
                         &mut w4_,
                     )?;
                     info = 0;
-                    vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
                 }
                 if (n > 1) {
                     {
@@ -524,30 +537,24 @@ pub fn sgelss(
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            a,
-                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n - 1))),
-                        );
-                        let w2_o = w2_.clone();
-                        slaset(
-                            Some(Uplo::Lower),
-                            (n - 1),
-                            (n - 1),
-                            zero,
-                            zero,
-                            &mut w2_,
-                            lda,
-                        );
-                        mput_(
-                            a,
-                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n - 1))),
-                            &w2_,
-                            &w2_o,
-                        );
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)).max(0) as usize)
+                                    .min(a.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (n - 1)))) as usize,
+                            );
+                            slaset(
+                                Some(Uplo::Lower),
+                                (n - 1),
+                                (n - 1),
+                                zero,
+                                zero,
+                                &mut MatMut::new(&mut a.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                lda,
+                            );
+                        }
                     }
                 }
             }
@@ -577,9 +584,9 @@ pub fn sgelss(
                     i32::min(w6_n, i32::max(1, i32::min((mm), (n)))),
                 );
                 let w6_o = w6_.clone();
-                let w8_n = ((lwork - iwork) + 1).max(1);
-                let mut w8_ = vwin(work, (iwork - 1), w8_n);
-                let w8_o = w8_.clone();
+                let w8_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w8_ =
+                    FortranArray::new(&vec![Default::default(); w8_n as usize], &[w8_n as usize]);
                 sgebrd(mm, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                 info = 0;
                 vput_(
@@ -603,13 +610,12 @@ pub fn sgelss(
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (iwork - 1), w8_n, &w8_, &w8_o);
             }
             {
                 let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 sormbr(
                     Vect::Q,
                     Side::Left,
@@ -625,16 +631,14 @@ pub fn sgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             {
                 let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 sorgbr(Vect::P, n, n, n, a, lda, &w2_, &mut w4_)?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             iwork = (ie + n);
             {
@@ -647,9 +651,10 @@ pub fn sgelss(
                 );
                 let mut w4_ = mwin(dum, 0, w4_ld, i32::min(w4_c, i32::max(1, (n))));
                 let w4_o = w4_.clone();
-                let w6_n = (work.len() as i32 - (iwork - 1)).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = ((work.len() as i32 - (iwork - 1)).max(1))
+                    .min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 let r_ = sbdsqr(
                     Uplo::Upper,
                     n,
@@ -675,7 +680,6 @@ pub fn sgelss(
                     &w2_o,
                 );
                 mput_(dum, 0, w4_ld, i32::min(w4_c, i32::max(1, (n))), &w4_, &w4_o);
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             if (info != 0) {
                 break 'l70;
@@ -720,22 +724,24 @@ pub fn sgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            slaset(None, 1, nrhs, zero, zero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                slaset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    zero,
+                                    zero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -843,15 +849,7 @@ pub fn sgelss(
                         }
                         {
                             let w2_ld = (n).max(1);
-                            let w2_ = mwin(
-                                work,
-                                0,
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -862,22 +860,32 @@ pub fn sgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            slacpy(None, n, bl, &w2_, n, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((0).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                slacpy(
+                                    None,
+                                    n,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    n,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -896,21 +904,9 @@ pub fn sgelss(
                     sgemv(Trans::Transpose, n, n, one, a, lda, &w2_, 1, zero, work, 1)?;
                 }
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    scopy(n, work, 1, &mut w2_, 1);
-                    vput_(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = 0;
+
+                    scopy(n, work, 1, &mut wview(b.get_data_mut(), ow2_), 1);
                 }
             }
         } else if ((n >= mnthr)
@@ -937,9 +933,9 @@ pub fn sgelss(
                     i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
                 );
                 let w2_o = w2_.clone();
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 sgelqf(m, n, a, lda, &mut w2_, &mut w4_)?;
                 info = 0;
                 vput_(
@@ -949,7 +945,6 @@ pub fn sgelss(
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             il = iwork;
             {
@@ -978,30 +973,23 @@ pub fn sgelss(
                         / (ldwork).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    work,
-                    ((il + ldwork) - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m - 1))),
-                );
-                let w2_o = w2_.clone();
-                slaset(
-                    Some(Uplo::Upper),
-                    (m - 1),
-                    (m - 1),
-                    zero,
-                    zero,
-                    &mut w2_,
-                    ldwork,
-                );
-                mput_(
-                    work,
-                    ((il + ldwork) - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m - 1))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((il + ldwork) - 1).max(0) as usize).min(work.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (m - 1)))) as usize,
+                    );
+                    slaset(
+                        Some(Uplo::Upper),
+                        (m - 1),
+                        (m - 1),
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut work.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldwork,
+                    );
+                }
             }
             ie = (il + (ldwork * m));
             itauq = (ie + m);
@@ -1037,9 +1025,9 @@ pub fn sgelss(
                     i32::min(w8_n, i32::max(1, i32::min((m), (m)))),
                 );
                 let w8_o = w8_.clone();
-                let w10_n = ((lwork - iwork) + 1).max(1);
-                let mut w10_ = vwin(work, (iwork - 1), w10_n);
-                let w10_o = w10_.clone();
+                let w10_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w10_ =
+                    FortranArray::new(&vec![Default::default(); w10_n as usize], &[w10_n as usize]);
                 sgebrd(
                     m, m, &mut w2_, ldwork, s, &mut w4_, &mut w6_, &mut w8_, &mut w10_,
                 )?;
@@ -1073,7 +1061,6 @@ pub fn sgelss(
                     &w8_,
                     &w8_o,
                 );
-                vput_(work, (iwork - 1), w10_n, &w10_, &w10_o);
             }
             {
                 let w2_ld = (ldwork).max(1);
@@ -1084,9 +1071,9 @@ pub fn sgelss(
                     ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
                 );
                 let w4_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w6_n = ((lwork - iwork) + 1).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 sormbr(
                     Vect::Q,
                     Side::Left,
@@ -1102,7 +1089,6 @@ pub fn sgelss(
                     &mut w6_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             {
                 let (w2_ld, w2_c) = (
@@ -1114,9 +1100,9 @@ pub fn sgelss(
                 let mut w2_ = mwin(work, (il - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
                 let w2_o = w2_.clone();
                 let w4_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w6_n = ((lwork - iwork) + 1).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 sorgbr(Vect::P, m, m, m, &mut w2_, ldwork, &w4_, &mut w6_)?;
                 info = 0;
                 mput_(
@@ -1127,7 +1113,6 @@ pub fn sgelss(
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             iwork = (ie + m);
             {
@@ -1142,9 +1127,10 @@ pub fn sgelss(
                 );
                 let mut w4_ = mwin(work, (il - 1), w4_ld, i32::min(w4_c, i32::max(1, (m))));
                 let w4_o = w4_.clone();
-                let w6_n = (work.len() as i32 - (iwork - 1)).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = ((work.len() as i32 - (iwork - 1)).max(1))
+                    .min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 let r_ = sbdsqr(
                     Uplo::Upper,
                     m,
@@ -1177,7 +1163,6 @@ pub fn sgelss(
                     &w4_,
                     &w4_o,
                 );
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             if (info != 0) {
                 break 'l70;
@@ -1222,22 +1207,24 @@ pub fn sgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            slaset(None, 1, nrhs, zero, zero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                slaset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    zero,
+                                    zero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -1316,74 +1303,66 @@ pub fn sgelss(
                         bl = imin(((nrhs - i) + 1), chunk);
                         {
                             let w2_ld = (ldwork).max(1);
-                            let w2_ = mwin(
-                                work,
-                                (il - 1),
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, i32::max((m), (m))),
-                                ),
-                            );
+
                             let w4_ld = (ldb).max(1);
-                            let w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w4_ld
-                                        - 1)
-                                        / w4_ld,
-                                    i32::max(1, i32::max((bl), (m))),
-                                ),
-                            );
+
                             let (w6_ld, w6_c) = (
                                 (m).max(1),
                                 (((work.len() as i32 - (iwork - 1)).max(1) + (m).max(1) - 1)
                                     / (m).max(1))
                                 .max(1),
                             );
-                            let mut w6_ =
-                                mwin(work, (iwork - 1), w6_ld, i32::min(w6_c, i32::max(1, (bl))));
-                            let w6_o = w6_.clone();
-                            sgemm(
-                                Trans::Transpose,
-                                Trans::NoTranspose,
-                                m,
-                                bl,
-                                m,
-                                one,
-                                &w2_,
-                                ldwork,
-                                &w4_,
-                                ldb,
-                                zero,
-                                &mut w6_,
-                                m,
-                            )?;
-                            mput_(
-                                work,
-                                (iwork - 1),
-                                w6_ld,
-                                i32::min(w6_c, i32::max(1, (bl))),
-                                &w6_,
-                                &w6_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((il - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, i32::max((m), (m))),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(
+                                        ((b.len() as i32
+                                            - (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w4_ld
+                                            - 1)
+                                            / w4_ld,
+                                        i32::max(1, i32::max((bl), (m))),
+                                    )) as usize,
+                                );
+                                let (o2_, l2_, c2_) = (
+                                    ((iwork - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w6_ld) as usize,
+                                    (i32::min(w6_c, i32::max(1, (bl)))) as usize,
+                                );
+                                let (s0_, s2_) =
+                                    crate::helpers::win::split2_mut(work.get_data_mut(), o0_, o2_);
+                                sgemm(
+                                    Trans::Transpose,
+                                    Trans::NoTranspose,
+                                    m,
+                                    bl,
+                                    m,
+                                    one,
+                                    &MatRef::new(&*s0_, l0_, l0_, c0_),
+                                    ldwork,
+                                    &MatRef::new(&b.get_data()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                    zero,
+                                    &mut MatMut::new(s2_, l2_, l2_, c2_),
+                                    m,
+                                )?;
+                            }
                         }
                         {
                             let w2_ld = (m).max(1);
-                            let w2_ = mwin(
-                                work,
-                                (iwork - 1),
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - (iwork - 1)).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -1394,22 +1373,33 @@ pub fn sgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            slacpy(None, m, bl, &w2_, m, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((iwork - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - (iwork - 1)).max(1) + w2_ld - 1)
+                                            / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                slacpy(
+                                    None,
+                                    m,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    m,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -1464,28 +1454,15 @@ pub fn sgelss(
                     );
                 }
                 {
-                    let w2_ = vwin(
-                        work,
-                        (iwork - 1),
-                        i32::min(
-                            work.len() as i32 - (iwork - 1),
-                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w4_ = vwin(
-                        b,
-                        (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w4_o = w4_.clone();
-                    scopy(m, &w2_, 1, &mut w4_, 1);
-                    vput_(
-                        b,
-                        (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w4_,
-                        &w4_o,
+                    let ow2_ = (iwork - 1);
+                    let ow4_ = (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    scopy(
+                        m,
+                        &rview(work.get_data(), ow2_),
+                        1,
+                        &mut wview(b.get_data_mut(), ow4_),
+                        1,
                     );
                 }
             }
@@ -1499,22 +1476,24 @@ pub fn sgelss(
                         / (ldb).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    b,
-                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (nrhs))),
-                );
-                let w2_o = w2_.clone();
-                slaset(None, (n - m), nrhs, zero, zero, &mut w2_, ldb);
-                mput_(
-                    b,
-                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (nrhs))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                            .min(b.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                    );
+                    slaset(
+                        None,
+                        (n - m),
+                        nrhs,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldb,
+                    );
+                }
             }
             iwork = (itau + m);
             {
@@ -1523,9 +1502,9 @@ pub fn sgelss(
                     (itau - 1),
                     i32::min(work.len() as i32 - (itau - 1), i32::max(1, (m))),
                 );
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 sormlq(
                     Side::Left,
                     Trans::Transpose,
@@ -1540,7 +1519,6 @@ pub fn sgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
         } else {
             ie = 1;
@@ -1569,9 +1547,9 @@ pub fn sgelss(
                     i32::min(w6_n, i32::max(1, i32::min((m), (n)))),
                 );
                 let w6_o = w6_.clone();
-                let w8_n = ((lwork - iwork) + 1).max(1);
-                let mut w8_ = vwin(work, (iwork - 1), w8_n);
-                let w8_o = w8_.clone();
+                let w8_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w8_ =
+                    FortranArray::new(&vec![Default::default(); w8_n as usize], &[w8_n as usize]);
                 sgebrd(m, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                 info = 0;
                 vput_(
@@ -1595,13 +1573,12 @@ pub fn sgelss(
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (iwork - 1), w8_n, &w8_, &w8_o);
             }
             {
                 let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 sormbr(
                     Vect::Q,
                     Side::Left,
@@ -1617,16 +1594,14 @@ pub fn sgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             {
                 let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 sorgbr(Vect::P, m, n, m, a, lda, &w2_, &mut w4_)?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             iwork = (ie + m);
             {
@@ -1639,9 +1614,10 @@ pub fn sgelss(
                 );
                 let mut w4_ = mwin(dum, 0, w4_ld, i32::min(w4_c, i32::max(1, (m))));
                 let w4_o = w4_.clone();
-                let w6_n = (work.len() as i32 - (iwork - 1)).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = ((work.len() as i32 - (iwork - 1)).max(1))
+                    .min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 let r_ = sbdsqr(
                     Uplo::Lower,
                     m,
@@ -1667,7 +1643,6 @@ pub fn sgelss(
                     &w2_o,
                 );
                 mput_(dum, 0, w4_ld, i32::min(w4_c, i32::max(1, (m))), &w4_, &w4_o);
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             if (info != 0) {
                 break 'l70;
@@ -1712,22 +1687,24 @@ pub fn sgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            slaset(None, 1, nrhs, zero, zero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                slaset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    zero,
+                                    zero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -1835,15 +1812,7 @@ pub fn sgelss(
                         }
                         {
                             let w2_ld = (n).max(1);
-                            let w2_ = mwin(
-                                work,
-                                0,
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -1854,22 +1823,32 @@ pub fn sgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            slacpy(None, n, bl, &w2_, n, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((0).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                slacpy(
+                                    None,
+                                    n,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    n,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -1888,21 +1867,9 @@ pub fn sgelss(
                     sgemv(Trans::Transpose, m, n, one, a, lda, &w2_, 1, zero, work, 1)?;
                 }
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    scopy(n, work, 1, &mut w2_, 1);
-                    vput_(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = 0;
+
+                    scopy(n, work, 1, &mut wview(b.get_data_mut(), ow2_), 1);
                 }
             }
         }
@@ -1941,21 +1908,26 @@ pub fn sgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                slascl(
-                    MatrixType::General,
-                    0,
-                    0,
-                    smlnum,
-                    anrm,
-                    minmn,
-                    1,
-                    &mut w2_,
-                    minmn,
-                )?;
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    slascl(
+                        MatrixType::General,
+                        0,
+                        0,
+                        smlnum,
+                        anrm,
+                        minmn,
+                        1,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    )?;
+                }
                 info = 0;
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
             }
         } else if (iascl == 2) {
             {
@@ -1963,21 +1935,26 @@ pub fn sgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                slascl(
-                    MatrixType::General,
-                    0,
-                    0,
-                    bignum,
-                    anrm,
-                    minmn,
-                    1,
-                    &mut w2_,
-                    minmn,
-                )?;
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    slascl(
+                        MatrixType::General,
+                        0,
+                        0,
+                        bignum,
+                        anrm,
+                        minmn,
+                        1,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    )?;
+                }
                 info = 0;
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
             }
         }
     }
@@ -2232,16 +2209,15 @@ pub fn dgelss(
     smlnum = (sfmin / eps);
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (work.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, i32::max((m), (n)))));
-        let w2_o = w2_.clone();
-        let r_ = dlange(Norm::Max, m, n, a, lda, &mut w2_);
-        vput_(
-            work,
-            0,
-            i32::min(w2_n, i32::max(1, i32::max((m), (n)))),
-            &w2_,
-            &w2_o,
+        let ow2_ = 0;
+
+        let r_ = dlange(
+            Norm::Max,
+            m,
+            n,
+            a,
+            lda,
+            &mut wview(work.get_data_mut(), ow2_),
         );
         r_
     };
@@ -2268,25 +2244,37 @@ pub fn dgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                dlaset(None, minmn, 1, zero, zero, &mut w2_, minmn);
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    dlaset(
+                        None,
+                        minmn,
+                        1,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    );
+                }
             }
             rank = 0;
             break 'l70;
         }
         bnrm = {
-            let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, i32::max((m), (nrhs)))));
-            let w2_o = w2_.clone();
-            let r_ = dlange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
-            vput_(
-                work,
-                0,
-                i32::min(w2_n, i32::max(1, i32::max((m), (nrhs)))),
-                &w2_,
-                &w2_o,
+            let ow2_ = 0;
+
+            let r_ = dlange(
+                Norm::Max,
+                m,
+                nrhs,
+                b,
+                ldb,
+                &mut wview(work.get_data_mut(), ow2_),
             );
             r_
         };
@@ -2318,9 +2306,11 @@ pub fn dgelss(
                         i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = ((lwork - iwork) + 1).max(1);
-                    let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                    let w4_o = w4_.clone();
+                    let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                    let mut w4_ = FortranArray::new(
+                        &vec![Default::default(); w4_n as usize],
+                        &[w4_n as usize],
+                    );
                     dgeqrf(m, n, a, lda, &mut w2_, &mut w4_)?;
                     info = 0;
                     vput_(
@@ -2330,7 +2320,6 @@ pub fn dgelss(
                         &w2_,
                         &w2_o,
                     );
-                    vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
                 }
                 {
                     let w2_ = vwin(
@@ -2338,9 +2327,11 @@ pub fn dgelss(
                         (itau - 1),
                         i32::min(work.len() as i32 - (itau - 1), i32::max(1, (n))),
                     );
-                    let w4_n = ((lwork - iwork) + 1).max(1);
-                    let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                    let w4_o = w4_.clone();
+                    let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                    let mut w4_ = FortranArray::new(
+                        &vec![Default::default(); w4_n as usize],
+                        &[w4_n as usize],
+                    );
                     dormqr(
                         Side::Left,
                         Trans::Transpose,
@@ -2355,7 +2346,6 @@ pub fn dgelss(
                         &mut w4_,
                     )?;
                     info = 0;
-                    vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
                 }
                 if (n > 1) {
                     {
@@ -2368,30 +2358,24 @@ pub fn dgelss(
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            a,
-                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n - 1))),
-                        );
-                        let w2_o = w2_.clone();
-                        dlaset(
-                            Some(Uplo::Lower),
-                            (n - 1),
-                            (n - 1),
-                            zero,
-                            zero,
-                            &mut w2_,
-                            lda,
-                        );
-                        mput_(
-                            a,
-                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n - 1))),
-                            &w2_,
-                            &w2_o,
-                        );
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)).max(0) as usize)
+                                    .min(a.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (n - 1)))) as usize,
+                            );
+                            dlaset(
+                                Some(Uplo::Lower),
+                                (n - 1),
+                                (n - 1),
+                                zero,
+                                zero,
+                                &mut MatMut::new(&mut a.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                lda,
+                            );
+                        }
                     }
                 }
             }
@@ -2421,9 +2405,9 @@ pub fn dgelss(
                     i32::min(w6_n, i32::max(1, i32::min((mm), (n)))),
                 );
                 let w6_o = w6_.clone();
-                let w8_n = ((lwork - iwork) + 1).max(1);
-                let mut w8_ = vwin(work, (iwork - 1), w8_n);
-                let w8_o = w8_.clone();
+                let w8_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w8_ =
+                    FortranArray::new(&vec![Default::default(); w8_n as usize], &[w8_n as usize]);
                 dgebrd(mm, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                 info = 0;
                 vput_(
@@ -2447,13 +2431,12 @@ pub fn dgelss(
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (iwork - 1), w8_n, &w8_, &w8_o);
             }
             {
                 let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 dormbr(
                     Vect::Q,
                     Side::Left,
@@ -2469,16 +2452,14 @@ pub fn dgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             {
                 let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 dorgbr(Vect::P, n, n, n, a, lda, &w2_, &mut w4_)?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             iwork = (ie + n);
             {
@@ -2491,9 +2472,10 @@ pub fn dgelss(
                 );
                 let mut w4_ = mwin(dum, 0, w4_ld, i32::min(w4_c, i32::max(1, (n))));
                 let w4_o = w4_.clone();
-                let w6_n = (work.len() as i32 - (iwork - 1)).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = ((work.len() as i32 - (iwork - 1)).max(1))
+                    .min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 let r_ = dbdsqr(
                     Uplo::Upper,
                     n,
@@ -2519,7 +2501,6 @@ pub fn dgelss(
                     &w2_o,
                 );
                 mput_(dum, 0, w4_ld, i32::min(w4_c, i32::max(1, (n))), &w4_, &w4_o);
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             if (info != 0) {
                 break 'l70;
@@ -2564,22 +2545,24 @@ pub fn dgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            dlaset(None, 1, nrhs, zero, zero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                dlaset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    zero,
+                                    zero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -2687,15 +2670,7 @@ pub fn dgelss(
                         }
                         {
                             let w2_ld = (n).max(1);
-                            let w2_ = mwin(
-                                work,
-                                0,
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -2706,22 +2681,32 @@ pub fn dgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            dlacpy(None, n, bl, &w2_, n, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((0).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                dlacpy(
+                                    None,
+                                    n,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    n,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -2740,21 +2725,9 @@ pub fn dgelss(
                     dgemv(Trans::Transpose, n, n, one, a, lda, &w2_, 1, zero, work, 1)?;
                 }
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    dcopy(n, work, 1, &mut w2_, 1);
-                    vput_(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = 0;
+
+                    dcopy(n, work, 1, &mut wview(b.get_data_mut(), ow2_), 1);
                 }
             }
         } else if ((n >= mnthr)
@@ -2781,9 +2754,9 @@ pub fn dgelss(
                     i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
                 );
                 let w2_o = w2_.clone();
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 dgelqf(m, n, a, lda, &mut w2_, &mut w4_)?;
                 info = 0;
                 vput_(
@@ -2793,7 +2766,6 @@ pub fn dgelss(
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             il = iwork;
             {
@@ -2822,30 +2794,23 @@ pub fn dgelss(
                         / (ldwork).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    work,
-                    ((il + ldwork) - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m - 1))),
-                );
-                let w2_o = w2_.clone();
-                dlaset(
-                    Some(Uplo::Upper),
-                    (m - 1),
-                    (m - 1),
-                    zero,
-                    zero,
-                    &mut w2_,
-                    ldwork,
-                );
-                mput_(
-                    work,
-                    ((il + ldwork) - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m - 1))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((il + ldwork) - 1).max(0) as usize).min(work.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (m - 1)))) as usize,
+                    );
+                    dlaset(
+                        Some(Uplo::Upper),
+                        (m - 1),
+                        (m - 1),
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut work.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldwork,
+                    );
+                }
             }
             ie = (il + (ldwork * m));
             itauq = (ie + m);
@@ -2881,9 +2846,9 @@ pub fn dgelss(
                     i32::min(w8_n, i32::max(1, i32::min((m), (m)))),
                 );
                 let w8_o = w8_.clone();
-                let w10_n = ((lwork - iwork) + 1).max(1);
-                let mut w10_ = vwin(work, (iwork - 1), w10_n);
-                let w10_o = w10_.clone();
+                let w10_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w10_ =
+                    FortranArray::new(&vec![Default::default(); w10_n as usize], &[w10_n as usize]);
                 dgebrd(
                     m, m, &mut w2_, ldwork, s, &mut w4_, &mut w6_, &mut w8_, &mut w10_,
                 )?;
@@ -2917,7 +2882,6 @@ pub fn dgelss(
                     &w8_,
                     &w8_o,
                 );
-                vput_(work, (iwork - 1), w10_n, &w10_, &w10_o);
             }
             {
                 let w2_ld = (ldwork).max(1);
@@ -2928,9 +2892,9 @@ pub fn dgelss(
                     ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
                 );
                 let w4_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w6_n = ((lwork - iwork) + 1).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 dormbr(
                     Vect::Q,
                     Side::Left,
@@ -2946,7 +2910,6 @@ pub fn dgelss(
                     &mut w6_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             {
                 let (w2_ld, w2_c) = (
@@ -2958,9 +2921,9 @@ pub fn dgelss(
                 let mut w2_ = mwin(work, (il - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
                 let w2_o = w2_.clone();
                 let w4_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w6_n = ((lwork - iwork) + 1).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 dorgbr(Vect::P, m, m, m, &mut w2_, ldwork, &w4_, &mut w6_)?;
                 info = 0;
                 mput_(
@@ -2971,7 +2934,6 @@ pub fn dgelss(
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             iwork = (ie + m);
             {
@@ -2986,9 +2948,10 @@ pub fn dgelss(
                 );
                 let mut w4_ = mwin(work, (il - 1), w4_ld, i32::min(w4_c, i32::max(1, (m))));
                 let w4_o = w4_.clone();
-                let w6_n = (work.len() as i32 - (iwork - 1)).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = ((work.len() as i32 - (iwork - 1)).max(1))
+                    .min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 let r_ = dbdsqr(
                     Uplo::Upper,
                     m,
@@ -3021,7 +2984,6 @@ pub fn dgelss(
                     &w4_,
                     &w4_o,
                 );
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             if (info != 0) {
                 break 'l70;
@@ -3066,22 +3028,24 @@ pub fn dgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            dlaset(None, 1, nrhs, zero, zero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                dlaset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    zero,
+                                    zero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -3160,74 +3124,66 @@ pub fn dgelss(
                         bl = imin(((nrhs - i) + 1), chunk);
                         {
                             let w2_ld = (ldwork).max(1);
-                            let w2_ = mwin(
-                                work,
-                                (il - 1),
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, i32::max((m), (m))),
-                                ),
-                            );
+
                             let w4_ld = (ldb).max(1);
-                            let w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w4_ld
-                                        - 1)
-                                        / w4_ld,
-                                    i32::max(1, i32::max((bl), (m))),
-                                ),
-                            );
+
                             let (w6_ld, w6_c) = (
                                 (m).max(1),
                                 (((work.len() as i32 - (iwork - 1)).max(1) + (m).max(1) - 1)
                                     / (m).max(1))
                                 .max(1),
                             );
-                            let mut w6_ =
-                                mwin(work, (iwork - 1), w6_ld, i32::min(w6_c, i32::max(1, (bl))));
-                            let w6_o = w6_.clone();
-                            dgemm(
-                                Trans::Transpose,
-                                Trans::NoTranspose,
-                                m,
-                                bl,
-                                m,
-                                one,
-                                &w2_,
-                                ldwork,
-                                &w4_,
-                                ldb,
-                                zero,
-                                &mut w6_,
-                                m,
-                            )?;
-                            mput_(
-                                work,
-                                (iwork - 1),
-                                w6_ld,
-                                i32::min(w6_c, i32::max(1, (bl))),
-                                &w6_,
-                                &w6_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((il - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, i32::max((m), (m))),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(
+                                        ((b.len() as i32
+                                            - (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w4_ld
+                                            - 1)
+                                            / w4_ld,
+                                        i32::max(1, i32::max((bl), (m))),
+                                    )) as usize,
+                                );
+                                let (o2_, l2_, c2_) = (
+                                    ((iwork - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w6_ld) as usize,
+                                    (i32::min(w6_c, i32::max(1, (bl)))) as usize,
+                                );
+                                let (s0_, s2_) =
+                                    crate::helpers::win::split2_mut(work.get_data_mut(), o0_, o2_);
+                                dgemm(
+                                    Trans::Transpose,
+                                    Trans::NoTranspose,
+                                    m,
+                                    bl,
+                                    m,
+                                    one,
+                                    &MatRef::new(&*s0_, l0_, l0_, c0_),
+                                    ldwork,
+                                    &MatRef::new(&b.get_data()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                    zero,
+                                    &mut MatMut::new(s2_, l2_, l2_, c2_),
+                                    m,
+                                )?;
+                            }
                         }
                         {
                             let w2_ld = (m).max(1);
-                            let w2_ = mwin(
-                                work,
-                                (iwork - 1),
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - (iwork - 1)).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -3238,22 +3194,33 @@ pub fn dgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            dlacpy(None, m, bl, &w2_, m, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((iwork - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - (iwork - 1)).max(1) + w2_ld - 1)
+                                            / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                dlacpy(
+                                    None,
+                                    m,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    m,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -3308,28 +3275,15 @@ pub fn dgelss(
                     );
                 }
                 {
-                    let w2_ = vwin(
-                        work,
-                        (iwork - 1),
-                        i32::min(
-                            work.len() as i32 - (iwork - 1),
-                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w4_ = vwin(
-                        b,
-                        (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w4_o = w4_.clone();
-                    dcopy(m, &w2_, 1, &mut w4_, 1);
-                    vput_(
-                        b,
-                        (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w4_,
-                        &w4_o,
+                    let ow2_ = (iwork - 1);
+                    let ow4_ = (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    dcopy(
+                        m,
+                        &rview(work.get_data(), ow2_),
+                        1,
+                        &mut wview(b.get_data_mut(), ow4_),
+                        1,
                     );
                 }
             }
@@ -3343,22 +3297,24 @@ pub fn dgelss(
                         / (ldb).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    b,
-                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (nrhs))),
-                );
-                let w2_o = w2_.clone();
-                dlaset(None, (n - m), nrhs, zero, zero, &mut w2_, ldb);
-                mput_(
-                    b,
-                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (nrhs))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                            .min(b.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                    );
+                    dlaset(
+                        None,
+                        (n - m),
+                        nrhs,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldb,
+                    );
+                }
             }
             iwork = (itau + m);
             {
@@ -3367,9 +3323,9 @@ pub fn dgelss(
                     (itau - 1),
                     i32::min(work.len() as i32 - (itau - 1), i32::max(1, (m))),
                 );
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 dormlq(
                     Side::Left,
                     Trans::Transpose,
@@ -3384,7 +3340,6 @@ pub fn dgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
         } else {
             ie = 1;
@@ -3413,9 +3368,9 @@ pub fn dgelss(
                     i32::min(w6_n, i32::max(1, i32::min((m), (n)))),
                 );
                 let w6_o = w6_.clone();
-                let w8_n = ((lwork - iwork) + 1).max(1);
-                let mut w8_ = vwin(work, (iwork - 1), w8_n);
-                let w8_o = w8_.clone();
+                let w8_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w8_ =
+                    FortranArray::new(&vec![Default::default(); w8_n as usize], &[w8_n as usize]);
                 dgebrd(m, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                 info = 0;
                 vput_(
@@ -3439,13 +3394,12 @@ pub fn dgelss(
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (iwork - 1), w8_n, &w8_, &w8_o);
             }
             {
                 let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 dormbr(
                     Vect::Q,
                     Side::Left,
@@ -3461,16 +3415,14 @@ pub fn dgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             {
                 let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 dorgbr(Vect::P, m, n, m, a, lda, &w2_, &mut w4_)?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             iwork = (ie + m);
             {
@@ -3483,9 +3435,10 @@ pub fn dgelss(
                 );
                 let mut w4_ = mwin(dum, 0, w4_ld, i32::min(w4_c, i32::max(1, (m))));
                 let w4_o = w4_.clone();
-                let w6_n = (work.len() as i32 - (iwork - 1)).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = ((work.len() as i32 - (iwork - 1)).max(1))
+                    .min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 let r_ = dbdsqr(
                     Uplo::Lower,
                     m,
@@ -3511,7 +3464,6 @@ pub fn dgelss(
                     &w2_o,
                 );
                 mput_(dum, 0, w4_ld, i32::min(w4_c, i32::max(1, (m))), &w4_, &w4_o);
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             if (info != 0) {
                 break 'l70;
@@ -3556,22 +3508,24 @@ pub fn dgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            dlaset(None, 1, nrhs, zero, zero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                dlaset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    zero,
+                                    zero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -3679,15 +3633,7 @@ pub fn dgelss(
                         }
                         {
                             let w2_ld = (n).max(1);
-                            let w2_ = mwin(
-                                work,
-                                0,
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -3698,22 +3644,32 @@ pub fn dgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            dlacpy(None, n, bl, &w2_, n, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((0).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                dlacpy(
+                                    None,
+                                    n,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    n,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -3732,21 +3688,9 @@ pub fn dgelss(
                     dgemv(Trans::Transpose, m, n, one, a, lda, &w2_, 1, zero, work, 1)?;
                 }
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    dcopy(n, work, 1, &mut w2_, 1);
-                    vput_(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = 0;
+
+                    dcopy(n, work, 1, &mut wview(b.get_data_mut(), ow2_), 1);
                 }
             }
         }
@@ -3785,21 +3729,26 @@ pub fn dgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                dlascl(
-                    MatrixType::General,
-                    0,
-                    0,
-                    smlnum,
-                    anrm,
-                    minmn,
-                    1,
-                    &mut w2_,
-                    minmn,
-                )?;
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    dlascl(
+                        MatrixType::General,
+                        0,
+                        0,
+                        smlnum,
+                        anrm,
+                        minmn,
+                        1,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    )?;
+                }
                 info = 0;
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
             }
         } else if (iascl == 2) {
             {
@@ -3807,21 +3756,26 @@ pub fn dgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                dlascl(
-                    MatrixType::General,
-                    0,
-                    0,
-                    bignum,
-                    anrm,
-                    minmn,
-                    1,
-                    &mut w2_,
-                    minmn,
-                )?;
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    dlascl(
+                        MatrixType::General,
+                        0,
+                        0,
+                        bignum,
+                        anrm,
+                        minmn,
+                        1,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    )?;
+                }
                 info = 0;
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
             }
         }
     }
@@ -4092,16 +4046,15 @@ pub fn cgelss(
     smlnum = (sfmin / eps);
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, i32::max((m), (n)))));
-        let w2_o = w2_.clone();
-        let r_ = clange(Norm::Max, m, n, a, lda, &mut w2_);
-        vput_(
-            rwork,
-            0,
-            i32::min(w2_n, i32::max(1, i32::max((m), (n)))),
-            &w2_,
-            &w2_o,
+        let ow2_ = 0;
+
+        let r_ = clange(
+            Norm::Max,
+            m,
+            n,
+            a,
+            lda,
+            &mut wview(rwork.get_data_mut(), ow2_),
         );
         r_
     };
@@ -4128,25 +4081,37 @@ pub fn cgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                slaset(None, minmn, 1, zero, zero, &mut w2_, minmn);
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    slaset(
+                        None,
+                        minmn,
+                        1,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    );
+                }
             }
             rank = 0;
             break 'l70;
         }
         bnrm = {
-            let w2_n = (rwork.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, i32::max((m), (nrhs)))));
-            let w2_o = w2_.clone();
-            let r_ = clange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
-            vput_(
-                rwork,
-                0,
-                i32::min(w2_n, i32::max(1, i32::max((m), (nrhs)))),
-                &w2_,
-                &w2_o,
+            let ow2_ = 0;
+
+            let r_ = clange(
+                Norm::Max,
+                m,
+                nrhs,
+                b,
+                ldb,
+                &mut wview(rwork.get_data_mut(), ow2_),
             );
             r_
         };
@@ -4178,9 +4143,11 @@ pub fn cgelss(
                         i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = ((lwork - iwork) + 1).max(1);
-                    let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                    let w4_o = w4_.clone();
+                    let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                    let mut w4_ = FortranArray::new(
+                        &vec![Default::default(); w4_n as usize],
+                        &[w4_n as usize],
+                    );
                     cgeqrf(m, n, a, lda, &mut w2_, &mut w4_)?;
                     info = 0;
                     vput_(
@@ -4190,7 +4157,6 @@ pub fn cgelss(
                         &w2_,
                         &w2_o,
                     );
-                    vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
                 }
                 {
                     let w2_ = vwin(
@@ -4198,9 +4164,11 @@ pub fn cgelss(
                         (itau - 1),
                         i32::min(work.len() as i32 - (itau - 1), i32::max(1, (n))),
                     );
-                    let w4_n = ((lwork - iwork) + 1).max(1);
-                    let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                    let w4_o = w4_.clone();
+                    let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                    let mut w4_ = FortranArray::new(
+                        &vec![Default::default(); w4_n as usize],
+                        &[w4_n as usize],
+                    );
                     cunmqr(
                         Side::Left,
                         Trans::ConjugateTranspose,
@@ -4215,7 +4183,6 @@ pub fn cgelss(
                         &mut w4_,
                     )?;
                     info = 0;
-                    vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
                 }
                 if (n > 1) {
                     {
@@ -4228,30 +4195,24 @@ pub fn cgelss(
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            a,
-                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n - 1))),
-                        );
-                        let w2_o = w2_.clone();
-                        claset(
-                            Some(Uplo::Lower),
-                            (n - 1),
-                            (n - 1),
-                            czero,
-                            czero,
-                            &mut w2_,
-                            lda,
-                        );
-                        mput_(
-                            a,
-                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n - 1))),
-                            &w2_,
-                            &w2_o,
-                        );
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)).max(0) as usize)
+                                    .min(a.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (n - 1)))) as usize,
+                            );
+                            claset(
+                                Some(Uplo::Lower),
+                                (n - 1),
+                                (n - 1),
+                                czero,
+                                czero,
+                                &mut MatMut::new(&mut a.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                lda,
+                            );
+                        }
                     }
                 }
             }
@@ -4281,9 +4242,9 @@ pub fn cgelss(
                     i32::min(w6_n, i32::max(1, i32::min((mm), (n)))),
                 );
                 let w6_o = w6_.clone();
-                let w8_n = ((lwork - iwork) + 1).max(1);
-                let mut w8_ = vwin(work, (iwork - 1), w8_n);
-                let w8_o = w8_.clone();
+                let w8_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w8_ =
+                    FortranArray::new(&vec![Default::default(); w8_n as usize], &[w8_n as usize]);
                 cgebrd(mm, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                 info = 0;
                 vput_(
@@ -4307,13 +4268,12 @@ pub fn cgelss(
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (iwork - 1), w8_n, &w8_, &w8_o);
             }
             {
                 let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 cunmbr(
                     Vect::Q,
                     Side::Left,
@@ -4329,16 +4289,14 @@ pub fn cgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             {
                 let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 cungbr(Vect::P, n, n, n, a, lda, &w2_, &mut w4_)?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             irwork = (ie + n);
             {
@@ -4424,22 +4382,24 @@ pub fn cgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            claset(None, 1, nrhs, czero, czero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                claset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    czero,
+                                    czero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -4547,15 +4507,7 @@ pub fn cgelss(
                         }
                         {
                             let w2_ld = (n).max(1);
-                            let w2_ = mwin(
-                                work,
-                                0,
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -4566,22 +4518,32 @@ pub fn cgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            clacpy(None, n, bl, &w2_, n, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((0).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                clacpy(
+                                    None,
+                                    n,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    n,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -4612,21 +4574,9 @@ pub fn cgelss(
                     )?;
                 }
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    ccopy(n, work, 1, &mut w2_, 1);
-                    vput_(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = 0;
+
+                    ccopy(n, work, 1, &mut wview(b.get_data_mut(), ow2_), 1);
                 }
             }
         } else if ((n >= mnthr)
@@ -4646,9 +4596,9 @@ pub fn cgelss(
                     i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
                 );
                 let w2_o = w2_.clone();
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 cgelqf(m, n, a, lda, &mut w2_, &mut w4_)?;
                 info = 0;
                 vput_(
@@ -4658,7 +4608,6 @@ pub fn cgelss(
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             il = iwork;
             {
@@ -4687,30 +4636,23 @@ pub fn cgelss(
                         / (ldwork).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    work,
-                    ((il + ldwork) - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m - 1))),
-                );
-                let w2_o = w2_.clone();
-                claset(
-                    Some(Uplo::Upper),
-                    (m - 1),
-                    (m - 1),
-                    czero,
-                    czero,
-                    &mut w2_,
-                    ldwork,
-                );
-                mput_(
-                    work,
-                    ((il + ldwork) - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m - 1))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((il + ldwork) - 1).max(0) as usize).min(work.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (m - 1)))) as usize,
+                    );
+                    claset(
+                        Some(Uplo::Upper),
+                        (m - 1),
+                        (m - 1),
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut work.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldwork,
+                    );
+                }
             }
             ie = 1;
             itauq = (il + (ldwork * m));
@@ -4746,9 +4688,9 @@ pub fn cgelss(
                     i32::min(w8_n, i32::max(1, i32::min((m), (m)))),
                 );
                 let w8_o = w8_.clone();
-                let w10_n = ((lwork - iwork) + 1).max(1);
-                let mut w10_ = vwin(work, (iwork - 1), w10_n);
-                let w10_o = w10_.clone();
+                let w10_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w10_ =
+                    FortranArray::new(&vec![Default::default(); w10_n as usize], &[w10_n as usize]);
                 cgebrd(
                     m, m, &mut w2_, ldwork, s, &mut w4_, &mut w6_, &mut w8_, &mut w10_,
                 )?;
@@ -4782,7 +4724,6 @@ pub fn cgelss(
                     &w8_,
                     &w8_o,
                 );
-                vput_(work, (iwork - 1), w10_n, &w10_, &w10_o);
             }
             {
                 let w2_ld = (ldwork).max(1);
@@ -4793,9 +4734,9 @@ pub fn cgelss(
                     ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
                 );
                 let w4_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w6_n = ((lwork - iwork) + 1).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 cunmbr(
                     Vect::Q,
                     Side::Left,
@@ -4811,7 +4752,6 @@ pub fn cgelss(
                     &mut w6_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             {
                 let (w2_ld, w2_c) = (
@@ -4823,9 +4763,9 @@ pub fn cgelss(
                 let mut w2_ = mwin(work, (il - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
                 let w2_o = w2_.clone();
                 let w4_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w6_n = ((lwork - iwork) + 1).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 cungbr(Vect::P, m, m, m, &mut w2_, ldwork, &w4_, &mut w6_)?;
                 info = 0;
                 mput_(
@@ -4836,7 +4776,6 @@ pub fn cgelss(
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             irwork = (ie + m);
             {
@@ -4931,22 +4870,24 @@ pub fn cgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            claset(None, 1, nrhs, czero, czero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                claset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    czero,
+                                    czero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -5025,74 +4966,66 @@ pub fn cgelss(
                         bl = imin(((nrhs - i) + 1), chunk);
                         {
                             let w2_ld = (ldwork).max(1);
-                            let w2_ = mwin(
-                                work,
-                                (il - 1),
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, i32::max((m), (m))),
-                                ),
-                            );
+
                             let w4_ld = (ldb).max(1);
-                            let w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w4_ld
-                                        - 1)
-                                        / w4_ld,
-                                    i32::max(1, i32::max((bl), (m))),
-                                ),
-                            );
+
                             let (w6_ld, w6_c) = (
                                 (m).max(1),
                                 (((work.len() as i32 - (iwork - 1)).max(1) + (m).max(1) - 1)
                                     / (m).max(1))
                                 .max(1),
                             );
-                            let mut w6_ =
-                                mwin(work, (iwork - 1), w6_ld, i32::min(w6_c, i32::max(1, (bl))));
-                            let w6_o = w6_.clone();
-                            cgemm(
-                                Trans::ConjugateTranspose,
-                                Trans::NoTranspose,
-                                m,
-                                bl,
-                                m,
-                                cone,
-                                &w2_,
-                                ldwork,
-                                &w4_,
-                                ldb,
-                                czero,
-                                &mut w6_,
-                                m,
-                            )?;
-                            mput_(
-                                work,
-                                (iwork - 1),
-                                w6_ld,
-                                i32::min(w6_c, i32::max(1, (bl))),
-                                &w6_,
-                                &w6_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((il - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, i32::max((m), (m))),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(
+                                        ((b.len() as i32
+                                            - (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w4_ld
+                                            - 1)
+                                            / w4_ld,
+                                        i32::max(1, i32::max((bl), (m))),
+                                    )) as usize,
+                                );
+                                let (o2_, l2_, c2_) = (
+                                    ((iwork - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w6_ld) as usize,
+                                    (i32::min(w6_c, i32::max(1, (bl)))) as usize,
+                                );
+                                let (s0_, s2_) =
+                                    crate::helpers::win::split2_mut(work.get_data_mut(), o0_, o2_);
+                                cgemm(
+                                    Trans::ConjugateTranspose,
+                                    Trans::NoTranspose,
+                                    m,
+                                    bl,
+                                    m,
+                                    cone,
+                                    &MatRef::new(&*s0_, l0_, l0_, c0_),
+                                    ldwork,
+                                    &MatRef::new(&b.get_data()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                    czero,
+                                    &mut MatMut::new(s2_, l2_, l2_, c2_),
+                                    m,
+                                )?;
+                            }
                         }
                         {
                             let w2_ld = (m).max(1);
-                            let w2_ = mwin(
-                                work,
-                                (iwork - 1),
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - (iwork - 1)).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -5103,22 +5036,33 @@ pub fn cgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            clacpy(None, m, bl, &w2_, m, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((iwork - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - (iwork - 1)).max(1) + w2_ld - 1)
+                                            / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                clacpy(
+                                    None,
+                                    m,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    m,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -5173,28 +5117,15 @@ pub fn cgelss(
                     );
                 }
                 {
-                    let w2_ = vwin(
-                        work,
-                        (iwork - 1),
-                        i32::min(
-                            work.len() as i32 - (iwork - 1),
-                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w4_ = vwin(
-                        b,
-                        (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w4_o = w4_.clone();
-                    ccopy(m, &w2_, 1, &mut w4_, 1);
-                    vput_(
-                        b,
-                        (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w4_,
-                        &w4_o,
+                    let ow2_ = (iwork - 1);
+                    let ow4_ = (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    ccopy(
+                        m,
+                        &rview(work.get_data(), ow2_),
+                        1,
+                        &mut wview(b.get_data_mut(), ow4_),
+                        1,
                     );
                 }
             }
@@ -5208,22 +5139,24 @@ pub fn cgelss(
                         / (ldb).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    b,
-                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (nrhs))),
-                );
-                let w2_o = w2_.clone();
-                claset(None, (n - m), nrhs, czero, czero, &mut w2_, ldb);
-                mput_(
-                    b,
-                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (nrhs))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                            .min(b.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                    );
+                    claset(
+                        None,
+                        (n - m),
+                        nrhs,
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldb,
+                    );
+                }
             }
             iwork = (itau + m);
             {
@@ -5232,9 +5165,9 @@ pub fn cgelss(
                     (itau - 1),
                     i32::min(work.len() as i32 - (itau - 1), i32::max(1, (m))),
                 );
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 cunmlq(
                     Side::Left,
                     Trans::ConjugateTranspose,
@@ -5249,7 +5182,6 @@ pub fn cgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
         } else {
             ie = 1;
@@ -5278,9 +5210,9 @@ pub fn cgelss(
                     i32::min(w6_n, i32::max(1, i32::min((m), (n)))),
                 );
                 let w6_o = w6_.clone();
-                let w8_n = ((lwork - iwork) + 1).max(1);
-                let mut w8_ = vwin(work, (iwork - 1), w8_n);
-                let w8_o = w8_.clone();
+                let w8_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w8_ =
+                    FortranArray::new(&vec![Default::default(); w8_n as usize], &[w8_n as usize]);
                 cgebrd(m, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                 info = 0;
                 vput_(
@@ -5304,13 +5236,12 @@ pub fn cgelss(
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (iwork - 1), w8_n, &w8_, &w8_o);
             }
             {
                 let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 cunmbr(
                     Vect::Q,
                     Side::Left,
@@ -5326,16 +5257,14 @@ pub fn cgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             {
                 let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 cungbr(Vect::P, m, n, m, a, lda, &w2_, &mut w4_)?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             irwork = (ie + m);
             {
@@ -5421,22 +5350,24 @@ pub fn cgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            claset(None, 1, nrhs, czero, czero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                claset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    czero,
+                                    czero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -5544,15 +5475,7 @@ pub fn cgelss(
                         }
                         {
                             let w2_ld = (n).max(1);
-                            let w2_ = mwin(
-                                work,
-                                0,
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -5563,22 +5486,32 @@ pub fn cgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            clacpy(None, n, bl, &w2_, n, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((0).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                clacpy(
+                                    None,
+                                    n,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    n,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -5609,21 +5542,9 @@ pub fn cgelss(
                     )?;
                 }
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    ccopy(n, work, 1, &mut w2_, 1);
-                    vput_(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = 0;
+
+                    ccopy(n, work, 1, &mut wview(b.get_data_mut(), ow2_), 1);
                 }
             }
         }
@@ -5662,21 +5583,26 @@ pub fn cgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                slascl(
-                    MatrixType::General,
-                    0,
-                    0,
-                    smlnum,
-                    anrm,
-                    minmn,
-                    1,
-                    &mut w2_,
-                    minmn,
-                )?;
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    slascl(
+                        MatrixType::General,
+                        0,
+                        0,
+                        smlnum,
+                        anrm,
+                        minmn,
+                        1,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    )?;
+                }
                 info = 0;
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
             }
         } else if (iascl == 2) {
             {
@@ -5684,21 +5610,26 @@ pub fn cgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                slascl(
-                    MatrixType::General,
-                    0,
-                    0,
-                    bignum,
-                    anrm,
-                    minmn,
-                    1,
-                    &mut w2_,
-                    minmn,
-                )?;
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    slascl(
+                        MatrixType::General,
+                        0,
+                        0,
+                        bignum,
+                        anrm,
+                        minmn,
+                        1,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    )?;
+                }
                 info = 0;
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
             }
         }
     }
@@ -5969,16 +5900,15 @@ pub fn zgelss(
     smlnum = (sfmin / eps);
     bignum = (one / smlnum);
     anrm = {
-        let w2_n = (rwork.len() as i32 - 0).max(1);
-        let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, i32::max((m), (n)))));
-        let w2_o = w2_.clone();
-        let r_ = zlange(Norm::Max, m, n, a, lda, &mut w2_);
-        vput_(
-            rwork,
-            0,
-            i32::min(w2_n, i32::max(1, i32::max((m), (n)))),
-            &w2_,
-            &w2_o,
+        let ow2_ = 0;
+
+        let r_ = zlange(
+            Norm::Max,
+            m,
+            n,
+            a,
+            lda,
+            &mut wview(rwork.get_data_mut(), ow2_),
         );
         r_
     };
@@ -6005,25 +5935,37 @@ pub fn zgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                dlaset(None, minmn, 1, zero, zero, &mut w2_, minmn);
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    dlaset(
+                        None,
+                        minmn,
+                        1,
+                        zero,
+                        zero,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    );
+                }
             }
             rank = 0;
             break 'l70;
         }
         bnrm = {
-            let w2_n = (rwork.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, i32::max((m), (nrhs)))));
-            let w2_o = w2_.clone();
-            let r_ = zlange(Norm::Max, m, nrhs, b, ldb, &mut w2_);
-            vput_(
-                rwork,
-                0,
-                i32::min(w2_n, i32::max(1, i32::max((m), (nrhs)))),
-                &w2_,
-                &w2_o,
+            let ow2_ = 0;
+
+            let r_ = zlange(
+                Norm::Max,
+                m,
+                nrhs,
+                b,
+                ldb,
+                &mut wview(rwork.get_data_mut(), ow2_),
             );
             r_
         };
@@ -6055,9 +5997,11 @@ pub fn zgelss(
                         i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
                     );
                     let w2_o = w2_.clone();
-                    let w4_n = ((lwork - iwork) + 1).max(1);
-                    let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                    let w4_o = w4_.clone();
+                    let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                    let mut w4_ = FortranArray::new(
+                        &vec![Default::default(); w4_n as usize],
+                        &[w4_n as usize],
+                    );
                     zgeqrf(m, n, a, lda, &mut w2_, &mut w4_)?;
                     info = 0;
                     vput_(
@@ -6067,7 +6011,6 @@ pub fn zgelss(
                         &w2_,
                         &w2_o,
                     );
-                    vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
                 }
                 {
                     let w2_ = vwin(
@@ -6075,9 +6018,11 @@ pub fn zgelss(
                         (itau - 1),
                         i32::min(work.len() as i32 - (itau - 1), i32::max(1, (n))),
                     );
-                    let w4_n = ((lwork - iwork) + 1).max(1);
-                    let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                    let w4_o = w4_.clone();
+                    let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                    let mut w4_ = FortranArray::new(
+                        &vec![Default::default(); w4_n as usize],
+                        &[w4_n as usize],
+                    );
                     zunmqr(
                         Side::Left,
                         Trans::ConjugateTranspose,
@@ -6092,7 +6037,6 @@ pub fn zgelss(
                         &mut w4_,
                     )?;
                     info = 0;
-                    vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
                 }
                 if (n > 1) {
                     {
@@ -6105,30 +6049,24 @@ pub fn zgelss(
                                 / (lda).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(
-                            a,
-                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n - 1))),
-                        );
-                        let w2_o = w2_.clone();
-                        zlaset(
-                            Some(Uplo::Lower),
-                            (n - 1),
-                            (n - 1),
-                            czero,
-                            czero,
-                            &mut w2_,
-                            lda,
-                        );
-                        mput_(
-                            a,
-                            (2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (n - 1))),
-                            &w2_,
-                            &w2_o,
-                        );
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((2 - 1 + (1 - 1) * (a.get_shape()[0] as i32)).max(0) as usize)
+                                    .min(a.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (n - 1)))) as usize,
+                            );
+                            zlaset(
+                                Some(Uplo::Lower),
+                                (n - 1),
+                                (n - 1),
+                                czero,
+                                czero,
+                                &mut MatMut::new(&mut a.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                lda,
+                            );
+                        }
                     }
                 }
             }
@@ -6158,9 +6096,9 @@ pub fn zgelss(
                     i32::min(w6_n, i32::max(1, i32::min((mm), (n)))),
                 );
                 let w6_o = w6_.clone();
-                let w8_n = ((lwork - iwork) + 1).max(1);
-                let mut w8_ = vwin(work, (iwork - 1), w8_n);
-                let w8_o = w8_.clone();
+                let w8_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w8_ =
+                    FortranArray::new(&vec![Default::default(); w8_n as usize], &[w8_n as usize]);
                 zgebrd(mm, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                 info = 0;
                 vput_(
@@ -6184,13 +6122,12 @@ pub fn zgelss(
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (iwork - 1), w8_n, &w8_, &w8_o);
             }
             {
                 let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 zunmbr(
                     Vect::Q,
                     Side::Left,
@@ -6206,16 +6143,14 @@ pub fn zgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             {
                 let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 zungbr(Vect::P, n, n, n, a, lda, &w2_, &mut w4_)?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             irwork = (ie + n);
             {
@@ -6301,22 +6236,24 @@ pub fn zgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            zlaset(None, 1, nrhs, czero, czero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                zlaset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    czero,
+                                    czero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -6424,15 +6361,7 @@ pub fn zgelss(
                         }
                         {
                             let w2_ld = (n).max(1);
-                            let w2_ = mwin(
-                                work,
-                                0,
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -6443,22 +6372,32 @@ pub fn zgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            zlacpy(None, n, bl, &w2_, n, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((0).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                zlacpy(
+                                    None,
+                                    n,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    n,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -6489,21 +6428,9 @@ pub fn zgelss(
                     )?;
                 }
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    zcopy(n, work, 1, &mut w2_, 1);
-                    vput_(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = 0;
+
+                    zcopy(n, work, 1, &mut wview(b.get_data_mut(), ow2_), 1);
                 }
             }
         } else if ((n >= mnthr)
@@ -6523,9 +6450,9 @@ pub fn zgelss(
                     i32::min(w2_n, i32::max(1, i32::min((m), (n)))),
                 );
                 let w2_o = w2_.clone();
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 zgelqf(m, n, a, lda, &mut w2_, &mut w4_)?;
                 info = 0;
                 vput_(
@@ -6535,7 +6462,6 @@ pub fn zgelss(
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             il = iwork;
             {
@@ -6564,30 +6490,23 @@ pub fn zgelss(
                         / (ldwork).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    work,
-                    ((il + ldwork) - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m - 1))),
-                );
-                let w2_o = w2_.clone();
-                zlaset(
-                    Some(Uplo::Upper),
-                    (m - 1),
-                    (m - 1),
-                    czero,
-                    czero,
-                    &mut w2_,
-                    ldwork,
-                );
-                mput_(
-                    work,
-                    ((il + ldwork) - 1),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (m - 1))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((il + ldwork) - 1).max(0) as usize).min(work.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (m - 1)))) as usize,
+                    );
+                    zlaset(
+                        Some(Uplo::Upper),
+                        (m - 1),
+                        (m - 1),
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut work.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldwork,
+                    );
+                }
             }
             ie = 1;
             itauq = (il + (ldwork * m));
@@ -6623,9 +6542,9 @@ pub fn zgelss(
                     i32::min(w8_n, i32::max(1, i32::min((m), (m)))),
                 );
                 let w8_o = w8_.clone();
-                let w10_n = ((lwork - iwork) + 1).max(1);
-                let mut w10_ = vwin(work, (iwork - 1), w10_n);
-                let w10_o = w10_.clone();
+                let w10_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w10_ =
+                    FortranArray::new(&vec![Default::default(); w10_n as usize], &[w10_n as usize]);
                 zgebrd(
                     m, m, &mut w2_, ldwork, s, &mut w4_, &mut w6_, &mut w8_, &mut w10_,
                 )?;
@@ -6659,7 +6578,6 @@ pub fn zgelss(
                     &w8_,
                     &w8_o,
                 );
-                vput_(work, (iwork - 1), w10_n, &w10_, &w10_o);
             }
             {
                 let w2_ld = (ldwork).max(1);
@@ -6670,9 +6588,9 @@ pub fn zgelss(
                     ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
                 );
                 let w4_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w6_n = ((lwork - iwork) + 1).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 zunmbr(
                     Vect::Q,
                     Side::Left,
@@ -6688,7 +6606,6 @@ pub fn zgelss(
                     &mut w6_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             {
                 let (w2_ld, w2_c) = (
@@ -6700,9 +6617,9 @@ pub fn zgelss(
                 let mut w2_ = mwin(work, (il - 1), w2_ld, i32::min(w2_c, i32::max(1, (m))));
                 let w2_o = w2_.clone();
                 let w4_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w6_n = ((lwork - iwork) + 1).max(1);
-                let mut w6_ = vwin(work, (iwork - 1), w6_n);
-                let w6_o = w6_.clone();
+                let w6_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w6_ =
+                    FortranArray::new(&vec![Default::default(); w6_n as usize], &[w6_n as usize]);
                 zungbr(Vect::P, m, m, m, &mut w2_, ldwork, &w4_, &mut w6_)?;
                 info = 0;
                 mput_(
@@ -6713,7 +6630,6 @@ pub fn zgelss(
                     &w2_,
                     &w2_o,
                 );
-                vput_(work, (iwork - 1), w6_n, &w6_, &w6_o);
             }
             irwork = (ie + m);
             {
@@ -6808,22 +6724,24 @@ pub fn zgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            zlaset(None, 1, nrhs, czero, czero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                zlaset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    czero,
+                                    czero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -6902,74 +6820,66 @@ pub fn zgelss(
                         bl = imin(((nrhs - i) + 1), chunk);
                         {
                             let w2_ld = (ldwork).max(1);
-                            let w2_ = mwin(
-                                work,
-                                (il - 1),
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, i32::max((m), (m))),
-                                ),
-                            );
+
                             let w4_ld = (ldb).max(1);
-                            let w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w4_ld
-                                        - 1)
-                                        / w4_ld,
-                                    i32::max(1, i32::max((bl), (m))),
-                                ),
-                            );
+
                             let (w6_ld, w6_c) = (
                                 (m).max(1),
                                 (((work.len() as i32 - (iwork - 1)).max(1) + (m).max(1) - 1)
                                     / (m).max(1))
                                 .max(1),
                             );
-                            let mut w6_ =
-                                mwin(work, (iwork - 1), w6_ld, i32::min(w6_c, i32::max(1, (bl))));
-                            let w6_o = w6_.clone();
-                            zgemm(
-                                Trans::ConjugateTranspose,
-                                Trans::NoTranspose,
-                                m,
-                                bl,
-                                m,
-                                cone,
-                                &w2_,
-                                ldwork,
-                                &w4_,
-                                ldb,
-                                czero,
-                                &mut w6_,
-                                m,
-                            )?;
-                            mput_(
-                                work,
-                                (iwork - 1),
-                                w6_ld,
-                                i32::min(w6_c, i32::max(1, (bl))),
-                                &w6_,
-                                &w6_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((il - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - (il - 1)).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, i32::max((m), (m))),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(
+                                        ((b.len() as i32
+                                            - (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w4_ld
+                                            - 1)
+                                            / w4_ld,
+                                        i32::max(1, i32::max((bl), (m))),
+                                    )) as usize,
+                                );
+                                let (o2_, l2_, c2_) = (
+                                    ((iwork - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w6_ld) as usize,
+                                    (i32::min(w6_c, i32::max(1, (bl)))) as usize,
+                                );
+                                let (s0_, s2_) =
+                                    crate::helpers::win::split2_mut(work.get_data_mut(), o0_, o2_);
+                                zgemm(
+                                    Trans::ConjugateTranspose,
+                                    Trans::NoTranspose,
+                                    m,
+                                    bl,
+                                    m,
+                                    cone,
+                                    &MatRef::new(&*s0_, l0_, l0_, c0_),
+                                    ldwork,
+                                    &MatRef::new(&b.get_data()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                    czero,
+                                    &mut MatMut::new(s2_, l2_, l2_, c2_),
+                                    m,
+                                )?;
+                            }
                         }
                         {
                             let w2_ld = (m).max(1);
-                            let w2_ = mwin(
-                                work,
-                                (iwork - 1),
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - (iwork - 1)).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -6980,22 +6890,33 @@ pub fn zgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            zlacpy(None, m, bl, &w2_, m, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((iwork - 1).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - (iwork - 1)).max(1) + w2_ld - 1)
+                                            / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                zlacpy(
+                                    None,
+                                    m,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    m,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -7050,28 +6971,15 @@ pub fn zgelss(
                     );
                 }
                 {
-                    let w2_ = vwin(
-                        work,
-                        (iwork - 1),
-                        i32::min(
-                            work.len() as i32 - (iwork - 1),
-                            i32::max(1, 1 + ((m) - 1) * i32::abs((1))),
-                        ),
-                    );
-                    let w4_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w4_ = vwin(
-                        b,
-                        (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w4_o = w4_.clone();
-                    zcopy(m, &w2_, 1, &mut w4_, 1);
-                    vput_(
-                        b,
-                        (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        i32::min(w4_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w4_,
-                        &w4_o,
+                    let ow2_ = (iwork - 1);
+                    let ow4_ = (1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    zcopy(
+                        m,
+                        &rview(work.get_data(), ow2_),
+                        1,
+                        &mut wview(b.get_data_mut(), ow4_),
+                        1,
                     );
                 }
             }
@@ -7085,22 +6993,24 @@ pub fn zgelss(
                         / (ldb).max(1))
                     .max(1),
                 );
-                let mut w2_ = mwin(
-                    b,
-                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (nrhs))),
-                );
-                let w2_o = w2_.clone();
-                zlaset(None, (n - m), nrhs, czero, czero, &mut w2_, ldb);
-                mput_(
-                    b,
-                    ((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    w2_ld,
-                    i32::min(w2_c, i32::max(1, (nrhs))),
-                    &w2_,
-                    &w2_o,
-                );
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        (((m + 1) - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                            .min(b.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                    );
+                    zlaset(
+                        None,
+                        (n - m),
+                        nrhs,
+                        czero,
+                        czero,
+                        &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        ldb,
+                    );
+                }
             }
             iwork = (itau + m);
             {
@@ -7109,9 +7019,9 @@ pub fn zgelss(
                     (itau - 1),
                     i32::min(work.len() as i32 - (itau - 1), i32::max(1, (m))),
                 );
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 zunmlq(
                     Side::Left,
                     Trans::ConjugateTranspose,
@@ -7126,7 +7036,6 @@ pub fn zgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
         } else {
             ie = 1;
@@ -7155,9 +7064,9 @@ pub fn zgelss(
                     i32::min(w6_n, i32::max(1, i32::min((m), (n)))),
                 );
                 let w6_o = w6_.clone();
-                let w8_n = ((lwork - iwork) + 1).max(1);
-                let mut w8_ = vwin(work, (iwork - 1), w8_n);
-                let w8_o = w8_.clone();
+                let w8_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w8_ =
+                    FortranArray::new(&vec![Default::default(); w8_n as usize], &[w8_n as usize]);
                 zgebrd(m, n, a, lda, s, &mut w2_, &mut w4_, &mut w6_, &mut w8_)?;
                 info = 0;
                 vput_(
@@ -7181,13 +7090,12 @@ pub fn zgelss(
                     &w6_,
                     &w6_o,
                 );
-                vput_(work, (iwork - 1), w8_n, &w8_, &w8_o);
             }
             {
                 let w2_ = vwin(work, (itauq - 1), work.len() as i32 - (itauq - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 zunmbr(
                     Vect::Q,
                     Side::Left,
@@ -7203,16 +7111,14 @@ pub fn zgelss(
                     &mut w4_,
                 )?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             {
                 let w2_ = vwin(work, (itaup - 1), work.len() as i32 - (itaup - 1));
-                let w4_n = ((lwork - iwork) + 1).max(1);
-                let mut w4_ = vwin(work, (iwork - 1), w4_n);
-                let w4_o = w4_.clone();
+                let w4_n = (((lwork - iwork) + 1).max(1)).min((70 * (m + n + nrhs + 1) + 4160));
+                let mut w4_ =
+                    FortranArray::new(&vec![Default::default(); w4_n as usize], &[w4_n as usize]);
                 zungbr(Vect::P, m, n, m, a, lda, &w2_, &mut w4_)?;
                 info = 0;
-                vput_(work, (iwork - 1), w4_n, &w4_, &w4_o);
             }
             irwork = (ie + m);
             {
@@ -7298,22 +7204,24 @@ pub fn zgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w2_ = mwin(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                            );
-                            let w2_o = w2_.clone();
-                            zlaset(None, 1, nrhs, czero, czero, &mut w2_, ldb);
-                            mput_(
-                                b,
-                                (i - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(w2_c, i32::max(1, (nrhs))),
-                                &w2_,
-                                &w2_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((i - 1 + (1 - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(w2_c, i32::max(1, (nrhs)))) as usize,
+                                );
+                                zlaset(
+                                    None,
+                                    1,
+                                    nrhs,
+                                    czero,
+                                    czero,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                    ldb,
+                                );
+                            }
                         }
                     }
 
@@ -7421,15 +7329,7 @@ pub fn zgelss(
                         }
                         {
                             let w2_ld = (n).max(1);
-                            let w2_ = mwin(
-                                work,
-                                0,
-                                w2_ld,
-                                i32::min(
-                                    ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
-                                    i32::max(1, (bl)),
-                                ),
-                            );
+
                             let (w4_ld, w4_c) = (
                                 (ldb).max(1),
                                 (((b.len() as i32
@@ -7440,22 +7340,32 @@ pub fn zgelss(
                                     / (ldb).max(1))
                                 .max(1),
                             );
-                            let mut w4_ = mwin(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                            );
-                            let w4_o = w4_.clone();
-                            zlacpy(None, n, bl, &w2_, n, &mut w4_, ldb);
-                            mput_(
-                                b,
-                                (1 - 1 + (i - 1) * (b.get_shape()[0] as i32)),
-                                w4_ld,
-                                i32::min(w4_c, i32::max(1, (bl))),
-                                &w4_,
-                                &w4_o,
-                            );
+
+                            {
+                                let (o0_, l0_, c0_) = (
+                                    ((0).max(0) as usize).min(work.get_data().len()),
+                                    (w2_ld) as usize,
+                                    (i32::min(
+                                        ((work.len() as i32 - 0).max(1) + w2_ld - 1) / w2_ld,
+                                        i32::max(1, (bl)),
+                                    )) as usize,
+                                );
+                                let (o1_, l1_, c1_) = (
+                                    ((1 - 1 + (i - 1) * (b.get_shape()[0] as i32)).max(0) as usize)
+                                        .min(b.get_data().len()),
+                                    (w4_ld) as usize,
+                                    (i32::min(w4_c, i32::max(1, (bl)))) as usize,
+                                );
+                                zlacpy(
+                                    None,
+                                    n,
+                                    bl,
+                                    &MatRef::new(&work.get_data()[o0_..], l0_, l0_, c0_),
+                                    n,
+                                    &mut MatMut::new(&mut b.get_data_mut()[o1_..], l1_, l1_, c1_),
+                                    ldb,
+                                );
+                            }
                         }
 
                         i += st_;
@@ -7486,21 +7396,9 @@ pub fn zgelss(
                     )?;
                 }
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    zcopy(n, work, 1, &mut w2_, 1);
-                    vput_(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = 0;
+
+                    zcopy(n, work, 1, &mut wview(b.get_data_mut(), ow2_), 1);
                 }
             }
         }
@@ -7539,21 +7437,26 @@ pub fn zgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                dlascl(
-                    MatrixType::General,
-                    0,
-                    0,
-                    smlnum,
-                    anrm,
-                    minmn,
-                    1,
-                    &mut w2_,
-                    minmn,
-                )?;
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    dlascl(
+                        MatrixType::General,
+                        0,
+                        0,
+                        smlnum,
+                        anrm,
+                        minmn,
+                        1,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    )?;
+                }
                 info = 0;
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
             }
         } else if (iascl == 2) {
             {
@@ -7561,21 +7464,26 @@ pub fn zgelss(
                     (minmn).max(1),
                     (((s.len() as i32 - 0).max(1) + (minmn).max(1) - 1) / (minmn).max(1)).max(1),
                 );
-                let mut w2_ = mwin(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                let w2_o = w2_.clone();
-                dlascl(
-                    MatrixType::General,
-                    0,
-                    0,
-                    bignum,
-                    anrm,
-                    minmn,
-                    1,
-                    &mut w2_,
-                    minmn,
-                )?;
+
+                {
+                    let (o0_, l0_, c0_) = (
+                        ((0).max(0) as usize).min(s.get_data().len()),
+                        (w2_ld) as usize,
+                        (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                    );
+                    dlascl(
+                        MatrixType::General,
+                        0,
+                        0,
+                        bignum,
+                        anrm,
+                        minmn,
+                        1,
+                        &mut MatMut::new(&mut s.get_data_mut()[o0_..], l0_, l0_, c0_),
+                        minmn,
+                    )?;
+                }
                 info = 0;
-                mput_(s, 0, w2_ld, i32::min(w2_c, i32::max(1, (1))), &w2_, &w2_o);
             }
         }
     }

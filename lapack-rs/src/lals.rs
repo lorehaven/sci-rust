@@ -66,7 +66,7 @@ use crate::blas::scal::{csscal, dscal, sscal, zdscal};
 use crate::blas::symv::symv;
 use crate::blas::syr2::syr2;
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, rview, sput_, swin, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
 use crate::lamc3::{dlamc3, slamc3};
@@ -237,28 +237,15 @@ pub fn slals0(
             }
         }
         {
-            let w2_ = swin(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+            let ow2_ = (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+            let ow4_ = (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+            scopy(
                 nrhs,
+                &rview(b.get_data(), ow2_),
                 ldb,
-            );
-            let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-            let mut w4_ = swin(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                nrhs,
+                &mut wview(bx.get_data_mut(), ow4_),
                 ldbx,
-            );
-            let w4_o = w4_.clone();
-            scopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-            sput_(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                nrhs,
-                ldbx,
-                &w4_,
-                &w4_o,
             );
         }
         {
@@ -266,28 +253,15 @@ pub fn slals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_ = swin(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    let ow2_ = (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                    let ow4_ = (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                    scopy(
                         nrhs,
+                        &rview(b.get_data(), ow2_),
                         ldb,
-                    );
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                    let mut w4_ = swin(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                        nrhs,
+                        &mut wview(bx.get_data_mut(), ow4_),
                         ldbx,
-                    );
-                    let w4_o = w4_.clone();
-                    scopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                    sput_(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                        nrhs,
-                        ldbx,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -295,20 +269,22 @@ pub fn slals0(
         }
         if (k == 1) {
             {
-                let w2_ = swin(bx, 0, nrhs, ldbx);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                let mut w4_ = swin(b, 0, nrhs, ldb);
-                let w4_o = w4_.clone();
-                scopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                sput_(b, 0, nrhs, ldb, &w4_, &w4_o);
+                let ow2_ = 0;
+                let ow4_ = 0;
+
+                scopy(
+                    nrhs,
+                    &rview(bx.get_data(), ow2_),
+                    ldbx,
+                    &mut wview(b.get_data_mut(), ow4_),
+                    ldb,
+                );
             }
             if (z[1_i32] < zero) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w2_ = swin(b, 0, nrhs, ldb);
-                    let w2_o = w2_.clone();
-                    sscal(nrhs, lit(-1.0), &mut w2_, i32::signum(ldb));
-                    sput_(b, 0, nrhs, ldb, &w2_, &w2_o);
+                    let ow2_ = 0;
+
+                    sscal(nrhs, lit(-1.0), &mut wview(b.get_data_mut(), ow2_), ldb);
                 }
             }
         } else {
@@ -365,15 +341,9 @@ pub fn slals0(
                     }
                     work[1_i32] = lit(-1.0);
                     temp = {
-                        let w2_ = vwin(
-                            work,
-                            0,
-                            i32::min(
-                                work.len() as i32 - 0,
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let r_ = snrm2(k, &w2_, 1);
+                        let ow2_ = 0;
+
+                        let r_ = snrm2(k, &rview(work.get_data(), ow2_), 1);
                         r_
                     };
                     {
@@ -488,12 +458,16 @@ pub fn slals0(
     } else {
         if (k == 1) {
             {
-                let w2_ = swin(b, 0, nrhs, ldb);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w4_ = swin(bx, 0, nrhs, ldbx);
-                let w4_o = w4_.clone();
-                scopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                sput_(bx, 0, nrhs, ldbx, &w4_, &w4_o);
+                let ow2_ = 0;
+                let ow4_ = 0;
+
+                scopy(
+                    nrhs,
+                    &rview(b.get_data(), ow2_),
+                    ldb,
+                    &mut wview(bx.get_data_mut(), ow4_),
+                    ldbx,
+                );
             }
         } else {
             {
@@ -580,23 +554,15 @@ pub fn slals0(
         }
         if (sqre == 1) {
             {
-                let w2_ = swin(b, (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w4_ = swin(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                let ow2_ = (m - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                let ow4_ = (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                scopy(
                     nrhs,
+                    &rview(b.get_data(), ow2_),
+                    ldb,
+                    &mut wview(bx.get_data_mut(), ow4_),
                     ldbx,
-                );
-                let w4_o = w4_.clone();
-                scopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                sput_(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
-                    &w4_,
-                    &w4_o,
                 );
             }
             {
@@ -662,49 +628,28 @@ pub fn slals0(
             }
         }
         {
-            let w2_ = swin(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+            let ow2_ = (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+            let ow4_ = (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+            scopy(
                 nrhs,
+                &rview(bx.get_data(), ow2_),
                 ldbx,
-            );
-            let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-            let mut w4_ = swin(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                nrhs,
+                &mut wview(b.get_data_mut(), ow4_),
                 ldb,
-            );
-            let w4_o = w4_.clone();
-            scopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-            sput_(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                nrhs,
-                ldb,
-                &w4_,
-                &w4_o,
             );
         }
         if (sqre == 1) {
             {
-                let w2_ = swin(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                let ow2_ = (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+                let ow4_ = (m - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                scopy(
                     nrhs,
+                    &rview(bx.get_data(), ow2_),
                     ldbx,
-                );
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                let mut w4_ = swin(b, (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                let w4_o = w4_.clone();
-                scopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                sput_(
-                    b,
-                    (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    nrhs,
+                    &mut wview(b.get_data_mut(), ow4_),
                     ldb,
-                    &w4_,
-                    &w4_o,
                 );
             }
         }
@@ -713,28 +658,15 @@ pub fn slals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_ = swin(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+                    let ow4_ = (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    scopy(
                         nrhs,
+                        &rview(bx.get_data(), ow2_),
                         ldbx,
-                    );
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ = swin(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
+                        &mut wview(b.get_data_mut(), ow4_),
                         ldb,
-                    );
-                    let w4_o = w4_.clone();
-                    scopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                    sput_(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -884,28 +816,15 @@ pub fn dlals0(
             }
         }
         {
-            let w2_ = swin(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+            let ow2_ = (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+            let ow4_ = (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+            dcopy(
                 nrhs,
+                &rview(b.get_data(), ow2_),
                 ldb,
-            );
-            let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-            let mut w4_ = swin(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                nrhs,
+                &mut wview(bx.get_data_mut(), ow4_),
                 ldbx,
-            );
-            let w4_o = w4_.clone();
-            dcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-            sput_(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                nrhs,
-                ldbx,
-                &w4_,
-                &w4_o,
             );
         }
         {
@@ -913,28 +832,15 @@ pub fn dlals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_ = swin(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    let ow2_ = (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                    let ow4_ = (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                    dcopy(
                         nrhs,
+                        &rview(b.get_data(), ow2_),
                         ldb,
-                    );
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                    let mut w4_ = swin(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                        nrhs,
+                        &mut wview(bx.get_data_mut(), ow4_),
                         ldbx,
-                    );
-                    let w4_o = w4_.clone();
-                    dcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                    sput_(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                        nrhs,
-                        ldbx,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -942,20 +848,22 @@ pub fn dlals0(
         }
         if (k == 1) {
             {
-                let w2_ = swin(bx, 0, nrhs, ldbx);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                let mut w4_ = swin(b, 0, nrhs, ldb);
-                let w4_o = w4_.clone();
-                dcopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                sput_(b, 0, nrhs, ldb, &w4_, &w4_o);
+                let ow2_ = 0;
+                let ow4_ = 0;
+
+                dcopy(
+                    nrhs,
+                    &rview(bx.get_data(), ow2_),
+                    ldbx,
+                    &mut wview(b.get_data_mut(), ow4_),
+                    ldb,
+                );
             }
             if (z[1_i32] < zero) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w2_ = swin(b, 0, nrhs, ldb);
-                    let w2_o = w2_.clone();
-                    dscal(nrhs, lit(-1.0), &mut w2_, i32::signum(ldb));
-                    sput_(b, 0, nrhs, ldb, &w2_, &w2_o);
+                    let ow2_ = 0;
+
+                    dscal(nrhs, lit(-1.0), &mut wview(b.get_data_mut(), ow2_), ldb);
                 }
             }
         } else {
@@ -1012,15 +920,9 @@ pub fn dlals0(
                     }
                     work[1_i32] = lit(-1.0);
                     temp = {
-                        let w2_ = vwin(
-                            work,
-                            0,
-                            i32::min(
-                                work.len() as i32 - 0,
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let r_ = dnrm2(k, &w2_, 1);
+                        let ow2_ = 0;
+
+                        let r_ = dnrm2(k, &rview(work.get_data(), ow2_), 1);
                         r_
                     };
                     {
@@ -1135,12 +1037,16 @@ pub fn dlals0(
     } else {
         if (k == 1) {
             {
-                let w2_ = swin(b, 0, nrhs, ldb);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w4_ = swin(bx, 0, nrhs, ldbx);
-                let w4_o = w4_.clone();
-                dcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                sput_(bx, 0, nrhs, ldbx, &w4_, &w4_o);
+                let ow2_ = 0;
+                let ow4_ = 0;
+
+                dcopy(
+                    nrhs,
+                    &rview(b.get_data(), ow2_),
+                    ldb,
+                    &mut wview(bx.get_data_mut(), ow4_),
+                    ldbx,
+                );
             }
         } else {
             {
@@ -1227,23 +1133,15 @@ pub fn dlals0(
         }
         if (sqre == 1) {
             {
-                let w2_ = swin(b, (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w4_ = swin(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                let ow2_ = (m - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                let ow4_ = (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                dcopy(
                     nrhs,
+                    &rview(b.get_data(), ow2_),
+                    ldb,
+                    &mut wview(bx.get_data_mut(), ow4_),
                     ldbx,
-                );
-                let w4_o = w4_.clone();
-                dcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                sput_(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
-                    &w4_,
-                    &w4_o,
                 );
             }
             {
@@ -1309,49 +1207,28 @@ pub fn dlals0(
             }
         }
         {
-            let w2_ = swin(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+            let ow2_ = (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+            let ow4_ = (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+            dcopy(
                 nrhs,
+                &rview(bx.get_data(), ow2_),
                 ldbx,
-            );
-            let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-            let mut w4_ = swin(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                nrhs,
+                &mut wview(b.get_data_mut(), ow4_),
                 ldb,
-            );
-            let w4_o = w4_.clone();
-            dcopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-            sput_(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                nrhs,
-                ldb,
-                &w4_,
-                &w4_o,
             );
         }
         if (sqre == 1) {
             {
-                let w2_ = swin(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                let ow2_ = (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+                let ow4_ = (m - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                dcopy(
                     nrhs,
+                    &rview(bx.get_data(), ow2_),
                     ldbx,
-                );
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                let mut w4_ = swin(b, (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                let w4_o = w4_.clone();
-                dcopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                sput_(
-                    b,
-                    (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    nrhs,
+                    &mut wview(b.get_data_mut(), ow4_),
                     ldb,
-                    &w4_,
-                    &w4_o,
                 );
             }
         }
@@ -1360,28 +1237,15 @@ pub fn dlals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_ = swin(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+                    let ow4_ = (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    dcopy(
                         nrhs,
+                        &rview(bx.get_data(), ow2_),
                         ldbx,
-                    );
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ = swin(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
+                        &mut wview(b.get_data_mut(), ow4_),
                         ldb,
-                    );
-                    let w4_o = w4_.clone();
-                    dcopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                    sput_(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -1558,28 +1422,15 @@ pub fn clals0(
             }
         }
         {
-            let w2_ = swin(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+            let ow2_ = (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+            let ow4_ = (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+            ccopy(
                 nrhs,
+                &rview(b.get_data(), ow2_),
                 ldb,
-            );
-            let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-            let mut w4_ = swin(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                nrhs,
+                &mut wview(bx.get_data_mut(), ow4_),
                 ldbx,
-            );
-            let w4_o = w4_.clone();
-            ccopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-            sput_(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                nrhs,
-                ldbx,
-                &w4_,
-                &w4_o,
             );
         }
         {
@@ -1587,28 +1438,15 @@ pub fn clals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_ = swin(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    let ow2_ = (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                    let ow4_ = (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                    ccopy(
                         nrhs,
+                        &rview(b.get_data(), ow2_),
                         ldb,
-                    );
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                    let mut w4_ = swin(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                        nrhs,
+                        &mut wview(bx.get_data_mut(), ow4_),
                         ldbx,
-                    );
-                    let w4_o = w4_.clone();
-                    ccopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                    sput_(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                        nrhs,
-                        ldbx,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -1616,30 +1454,22 @@ pub fn clals0(
         }
         if (k == 1) {
             {
-                let w2_ = swin(bx, 0, nrhs, ldbx);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                let mut w4_ = swin(b, 0, nrhs, ldb);
-                let w4_o = w4_.clone();
-                ccopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                sput_(b, 0, nrhs, ldb, &w4_, &w4_o);
+                let ow2_ = 0;
+                let ow4_ = 0;
+
+                ccopy(
+                    nrhs,
+                    &rview(bx.get_data(), ow2_),
+                    ldbx,
+                    &mut wview(b.get_data_mut(), ow4_),
+                    ldb,
+                );
             }
             if (z[1_i32] < zero) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w2_ = vwin(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
-                    );
-                    let w2_o = w2_.clone();
-                    csscal(nrhs, lit(-1.0), &mut w2_, ldb);
-                    vput_(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = 0;
+
+                    csscal(nrhs, lit(-1.0), &mut wview(b.get_data_mut(), ow2_), ldb);
                 }
             }
         } else {
@@ -1696,15 +1526,9 @@ pub fn clals0(
                     }
                     rwork[1_i32] = lit(-1.0);
                     temp = {
-                        let w2_ = vwin(
-                            rwork,
-                            0,
-                            i32::min(
-                                rwork.len() as i32 - 0,
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let r_ = snrm2(k, &w2_, 1);
+                        let ow2_ = 0;
+
+                        let r_ = snrm2(k, &rview(rwork.get_data(), ow2_), 1);
                         r_
                     };
                     i = (k + (nrhs * 2));
@@ -1924,12 +1748,16 @@ pub fn clals0(
     } else {
         if (k == 1) {
             {
-                let w2_ = swin(b, 0, nrhs, ldb);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w4_ = swin(bx, 0, nrhs, ldbx);
-                let w4_o = w4_.clone();
-                ccopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                sput_(bx, 0, nrhs, ldbx, &w4_, &w4_o);
+                let ow2_ = 0;
+                let ow4_ = 0;
+
+                ccopy(
+                    nrhs,
+                    &rview(b.get_data(), ow2_),
+                    ldb,
+                    &mut wview(bx.get_data_mut(), ow4_),
+                    ldbx,
+                );
             }
         } else {
             {
@@ -2117,23 +1945,15 @@ pub fn clals0(
         }
         if (sqre == 1) {
             {
-                let w2_ = swin(b, (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w4_ = swin(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                let ow2_ = (m - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                let ow4_ = (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                ccopy(
                     nrhs,
+                    &rview(b.get_data(), ow2_),
+                    ldb,
+                    &mut wview(bx.get_data_mut(), ow4_),
                     ldbx,
-                );
-                let w4_o = w4_.clone();
-                ccopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                sput_(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
-                    &w4_,
-                    &w4_o,
                 );
             }
             {
@@ -2216,49 +2036,28 @@ pub fn clals0(
             }
         }
         {
-            let w2_ = swin(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+            let ow2_ = (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+            let ow4_ = (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+            ccopy(
                 nrhs,
+                &rview(bx.get_data(), ow2_),
                 ldbx,
-            );
-            let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-            let mut w4_ = swin(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                nrhs,
+                &mut wview(b.get_data_mut(), ow4_),
                 ldb,
-            );
-            let w4_o = w4_.clone();
-            ccopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-            sput_(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                nrhs,
-                ldb,
-                &w4_,
-                &w4_o,
             );
         }
         if (sqre == 1) {
             {
-                let w2_ = swin(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                let ow2_ = (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+                let ow4_ = (m - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                ccopy(
                     nrhs,
+                    &rview(bx.get_data(), ow2_),
                     ldbx,
-                );
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                let mut w4_ = swin(b, (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                let w4_o = w4_.clone();
-                ccopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                sput_(
-                    b,
-                    (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    nrhs,
+                    &mut wview(b.get_data_mut(), ow4_),
                     ldb,
-                    &w4_,
-                    &w4_o,
                 );
             }
         }
@@ -2267,28 +2066,15 @@ pub fn clals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_ = swin(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+                    let ow4_ = (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    ccopy(
                         nrhs,
+                        &rview(bx.get_data(), ow2_),
                         ldbx,
-                    );
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ = swin(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
+                        &mut wview(b.get_data_mut(), ow4_),
                         ldb,
-                    );
-                    let w4_o = w4_.clone();
-                    ccopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                    sput_(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -2490,28 +2276,15 @@ pub fn zlals0(
             }
         }
         {
-            let w2_ = swin(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+            let ow2_ = (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+            let ow4_ = (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+            zcopy(
                 nrhs,
+                &rview(b.get_data(), ow2_),
                 ldb,
-            );
-            let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-            let mut w4_ = swin(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                nrhs,
+                &mut wview(bx.get_data_mut(), ow4_),
                 ldbx,
-            );
-            let w4_o = w4_.clone();
-            zcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-            sput_(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                nrhs,
-                ldbx,
-                &w4_,
-                &w4_o,
             );
         }
         {
@@ -2519,28 +2292,15 @@ pub fn zlals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_ = swin(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    let ow2_ = (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                    let ow4_ = (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                    zcopy(
                         nrhs,
+                        &rview(b.get_data(), ow2_),
                         ldb,
-                    );
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                    let mut w4_ = swin(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                        nrhs,
+                        &mut wview(bx.get_data_mut(), ow4_),
                         ldbx,
-                    );
-                    let w4_o = w4_.clone();
-                    zcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                    sput_(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                        nrhs,
-                        ldbx,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -2548,30 +2308,22 @@ pub fn zlals0(
         }
         if (k == 1) {
             {
-                let w2_ = swin(bx, 0, nrhs, ldbx);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                let mut w4_ = swin(b, 0, nrhs, ldb);
-                let w4_o = w4_.clone();
-                zcopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                sput_(b, 0, nrhs, ldb, &w4_, &w4_o);
+                let ow2_ = 0;
+                let ow4_ = 0;
+
+                zcopy(
+                    nrhs,
+                    &rview(bx.get_data(), ow2_),
+                    ldbx,
+                    &mut wview(b.get_data_mut(), ow4_),
+                    ldb,
+                );
             }
             if (z[1_i32] < zero) {
                 {
-                    let w2_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w2_ = vwin(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
-                    );
-                    let w2_o = w2_.clone();
-                    zdscal(nrhs, lit(-1.0), &mut w2_, ldb);
-                    vput_(
-                        b,
-                        0,
-                        i32::min(w2_n, i32::max(1, 1 + ((nrhs) - 1) * i32::abs((ldb)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = 0;
+
+                    zdscal(nrhs, lit(-1.0), &mut wview(b.get_data_mut(), ow2_), ldb);
                 }
             }
         } else {
@@ -2628,15 +2380,9 @@ pub fn zlals0(
                     }
                     rwork[1_i32] = lit(-1.0);
                     temp = {
-                        let w2_ = vwin(
-                            rwork,
-                            0,
-                            i32::min(
-                                rwork.len() as i32 - 0,
-                                i32::max(1, 1 + ((k) - 1) * i32::abs((1))),
-                            ),
-                        );
-                        let r_ = dnrm2(k, &w2_, 1);
+                        let ow2_ = 0;
+
+                        let r_ = dnrm2(k, &rview(rwork.get_data(), ow2_), 1);
                         r_
                     };
                     i = (k + (nrhs * 2));
@@ -2856,12 +2602,16 @@ pub fn zlals0(
     } else {
         if (k == 1) {
             {
-                let w2_ = swin(b, 0, nrhs, ldb);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w4_ = swin(bx, 0, nrhs, ldbx);
-                let w4_o = w4_.clone();
-                zcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                sput_(bx, 0, nrhs, ldbx, &w4_, &w4_o);
+                let ow2_ = 0;
+                let ow4_ = 0;
+
+                zcopy(
+                    nrhs,
+                    &rview(b.get_data(), ow2_),
+                    ldb,
+                    &mut wview(bx.get_data_mut(), ow4_),
+                    ldbx,
+                );
             }
         } else {
             {
@@ -3049,23 +2799,15 @@ pub fn zlals0(
         }
         if (sqre == 1) {
             {
-                let w2_ = swin(b, (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                let mut w4_ = swin(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                let ow2_ = (m - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                let ow4_ = (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                zcopy(
                     nrhs,
+                    &rview(b.get_data(), ow2_),
+                    ldb,
+                    &mut wview(bx.get_data_mut(), ow4_),
                     ldbx,
-                );
-                let w4_o = w4_.clone();
-                zcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                sput_(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                    nrhs,
-                    ldbx,
-                    &w4_,
-                    &w4_o,
                 );
             }
             {
@@ -3148,49 +2890,28 @@ pub fn zlals0(
             }
         }
         {
-            let w2_ = swin(
-                bx,
-                (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+            let ow2_ = (1 - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+            let ow4_ = (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+            zcopy(
                 nrhs,
+                &rview(bx.get_data(), ow2_),
                 ldbx,
-            );
-            let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-            let mut w4_ = swin(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                nrhs,
+                &mut wview(b.get_data_mut(), ow4_),
                 ldb,
-            );
-            let w4_o = w4_.clone();
-            zcopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-            sput_(
-                b,
-                (nlp1 - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                nrhs,
-                ldb,
-                &w4_,
-                &w4_o,
             );
         }
         if (sqre == 1) {
             {
-                let w2_ = swin(
-                    bx,
-                    (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                let ow2_ = (m - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+                let ow4_ = (m - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                zcopy(
                     nrhs,
+                    &rview(bx.get_data(), ow2_),
                     ldbx,
-                );
-                let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                let mut w4_ = swin(b, (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                let w4_o = w4_.clone();
-                zcopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                sput_(
-                    b,
-                    (m - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                    nrhs,
+                    &mut wview(b.get_data_mut(), ow4_),
                     ldb,
-                    &w4_,
-                    &w4_o,
                 );
             }
         }
@@ -3199,28 +2920,15 @@ pub fn zlals0(
             i = lo_;
             while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                 {
-                    let w2_ = swin(
-                        bx,
-                        (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+                    let ow4_ = (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    zcopy(
                         nrhs,
+                        &rview(bx.get_data(), ow2_),
                         ldbx,
-                    );
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ = swin(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
+                        &mut wview(b.get_data_mut(), ow4_),
                         ldb,
-                    );
-                    let w4_o = w4_.clone();
-                    zcopy(nrhs, &w2_, i32::signum(ldbx), &mut w4_, i32::signum(ldb));
-                    sput_(
-                        b,
-                        (perm[i] - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
-                        nrhs,
-                        ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
                 i += st_;
@@ -3579,24 +3287,15 @@ pub fn slalsa(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     ic = iwork[((inode + i) - 1)];
                     {
-                        let w2_ =
-                            swin(b, (ic - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                        let mut w4_ = swin(
-                            bx,
-                            (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                        let ow2_ = (ic - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                        scopy(
                             nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(bx.get_data_mut(), ow4_),
                             ldbx,
-                        );
-                        let w4_o = w4_.clone();
-                        scopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                        sput_(
-                            bx,
-                            (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                            nrhs,
-                            ldbx,
-                            &w4_,
-                            &w4_o,
                         );
                     }
                     i += st_;
@@ -4429,24 +4128,15 @@ pub fn dlalsa(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     ic = iwork[((inode + i) - 1)];
                     {
-                        let w2_ =
-                            swin(b, (ic - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                        let mut w4_ = swin(
-                            bx,
-                            (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                        let ow2_ = (ic - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                        dcopy(
                             nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(bx.get_data_mut(), ow4_),
                             ldbx,
-                        );
-                        let w4_o = w4_.clone();
-                        dcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                        sput_(
-                            bx,
-                            (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                            nrhs,
-                            ldbx,
-                            &w4_,
-                            &w4_o,
                         );
                     }
                     i += st_;
@@ -5493,24 +5183,15 @@ pub fn clalsa(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     ic = iwork[((inode + i) - 1)];
                     {
-                        let w2_ =
-                            swin(b, (ic - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                        let mut w4_ = swin(
-                            bx,
-                            (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                        let ow2_ = (ic - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                        ccopy(
                             nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(bx.get_data_mut(), ow4_),
                             ldbx,
-                        );
-                        let w4_o = w4_.clone();
-                        ccopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                        sput_(
-                            bx,
-                            (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                            nrhs,
-                            ldbx,
-                            &w4_,
-                            &w4_o,
                         );
                     }
                     i += st_;
@@ -6801,24 +6482,15 @@ pub fn zlalsa(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     ic = iwork[((inode + i) - 1)];
                     {
-                        let w2_ =
-                            swin(b, (ic - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldbx)))).max(1);
-                        let mut w4_ = swin(
-                            bx,
-                            (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
+                        let ow2_ = (ic - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32));
+
+                        zcopy(
                             nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(bx.get_data_mut(), ow4_),
                             ldbx,
-                        );
-                        let w4_o = w4_.clone();
-                        zcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(ldbx));
-                        sput_(
-                            bx,
-                            (ic - 1 + (1 - 1) * (bx.get_shape()[0] as i32)),
-                            nrhs,
-                            ldbx,
-                            &w4_,
-                            &w4_o,
                         );
                     }
                     i += st_;
@@ -8152,24 +7824,31 @@ pub fn slalsd(
                     iwork[nsub] = n;
                     iwork[((sizei + nsub) - 1)] = 1;
                     {
-                        let w2_ = swin(b, (n - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((n)))).max(1);
-                        let mut w4_ = swin(work, ((bx + nm1) - 1), nrhs, n);
-                        let w4_o = w4_.clone();
-                        scopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(n));
-                        sput_(work, ((bx + nm1) - 1), nrhs, n, &w4_, &w4_o);
+                        let ow2_ = (n - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = ((bx + nm1) - 1);
+
+                        scopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(work.get_data_mut(), ow4_),
+                            n,
+                        );
                     }
                 }
                 st1 = (st - 1);
                 if (nsize == 1) {
                     {
-                        let w2_ =
-                            swin(b, (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((n)))).max(1);
-                        let mut w4_ = swin(work, ((bx + st1) - 1), nrhs, n);
-                        let w4_o = w4_.clone();
-                        scopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(n));
-                        sput_(work, ((bx + st1) - 1), nrhs, n, &w4_, &w4_o);
+                        let ow2_ = (st - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = ((bx + st1) - 1);
+
+                        scopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(work.get_data_mut(), ow4_),
+                            n,
+                        );
                     }
                 } else if (nsize <= smlsiz) {
                     {
@@ -8904,19 +8583,15 @@ pub fn slalsd(
             bxst = (bx + st1);
             if (nsize == 1) {
                 {
-                    let w2_ = swin(work, (bxst - 1), nrhs, n);
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ =
-                        swin(b, (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                    let w4_o = w4_.clone();
-                    scopy(nrhs, &w2_, i32::signum(n), &mut w4_, i32::signum(ldb));
-                    sput_(
-                        b,
-                        (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    let ow2_ = (bxst - 1);
+                    let ow4_ = (st - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    scopy(
                         nrhs,
+                        &rview(work.get_data(), ow2_),
+                        n,
+                        &mut wview(b.get_data_mut(), ow4_),
                         ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
             } else if (nsize <= smlsiz) {
@@ -9769,24 +9444,31 @@ pub fn dlalsd(
                     iwork[nsub] = n;
                     iwork[((sizei + nsub) - 1)] = 1;
                     {
-                        let w2_ = swin(b, (n - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((n)))).max(1);
-                        let mut w4_ = swin(work, ((bx + nm1) - 1), nrhs, n);
-                        let w4_o = w4_.clone();
-                        dcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(n));
-                        sput_(work, ((bx + nm1) - 1), nrhs, n, &w4_, &w4_o);
+                        let ow2_ = (n - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = ((bx + nm1) - 1);
+
+                        dcopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(work.get_data_mut(), ow4_),
+                            n,
+                        );
                     }
                 }
                 st1 = (st - 1);
                 if (nsize == 1) {
                     {
-                        let w2_ =
-                            swin(b, (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((n)))).max(1);
-                        let mut w4_ = swin(work, ((bx + st1) - 1), nrhs, n);
-                        let w4_o = w4_.clone();
-                        dcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(n));
-                        sput_(work, ((bx + st1) - 1), nrhs, n, &w4_, &w4_o);
+                        let ow2_ = (st - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = ((bx + st1) - 1);
+
+                        dcopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(work.get_data_mut(), ow4_),
+                            n,
+                        );
                     }
                 } else if (nsize <= smlsiz) {
                     {
@@ -10521,19 +10203,15 @@ pub fn dlalsd(
             bxst = (bx + st1);
             if (nsize == 1) {
                 {
-                    let w2_ = swin(work, (bxst - 1), nrhs, n);
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ =
-                        swin(b, (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                    let w4_o = w4_.clone();
-                    dcopy(nrhs, &w2_, i32::signum(n), &mut w4_, i32::signum(ldb));
-                    sput_(
-                        b,
-                        (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    let ow2_ = (bxst - 1);
+                    let ow4_ = (st - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    dcopy(
                         nrhs,
+                        &rview(work.get_data(), ow2_),
+                        n,
+                        &mut wview(b.get_data_mut(), ow4_),
                         ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
             } else if (nsize <= smlsiz) {
@@ -11747,24 +11425,31 @@ pub fn clalsd(
                     iwork[nsub] = n;
                     iwork[((sizei + nsub) - 1)] = 1;
                     {
-                        let w2_ = swin(b, (n - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((n)))).max(1);
-                        let mut w4_ = swin(work, ((bx + nm1) - 1), nrhs, n);
-                        let w4_o = w4_.clone();
-                        ccopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(n));
-                        sput_(work, ((bx + nm1) - 1), nrhs, n, &w4_, &w4_o);
+                        let ow2_ = (n - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = ((bx + nm1) - 1);
+
+                        ccopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(work.get_data_mut(), ow4_),
+                            n,
+                        );
                     }
                 }
                 st1 = (st - 1);
                 if (nsize == 1) {
                     {
-                        let w2_ =
-                            swin(b, (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((n)))).max(1);
-                        let mut w4_ = swin(work, ((bx + st1) - 1), nrhs, n);
-                        let w4_o = w4_.clone();
-                        ccopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(n));
-                        sput_(work, ((bx + st1) - 1), nrhs, n, &w4_, &w4_o);
+                        let ow2_ = (st - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = ((bx + st1) - 1);
+
+                        ccopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(work.get_data_mut(), ow4_),
+                            n,
+                        );
                     }
                 } else if (nsize <= smlsiz) {
                     {
@@ -12696,19 +12381,15 @@ pub fn clalsd(
             bxst = (bx + st1);
             if (nsize == 1) {
                 {
-                    let w2_ = swin(work, (bxst - 1), nrhs, n);
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ =
-                        swin(b, (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                    let w4_o = w4_.clone();
-                    ccopy(nrhs, &w2_, i32::signum(n), &mut w4_, i32::signum(ldb));
-                    sput_(
-                        b,
-                        (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    let ow2_ = (bxst - 1);
+                    let ow4_ = (st - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    ccopy(
                         nrhs,
+                        &rview(work.get_data(), ow2_),
+                        n,
+                        &mut wview(b.get_data_mut(), ow4_),
                         ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
             } else if (nsize <= smlsiz) {
@@ -14035,24 +13716,31 @@ pub fn zlalsd(
                     iwork[nsub] = n;
                     iwork[((sizei + nsub) - 1)] = 1;
                     {
-                        let w2_ = swin(b, (n - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((n)))).max(1);
-                        let mut w4_ = swin(work, ((bx + nm1) - 1), nrhs, n);
-                        let w4_o = w4_.clone();
-                        zcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(n));
-                        sput_(work, ((bx + nm1) - 1), nrhs, n, &w4_, &w4_o);
+                        let ow2_ = (n - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = ((bx + nm1) - 1);
+
+                        zcopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(work.get_data_mut(), ow4_),
+                            n,
+                        );
                     }
                 }
                 st1 = (st - 1);
                 if (nsize == 1) {
                     {
-                        let w2_ =
-                            swin(b, (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                        let w4_n = (1 + (((nrhs) - 1) * i32::abs((n)))).max(1);
-                        let mut w4_ = swin(work, ((bx + st1) - 1), nrhs, n);
-                        let w4_o = w4_.clone();
-                        zcopy(nrhs, &w2_, i32::signum(ldb), &mut w4_, i32::signum(n));
-                        sput_(work, ((bx + st1) - 1), nrhs, n, &w4_, &w4_o);
+                        let ow2_ = (st - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+                        let ow4_ = ((bx + st1) - 1);
+
+                        zcopy(
+                            nrhs,
+                            &rview(b.get_data(), ow2_),
+                            ldb,
+                            &mut wview(work.get_data_mut(), ow4_),
+                            n,
+                        );
                     }
                 } else if (nsize <= smlsiz) {
                     {
@@ -14984,19 +14672,15 @@ pub fn zlalsd(
             bxst = (bx + st1);
             if (nsize == 1) {
                 {
-                    let w2_ = swin(work, (bxst - 1), nrhs, n);
-                    let w4_n = (1 + (((nrhs) - 1) * i32::abs((ldb)))).max(1);
-                    let mut w4_ =
-                        swin(b, (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)), nrhs, ldb);
-                    let w4_o = w4_.clone();
-                    zcopy(nrhs, &w2_, i32::signum(n), &mut w4_, i32::signum(ldb));
-                    sput_(
-                        b,
-                        (st - 1 + (1 - 1) * (b.get_shape()[0] as i32)),
+                    let ow2_ = (bxst - 1);
+                    let ow4_ = (st - 1 + (1 - 1) * (b.get_shape()[0] as i32));
+
+                    zcopy(
                         nrhs,
+                        &rview(work.get_data(), ow2_),
+                        n,
+                        &mut wview(b.get_data_mut(), ow4_),
                         ldb,
-                        &w4_,
-                        &w4_o,
                     );
                 }
             } else if (nsize <= smlsiz) {

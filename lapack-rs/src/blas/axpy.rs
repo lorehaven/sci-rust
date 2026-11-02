@@ -31,9 +31,9 @@ use super::start_index;
 pub fn saxpy(
     n: i32,
     sa: f32,
-    sx: &FortranArray<f32>,
+    sx: &impl AsMat<f32>,
     incx: i32,
-    sy: &mut FortranArray<f32>,
+    sy: &mut impl AsMatMut<f32>,
     incy: i32,
 ) {
     if sa == 0.0 {
@@ -46,9 +46,9 @@ pub fn saxpy(
 pub fn daxpy(
     n: i32,
     sa: f64,
-    sx: &FortranArray<f64>,
+    sx: &impl AsMat<f64>,
     incx: i32,
-    sy: &mut FortranArray<f64>,
+    sy: &mut impl AsMatMut<f64>,
     incy: i32,
 ) {
     if sa == 0.0 {
@@ -61,9 +61,9 @@ pub fn daxpy(
 pub fn caxpy(
     n: i32,
     ca: num_core::complex::Complex<f32>,
-    cx: &FortranArray<num_core::complex::Complex<f32>>,
+    cx: &impl AsMat<num_core::complex::Complex<f32>>,
     incx: i32,
-    cy: &mut FortranArray<num_core::complex::Complex<f32>>,
+    cy: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     incy: i32,
 ) {
     if super::cabs1::scabs1(ca) == 0.0 {
@@ -76,9 +76,9 @@ pub fn caxpy(
 pub fn zaxpy(
     n: i32,
     ca: num_core::complex::Complex<f64>,
-    cx: &FortranArray<num_core::complex::Complex<f64>>,
+    cx: &impl AsMat<num_core::complex::Complex<f64>>,
     incx: i32,
-    cy: &mut FortranArray<num_core::complex::Complex<f64>>,
+    cy: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     incy: i32,
 ) {
     if super::cabs1::dcabs1(ca) == 0.0 {
@@ -90,11 +90,13 @@ pub fn zaxpy(
 pub(crate) fn axpy<N: Number>(
     n: i32,
     sa: N,
-    sx: &FortranArray<N>,
+    sx: &impl AsMat<N>,
     incx: i32,
-    sy: &mut FortranArray<N>,
+    sy: &mut impl AsMatMut<N>,
     incy: i32,
 ) {
+    let sx = &sx.as_mat();
+    let sy = &mut sy.as_mat_mut();
     if n <= 0 {
         return;
     }

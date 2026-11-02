@@ -61,7 +61,7 @@ use crate::blas::symm::{dsymm, zhemm};
 use crate::error::{LapackError, Result};
 use crate::getrf::{cgetrf, dgetrf, sgetrf, zgetrf};
 use crate::getrs::{cgetrs, dgetrs, sgetrs, zgetrs};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, rview, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lacpy::{dlacpy, zlacpy};
 use crate::lag2s::{clag2z, dlag2s, dlat2s, slag2d, zlag2c, zlat2c};
@@ -190,16 +190,15 @@ pub fn dsgesv(
             break 'l40;
         }
         anrm = {
-            let w2_n = (work.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, i32::max((n), (n)))));
-            let w2_o = w2_.clone();
-            let r_ = dlange(Norm::Inf, n, n, a, lda, &mut w2_);
-            vput_(
-                work,
-                0,
-                i32::min(w2_n, i32::max(1, i32::max((n), (n)))),
-                &w2_,
-                &w2_o,
+            let ow2_ = 0;
+
+            let r_ = dlange(
+                Norm::Inf,
+                n,
+                n,
+                a,
+                lda,
+                &mut wview(work.get_data_mut(), ow2_),
             );
             r_
         };
@@ -352,15 +351,9 @@ pub fn dsgesv(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     xnrm = (x[(
                         {
-                            let w2_ = vwin(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(
-                                    x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let r_ = idamax(n, &w2_, 1);
+                            let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                            let r_ = idamax(n, &rview(x.get_data(), ow2_), 1);
                             r_
                         },
                         i,
@@ -368,16 +361,9 @@ pub fn dsgesv(
                         .abs();
                     rnrm = (work[(
                         {
-                            let w2_ = vwin(
-                                work,
-                                (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                i32::min(
-                                    work.len() as i32
-                                        - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let r_ = idamax(n, &w2_, 1);
+                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+
+                            let r_ = idamax(n, &rview(work.get_data(), ow2_), 1);
                             r_
                         },
                         i,
@@ -480,29 +466,16 @@ pub fn dsgesv(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         {
-                            let w2_ = vwin(
-                                work,
-                                (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                i32::min(
-                                    work.len() as i32
-                                        - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            daxpy(n, one, &w2_, 1, &mut w4_, 1);
-                            vput_(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
+                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                            daxpy(
+                                n,
+                                one,
+                                &rview(work.get_data(), ow2_),
+                                1,
+                                &mut wview(x.get_data_mut(), ow4_),
+                                1,
                             );
                         }
                         i += st_;
@@ -535,16 +508,9 @@ pub fn dsgesv(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             xnrm = (x[(
                                 {
-                                    let w2_ = vwin(
-                                        x,
-                                        (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                        i32::min(
-                                            x.len() as i32
-                                                - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let r_ = idamax(n, &w2_, 1);
+                                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                                    let r_ = idamax(n, &rview(x.get_data(), ow2_), 1);
                                     r_
                                 },
                                 i,
@@ -552,16 +518,9 @@ pub fn dsgesv(
                                 .abs();
                             rnrm = (work[(
                                 {
-                                    let w2_ = vwin(
-                                        work,
-                                        (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                        i32::min(
-                                            work.len() as i32
-                                                - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let r_ = idamax(n, &w2_, 1);
+                                    let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+
+                                    let r_ = idamax(n, &rview(work.get_data(), ow2_), 1);
                                     r_
                                 },
                                 i,
@@ -841,15 +800,9 @@ pub fn dsposv(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     xnrm = (x[(
                         {
-                            let w2_ = vwin(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(
-                                    x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let r_ = idamax(n, &w2_, 1);
+                            let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                            let r_ = idamax(n, &rview(x.get_data(), ow2_), 1);
                             r_
                         },
                         i,
@@ -857,16 +810,9 @@ pub fn dsposv(
                         .abs();
                     rnrm = (work[(
                         {
-                            let w2_ = vwin(
-                                work,
-                                (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                i32::min(
-                                    work.len() as i32
-                                        - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let r_ = idamax(n, &w2_, 1);
+                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+
+                            let r_ = idamax(n, &rview(work.get_data(), ow2_), 1);
                             r_
                         },
                         i,
@@ -969,29 +915,16 @@ pub fn dsposv(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         {
-                            let w2_ = vwin(
-                                work,
-                                (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                i32::min(
-                                    work.len() as i32
-                                        - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            daxpy(n, one, &w2_, 1, &mut w4_, 1);
-                            vput_(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
+                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                            daxpy(
+                                n,
+                                one,
+                                &rview(work.get_data(), ow2_),
+                                1,
+                                &mut wview(x.get_data_mut(), ow4_),
+                                1,
                             );
                         }
                         i += st_;
@@ -1023,16 +956,9 @@ pub fn dsposv(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             xnrm = (x[(
                                 {
-                                    let w2_ = vwin(
-                                        x,
-                                        (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                        i32::min(
-                                            x.len() as i32
-                                                - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let r_ = idamax(n, &w2_, 1);
+                                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                                    let r_ = idamax(n, &rview(x.get_data(), ow2_), 1);
                                     r_
                                 },
                                 i,
@@ -1040,16 +966,9 @@ pub fn dsposv(
                                 .abs();
                             rnrm = (work[(
                                 {
-                                    let w2_ = vwin(
-                                        work,
-                                        (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                        i32::min(
-                                            work.len() as i32
-                                                - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let r_ = idamax(n, &w2_, 1);
+                                    let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+
+                                    let r_ = idamax(n, &rview(work.get_data(), ow2_), 1);
                                     r_
                                 },
                                 i,
@@ -1175,16 +1094,15 @@ pub fn zcgesv(
             break 'l40;
         }
         anrm = {
-            let w2_n = (rwork.len() as i32 - 0).max(1);
-            let mut w2_ = vwin(rwork, 0, i32::min(w2_n, i32::max(1, i32::max((n), (n)))));
-            let w2_o = w2_.clone();
-            let r_ = zlange(Norm::Inf, n, n, a, lda, &mut w2_);
-            vput_(
-                rwork,
-                0,
-                i32::min(w2_n, i32::max(1, i32::max((n), (n)))),
-                &w2_,
-                &w2_o,
+            let ow2_ = 0;
+
+            let r_ = zlange(
+                Norm::Inf,
+                n,
+                n,
+                a,
+                lda,
+                &mut wview(rwork.get_data_mut(), ow2_),
             );
             r_
         };
@@ -1337,15 +1255,9 @@ pub fn zcgesv(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     xnrm = (x[(
                         {
-                            let w2_ = vwin(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(
-                                    x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let r_ = izamax(n, &w2_, 1);
+                            let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                            let r_ = izamax(n, &rview(x.get_data(), ow2_), 1);
                             r_
                         },
                         i,
@@ -1353,16 +1265,9 @@ pub fn zcgesv(
                         .abs1();
                     rnrm = (work[(
                         {
-                            let w2_ = vwin(
-                                work,
-                                (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                i32::min(
-                                    work.len() as i32
-                                        - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let r_ = izamax(n, &w2_, 1);
+                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+
+                            let r_ = izamax(n, &rview(work.get_data(), ow2_), 1);
                             r_
                         },
                         i,
@@ -1465,29 +1370,16 @@ pub fn zcgesv(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         {
-                            let w2_ = vwin(
-                                work,
-                                (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                i32::min(
-                                    work.len() as i32
-                                        - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            zaxpy(n, T::from_real(one), &w2_, 1, &mut w4_, 1);
-                            vput_(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
+                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                            zaxpy(
+                                n,
+                                T::from_real(one),
+                                &rview(work.get_data(), ow2_),
+                                1,
+                                &mut wview(x.get_data_mut(), ow4_),
+                                1,
                             );
                         }
                         i += st_;
@@ -1520,16 +1412,9 @@ pub fn zcgesv(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             xnrm = (x[(
                                 {
-                                    let w2_ = vwin(
-                                        x,
-                                        (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                        i32::min(
-                                            x.len() as i32
-                                                - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let r_ = izamax(n, &w2_, 1);
+                                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                                    let r_ = izamax(n, &rview(x.get_data(), ow2_), 1);
                                     r_
                                 },
                                 i,
@@ -1537,16 +1422,9 @@ pub fn zcgesv(
                                 .abs1();
                             rnrm = (work[(
                                 {
-                                    let w2_ = vwin(
-                                        work,
-                                        (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                        i32::min(
-                                            work.len() as i32
-                                                - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let r_ = izamax(n, &w2_, 1);
+                                    let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+
+                                    let r_ = izamax(n, &rview(work.get_data(), ow2_), 1);
                                     r_
                                 },
                                 i,
@@ -1829,15 +1707,9 @@ pub fn zcposv(
                 while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                     xnrm = (x[(
                         {
-                            let w2_ = vwin(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(
-                                    x.len() as i32 - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let r_ = izamax(n, &w2_, 1);
+                            let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                            let r_ = izamax(n, &rview(x.get_data(), ow2_), 1);
                             r_
                         },
                         i,
@@ -1845,16 +1717,9 @@ pub fn zcposv(
                         .abs1();
                     rnrm = (work[(
                         {
-                            let w2_ = vwin(
-                                work,
-                                (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                i32::min(
-                                    work.len() as i32
-                                        - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let r_ = izamax(n, &w2_, 1);
+                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+
+                            let r_ = izamax(n, &rview(work.get_data(), ow2_), 1);
                             r_
                         },
                         i,
@@ -1957,29 +1822,16 @@ pub fn zcposv(
                     i = lo_;
                     while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                         {
-                            let w2_ = vwin(
-                                work,
-                                (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                i32::min(
-                                    work.len() as i32
-                                        - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                    i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                ),
-                            );
-                            let w4_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                            let mut w4_ = vwin(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            zaxpy(n, T::from_real(one), &w2_, 1, &mut w4_, 1);
-                            vput_(
-                                x,
-                                (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                i32::min(w4_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                                &w4_,
-                                &w4_o,
+                            let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+                            let ow4_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                            zaxpy(
+                                n,
+                                T::from_real(one),
+                                &rview(work.get_data(), ow2_),
+                                1,
+                                &mut wview(x.get_data_mut(), ow4_),
+                                1,
                             );
                         }
                         i += st_;
@@ -2011,16 +1863,9 @@ pub fn zcposv(
                         while (st_ > 0 && i <= hi_) || (st_ < 0 && i >= hi_) {
                             xnrm = (x[(
                                 {
-                                    let w2_ = vwin(
-                                        x,
-                                        (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                        i32::min(
-                                            x.len() as i32
-                                                - (1 - 1 + (i - 1) * (x.get_shape()[0] as i32)),
-                                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let r_ = izamax(n, &w2_, 1);
+                                    let ow2_ = (1 - 1 + (i - 1) * (x.get_shape()[0] as i32));
+
+                                    let r_ = izamax(n, &rview(x.get_data(), ow2_), 1);
                                     r_
                                 },
                                 i,
@@ -2028,16 +1873,9 @@ pub fn zcposv(
                                 .abs1();
                             rnrm = (work[(
                                 {
-                                    let w2_ = vwin(
-                                        work,
-                                        (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                        i32::min(
-                                            work.len() as i32
-                                                - (1 - 1 + (i - 1) * (work.get_shape()[0] as i32)),
-                                            i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let r_ = izamax(n, &w2_, 1);
+                                    let ow2_ = (1 - 1 + (i - 1) * (work.get_shape()[0] as i32));
+
+                                    let r_ = izamax(n, &rview(work.get_data(), ow2_), 1);
                                     r_
                                 },
                                 i,

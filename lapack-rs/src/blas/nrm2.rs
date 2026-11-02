@@ -34,13 +34,13 @@ use crate::helpers::sum_squares::{SumSqScale, SumSquares};
 
 /// Real Single Precision implementation of nrm2
 #[must_use]
-pub fn snrm2(n: i32, x: &FortranArray<f32>, incx: i32) -> f32 {
+pub fn snrm2(n: i32, x: &impl AsMat<f32>, incx: i32) -> f32 {
     nrm2_real(n, x, incx)
 }
 
 /// Real Double Precision implementation of nrm2
 #[must_use]
-pub fn dnrm2(n: i32, x: &FortranArray<f64>, incx: i32) -> f64 {
+pub fn dnrm2(n: i32, x: &impl AsMat<f64>, incx: i32) -> f64 {
     nrm2_real(n, x, incx)
 }
 
@@ -49,7 +49,7 @@ pub fn dnrm2(n: i32, x: &FortranArray<f64>, incx: i32) -> f64 {
 /// Each element contributes its real and imaginary parts as two separate
 /// terms, exactly as the reference does.
 #[must_use]
-pub fn scnrm2(n: i32, x: &FortranArray<num_core::complex::Complex<f32>>, incx: i32) -> f32 {
+pub fn scnrm2(n: i32, x: &impl AsMat<num_core::complex::Complex<f32>>, incx: i32) -> f32 {
     nrm2_complex(n, x, incx)
 }
 
@@ -57,14 +57,15 @@ pub fn scnrm2(n: i32, x: &FortranArray<num_core::complex::Complex<f32>>, incx: i
 ///
 /// See [`scnrm2`].
 #[must_use]
-pub fn dznrm2(n: i32, x: &FortranArray<num_core::complex::Complex<f64>>, incx: i32) -> f64 {
+pub fn dznrm2(n: i32, x: &impl AsMat<num_core::complex::Complex<f64>>, incx: i32) -> f64 {
     nrm2_complex(n, x, incx)
 }
 
-pub(crate) fn nrm2_real<T>(n: i32, x: &FortranArray<T>, incx: i32) -> T
+pub(crate) fn nrm2_real<T>(n: i32, x: &impl AsMat<T>, incx: i32) -> T
 where
     T: Number + SumSqScale,
 {
+    let x = &x.as_mat();
     if n <= 0 {
         return T::zero();
     }
@@ -84,15 +85,12 @@ where
     scale * sumsq.sqrt()
 }
 
-pub(crate) fn nrm2_complex<T>(
-    n: i32,
-    x: &FortranArray<num_core::complex::Complex<T>>,
-    incx: i32,
-) -> T
+pub(crate) fn nrm2_complex<T>(n: i32, x: &impl AsMat<num_core::complex::Complex<T>>, incx: i32) -> T
 where
     T: Number + SumSqScale,
     num_core::complex::Complex<T>: Number,
 {
+    let x = &x.as_mat();
     if n <= 0 {
         return T::zero();
     }

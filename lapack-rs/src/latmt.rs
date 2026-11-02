@@ -265,7 +265,7 @@ use crate::blas::copy::{dcopy, scopy};
 use crate::blas::lsame::lsame;
 use crate::blas::scal::{dscal, sscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lagge::{clagge, dlagge, slagge, zlagge};
 use crate::laghe::{claghe, zlaghe};
@@ -602,23 +602,9 @@ pub fn slatmt(
     }
     if ((llb == 0) && (uub == 0)) {
         {
-            let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-            let mut w2_ = swin(
-                a,
-                (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                mnmin,
-                (ilda + 1),
-            );
-            let w2_o = w2_.clone();
-            scopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
-            sput_(
-                a,
-                (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                mnmin,
-                (ilda + 1),
-                &w2_,
-                &w2_o,
-            );
+            let ow2_ = (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
+            scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
         }
         if ((ipack <= 2) || (ipack >= 5)) {
             ipackg = ipack;
@@ -631,23 +617,9 @@ pub fn slatmt(
                 ipackg = 0;
             }
             {
-                let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                let mut w2_ = swin(
-                    a,
-                    (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    mnmin,
-                    (ilda + 1),
-                );
-                let w2_o = w2_.clone();
-                scopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
-                sput_(
-                    a,
-                    (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    mnmin,
-                    (ilda + 1),
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
+                scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
             }
             if topdwn {
                 jkl = 0;
@@ -1251,23 +1223,9 @@ pub fn slatmt(
                     ipackg = 1;
                 }
                 {
-                    let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                    let mut w2_ = swin(
-                        a,
-                        (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        mnmin,
-                        (ilda + 1),
-                    );
-                    let w2_o = w2_.clone();
-                    scopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
-                    sput_(
-                        a,
-                        (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        mnmin,
-                        (ilda + 1),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
+                    scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
@@ -1473,23 +1431,9 @@ pub fn slatmt(
                     ipackg = 2;
                 }
                 {
-                    let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                    let mut w2_ = swin(
-                        a,
-                        (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        mnmin,
-                        (ilda + 1),
-                    );
-                    let w2_o = w2_.clone();
-                    scopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
-                    sput_(
-                        a,
-                        (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        mnmin,
-                        (ilda + 1),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
+                    scopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
@@ -2170,23 +2114,9 @@ pub fn dlatmt(
     }
     if ((llb == 0) && (uub == 0)) {
         {
-            let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-            let mut w2_ = swin(
-                a,
-                (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                mnmin,
-                (ilda + 1),
-            );
-            let w2_o = w2_.clone();
-            dcopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
-            sput_(
-                a,
-                (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                mnmin,
-                (ilda + 1),
-                &w2_,
-                &w2_o,
-            );
+            let ow2_ = (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
+            dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
         }
         if ((ipack <= 2) || (ipack >= 5)) {
             ipackg = ipack;
@@ -2199,23 +2129,9 @@ pub fn dlatmt(
                 ipackg = 0;
             }
             {
-                let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                let mut w2_ = swin(
-                    a,
-                    (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    mnmin,
-                    (ilda + 1),
-                );
-                let w2_o = w2_.clone();
-                dcopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
-                sput_(
-                    a,
-                    (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                    mnmin,
-                    (ilda + 1),
-                    &w2_,
-                    &w2_o,
-                );
+                let ow2_ = (((1 - iskew) + ioffst) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
+                dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
             }
             if topdwn {
                 jkl = 0;
@@ -2819,23 +2735,9 @@ pub fn dlatmt(
                     ipackg = 1;
                 }
                 {
-                    let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                    let mut w2_ = swin(
-                        a,
-                        (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        mnmin,
-                        (ilda + 1),
-                    );
-                    let w2_o = w2_.clone();
-                    dcopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
-                    sput_(
-                        a,
-                        (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        mnmin,
-                        (ilda + 1),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
+                    dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);
@@ -3041,23 +2943,9 @@ pub fn dlatmt(
                     ipackg = 2;
                 }
                 {
-                    let w2_n = (1 + (((mnmin) - 1) * i32::abs((ilda + 1)))).max(1);
-                    let mut w2_ = swin(
-                        a,
-                        (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        mnmin,
-                        (ilda + 1),
-                    );
-                    let w2_o = w2_.clone();
-                    dcopy(mnmin, d, 1, &mut w2_, i32::signum((ilda + 1)));
-                    sput_(
-                        a,
-                        (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        mnmin,
-                        (ilda + 1),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (((1 - iskew) + ioffg) - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
+                    dcopy(mnmin, d, 1, &mut wview(a.get_data_mut(), ow2_), (ilda + 1));
                 }
                 {
                     let (lo_, hi_, st_): (i32, i32, i32) = (1, uub, 1);

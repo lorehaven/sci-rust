@@ -59,7 +59,7 @@ use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
 use crate::blas::lsame::lsame;
 use crate::blas::scal::{csscal, dscal, sscal, zdscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mview, mwin, orm_query, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lamch::MachineParam;
 use crate::lamch::{dlamch, slamch};
@@ -387,68 +387,58 @@ pub fn strsyl3(
                     if notrna {
                         swork[(k, (awrk + l))] = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = slange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = slange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, lda, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
                     } else {
                         swork[(l, (awrk + k))] = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = slange(
+                                Norm::One,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = slange(Norm::One, (k2 - k1), (l2 - l1), &w2_, lda, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -475,68 +465,58 @@ pub fn strsyl3(
                     if notrnb {
                         swork[(k, (bwrk + l))] = {
                             let w2_ld = (ldb).max(1);
-                            let w2_ = mwin(
-                                b,
-                                (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = slange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    b.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((b.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = slange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldb, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldb,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
                     } else {
                         swork[(l, (bwrk + k))] = {
                             let w2_ld = (ldb).max(1);
-                            let w2_ = mwin(
-                                b,
-                                (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = slange(
+                                Norm::One,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    b.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((b.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = slange(Norm::One, (k2 - k1), (l2 - l1), &w2_, ldb, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldb,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -663,34 +643,29 @@ pub fn strsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = slange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = slange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -702,41 +677,30 @@ pub fn strsyl3(
                                 i2 = iwork[(i + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = slange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -785,31 +749,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -825,31 +772,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -941,41 +871,30 @@ pub fn strsyl3(
                                 j2 = iwork[((pc + j) + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = slange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -1024,31 +943,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -1064,31 +966,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -1293,34 +1178,29 @@ pub fn strsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = slange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = slange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -1332,41 +1212,30 @@ pub fn strsyl3(
                                 i2 = iwork[(i + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = slange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -1415,31 +1284,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -1455,31 +1307,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -1571,41 +1406,30 @@ pub fn strsyl3(
                                 j2 = iwork[((pc + j) + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = slange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -1654,31 +1478,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -1694,31 +1501,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -1923,34 +1713,29 @@ pub fn strsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = slange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = slange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -1962,41 +1747,30 @@ pub fn strsyl3(
                                 i2 = iwork[(i + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = slange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -2045,31 +1819,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -2085,31 +1842,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -2201,41 +1941,30 @@ pub fn strsyl3(
                                 j2 = iwork[((pc + j) + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = slange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -2284,31 +2013,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -2324,31 +2036,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -2553,34 +2248,29 @@ pub fn strsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = slange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = slange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -2592,41 +2282,30 @@ pub fn strsyl3(
                                 i2 = iwork[(i + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = slange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -2675,31 +2354,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -2715,31 +2377,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -2831,41 +2476,30 @@ pub fn strsyl3(
                                 j2 = iwork[((pc + j) + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = slange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -2914,31 +2548,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -2954,31 +2571,14 @@ pub fn strsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                sscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                sscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -3112,27 +2712,9 @@ pub fn strsyl3(
                             ll = lo_;
                             while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                 {
-                                    let w2_n = (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                    let mut w2_ = vwin(
-                                        c,
-                                        (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                        i32::min(
-                                            w2_n,
-                                            i32::max(1, 1 + ((k2 - k1) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let w2_o = w2_.clone();
-                                    sscal((k2 - k1), scal, &mut w2_, 1);
-                                    vput_(
-                                        c,
-                                        (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                        i32::min(
-                                            w2_n,
-                                            i32::max(1, 1 + ((k2 - k1) - 1) * i32::abs((1))),
-                                        ),
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    let ow2_ = (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                    sscal((k2 - k1), scal, &mut wview(c.get_data_mut(), ow2_), 1);
                                 }
                                 ll += st_;
                             }
@@ -3450,68 +3032,58 @@ pub fn dtrsyl3(
                     if notrna {
                         swork[(k, (awrk + l))] = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = dlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = dlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, lda, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
                     } else {
                         swork[(l, (awrk + k))] = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = dlange(
+                                Norm::One,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = dlange(Norm::One, (k2 - k1), (l2 - l1), &w2_, lda, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -3538,68 +3110,58 @@ pub fn dtrsyl3(
                     if notrnb {
                         swork[(k, (bwrk + l))] = {
                             let w2_ld = (ldb).max(1);
-                            let w2_ = mwin(
-                                b,
-                                (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = dlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    b.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((b.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = dlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldb, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldb,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
                     } else {
                         swork[(l, (bwrk + k))] = {
                             let w2_ld = (ldb).max(1);
-                            let w2_ = mwin(
-                                b,
-                                (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = dlange(
+                                Norm::One,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    b.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((b.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = dlange(Norm::One, (k2 - k1), (l2 - l1), &w2_, ldb, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldb,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -3726,34 +3288,29 @@ pub fn dtrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = dlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = dlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -3765,41 +3322,30 @@ pub fn dtrsyl3(
                                 i2 = iwork[(i + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = dlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -3848,31 +3394,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -3888,31 +3417,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -4004,41 +3516,30 @@ pub fn dtrsyl3(
                                 j2 = iwork[((pc + j) + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = dlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -4087,31 +3588,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -4127,31 +3611,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -4356,34 +3823,29 @@ pub fn dtrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = dlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = dlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -4395,41 +3857,30 @@ pub fn dtrsyl3(
                                 i2 = iwork[(i + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = dlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -4478,31 +3929,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -4518,31 +3952,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -4634,41 +4051,30 @@ pub fn dtrsyl3(
                                 j2 = iwork[((pc + j) + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = dlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -4717,31 +4123,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -4757,31 +4146,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -4986,34 +4358,29 @@ pub fn dtrsyl3(
                         }
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = dlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = dlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -5025,41 +4392,30 @@ pub fn dtrsyl3(
                                 i2 = iwork[(i + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = dlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -5108,31 +4464,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -5148,31 +4487,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -5264,41 +4586,30 @@ pub fn dtrsyl3(
                                 j2 = iwork[((pc + j) + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = dlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -5347,31 +4658,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -5387,31 +4681,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -5616,34 +4893,29 @@ pub fn dtrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = dlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = dlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -5655,41 +4927,30 @@ pub fn dtrsyl3(
                                 i2 = iwork[(i + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = dlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -5738,31 +4999,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -5778,31 +5022,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -5894,41 +5121,30 @@ pub fn dtrsyl3(
                                 j2 = iwork[((pc + j) + 1)];
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = dlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -5977,31 +5193,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -6017,31 +5216,14 @@ pub fn dtrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                dscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                dscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -6175,27 +5357,9 @@ pub fn dtrsyl3(
                             ll = lo_;
                             while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                 {
-                                    let w2_n = (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                    let mut w2_ = vwin(
-                                        c,
-                                        (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                        i32::min(
-                                            w2_n,
-                                            i32::max(1, 1 + ((k2 - k1) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let w2_o = w2_.clone();
-                                    dscal((k2 - k1), scal, &mut w2_, 1);
-                                    vput_(
-                                        c,
-                                        (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                        i32::min(
-                                            w2_n,
-                                            i32::max(1, 1 + ((k2 - k1) - 1) * i32::abs((1))),
-                                        ),
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    let ow2_ = (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                    dscal((k2 - k1), scal, &mut wview(c.get_data_mut(), ow2_), 1);
                                 }
                                 ll += st_;
                             }
@@ -6412,68 +5576,58 @@ pub fn ctrsyl3(
                     if notrna {
                         swork[(k, (awrk + l))] = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = clange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = clange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, lda, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
                     } else {
                         swork[(l, (awrk + k))] = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = clange(
+                                Norm::One,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = clange(Norm::One, (k2 - k1), (l2 - l1), &w2_, lda, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -6500,68 +5654,58 @@ pub fn ctrsyl3(
                     if notrnb {
                         swork[(k, (bwrk + l))] = {
                             let w2_ld = (ldb).max(1);
-                            let w2_ = mwin(
-                                b,
-                                (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = clange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    b.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((b.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = clange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldb, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldb,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
                     } else {
                         swork[(l, (bwrk + k))] = {
                             let w2_ld = (ldb).max(1);
-                            let w2_ = mwin(
-                                b,
-                                (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = clange(
+                                Norm::One,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    b.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((b.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = clange(Norm::One, (k2 - k1), (l2 - l1), &w2_, ldb, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldb,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -6689,34 +5833,29 @@ pub fn ctrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = clange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = clange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -6728,41 +5867,30 @@ pub fn ctrsyl3(
                                 i2 = (imin((i * nb), m) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = clange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -6811,31 +5939,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -6851,31 +5962,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -6967,41 +6061,30 @@ pub fn ctrsyl3(
                                 j2 = (imin((j * nb), n) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = clange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -7050,31 +6133,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -7090,31 +6156,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -7319,34 +6368,29 @@ pub fn ctrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = clange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = clange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -7358,41 +6402,30 @@ pub fn ctrsyl3(
                                 i2 = (imin((i * nb), m) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = clange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -7441,31 +6474,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -7481,31 +6497,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -7597,41 +6596,30 @@ pub fn ctrsyl3(
                                 j2 = (imin((j * nb), n) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = clange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -7680,31 +6668,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -7720,31 +6691,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -7949,34 +6903,29 @@ pub fn ctrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = clange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = clange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -7988,41 +6937,30 @@ pub fn ctrsyl3(
                                 i2 = (imin((i * nb), m) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = clange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -8071,31 +7009,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -8111,31 +7032,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -8227,41 +7131,30 @@ pub fn ctrsyl3(
                                 j2 = (imin((j * nb), n) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = clange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -8310,31 +7203,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -8350,31 +7226,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -8579,34 +7438,29 @@ pub fn ctrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = clange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = clange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -8618,41 +7472,30 @@ pub fn ctrsyl3(
                                 i2 = (imin((i * nb), m) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = clange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -8701,31 +7544,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -8741,31 +7567,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -8857,41 +7666,30 @@ pub fn ctrsyl3(
                                 j2 = (imin((j * nb), n) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = clange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -8940,31 +7738,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -8980,31 +7761,14 @@ pub fn ctrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                csscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                csscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -9137,27 +7901,9 @@ pub fn ctrsyl3(
                             ll = lo_;
                             while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                 {
-                                    let w2_n = (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                    let mut w2_ = vwin(
-                                        c,
-                                        (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                        i32::min(
-                                            w2_n,
-                                            i32::max(1, 1 + ((k2 - k1) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let w2_o = w2_.clone();
-                                    csscal((k2 - k1), scal, &mut w2_, 1);
-                                    vput_(
-                                        c,
-                                        (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                        i32::min(
-                                            w2_n,
-                                            i32::max(1, 1 + ((k2 - k1) - 1) * i32::abs((1))),
-                                        ),
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    let ow2_ = (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                    csscal((k2 - k1), scal, &mut wview(c.get_data_mut(), ow2_), 1);
                                 }
                                 ll += st_;
                             }
@@ -9379,68 +8125,58 @@ pub fn ztrsyl3(
                     if notrna {
                         swork[(k, (awrk + l))] = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = zlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = zlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, lda, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
                     } else {
                         swork[(l, (awrk + k))] = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = zlange(
+                                Norm::One,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = zlange(Norm::One, (k2 - k1), (l2 - l1), &w2_, lda, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -9467,68 +8203,58 @@ pub fn ztrsyl3(
                     if notrnb {
                         swork[(k, (bwrk + l))] = {
                             let w2_ld = (ldb).max(1);
-                            let w2_ = mwin(
-                                b,
-                                (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = zlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    b.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((b.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = zlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldb, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldb,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
                     } else {
                         swork[(l, (bwrk + k))] = {
                             let w2_ld = (ldb).max(1);
-                            let w2_ = mwin(
-                                b,
-                                (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((b.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = zlange(
+                                Norm::One,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    b.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((b.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (b.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = zlange(Norm::One, (k2 - k1), (l2 - l1), &w2_, ldb, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldb,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -9656,34 +8382,29 @@ pub fn ztrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = zlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = zlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -9695,41 +8416,30 @@ pub fn ztrsyl3(
                                 i2 = (imin((i * nb), m) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = zlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -9778,31 +8488,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -9818,31 +8511,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -9934,41 +8610,30 @@ pub fn ztrsyl3(
                                 j2 = (imin((j * nb), n) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = zlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -10017,31 +8682,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -10057,31 +8705,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -10286,34 +8917,29 @@ pub fn ztrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = zlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = zlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -10325,41 +8951,30 @@ pub fn ztrsyl3(
                                 i2 = (imin((i * nb), m) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = zlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -10408,31 +9023,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -10448,31 +9046,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -10564,41 +9145,30 @@ pub fn ztrsyl3(
                                 j2 = (imin((j * nb), n) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = zlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -10647,31 +9217,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -10687,31 +9240,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -10916,34 +9452,29 @@ pub fn ztrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = zlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = zlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -10955,41 +9486,30 @@ pub fn ztrsyl3(
                                 i2 = (imin((i * nb), m) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = zlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -11038,31 +9558,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -11078,31 +9581,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -11194,41 +9680,30 @@ pub fn ztrsyl3(
                                 j2 = (imin((j * nb), n) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = zlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -11277,31 +9752,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -11317,31 +9775,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -11546,34 +9987,29 @@ pub fn ztrsyl3(
                         swork[(k, l)] = (scaloc * swork[(k, l)]);
                         xnrm = {
                             let w2_ld = (ldc).max(1);
-                            let w2_ = mwin(
-                                c,
-                                (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((c.len() as i32
-                                        - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (l2 - l1)),
+                            let ow2_ = (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = zlange(
+                                Norm::Inf,
+                                (k2 - k1),
+                                (l2 - l1),
+                                &mview(
+                                    c.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((c.len() as i32
+                                            - (k1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (l2 - l1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (wnrm.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = zlange(Norm::Inf, (k2 - k1), (l2 - l1), &w2_, ldc, &mut w4_);
-                            vput_(
-                                wnrm,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (l2 - l1)))),
-                                &w4_,
-                                &w4_o,
+                                ldc,
+                                &mut wview(wnrm.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -11585,41 +10021,30 @@ pub fn ztrsyl3(
                                 i2 = (imin((i * nb), m) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (l2 - l1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (i1 - 1 + (l1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = zlange(
                                         Norm::Inf,
                                         (i2 - i1),
                                         (l2 - l1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (i1 - 1
+                                                        + (l1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (l2 - l1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (l2 - l1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -11668,31 +10093,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -11708,31 +10116,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((i2 - i1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (i1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (i2 - i1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             ll += st_;
@@ -11824,41 +10215,30 @@ pub fn ztrsyl3(
                                 j2 = (imin((j * nb), n) + 1);
                                 cnrm = {
                                     let w2_ld = (ldc).max(1);
-                                    let w2_ = mwin(
-                                        c,
-                                        (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)),
-                                        w2_ld,
-                                        i32::min(
-                                            ((c.len() as i32
-                                                - (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32)))
-                                                .max(1)
-                                                + w2_ld
-                                                - 1)
-                                                / w2_ld,
-                                            i32::max(1, (j2 - j1)),
-                                        ),
-                                    );
-                                    let w4_n = (wnrm.len() as i32 - 0).max(1);
-                                    let mut w4_ = vwin(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                    );
-                                    let w4_o = w4_.clone();
+                                    let ow2_ = (k1 - 1 + (j1 - 1) * (c.get_shape()[0] as i32));
+                                    let ow4_ = 0;
+
                                     let r_ = zlange(
                                         Norm::Inf,
                                         (k2 - k1),
                                         (j2 - j1),
-                                        &w2_,
+                                        &mview(
+                                            c.get_data(),
+                                            ow2_,
+                                            w2_ld,
+                                            i32::min(
+                                                ((c.len() as i32
+                                                    - (k1 - 1
+                                                        + (j1 - 1) * (c.get_shape()[0] as i32)))
+                                                    .max(1)
+                                                    + w2_ld
+                                                    - 1)
+                                                    / w2_ld,
+                                                i32::max(1, (j2 - j1)),
+                                            ),
+                                        ),
                                         ldc,
-                                        &mut w4_,
-                                    );
-                                    vput_(
-                                        wnrm,
-                                        0,
-                                        i32::min(w4_n, i32::max(1, i32::max((k2 - k1), (j2 - j1)))),
-                                        &w4_,
-                                        &w4_o,
+                                        &mut wview(wnrm.get_data_mut(), ow4_),
                                     );
                                     r_
                                 };
@@ -11907,31 +10287,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -11947,31 +10310,14 @@ pub fn ztrsyl3(
                                             {
                                                 let w2_n =
                                                     (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                                let mut w2_ = vwin(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                );
-                                                let w2_o = w2_.clone();
-                                                zdscal((k2 - k1), scal, &mut w2_, 1);
-                                                vput_(
-                                                    c,
-                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32)),
-                                                    i32::min(
-                                                        w2_n,
-                                                        i32::max(
-                                                            1,
-                                                            1 + ((k2 - k1) - 1) * i32::abs((1)),
-                                                        ),
-                                                    ),
-                                                    &w2_,
-                                                    &w2_o,
+                                                let ow2_ =
+                                                    (k1 - 1 + (jj - 1) * (c.get_shape()[0] as i32));
+
+                                                zdscal(
+                                                    (k2 - k1),
+                                                    scal,
+                                                    &mut wview(c.get_data_mut(), ow2_),
+                                                    1,
                                                 );
                                             }
                                             jj += st_;
@@ -12104,27 +10450,9 @@ pub fn ztrsyl3(
                             ll = lo_;
                             while (st_ > 0 && ll <= hi_) || (st_ < 0 && ll >= hi_) {
                                 {
-                                    let w2_n = (1 + (((k2 - k1) - 1) * i32::abs((1)))).max(1);
-                                    let mut w2_ = vwin(
-                                        c,
-                                        (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                        i32::min(
-                                            w2_n,
-                                            i32::max(1, 1 + ((k2 - k1) - 1) * i32::abs((1))),
-                                        ),
-                                    );
-                                    let w2_o = w2_.clone();
-                                    zdscal((k2 - k1), scal, &mut w2_, 1);
-                                    vput_(
-                                        c,
-                                        (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32)),
-                                        i32::min(
-                                            w2_n,
-                                            i32::max(1, 1 + ((k2 - k1) - 1) * i32::abs((1))),
-                                        ),
-                                        &w2_,
-                                        &w2_o,
-                                    );
+                                    let ow2_ = (k1 - 1 + (ll - 1) * (c.get_shape()[0] as i32));
+
+                                    zdscal((k2 - k1), scal, &mut wview(c.get_data_mut(), ow2_), 1);
                                 }
                                 ll += st_;
                             }
@@ -12404,34 +10732,29 @@ pub fn slatrs3(
                     if notran {
                         anrm = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (j2 - j1)),
+                            let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = slange(
+                                Norm::Inf,
+                                (i2 - i1),
+                                (j2 - j1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (j2 - j1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (w.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = slange(Norm::Inf, (i2 - i1), (j2 - j1), &w2_, lda, &mut w4_);
-                            vput_(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(w.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -12439,34 +10762,29 @@ pub fn slatrs3(
                     } else {
                         anrm = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (j2 - j1)),
+                            let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = slange(
+                                Norm::One,
+                                (i2 - i1),
+                                (j2 - j1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (j2 - j1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (w.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = slange(Norm::One, (i2 - i1), (j2 - j1), &w2_, lda, &mut w4_);
-                            vput_(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(w.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -12656,34 +10974,30 @@ pub fn slatrs3(
                             }
                             xnrm[kk] = {
                                 let w2_ld = (ldx).max(1);
-                                let w2_ = mwin(
-                                    x,
-                                    (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                    w2_ld,
-                                    i32::min(
-                                        ((x.len() as i32
-                                            - (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)))
-                                            .max(1)
-                                            + w2_ld
-                                            - 1)
-                                            / w2_ld,
-                                        i32::max(1, (1)),
+                                let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+                                let ow4_ = 0;
+
+                                let r_ = slange(
+                                    Norm::Inf,
+                                    (j2 - j1),
+                                    1,
+                                    &mview(
+                                        x.get_data(),
+                                        ow2_,
+                                        w2_ld,
+                                        i32::min(
+                                            ((x.len() as i32
+                                                - (j1 - 1
+                                                    + (rhs - 1) * (x.get_shape()[0] as i32)))
+                                                .max(1)
+                                                + w2_ld
+                                                - 1)
+                                                / w2_ld,
+                                            i32::max(1, (1)),
+                                        ),
                                     ),
-                                );
-                                let w4_n = (w.len() as i32 - 0).max(1);
-                                let mut w4_ = vwin(
-                                    w,
-                                    0,
-                                    i32::min(w4_n, i32::max(1, i32::max((j2 - j1), (1)))),
-                                );
-                                let w4_o = w4_.clone();
-                                let r_ = slange(Norm::Inf, (j2 - j1), 1, &w2_, ldx, &mut w4_);
-                                vput_(
-                                    w,
-                                    0,
-                                    i32::min(w4_n, i32::max(1, i32::max((j2 - j1), (1)))),
-                                    &w4_,
-                                    &w4_o,
+                                    ldx,
+                                    &mut wview(w.get_data_mut(), ow4_),
                                 );
                                 r_
                             };
@@ -12722,26 +11036,13 @@ pub fn slatrs3(
                                 if ((xnrm[kk] * rscal) <= bignum) {
                                     xnrm[kk] = (xnrm[kk] * rscal);
                                     {
-                                        let w2_n = (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            x,
-                                            (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((j2 - j1) - 1) * i32::abs((1))),
-                                            ),
-                                        );
-                                        let w2_o = w2_.clone();
-                                        sscal((j2 - j1), rscal, &mut w2_, 1);
-                                        vput_(
-                                            x,
-                                            (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((j2 - j1) - 1) * i32::abs((1))),
-                                            ),
-                                            &w2_,
-                                            &w2_o,
+                                        let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                        sscal(
+                                            (j2 - j1),
+                                            rscal,
+                                            &mut wview(x.get_data_mut(), ow2_),
+                                            1,
                                         );
                                     }
                                     scaloc = one;
@@ -12806,36 +11107,31 @@ pub fn slatrs3(
                                     scamin = fmin(work[(i + (kk * lds))], work[(j + (kk * lds))]);
                                     bnrm = {
                                         let w2_ld = (ldx).max(1);
-                                        let w2_ = mwin(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            w2_ld,
-                                            i32::min(
-                                                ((x.len() as i32
-                                                    - (i1 - 1
-                                                        + (rhs - 1) * (x.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
-                                                i32::max(1, (1)),
+                                        let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+                                        let ow4_ = 0;
+
+                                        let r_ = slange(
+                                            Norm::Inf,
+                                            (i2 - i1),
+                                            1,
+                                            &mview(
+                                                x.get_data(),
+                                                ow2_,
+                                                w2_ld,
+                                                i32::min(
+                                                    ((x.len() as i32
+                                                        - (i1 - 1
+                                                            + (rhs - 1)
+                                                                * (x.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             ),
-                                        );
-                                        let w4_n = (w.len() as i32 - 0).max(1);
-                                        let mut w4_ = vwin(
-                                            w,
-                                            0,
-                                            i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (1)))),
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let r_ =
-                                            slange(Norm::Inf, (i2 - i1), 1, &w2_, ldx, &mut w4_);
-                                        vput_(
-                                            w,
-                                            0,
-                                            i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (1)))),
-                                            &w4_,
-                                            &w4_o,
+                                            ldx,
+                                            &mut wview(w.get_data_mut(), ow4_),
                                         );
                                         r_
                                     };
@@ -12851,31 +11147,14 @@ pub fn slatrs3(
                                         {
                                             let w2_n =
                                                 (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w2_ = vwin(
-                                                x,
-                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                            );
-                                            let w2_o = w2_.clone();
-                                            sscal((i2 - i1), scal, &mut w2_, 1);
-                                            vput_(
-                                                x,
-                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                                &w2_,
-                                                &w2_o,
+                                            let ow2_ =
+                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                            sscal(
+                                                (i2 - i1),
+                                                scal,
+                                                &mut wview(x.get_data_mut(), ow2_),
+                                                1,
                                             );
                                         }
                                         work[(i + (kk * lds))] = (scamin * scaloc);
@@ -12885,31 +11164,14 @@ pub fn slatrs3(
                                         {
                                             let w2_n =
                                                 (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w2_ = vwin(
-                                                x,
-                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((j2 - j1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                            );
-                                            let w2_o = w2_.clone();
-                                            sscal((j2 - j1), scal, &mut w2_, 1);
-                                            vput_(
-                                                x,
-                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((j2 - j1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                                &w2_,
-                                                &w2_o,
+                                            let ow2_ =
+                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                            sscal(
+                                                (j2 - j1),
+                                                scal,
+                                                &mut wview(x.get_data_mut(), ow2_),
+                                                1,
                                             );
                                         }
                                         work[(j + (kk * lds))] = (scamin * scaloc);
@@ -13101,26 +11363,13 @@ pub fn slatrs3(
                                 scal = (scale[rhs] / work[(i + (kk * lds))]);
                                 if (scal != one) {
                                     {
-                                        let w2_n = (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((i2 - i1) - 1) * i32::abs((1))),
-                                            ),
-                                        );
-                                        let w2_o = w2_.clone();
-                                        sscal((i2 - i1), scal, &mut w2_, 1);
-                                        vput_(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((i2 - i1) - 1) * i32::abs((1))),
-                                            ),
-                                            &w2_,
-                                            &w2_o,
+                                        let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                        sscal(
+                                            (i2 - i1),
+                                            scal,
+                                            &mut wview(x.get_data_mut(), ow2_),
+                                            1,
                                         );
                                     }
                                 }
@@ -13365,34 +11614,29 @@ pub fn dlatrs3(
                     if notran {
                         anrm = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (j2 - j1)),
+                            let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = dlange(
+                                Norm::Inf,
+                                (i2 - i1),
+                                (j2 - j1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (j2 - j1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (w.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = dlange(Norm::Inf, (i2 - i1), (j2 - j1), &w2_, lda, &mut w4_);
-                            vput_(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(w.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -13400,34 +11644,29 @@ pub fn dlatrs3(
                     } else {
                         anrm = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (j2 - j1)),
+                            let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = dlange(
+                                Norm::One,
+                                (i2 - i1),
+                                (j2 - j1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (j2 - j1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (w.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = dlange(Norm::One, (i2 - i1), (j2 - j1), &w2_, lda, &mut w4_);
-                            vput_(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(w.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -13617,34 +11856,30 @@ pub fn dlatrs3(
                             }
                             xnrm[kk] = {
                                 let w2_ld = (ldx).max(1);
-                                let w2_ = mwin(
-                                    x,
-                                    (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                    w2_ld,
-                                    i32::min(
-                                        ((x.len() as i32
-                                            - (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)))
-                                            .max(1)
-                                            + w2_ld
-                                            - 1)
-                                            / w2_ld,
-                                        i32::max(1, (1)),
+                                let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+                                let ow4_ = 0;
+
+                                let r_ = dlange(
+                                    Norm::Inf,
+                                    (j2 - j1),
+                                    1,
+                                    &mview(
+                                        x.get_data(),
+                                        ow2_,
+                                        w2_ld,
+                                        i32::min(
+                                            ((x.len() as i32
+                                                - (j1 - 1
+                                                    + (rhs - 1) * (x.get_shape()[0] as i32)))
+                                                .max(1)
+                                                + w2_ld
+                                                - 1)
+                                                / w2_ld,
+                                            i32::max(1, (1)),
+                                        ),
                                     ),
-                                );
-                                let w4_n = (w.len() as i32 - 0).max(1);
-                                let mut w4_ = vwin(
-                                    w,
-                                    0,
-                                    i32::min(w4_n, i32::max(1, i32::max((j2 - j1), (1)))),
-                                );
-                                let w4_o = w4_.clone();
-                                let r_ = dlange(Norm::Inf, (j2 - j1), 1, &w2_, ldx, &mut w4_);
-                                vput_(
-                                    w,
-                                    0,
-                                    i32::min(w4_n, i32::max(1, i32::max((j2 - j1), (1)))),
-                                    &w4_,
-                                    &w4_o,
+                                    ldx,
+                                    &mut wview(w.get_data_mut(), ow4_),
                                 );
                                 r_
                             };
@@ -13683,26 +11918,13 @@ pub fn dlatrs3(
                                 if ((xnrm[kk] * rscal) <= bignum) {
                                     xnrm[kk] = (xnrm[kk] * rscal);
                                     {
-                                        let w2_n = (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            x,
-                                            (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((j2 - j1) - 1) * i32::abs((1))),
-                                            ),
-                                        );
-                                        let w2_o = w2_.clone();
-                                        dscal((j2 - j1), rscal, &mut w2_, 1);
-                                        vput_(
-                                            x,
-                                            (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((j2 - j1) - 1) * i32::abs((1))),
-                                            ),
-                                            &w2_,
-                                            &w2_o,
+                                        let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                        dscal(
+                                            (j2 - j1),
+                                            rscal,
+                                            &mut wview(x.get_data_mut(), ow2_),
+                                            1,
                                         );
                                     }
                                     scaloc = one;
@@ -13767,36 +11989,31 @@ pub fn dlatrs3(
                                     scamin = fmin(work[(i + (kk * lds))], work[(j + (kk * lds))]);
                                     bnrm = {
                                         let w2_ld = (ldx).max(1);
-                                        let w2_ = mwin(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            w2_ld,
-                                            i32::min(
-                                                ((x.len() as i32
-                                                    - (i1 - 1
-                                                        + (rhs - 1) * (x.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
-                                                i32::max(1, (1)),
+                                        let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+                                        let ow4_ = 0;
+
+                                        let r_ = dlange(
+                                            Norm::Inf,
+                                            (i2 - i1),
+                                            1,
+                                            &mview(
+                                                x.get_data(),
+                                                ow2_,
+                                                w2_ld,
+                                                i32::min(
+                                                    ((x.len() as i32
+                                                        - (i1 - 1
+                                                            + (rhs - 1)
+                                                                * (x.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             ),
-                                        );
-                                        let w4_n = (w.len() as i32 - 0).max(1);
-                                        let mut w4_ = vwin(
-                                            w,
-                                            0,
-                                            i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (1)))),
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let r_ =
-                                            dlange(Norm::Inf, (i2 - i1), 1, &w2_, ldx, &mut w4_);
-                                        vput_(
-                                            w,
-                                            0,
-                                            i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (1)))),
-                                            &w4_,
-                                            &w4_o,
+                                            ldx,
+                                            &mut wview(w.get_data_mut(), ow4_),
                                         );
                                         r_
                                     };
@@ -13812,31 +12029,14 @@ pub fn dlatrs3(
                                         {
                                             let w2_n =
                                                 (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w2_ = vwin(
-                                                x,
-                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                            );
-                                            let w2_o = w2_.clone();
-                                            dscal((i2 - i1), scal, &mut w2_, 1);
-                                            vput_(
-                                                x,
-                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                                &w2_,
-                                                &w2_o,
+                                            let ow2_ =
+                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                            dscal(
+                                                (i2 - i1),
+                                                scal,
+                                                &mut wview(x.get_data_mut(), ow2_),
+                                                1,
                                             );
                                         }
                                         work[(i + (kk * lds))] = (scamin * scaloc);
@@ -13846,31 +12046,14 @@ pub fn dlatrs3(
                                         {
                                             let w2_n =
                                                 (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w2_ = vwin(
-                                                x,
-                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((j2 - j1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                            );
-                                            let w2_o = w2_.clone();
-                                            dscal((j2 - j1), scal, &mut w2_, 1);
-                                            vput_(
-                                                x,
-                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((j2 - j1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                                &w2_,
-                                                &w2_o,
+                                            let ow2_ =
+                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                            dscal(
+                                                (j2 - j1),
+                                                scal,
+                                                &mut wview(x.get_data_mut(), ow2_),
+                                                1,
                                             );
                                         }
                                         work[(j + (kk * lds))] = (scamin * scaloc);
@@ -14062,26 +12245,13 @@ pub fn dlatrs3(
                                 scal = (scale[rhs] / work[(i + (kk * lds))]);
                                 if (scal != one) {
                                     {
-                                        let w2_n = (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((i2 - i1) - 1) * i32::abs((1))),
-                                            ),
-                                        );
-                                        let w2_o = w2_.clone();
-                                        dscal((i2 - i1), scal, &mut w2_, 1);
-                                        vput_(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((i2 - i1) - 1) * i32::abs((1))),
-                                            ),
-                                            &w2_,
-                                            &w2_o,
+                                        let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                        dscal(
+                                            (i2 - i1),
+                                            scal,
+                                            &mut wview(x.get_data_mut(), ow2_),
+                                            1,
                                         );
                                     }
                                 }
@@ -14326,34 +12496,29 @@ pub fn clatrs3(
                     if notran {
                         anrm = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (j2 - j1)),
+                            let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = clange(
+                                Norm::Inf,
+                                (i2 - i1),
+                                (j2 - j1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (j2 - j1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (w.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = clange(Norm::Inf, (i2 - i1), (j2 - j1), &w2_, lda, &mut w4_);
-                            vput_(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(w.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -14361,34 +12526,29 @@ pub fn clatrs3(
                     } else {
                         anrm = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (j2 - j1)),
+                            let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = clange(
+                                Norm::One,
+                                (i2 - i1),
+                                (j2 - j1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (j2 - j1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (w.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = clange(Norm::One, (i2 - i1), (j2 - j1), &w2_, lda, &mut w4_);
-                            vput_(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(w.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -14578,34 +12738,30 @@ pub fn clatrs3(
                             }
                             xnrm[kk] = {
                                 let w2_ld = (ldx).max(1);
-                                let w2_ = mwin(
-                                    x,
-                                    (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                    w2_ld,
-                                    i32::min(
-                                        ((x.len() as i32
-                                            - (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)))
-                                            .max(1)
-                                            + w2_ld
-                                            - 1)
-                                            / w2_ld,
-                                        i32::max(1, (1)),
+                                let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+                                let ow4_ = 0;
+
+                                let r_ = clange(
+                                    Norm::Inf,
+                                    (j2 - j1),
+                                    1,
+                                    &mview(
+                                        x.get_data(),
+                                        ow2_,
+                                        w2_ld,
+                                        i32::min(
+                                            ((x.len() as i32
+                                                - (j1 - 1
+                                                    + (rhs - 1) * (x.get_shape()[0] as i32)))
+                                                .max(1)
+                                                + w2_ld
+                                                - 1)
+                                                / w2_ld,
+                                            i32::max(1, (1)),
+                                        ),
                                     ),
-                                );
-                                let w4_n = (w.len() as i32 - 0).max(1);
-                                let mut w4_ = vwin(
-                                    w,
-                                    0,
-                                    i32::min(w4_n, i32::max(1, i32::max((j2 - j1), (1)))),
-                                );
-                                let w4_o = w4_.clone();
-                                let r_ = clange(Norm::Inf, (j2 - j1), 1, &w2_, ldx, &mut w4_);
-                                vput_(
-                                    w,
-                                    0,
-                                    i32::min(w4_n, i32::max(1, i32::max((j2 - j1), (1)))),
-                                    &w4_,
-                                    &w4_o,
+                                    ldx,
+                                    &mut wview(w.get_data_mut(), ow4_),
                                 );
                                 r_
                             };
@@ -14644,26 +12800,13 @@ pub fn clatrs3(
                                 if ((xnrm[kk] * rscal) <= bignum) {
                                     xnrm[kk] = (xnrm[kk] * rscal);
                                     {
-                                        let w2_n = (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            x,
-                                            (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((j2 - j1) - 1) * i32::abs((1))),
-                                            ),
-                                        );
-                                        let w2_o = w2_.clone();
-                                        csscal((j2 - j1), rscal, &mut w2_, 1);
-                                        vput_(
-                                            x,
-                                            (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((j2 - j1) - 1) * i32::abs((1))),
-                                            ),
-                                            &w2_,
-                                            &w2_o,
+                                        let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                        csscal(
+                                            (j2 - j1),
+                                            rscal,
+                                            &mut wview(x.get_data_mut(), ow2_),
+                                            1,
                                         );
                                     }
                                     scaloc = one;
@@ -14728,36 +12871,31 @@ pub fn clatrs3(
                                     scamin = fmin(work[(i + (kk * lds))], work[(j + (kk * lds))]);
                                     bnrm = {
                                         let w2_ld = (ldx).max(1);
-                                        let w2_ = mwin(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            w2_ld,
-                                            i32::min(
-                                                ((x.len() as i32
-                                                    - (i1 - 1
-                                                        + (rhs - 1) * (x.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
-                                                i32::max(1, (1)),
+                                        let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+                                        let ow4_ = 0;
+
+                                        let r_ = clange(
+                                            Norm::Inf,
+                                            (i2 - i1),
+                                            1,
+                                            &mview(
+                                                x.get_data(),
+                                                ow2_,
+                                                w2_ld,
+                                                i32::min(
+                                                    ((x.len() as i32
+                                                        - (i1 - 1
+                                                            + (rhs - 1)
+                                                                * (x.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             ),
-                                        );
-                                        let w4_n = (w.len() as i32 - 0).max(1);
-                                        let mut w4_ = vwin(
-                                            w,
-                                            0,
-                                            i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (1)))),
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let r_ =
-                                            clange(Norm::Inf, (i2 - i1), 1, &w2_, ldx, &mut w4_);
-                                        vput_(
-                                            w,
-                                            0,
-                                            i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (1)))),
-                                            &w4_,
-                                            &w4_o,
+                                            ldx,
+                                            &mut wview(w.get_data_mut(), ow4_),
                                         );
                                         r_
                                     };
@@ -14773,31 +12911,14 @@ pub fn clatrs3(
                                         {
                                             let w2_n =
                                                 (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w2_ = vwin(
-                                                x,
-                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                            );
-                                            let w2_o = w2_.clone();
-                                            csscal((i2 - i1), scal, &mut w2_, 1);
-                                            vput_(
-                                                x,
-                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                                &w2_,
-                                                &w2_o,
+                                            let ow2_ =
+                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                            csscal(
+                                                (i2 - i1),
+                                                scal,
+                                                &mut wview(x.get_data_mut(), ow2_),
+                                                1,
                                             );
                                         }
                                         work[(i + (kk * lds))] = (scamin * scaloc);
@@ -14807,31 +12928,14 @@ pub fn clatrs3(
                                         {
                                             let w2_n =
                                                 (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w2_ = vwin(
-                                                x,
-                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((j2 - j1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                            );
-                                            let w2_o = w2_.clone();
-                                            csscal((j2 - j1), scal, &mut w2_, 1);
-                                            vput_(
-                                                x,
-                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((j2 - j1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                                &w2_,
-                                                &w2_o,
+                                            let ow2_ =
+                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                            csscal(
+                                                (j2 - j1),
+                                                scal,
+                                                &mut wview(x.get_data_mut(), ow2_),
+                                                1,
                                             );
                                         }
                                         work[(j + (kk * lds))] = (scamin * scaloc);
@@ -15096,26 +13200,13 @@ pub fn clatrs3(
                                 scal = (scale[rhs] / work[(i + (kk * lds))]);
                                 if (scal != one) {
                                     {
-                                        let w2_n = (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((i2 - i1) - 1) * i32::abs((1))),
-                                            ),
-                                        );
-                                        let w2_o = w2_.clone();
-                                        csscal((i2 - i1), scal, &mut w2_, 1);
-                                        vput_(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((i2 - i1) - 1) * i32::abs((1))),
-                                            ),
-                                            &w2_,
-                                            &w2_o,
+                                        let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                        csscal(
+                                            (i2 - i1),
+                                            scal,
+                                            &mut wview(x.get_data_mut(), ow2_),
+                                            1,
                                         );
                                     }
                                 }
@@ -15360,34 +13451,29 @@ pub fn zlatrs3(
                     if notran {
                         anrm = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (j2 - j1)),
+                            let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = zlange(
+                                Norm::Inf,
+                                (i2 - i1),
+                                (j2 - j1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (j2 - j1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (w.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = zlange(Norm::Inf, (i2 - i1), (j2 - j1), &w2_, lda, &mut w4_);
-                            vput_(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(w.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -15395,34 +13481,29 @@ pub fn zlatrs3(
                     } else {
                         anrm = {
                             let w2_ld = (lda).max(1);
-                            let w2_ = mwin(
-                                a,
-                                (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)),
-                                w2_ld,
-                                i32::min(
-                                    ((a.len() as i32
-                                        - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
-                                        .max(1)
-                                        + w2_ld
-                                        - 1)
-                                        / w2_ld,
-                                    i32::max(1, (j2 - j1)),
+                            let ow2_ = (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32));
+                            let ow4_ = 0;
+
+                            let r_ = zlange(
+                                Norm::One,
+                                (i2 - i1),
+                                (j2 - j1),
+                                &mview(
+                                    a.get_data(),
+                                    ow2_,
+                                    w2_ld,
+                                    i32::min(
+                                        ((a.len() as i32
+                                            - (i1 - 1 + (j1 - 1) * (a.get_shape()[0] as i32)))
+                                            .max(1)
+                                            + w2_ld
+                                            - 1)
+                                            / w2_ld,
+                                        i32::max(1, (j2 - j1)),
+                                    ),
                                 ),
-                            );
-                            let w4_n = (w.len() as i32 - 0).max(1);
-                            let mut w4_ = vwin(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                            );
-                            let w4_o = w4_.clone();
-                            let r_ = zlange(Norm::One, (i2 - i1), (j2 - j1), &w2_, lda, &mut w4_);
-                            vput_(
-                                w,
-                                0,
-                                i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (j2 - j1)))),
-                                &w4_,
-                                &w4_o,
+                                lda,
+                                &mut wview(w.get_data_mut(), ow4_),
                             );
                             r_
                         };
@@ -15612,34 +13693,30 @@ pub fn zlatrs3(
                             }
                             xnrm[kk] = {
                                 let w2_ld = (ldx).max(1);
-                                let w2_ = mwin(
-                                    x,
-                                    (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                    w2_ld,
-                                    i32::min(
-                                        ((x.len() as i32
-                                            - (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)))
-                                            .max(1)
-                                            + w2_ld
-                                            - 1)
-                                            / w2_ld,
-                                        i32::max(1, (1)),
+                                let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+                                let ow4_ = 0;
+
+                                let r_ = zlange(
+                                    Norm::Inf,
+                                    (j2 - j1),
+                                    1,
+                                    &mview(
+                                        x.get_data(),
+                                        ow2_,
+                                        w2_ld,
+                                        i32::min(
+                                            ((x.len() as i32
+                                                - (j1 - 1
+                                                    + (rhs - 1) * (x.get_shape()[0] as i32)))
+                                                .max(1)
+                                                + w2_ld
+                                                - 1)
+                                                / w2_ld,
+                                            i32::max(1, (1)),
+                                        ),
                                     ),
-                                );
-                                let w4_n = (w.len() as i32 - 0).max(1);
-                                let mut w4_ = vwin(
-                                    w,
-                                    0,
-                                    i32::min(w4_n, i32::max(1, i32::max((j2 - j1), (1)))),
-                                );
-                                let w4_o = w4_.clone();
-                                let r_ = zlange(Norm::Inf, (j2 - j1), 1, &w2_, ldx, &mut w4_);
-                                vput_(
-                                    w,
-                                    0,
-                                    i32::min(w4_n, i32::max(1, i32::max((j2 - j1), (1)))),
-                                    &w4_,
-                                    &w4_o,
+                                    ldx,
+                                    &mut wview(w.get_data_mut(), ow4_),
                                 );
                                 r_
                             };
@@ -15678,26 +13755,13 @@ pub fn zlatrs3(
                                 if ((xnrm[kk] * rscal) <= bignum) {
                                     xnrm[kk] = (xnrm[kk] * rscal);
                                     {
-                                        let w2_n = (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            x,
-                                            (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((j2 - j1) - 1) * i32::abs((1))),
-                                            ),
-                                        );
-                                        let w2_o = w2_.clone();
-                                        zdscal((j2 - j1), rscal, &mut w2_, 1);
-                                        vput_(
-                                            x,
-                                            (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((j2 - j1) - 1) * i32::abs((1))),
-                                            ),
-                                            &w2_,
-                                            &w2_o,
+                                        let ow2_ = (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                        zdscal(
+                                            (j2 - j1),
+                                            rscal,
+                                            &mut wview(x.get_data_mut(), ow2_),
+                                            1,
                                         );
                                     }
                                     scaloc = one;
@@ -15762,36 +13826,31 @@ pub fn zlatrs3(
                                     scamin = fmin(work[(i + (kk * lds))], work[(j + (kk * lds))]);
                                     bnrm = {
                                         let w2_ld = (ldx).max(1);
-                                        let w2_ = mwin(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            w2_ld,
-                                            i32::min(
-                                                ((x.len() as i32
-                                                    - (i1 - 1
-                                                        + (rhs - 1) * (x.get_shape()[0] as i32)))
-                                                    .max(1)
-                                                    + w2_ld
-                                                    - 1)
-                                                    / w2_ld,
-                                                i32::max(1, (1)),
+                                        let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+                                        let ow4_ = 0;
+
+                                        let r_ = zlange(
+                                            Norm::Inf,
+                                            (i2 - i1),
+                                            1,
+                                            &mview(
+                                                x.get_data(),
+                                                ow2_,
+                                                w2_ld,
+                                                i32::min(
+                                                    ((x.len() as i32
+                                                        - (i1 - 1
+                                                            + (rhs - 1)
+                                                                * (x.get_shape()[0] as i32)))
+                                                        .max(1)
+                                                        + w2_ld
+                                                        - 1)
+                                                        / w2_ld,
+                                                    i32::max(1, (1)),
+                                                ),
                                             ),
-                                        );
-                                        let w4_n = (w.len() as i32 - 0).max(1);
-                                        let mut w4_ = vwin(
-                                            w,
-                                            0,
-                                            i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (1)))),
-                                        );
-                                        let w4_o = w4_.clone();
-                                        let r_ =
-                                            zlange(Norm::Inf, (i2 - i1), 1, &w2_, ldx, &mut w4_);
-                                        vput_(
-                                            w,
-                                            0,
-                                            i32::min(w4_n, i32::max(1, i32::max((i2 - i1), (1)))),
-                                            &w4_,
-                                            &w4_o,
+                                            ldx,
+                                            &mut wview(w.get_data_mut(), ow4_),
                                         );
                                         r_
                                     };
@@ -15807,31 +13866,14 @@ pub fn zlatrs3(
                                         {
                                             let w2_n =
                                                 (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w2_ = vwin(
-                                                x,
-                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                            );
-                                            let w2_o = w2_.clone();
-                                            zdscal((i2 - i1), scal, &mut w2_, 1);
-                                            vput_(
-                                                x,
-                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((i2 - i1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                                &w2_,
-                                                &w2_o,
+                                            let ow2_ =
+                                                (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                            zdscal(
+                                                (i2 - i1),
+                                                scal,
+                                                &mut wview(x.get_data_mut(), ow2_),
+                                                1,
                                             );
                                         }
                                         work[(i + (kk * lds))] = (scamin * scaloc);
@@ -15841,31 +13883,14 @@ pub fn zlatrs3(
                                         {
                                             let w2_n =
                                                 (1 + (((j2 - j1) - 1) * i32::abs((1)))).max(1);
-                                            let mut w2_ = vwin(
-                                                x,
-                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((j2 - j1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                            );
-                                            let w2_o = w2_.clone();
-                                            zdscal((j2 - j1), scal, &mut w2_, 1);
-                                            vput_(
-                                                x,
-                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                                i32::min(
-                                                    w2_n,
-                                                    i32::max(
-                                                        1,
-                                                        1 + ((j2 - j1) - 1) * i32::abs((1)),
-                                                    ),
-                                                ),
-                                                &w2_,
-                                                &w2_o,
+                                            let ow2_ =
+                                                (j1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                            zdscal(
+                                                (j2 - j1),
+                                                scal,
+                                                &mut wview(x.get_data_mut(), ow2_),
+                                                1,
                                             );
                                         }
                                         work[(j + (kk * lds))] = (scamin * scaloc);
@@ -16130,26 +14155,13 @@ pub fn zlatrs3(
                                 scal = (scale[rhs] / work[(i + (kk * lds))]);
                                 if (scal != one) {
                                     {
-                                        let w2_n = (1 + (((i2 - i1) - 1) * i32::abs((1)))).max(1);
-                                        let mut w2_ = vwin(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((i2 - i1) - 1) * i32::abs((1))),
-                                            ),
-                                        );
-                                        let w2_o = w2_.clone();
-                                        zdscal((i2 - i1), scal, &mut w2_, 1);
-                                        vput_(
-                                            x,
-                                            (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32)),
-                                            i32::min(
-                                                w2_n,
-                                                i32::max(1, 1 + ((i2 - i1) - 1) * i32::abs((1))),
-                                            ),
-                                            &w2_,
-                                            &w2_o,
+                                        let ow2_ = (i1 - 1 + (rhs - 1) * (x.get_shape()[0] as i32));
+
+                                        zdscal(
+                                            (i2 - i1),
+                                            scal,
+                                            &mut wview(x.get_data_mut(), ow2_),
+                                            1,
                                         );
                                     }
                                 }

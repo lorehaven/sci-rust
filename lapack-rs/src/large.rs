@@ -80,7 +80,7 @@ use crate::blas::lsame::lsame;
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
 use crate::blas::scal::{cscal, dscal, sscal, zscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, rview, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lamch::MachineParam;
 use crate::larnv::{clarnv, dlarnv, slarnv, zlarnv};
@@ -240,15 +240,9 @@ pub fn slarge(
                 larnv_seed(slarnv, 3, iseed, ((n - i) + 1), work);
             }
             wn = {
-                let w2_ = vwin(
-                    work,
-                    0,
-                    i32::min(
-                        work.len() as i32 - 0,
-                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let r_ = snrm2(((n - i) + 1), &w2_, 1);
+                let ow2_ = 0;
+
+                let r_ = snrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1);
                 r_
             };
             wa = fsign(wn, work[1_i32]);
@@ -257,20 +251,13 @@ pub fn slarge(
             } else {
                 wb = (work[1_i32] + wa);
                 {
-                    let w2_n = (1 + (((n - i) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    sscal((n - i), (one / wb), &mut w2_, 1);
-                    vput_(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = (2 - 1);
+
+                    sscal(
+                        (n - i),
+                        (one / wb),
+                        &mut wview(work.get_data_mut(), ow2_),
+                        1,
                     );
                 }
                 work[1_i32] = one;
@@ -343,15 +330,9 @@ pub fn dlarge(
                 larnv_seed(dlarnv, 3, iseed, ((n - i) + 1), work);
             }
             wn = {
-                let w2_ = vwin(
-                    work,
-                    0,
-                    i32::min(
-                        work.len() as i32 - 0,
-                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let r_ = dnrm2(((n - i) + 1), &w2_, 1);
+                let ow2_ = 0;
+
+                let r_ = dnrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1);
                 r_
             };
             wa = fsign(wn, work[1_i32]);
@@ -360,20 +341,13 @@ pub fn dlarge(
             } else {
                 wb = (work[1_i32] + wa);
                 {
-                    let w2_n = (1 + (((n - i) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    dscal((n - i), (one / wb), &mut w2_, 1);
-                    vput_(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = (2 - 1);
+
+                    dscal(
+                        (n - i),
+                        (one / wb),
+                        &mut wview(work.get_data_mut(), ow2_),
+                        1,
                     );
                 }
                 work[1_i32] = one;
@@ -446,15 +420,9 @@ pub fn clarge(
                 larnv_seed(clarnv, 3, iseed, ((n - i) + 1), work);
             }
             wn = {
-                let w2_ = vwin(
-                    work,
-                    0,
-                    i32::min(
-                        work.len() as i32 - 0,
-                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let r_ = scnrm2(((n - i) + 1), &w2_, 1);
+                let ow2_ = 0;
+
+                let r_ = scnrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1);
                 r_
             };
             wa = (T::from_real((wn / work[1_i32].modulus())) * work[1_i32]);
@@ -463,20 +431,13 @@ pub fn clarge(
             } else {
                 wb = (work[1_i32] + wa);
                 {
-                    let w2_n = (1 + (((n - i) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    cscal((n - i), cone.fortran_div(wb), &mut w2_, 1);
-                    vput_(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = (2 - 1);
+
+                    cscal(
+                        (n - i),
+                        cone.fortran_div(wb),
+                        &mut wview(work.get_data_mut(), ow2_),
+                        1,
                     );
                 }
                 work[1_i32] = cone;
@@ -549,15 +510,9 @@ pub fn zlarge(
                 larnv_seed(zlarnv, 3, iseed, ((n - i) + 1), work);
             }
             wn = {
-                let w2_ = vwin(
-                    work,
-                    0,
-                    i32::min(
-                        work.len() as i32 - 0,
-                        i32::max(1, 1 + (((n - i) + 1) - 1) * i32::abs((1))),
-                    ),
-                );
-                let r_ = dznrm2(((n - i) + 1), &w2_, 1);
+                let ow2_ = 0;
+
+                let r_ = dznrm2(((n - i) + 1), &rview(work.get_data(), ow2_), 1);
                 r_
             };
             wa = (T::from_real((wn / work[1_i32].modulus())) * work[1_i32]);
@@ -566,20 +521,13 @@ pub fn zlarge(
             } else {
                 wb = (work[1_i32] + wa);
                 {
-                    let w2_n = (1 + (((n - i) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    zscal((n - i), cone.fortran_div(wb), &mut w2_, 1);
-                    vput_(
-                        work,
-                        (2 - 1),
-                        i32::min(w2_n, i32::max(1, 1 + ((n - i) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = (2 - 1);
+
+                    zscal(
+                        (n - i),
+                        cone.fortran_div(wb),
+                        &mut wview(work.get_data_mut(), ow2_),
+                        1,
                     );
                 }
                 work[1_i32] = cone;

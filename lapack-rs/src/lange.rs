@@ -42,9 +42,9 @@ pub fn slange(
     norm: Norm,
     m: i32,
     n: i32,
-    a: &FortranArray<f32>,
+    a: &impl AsMat<f32>,
     lda: i32,
-    work: &mut FortranArray<f32>,
+    work: &mut impl AsMatMut<f32>,
 ) -> f32 {
     lange(norm, m, n, a, lda, work, slassq)
 }
@@ -55,9 +55,9 @@ pub fn dlange(
     norm: Norm,
     m: i32,
     n: i32,
-    a: &FortranArray<f64>,
+    a: &impl AsMat<f64>,
     lda: i32,
-    work: &mut FortranArray<f64>,
+    work: &mut impl AsMatMut<f64>,
 ) -> f64 {
     lange(norm, m, n, a, lda, work, dlassq)
 }
@@ -68,9 +68,9 @@ pub fn clange(
     norm: Norm,
     m: i32,
     n: i32,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
-    work: &mut FortranArray<f32>,
+    work: &mut impl AsMatMut<f32>,
 ) -> f32 {
     lange(norm, m, n, a, lda, work, classq)
 }
@@ -81,9 +81,9 @@ pub fn zlange(
     norm: Norm,
     m: i32,
     n: i32,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
-    work: &mut FortranArray<f64>,
+    work: &mut impl AsMatMut<f64>,
 ) -> f64 {
     lange(norm, m, n, a, lda, work, zlassq)
 }
@@ -95,15 +95,17 @@ fn lange<T, R>(
     norm: Norm,
     m: i32,
     n: i32,
-    a: &FortranArray<T>,
+    a: &impl AsMat<T>,
     lda: i32,
-    work: &mut FortranArray<R>,
+    work: &mut impl AsMatMut<R>,
     lassq: fn(i32, &FortranArray<T>, i32, &mut R, &mut R),
 ) -> R
 where
     T: Scalar<Real = R> + Number,
     R: RealScalar,
 {
+    let a = &a.as_mat();
+    let work = &mut work.as_mat_mut();
     let zero = R::zero();
     if m.min(n) == 0 {
         return zero;

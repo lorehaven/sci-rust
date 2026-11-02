@@ -122,7 +122,7 @@ use crate::blas::lsame::lsame;
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
 use crate::blas::scal::{cscal, dscal, sscal, zscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, rview, sput_, swin, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lacgv::{clacgv, zlacgv};
 use crate::lamch::MachineParam;
@@ -371,15 +371,9 @@ pub fn slaror(
                 }
             }
             xnorm = {
-                let w2_ = vwin(
-                    x,
-                    (kbeg - 1),
-                    i32::min(
-                        x.len() as i32 - (kbeg - 1),
-                        i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                    ),
-                );
-                let r_ = snrm2(ixfrm, &w2_, 1);
+                let ow2_ = (kbeg - 1);
+
+                let r_ = snrm2(ixfrm, &rview(x.get_data(), ow2_), 1);
                 r_
             };
             xnorms = fsign(xnorm, x[kbeg]);
@@ -439,17 +433,13 @@ pub fn slaror(
             irow = lo_;
             while (st_ > 0 && irow <= hi_) || (st_ < 0 && irow >= hi_) {
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((lda)))).max(1);
-                    let mut w2_ = swin(a, (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32)), n, lda);
-                    let w2_o = w2_.clone();
-                    sscal(n, x[(nxfrm + irow)], &mut w2_, i32::signum(lda));
-                    sput_(
-                        a,
-                        (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                    let ow2_ = (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
+                    sscal(
                         n,
+                        x[(nxfrm + irow)],
+                        &mut wview(a.get_data_mut(), ow2_),
                         lda,
-                        &w2_,
-                        &w2_o,
                     );
                 }
 
@@ -463,21 +453,9 @@ pub fn slaror(
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    sscal(m, x[(nxfrm + jcol)], &mut w2_, 1);
-                    vput_(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+
+                    sscal(m, x[(nxfrm + jcol)], &mut wview(a.get_data_mut(), ow2_), 1);
                 }
 
                 jcol += st_;
@@ -600,15 +578,9 @@ pub fn dlaror(
                 }
             }
             xnorm = {
-                let w2_ = vwin(
-                    x,
-                    (kbeg - 1),
-                    i32::min(
-                        x.len() as i32 - (kbeg - 1),
-                        i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                    ),
-                );
-                let r_ = dnrm2(ixfrm, &w2_, 1);
+                let ow2_ = (kbeg - 1);
+
+                let r_ = dnrm2(ixfrm, &rview(x.get_data(), ow2_), 1);
                 r_
             };
             xnorms = fsign(xnorm, x[kbeg]);
@@ -668,17 +640,13 @@ pub fn dlaror(
             irow = lo_;
             while (st_ > 0 && irow <= hi_) || (st_ < 0 && irow >= hi_) {
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((lda)))).max(1);
-                    let mut w2_ = swin(a, (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32)), n, lda);
-                    let w2_o = w2_.clone();
-                    dscal(n, x[(nxfrm + irow)], &mut w2_, i32::signum(lda));
-                    sput_(
-                        a,
-                        (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
+                    let ow2_ = (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
+                    dscal(
                         n,
+                        x[(nxfrm + irow)],
+                        &mut wview(a.get_data_mut(), ow2_),
                         lda,
-                        &w2_,
-                        &w2_o,
                     );
                 }
 
@@ -692,21 +660,9 @@ pub fn dlaror(
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    dscal(m, x[(nxfrm + jcol)], &mut w2_, 1);
-                    vput_(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+
+                    dscal(m, x[(nxfrm + jcol)], &mut wview(a.get_data_mut(), ow2_), 1);
                 }
 
                 jcol += st_;
@@ -833,15 +789,9 @@ pub fn claror(
                 }
             }
             xnorm = {
-                let w2_ = vwin(
-                    x,
-                    (kbeg - 1),
-                    i32::min(
-                        x.len() as i32 - (kbeg - 1),
-                        i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                    ),
-                );
-                let r_ = scnrm2(ixfrm, &w2_, 1);
+                let ow2_ = (kbeg - 1);
+
+                let r_ = scnrm2(ixfrm, &rview(x.get_data(), ow2_), 1);
                 r_
             };
             xabs = x[kbeg].modulus();
@@ -933,22 +883,13 @@ pub fn claror(
             irow = lo_;
             while (st_ > 0 && irow <= hi_) || (st_ < 0 && irow >= hi_) {
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((lda)))).max(1);
-                    let mut w2_ = swin(a, (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32)), n, lda);
-                    let w2_o = w2_.clone();
+                    let ow2_ = (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
                     cscal(
                         n,
                         (x[(nxfrm + irow)]).conjugate(),
-                        &mut w2_,
-                        i32::signum(lda),
-                    );
-                    sput_(
-                        a,
-                        (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        n,
+                        &mut wview(a.get_data_mut(), ow2_),
                         lda,
-                        &w2_,
-                        &w2_o,
                     );
                 }
 
@@ -962,21 +903,9 @@ pub fn claror(
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    cscal(m, x[(nxfrm + jcol)], &mut w2_, 1);
-                    vput_(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+
+                    cscal(m, x[(nxfrm + jcol)], &mut wview(a.get_data_mut(), ow2_), 1);
                 }
 
                 jcol += st_;
@@ -989,20 +918,13 @@ pub fn claror(
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    cscal(m, (x[(nxfrm + jcol)]).conjugate(), &mut w2_, 1);
-                    vput_(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+
+                    cscal(
+                        m,
+                        (x[(nxfrm + jcol)]).conjugate(),
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
 
@@ -1130,15 +1052,9 @@ pub fn zlaror(
                 }
             }
             xnorm = {
-                let w2_ = vwin(
-                    x,
-                    (kbeg - 1),
-                    i32::min(
-                        x.len() as i32 - (kbeg - 1),
-                        i32::max(1, 1 + ((ixfrm) - 1) * i32::abs((1))),
-                    ),
-                );
-                let r_ = dznrm2(ixfrm, &w2_, 1);
+                let ow2_ = (kbeg - 1);
+
+                let r_ = dznrm2(ixfrm, &rview(x.get_data(), ow2_), 1);
                 r_
             };
             xabs = x[kbeg].modulus();
@@ -1230,22 +1146,13 @@ pub fn zlaror(
             irow = lo_;
             while (st_ > 0 && irow <= hi_) || (st_ < 0 && irow >= hi_) {
                 {
-                    let w2_n = (1 + (((n) - 1) * i32::abs((lda)))).max(1);
-                    let mut w2_ = swin(a, (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32)), n, lda);
-                    let w2_o = w2_.clone();
+                    let ow2_ = (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32));
+
                     zscal(
                         n,
                         (x[(nxfrm + irow)]).conjugate(),
-                        &mut w2_,
-                        i32::signum(lda),
-                    );
-                    sput_(
-                        a,
-                        (irow - 1 + (1 - 1) * (a.get_shape()[0] as i32)),
-                        n,
+                        &mut wview(a.get_data_mut(), ow2_),
                         lda,
-                        &w2_,
-                        &w2_o,
                     );
                 }
 
@@ -1259,21 +1166,9 @@ pub fn zlaror(
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    zscal(m, x[(nxfrm + jcol)], &mut w2_, 1);
-                    vput_(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+
+                    zscal(m, x[(nxfrm + jcol)], &mut wview(a.get_data_mut(), ow2_), 1);
                 }
 
                 jcol += st_;
@@ -1286,20 +1181,13 @@ pub fn zlaror(
             jcol = lo_;
             while (st_ > 0 && jcol <= hi_) || (st_ < 0 && jcol >= hi_) {
                 {
-                    let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    zscal(m, (x[(nxfrm + jcol)]).conjugate(), &mut w2_, 1);
-                    vput_(
-                        a,
-                        (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
+                    let ow2_ = (1 - 1 + (jcol - 1) * (a.get_shape()[0] as i32));
+
+                    zscal(
+                        m,
+                        (x[(nxfrm + jcol)]).conjugate(),
+                        &mut wview(a.get_data_mut(), ow2_),
+                        1,
                     );
                 }
 

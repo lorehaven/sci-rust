@@ -63,7 +63,7 @@ use crate::blas::scal::{cscal, dscal, sscal, zscal};
 use crate::blas::syrk::{dsyrk, ssyrk};
 use crate::blas::trmm::{ctrmm, dtrmm, strmm, ztrmm};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lamch::MachineParam;
 use crate::options::*;
@@ -282,11 +282,9 @@ pub fn slall2(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
                 ajj = a[(j, j)];
                 if (j == 1) {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((lda)))).max(1);
-                        let mut w2_ = swin(a, 0, n, lda);
-                        let w2_o = w2_.clone();
-                        sscal(n, ajj, &mut w2_, i32::signum(lda));
-                        sput_(a, 0, n, lda, &w2_, &w2_o);
+                        let ow2_ = 0;
+
+                        sscal(n, ajj, &mut wview(a.get_data_mut(), ow2_), lda);
                     }
                 } else {
                     lall2_upper_step(false, n, j, lda, ajj, a.get_data_mut())?;
@@ -302,21 +300,9 @@ pub fn slall2(uplo: Uplo, n: i32, mut a: &mut Fa<f32>, lda: i32) -> Result<()> {
                 aii = a[(i, i)];
                 if (i == 1) {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            a,
-                            0,
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        sscal(n, aii, &mut w2_, 1);
-                        vput_(
-                            a,
-                            0,
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = 0;
+
+                        sscal(n, aii, &mut wview(a.get_data_mut(), ow2_), 1);
                     }
                 } else {
                     lall2_lower_step(false, n, i, lda, aii, a.get_data_mut())?;
@@ -386,11 +372,9 @@ pub fn dlall2(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
                 ajj = a[(j, j)];
                 if (j == 1) {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((lda)))).max(1);
-                        let mut w2_ = swin(a, 0, n, lda);
-                        let w2_o = w2_.clone();
-                        dscal(n, ajj, &mut w2_, i32::signum(lda));
-                        sput_(a, 0, n, lda, &w2_, &w2_o);
+                        let ow2_ = 0;
+
+                        dscal(n, ajj, &mut wview(a.get_data_mut(), ow2_), lda);
                     }
                 } else {
                     lall2_upper_step(false, n, j, lda, ajj, a.get_data_mut())?;
@@ -406,21 +390,9 @@ pub fn dlall2(uplo: Uplo, n: i32, mut a: &mut Fa<f64>, lda: i32) -> Result<()> {
                 aii = a[(i, i)];
                 if (i == 1) {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            a,
-                            0,
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        dscal(n, aii, &mut w2_, 1);
-                        vput_(
-                            a,
-                            0,
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = 0;
+
+                        dscal(n, aii, &mut wview(a.get_data_mut(), ow2_), 1);
                     }
                 } else {
                     lall2_lower_step(false, n, i, lda, aii, a.get_data_mut())?;
@@ -490,11 +462,9 @@ pub fn clall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Res
                 ajj = (a[(j, j)]).conjugate();
                 if (j == 1) {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((lda)))).max(1);
-                        let mut w2_ = swin(a, 0, n, lda);
-                        let w2_o = w2_.clone();
-                        cscal(n, ajj, &mut w2_, i32::signum(lda));
-                        sput_(a, 0, n, lda, &w2_, &w2_o);
+                        let ow2_ = 0;
+
+                        cscal(n, ajj, &mut wview(a.get_data_mut(), ow2_), lda);
                     }
                 } else {
                     lall2_upper_step(true, n, j, lda, ajj, a.get_data_mut())?;
@@ -511,21 +481,9 @@ pub fn clall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f32>>, lda: i32) -> Res
                 aii = (a[(i, i)]).conjugate();
                 if (i == 1) {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            a,
-                            0,
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        cscal(n, aii, &mut w2_, 1);
-                        vput_(
-                            a,
-                            0,
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = 0;
+
+                        cscal(n, aii, &mut wview(a.get_data_mut(), ow2_), 1);
                     }
                 } else {
                     lall2_lower_step(true, n, i, lda, aii, a.get_data_mut())?;
@@ -596,11 +554,9 @@ pub fn zlall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Res
                 ajj = (a[(j, j)]).conjugate();
                 if (j == 1) {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((lda)))).max(1);
-                        let mut w2_ = swin(a, 0, n, lda);
-                        let w2_o = w2_.clone();
-                        zscal(n, ajj, &mut w2_, i32::signum(lda));
-                        sput_(a, 0, n, lda, &w2_, &w2_o);
+                        let ow2_ = 0;
+
+                        zscal(n, ajj, &mut wview(a.get_data_mut(), ow2_), lda);
                     }
                 } else {
                     lall2_upper_step(true, n, j, lda, ajj, a.get_data_mut())?;
@@ -617,21 +573,9 @@ pub fn zlall2(uplo: Uplo, n: i32, mut a: &mut Fa<Complex<f64>>, lda: i32) -> Res
                 aii = (a[(i, i)]).conjugate();
                 if (i == 1) {
                     {
-                        let w2_n = (1 + (((n) - 1) * i32::abs((1)))).max(1);
-                        let mut w2_ = vwin(
-                            a,
-                            0,
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                        );
-                        let w2_o = w2_.clone();
-                        zscal(n, aii, &mut w2_, 1);
-                        vput_(
-                            a,
-                            0,
-                            i32::min(w2_n, i32::max(1, 1 + ((n) - 1) * i32::abs((1)))),
-                            &w2_,
-                            &w2_o,
-                        );
+                        let ow2_ = 0;
+
+                        zscal(n, aii, &mut wview(a.get_data_mut(), ow2_), 1);
                     }
                 } else {
                     lall2_lower_step(true, n, i, lda, aii, a.get_data_mut())?;

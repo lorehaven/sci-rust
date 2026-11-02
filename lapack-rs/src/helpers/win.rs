@@ -201,6 +201,28 @@ pub(crate) fn wview<X: Number>(d: &mut [X], off: i32) -> MatMut<'_, X> {
     MatMut::new(t, n.max(1), n, 1)
 }
 
+/// A `ld`-by-`cols` view starting at the 0-based flat offset `off`, for kernels that take views.
+pub(crate) fn mview<X: Number>(d: &[X], off: i32, ld: i32, cols: i32) -> MatRef<'_, X> {
+    let t = &d[(off.max(0) as usize).min(d.len())..];
+    MatRef::new(
+        t,
+        ld.max(1) as usize,
+        ld.max(1) as usize,
+        cols.max(1) as usize,
+    )
+}
+
+/// [`mview`] for a kernel that writes.
+pub(crate) fn mwview<X: Number>(d: &mut [X], off: i32, ld: i32, cols: i32) -> MatMut<'_, X> {
+    let at = (off.max(0) as usize).min(d.len());
+    MatMut::new(
+        &mut d[at..],
+        ld.max(1) as usize,
+        ld.max(1) as usize,
+        cols.max(1) as usize,
+    )
+}
+
 /// Two disjoint tails of one slice, starting at `o1` and `o2`: each runs up to the start of the
 /// other (the last to the end), so callers that need two blocks of one array at once can hold
 /// both mutably. `o1` and `o2` must differ.

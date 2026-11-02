@@ -37,12 +37,12 @@ use crate::blas::start_index;
 use crate::helpers::sum_squares::{SumSqScale, SumSquares};
 
 /// Real Single Precision implementation of lassq
-pub fn slassq(n: i32, x: &FortranArray<f32>, incx: i32, scale: &mut f32, sumsq: &mut f32) {
+pub fn slassq(n: i32, x: &impl AsMat<f32>, incx: i32, scale: &mut f32, sumsq: &mut f32) {
     lassq(n, x, incx, scale, sumsq, |v| [v.abs(), 0.0], 1);
 }
 
 /// Real Double Precision implementation of lassq
-pub fn dlassq(n: i32, x: &FortranArray<f64>, incx: i32, scale: &mut f64, sumsq: &mut f64) {
+pub fn dlassq(n: i32, x: &impl AsMat<f64>, incx: i32, scale: &mut f64, sumsq: &mut f64) {
     lassq(n, x, incx, scale, sumsq, |v| [v.abs(), 0.0], 1);
 }
 
@@ -52,7 +52,7 @@ pub fn dlassq(n: i32, x: &FortranArray<f64>, incx: i32, scale: &mut f64, sumsq: 
 /// terms, so `scale` and `sumsq` stay real.
 pub fn classq(
     n: i32,
-    x: &FortranArray<num_core::complex::Complex<f32>>,
+    x: &impl AsMat<num_core::complex::Complex<f32>>,
     incx: i32,
     scale: &mut f32,
     sumsq: &mut f32,
@@ -65,7 +65,7 @@ pub fn classq(
 /// See [`classq`].
 pub fn zlassq(
     n: i32,
-    x: &FortranArray<num_core::complex::Complex<f64>>,
+    x: &impl AsMat<num_core::complex::Complex<f64>>,
     incx: i32,
     scale: &mut f64,
     sumsq: &mut f64,
@@ -77,7 +77,7 @@ pub fn zlassq(
 /// many of them are meaningful: one for a real element, two for a complex one.
 pub(crate) fn lassq<N, T, F>(
     n: i32,
-    x: &FortranArray<N>,
+    x: &impl AsMat<N>,
     incx: i32,
     scale: &mut T,
     sumsq: &mut T,
@@ -88,6 +88,7 @@ pub(crate) fn lassq<N, T, F>(
     T: Number + SumSqScale,
     F: Fn(N) -> [T; 2],
 {
+    let x = &x.as_mat();
     if scale.is_nan() || sumsq.is_nan() {
         return;
     }

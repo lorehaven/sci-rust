@@ -61,7 +61,7 @@ use num_core::{One, Zero};
 use crate::blas::copy::{dcopy, scopy};
 use crate::blas::lsame::lsame;
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, rview, vput_, vwin};
 use crate::ilaenv::ilaenv;
 use crate::laed4::{dlaed4, slaed4};
 use crate::laed8_br::{dlaed8_br, slaed8_br};
@@ -2746,15 +2746,9 @@ pub fn slaed0_br(
                 }
             }
             {
-                let w2_ = vwin(
-                    work,
-                    (iscr - 1),
-                    i32::min(
-                        work.len() as i32 - (iscr - 1),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                scopy(n, &w2_, 1, d, 1);
+                let ow2_ = (iscr - 1);
+
+                scopy(n, &rview(work.get_data(), ow2_), 1, d, 1);
             }
             break 'l140;
         }
@@ -3101,15 +3095,9 @@ pub fn dlaed0_br(
                 }
             }
             {
-                let w2_ = vwin(
-                    work,
-                    (iscr - 1),
-                    i32::min(
-                        work.len() as i32 - (iscr - 1),
-                        i32::max(1, 1 + ((n) - 1) * i32::abs((1))),
-                    ),
-                );
-                dcopy(n, &w2_, 1, d, 1);
+                let ow2_ = (iscr - 1);
+
+                dcopy(n, &rview(work.get_data(), ow2_), 1, d, 1);
             }
             break 'l140;
         }
@@ -3275,18 +3263,26 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        slascl(MatrixType::General, 0, 0, orgnrm, one, m, 1, &mut w2_, m)?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(d.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            slascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                orgnrm,
+                                one,
+                                m,
+                                1,
+                                &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                m,
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            d,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -3295,28 +3291,26 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
                                 / (m - 1).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(e, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        slascl(
-                            MatrixType::General,
-                            0,
-                            0,
-                            orgnrm,
-                            one,
-                            (m - 1),
-                            1,
-                            &mut w2_,
-                            (m - 1),
-                        )?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(e.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            slascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                orgnrm,
+                                one,
+                                (m - 1),
+                                1,
+                                &mut MatMut::new(&mut e.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                (m - 1),
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            e,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                     {
                         let w2_n = (d.len() as i32 - (start - 1)).max(1);
@@ -3398,18 +3392,26 @@ pub fn sstebr_work_size(n: i32) -> Result<(f32, i32)> {
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        slascl(MatrixType::General, 0, 0, one, orgnrm, m, 1, &mut w2_, m)?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(d.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            slascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                one,
+                                orgnrm,
+                                m,
+                                1,
+                                &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                m,
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            d,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                 } else {
                     {
@@ -3613,18 +3615,26 @@ pub fn sstebr(
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        slascl(MatrixType::General, 0, 0, orgnrm, one, m, 1, &mut w2_, m)?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(d.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            slascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                orgnrm,
+                                one,
+                                m,
+                                1,
+                                &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                m,
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            d,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -3633,28 +3643,26 @@ pub fn sstebr(
                                 / (m - 1).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(e, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        slascl(
-                            MatrixType::General,
-                            0,
-                            0,
-                            orgnrm,
-                            one,
-                            (m - 1),
-                            1,
-                            &mut w2_,
-                            (m - 1),
-                        )?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(e.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            slascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                orgnrm,
+                                one,
+                                (m - 1),
+                                1,
+                                &mut MatMut::new(&mut e.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                (m - 1),
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            e,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                     {
                         let w2_n = (d.len() as i32 - (start - 1)).max(1);
@@ -3736,18 +3744,26 @@ pub fn sstebr(
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        slascl(MatrixType::General, 0, 0, one, orgnrm, m, 1, &mut w2_, m)?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(d.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            slascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                one,
+                                orgnrm,
+                                m,
+                                1,
+                                &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                m,
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            d,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                 } else {
                     {
@@ -3950,18 +3966,26 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        dlascl(MatrixType::General, 0, 0, orgnrm, one, m, 1, &mut w2_, m)?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(d.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            dlascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                orgnrm,
+                                one,
+                                m,
+                                1,
+                                &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                m,
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            d,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -3970,28 +3994,26 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
                                 / (m - 1).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(e, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        dlascl(
-                            MatrixType::General,
-                            0,
-                            0,
-                            orgnrm,
-                            one,
-                            (m - 1),
-                            1,
-                            &mut w2_,
-                            (m - 1),
-                        )?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(e.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            dlascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                orgnrm,
+                                one,
+                                (m - 1),
+                                1,
+                                &mut MatMut::new(&mut e.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                (m - 1),
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            e,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                     {
                         let w2_n = (d.len() as i32 - (start - 1)).max(1);
@@ -4073,18 +4095,26 @@ pub fn dstebr_work_size(n: i32) -> Result<(f64, i32)> {
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        dlascl(MatrixType::General, 0, 0, one, orgnrm, m, 1, &mut w2_, m)?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(d.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            dlascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                one,
+                                orgnrm,
+                                m,
+                                1,
+                                &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                m,
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            d,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                 } else {
                     {
@@ -4282,18 +4312,26 @@ pub fn dstebr(
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        dlascl(MatrixType::General, 0, 0, orgnrm, one, m, 1, &mut w2_, m)?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(d.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            dlascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                orgnrm,
+                                one,
+                                m,
+                                1,
+                                &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                m,
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            d,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                     {
                         let (w2_ld, w2_c) = (
@@ -4302,28 +4340,26 @@ pub fn dstebr(
                                 / (m - 1).max(1))
                             .max(1),
                         );
-                        let mut w2_ = mwin(e, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        dlascl(
-                            MatrixType::General,
-                            0,
-                            0,
-                            orgnrm,
-                            one,
-                            (m - 1),
-                            1,
-                            &mut w2_,
-                            (m - 1),
-                        )?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(e.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            dlascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                orgnrm,
+                                one,
+                                (m - 1),
+                                1,
+                                &mut MatMut::new(&mut e.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                (m - 1),
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            e,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                     {
                         let w2_n = (d.len() as i32 - (start - 1)).max(1);
@@ -4405,18 +4441,26 @@ pub fn dstebr(
                             (((d.len() as i32 - (start - 1)).max(1) + (m).max(1) - 1) / (m).max(1))
                                 .max(1),
                         );
-                        let mut w2_ = mwin(d, (start - 1), w2_ld, i32::min(w2_c, i32::max(1, (1))));
-                        let w2_o = w2_.clone();
-                        dlascl(MatrixType::General, 0, 0, one, orgnrm, m, 1, &mut w2_, m)?;
+
+                        {
+                            let (o0_, l0_, c0_) = (
+                                ((start - 1).max(0) as usize).min(d.get_data().len()),
+                                (w2_ld) as usize,
+                                (i32::min(w2_c, i32::max(1, (1)))) as usize,
+                            );
+                            dlascl(
+                                MatrixType::General,
+                                0,
+                                0,
+                                one,
+                                orgnrm,
+                                m,
+                                1,
+                                &mut MatMut::new(&mut d.get_data_mut()[o0_..], l0_, l0_, c0_),
+                                m,
+                            )?;
+                        }
                         info = 0;
-                        mput_(
-                            d,
-                            (start - 1),
-                            w2_ld,
-                            i32::min(w2_c, i32::max(1, (1))),
-                            &w2_,
-                            &w2_o,
-                        );
                     }
                 } else {
                     {

@@ -31,13 +31,13 @@ use num_core::traits::{Float, One};
 
 /// Real Single Precision implementation of iamax
 #[must_use]
-pub fn isamax(n: i32, sx: &FortranArray<f32>, incx: i32) -> i32 {
+pub fn isamax(n: i32, sx: &impl AsMat<f32>, incx: i32) -> i32 {
     iamax_real(n, sx, incx)
 }
 
 /// Real Double Precision implementation of iamax
 #[must_use]
-pub fn idamax(n: i32, sx: &FortranArray<f64>, incx: i32) -> i32 {
+pub fn idamax(n: i32, sx: &impl AsMat<f64>, incx: i32) -> i32 {
     iamax_real(n, sx, incx)
 }
 
@@ -51,7 +51,7 @@ pub fn idamax(n: i32, sx: &FortranArray<f64>, incx: i32) -> i32 {
 /// * if any element's 1-norm would overflow, the running maximum switches to
 ///   quarter-scale so the comparison stays finite.
 #[must_use]
-pub fn icamax(n: i32, cx: &FortranArray<num_core::complex::Complex<f32>>, incx: i32) -> i32 {
+pub fn icamax(n: i32, cx: &impl AsMat<num_core::complex::Complex<f32>>, incx: i32) -> i32 {
     iamax_complex(n, cx, incx, f32::MAX)
 }
 
@@ -59,7 +59,7 @@ pub fn icamax(n: i32, cx: &FortranArray<num_core::complex::Complex<f32>>, incx: 
 ///
 /// See [`icamax`] for the algorithm.
 #[must_use]
-pub fn izamax(n: i32, cx: &FortranArray<num_core::complex::Complex<f64>>, incx: i32) -> i32 {
+pub fn izamax(n: i32, cx: &impl AsMat<num_core::complex::Complex<f64>>, incx: i32) -> i32 {
     iamax_complex(n, cx, incx, f64::MAX)
 }
 

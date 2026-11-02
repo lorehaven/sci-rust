@@ -35,13 +35,13 @@ use super::start_index;
 
 /// Real Single Precision implementation of dot
 #[must_use]
-pub fn sdot(n: i32, sx: &FortranArray<f32>, incx: i32, sy: &FortranArray<f32>, incy: i32) -> f32 {
+pub fn sdot(n: i32, sx: &impl AsMat<f32>, incx: i32, sy: &impl AsMat<f32>, incy: i32) -> f32 {
     dot(n, sx, incx, sy, incy, false)
 }
 
 /// Real Double Precision implementation of dot
 #[must_use]
-pub fn ddot(n: i32, sx: &FortranArray<f64>, incx: i32, sy: &FortranArray<f64>, incy: i32) -> f64 {
+pub fn ddot(n: i32, sx: &impl AsMat<f64>, incx: i32, sy: &impl AsMat<f64>, incy: i32) -> f64 {
     dot(n, sx, incx, sy, incy, false)
 }
 
@@ -49,9 +49,9 @@ pub fn ddot(n: i32, sx: &FortranArray<f64>, incx: i32, sy: &FortranArray<f64>, i
 #[must_use]
 pub fn cdotc(
     n: i32,
-    cx: &FortranArray<num_core::complex::Complex<f32>>,
+    cx: &impl AsMat<num_core::complex::Complex<f32>>,
     incx: i32,
-    cy: &FortranArray<num_core::complex::Complex<f32>>,
+    cy: &impl AsMat<num_core::complex::Complex<f32>>,
     incy: i32,
 ) -> num_core::complex::Complex<f32> {
     dot(n, cx, incx, cy, incy, true)
@@ -61,9 +61,9 @@ pub fn cdotc(
 #[must_use]
 pub fn cdotu(
     n: i32,
-    cx: &FortranArray<num_core::complex::Complex<f32>>,
+    cx: &impl AsMat<num_core::complex::Complex<f32>>,
     incx: i32,
-    cy: &FortranArray<num_core::complex::Complex<f32>>,
+    cy: &impl AsMat<num_core::complex::Complex<f32>>,
     incy: i32,
 ) -> num_core::complex::Complex<f32> {
     dot(n, cx, incx, cy, incy, false)
@@ -73,9 +73,9 @@ pub fn cdotu(
 #[must_use]
 pub fn zdotc(
     n: i32,
-    cx: &FortranArray<num_core::complex::Complex<f64>>,
+    cx: &impl AsMat<num_core::complex::Complex<f64>>,
     incx: i32,
-    cy: &FortranArray<num_core::complex::Complex<f64>>,
+    cy: &impl AsMat<num_core::complex::Complex<f64>>,
     incy: i32,
 ) -> num_core::complex::Complex<f64> {
     dot(n, cx, incx, cy, incy, true)
@@ -85,9 +85,9 @@ pub fn zdotc(
 #[must_use]
 pub fn zdotu(
     n: i32,
-    cx: &FortranArray<num_core::complex::Complex<f64>>,
+    cx: &impl AsMat<num_core::complex::Complex<f64>>,
     incx: i32,
-    cy: &FortranArray<num_core::complex::Complex<f64>>,
+    cy: &impl AsMat<num_core::complex::Complex<f64>>,
     incy: i32,
 ) -> num_core::complex::Complex<f64> {
     dot(n, cx, incx, cy, incy, false)
@@ -95,12 +95,14 @@ pub fn zdotu(
 
 pub(crate) fn dot<N: Number + Scalar>(
     n: i32,
-    sx: &FortranArray<N>,
+    sx: &impl AsMat<N>,
     incx: i32,
-    sy: &FortranArray<N>,
+    sy: &impl AsMat<N>,
     incy: i32,
     conj: bool,
 ) -> N {
+    let sx = &sx.as_mat();
+    let sy = &sy.as_mat();
     let mut temp = N::zero();
     if n <= 0 {
         return temp;
@@ -135,7 +137,7 @@ pub(crate) fn dot<N: Number + Scalar>(
 /// The inputs are `f32` but every product and every partial sum is formed in
 /// `f64`, so the result is far more accurate than [`sdot`] on the same data.
 #[must_use]
-pub fn dsdot(n: i32, sx: &FortranArray<f32>, incx: i32, sy: &FortranArray<f32>, incy: i32) -> f64 {
+pub fn dsdot(n: i32, sx: &impl AsMat<f32>, incx: i32, sy: &impl AsMat<f32>, incy: i32) -> f64 {
     widened_dot(0.0, n, sx, incx, sy, incy)
 }
 
@@ -148,9 +150,9 @@ pub fn dsdot(n: i32, sx: &FortranArray<f32>, incx: i32, sy: &FortranArray<f32>, 
 pub fn sdsdot(
     n: i32,
     sb: f32,
-    sx: &FortranArray<f32>,
+    sx: &impl AsMat<f32>,
     incx: i32,
-    sy: &FortranArray<f32>,
+    sy: &impl AsMat<f32>,
     incy: i32,
 ) -> f32 {
     widened_dot(f64::from(sb), n, sx, incx, sy, incy) as f32
@@ -163,11 +165,13 @@ pub fn sdsdot(
 fn widened_dot(
     init: f64,
     n: i32,
-    sx: &FortranArray<f32>,
+    sx: &impl AsMat<f32>,
     incx: i32,
-    sy: &FortranArray<f32>,
+    sy: &impl AsMat<f32>,
     incy: i32,
 ) -> f64 {
+    let sx = &sx.as_mat();
+    let sy = &sy.as_mat();
     let mut acc = init;
     if n <= 0 {
         return acc;

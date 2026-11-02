@@ -19,16 +19,17 @@ use fortran_array::prelude::*;
 use crate::blas::start_index;
 
 /// Complex Single Precision implementation of lacgv
-pub fn clacgv(n: i32, x: &mut FortranArray<num_core::complex::Complex<f32>>, incx: i32) {
+pub fn clacgv(n: i32, x: &mut impl AsMatMut<num_core::complex::Complex<f32>>, incx: i32) {
     lacgv(n, x, incx);
 }
 
 /// Complex Double Precision implementation of lacgv
-pub fn zlacgv(n: i32, x: &mut FortranArray<num_core::complex::Complex<f64>>, incx: i32) {
+pub fn zlacgv(n: i32, x: &mut impl AsMatMut<num_core::complex::Complex<f64>>, incx: i32) {
     lacgv(n, x, incx);
 }
 
-fn lacgv<N: Number + Scalar>(n: i32, x: &mut FortranArray<N>, incx: i32) {
+fn lacgv<N: Number + Scalar>(n: i32, x: &mut impl AsMatMut<N>, incx: i32) {
+    let x = &mut x.as_mat_mut();
     if incx == 1 {
         let nu = n.unsigned_abs() as usize;
         for v in &mut x.get_data_mut()[..nu] {

@@ -55,7 +55,7 @@ use num_core::{One, Zero};
 use crate::blas::rot::{crot, drot, srot, zrot};
 use crate::blas::scal::{cscal, zscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lamch::MachineParam;
 use crate::largv::{clargv, clartv, dlargv, dlartv, slargv, slartv, zlargv, zlartv};
@@ -1882,36 +1882,20 @@ pub fn cgbbrd(
             }
             if wantq {
                 {
-                    let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        q,
-                        (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    cscal(m, t_, &mut w2_, 1);
-                    vput_(
-                        q,
-                        (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
+
+                    cscal(m, t_, &mut wview(q.get_data_mut(), ow2_), 1);
                 }
             }
             if wantc {
                 {
-                    let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                    let mut w2_ = swin(c, (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)), ncc, ldc);
-                    let w2_o = w2_.clone();
-                    cscal(ncc, (t_).conjugate(), &mut w2_, i32::signum(ldc));
-                    sput_(
-                        c,
-                        (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+
+                    cscal(
                         ncc,
+                        (t_).conjugate(),
+                        &mut wview(c.get_data_mut(), ow2_),
                         ldc,
-                        &w2_,
-                        &w2_o,
                     );
                 }
             }
@@ -1934,23 +1918,9 @@ pub fn cgbbrd(
                     }
                     if wantpt {
                         {
-                            let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w2_ = swin(
-                                pt,
-                                ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                n,
-                                ldpt,
-                            );
-                            let w2_o = w2_.clone();
-                            cscal(n, t_, &mut w2_, i32::signum(ldpt));
-                            sput_(
-                                pt,
-                                ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                n,
-                                ldpt,
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+
+                            cscal(n, t_, &mut wview(pt.get_data_mut(), ow2_), ldpt);
                         }
                     }
                     t_ = (ab[((ku + 1), (i + 1))] * (t_).conjugate());
@@ -2549,36 +2519,20 @@ pub fn zgbbrd(
             }
             if wantq {
                 {
-                    let w2_n = (1 + (((m) - 1) * i32::abs((1)))).max(1);
-                    let mut w2_ = vwin(
-                        q,
-                        (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                    );
-                    let w2_o = w2_.clone();
-                    zscal(m, t_, &mut w2_, 1);
-                    vput_(
-                        q,
-                        (1 - 1 + (i - 1) * (q.get_shape()[0] as i32)),
-                        i32::min(w2_n, i32::max(1, 1 + ((m) - 1) * i32::abs((1)))),
-                        &w2_,
-                        &w2_o,
-                    );
+                    let ow2_ = (1 - 1 + (i - 1) * (q.get_shape()[0] as i32));
+
+                    zscal(m, t_, &mut wview(q.get_data_mut(), ow2_), 1);
                 }
             }
             if wantc {
                 {
-                    let w2_n = (1 + (((ncc) - 1) * i32::abs((ldc)))).max(1);
-                    let mut w2_ = swin(c, (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)), ncc, ldc);
-                    let w2_o = w2_.clone();
-                    zscal(ncc, (t_).conjugate(), &mut w2_, i32::signum(ldc));
-                    sput_(
-                        c,
-                        (i - 1 + (1 - 1) * (c.get_shape()[0] as i32)),
+                    let ow2_ = (i - 1 + (1 - 1) * (c.get_shape()[0] as i32));
+
+                    zscal(
                         ncc,
+                        (t_).conjugate(),
+                        &mut wview(c.get_data_mut(), ow2_),
                         ldc,
-                        &w2_,
-                        &w2_o,
                     );
                 }
             }
@@ -2601,23 +2555,9 @@ pub fn zgbbrd(
                     }
                     if wantpt {
                         {
-                            let w2_n = (1 + (((n) - 1) * i32::abs((ldpt)))).max(1);
-                            let mut w2_ = swin(
-                                pt,
-                                ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                n,
-                                ldpt,
-                            );
-                            let w2_o = w2_.clone();
-                            zscal(n, t_, &mut w2_, i32::signum(ldpt));
-                            sput_(
-                                pt,
-                                ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32)),
-                                n,
-                                ldpt,
-                                &w2_,
-                                &w2_o,
-                            );
+                            let ow2_ = ((i + 1) - 1 + (1 - 1) * (pt.get_shape()[0] as i32));
+
+                            zscal(n, t_, &mut wview(pt.get_data_mut(), ow2_), ldpt);
                         }
                     }
                     t_ = (ab[((ku + 1), (i + 1))] * (t_).conjugate());

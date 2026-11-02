@@ -31,13 +31,13 @@ use num_core::traits::Zero;
 
 /// Real Single Precision implementation of asum
 #[must_use]
-pub fn sasum(n: i32, sx: &FortranArray<f32>, incx: i32) -> f32 {
+pub fn sasum(n: i32, sx: &impl AsMat<f32>, incx: i32) -> f32 {
     asum(n, sx, incx)
 }
 
 /// Real Double Precision implementation of asum
 #[must_use]
-pub fn dasum(n: i32, sx: &FortranArray<f64>, incx: i32) -> f64 {
+pub fn dasum(n: i32, sx: &impl AsMat<f64>, incx: i32) -> f64 {
     asum(n, sx, incx)
 }
 
@@ -45,7 +45,7 @@ pub fn dasum(n: i32, sx: &FortranArray<f64>, incx: i32) -> f64 {
 ///
 /// Returns a real value: `sum( |Re| + |Im| )`.
 #[must_use]
-pub fn scasum(n: i32, cx: &FortranArray<num_core::complex::Complex<f32>>, incx: i32) -> f32 {
+pub fn scasum(n: i32, cx: &impl AsMat<num_core::complex::Complex<f32>>, incx: i32) -> f32 {
     asum(n, cx, incx)
 }
 
@@ -53,7 +53,7 @@ pub fn scasum(n: i32, cx: &FortranArray<num_core::complex::Complex<f32>>, incx: 
 ///
 /// Returns a real value: `sum( |Re| + |Im| )`.
 #[must_use]
-pub fn dzasum(n: i32, cx: &FortranArray<num_core::complex::Complex<f64>>, incx: i32) -> f64 {
+pub fn dzasum(n: i32, cx: &impl AsMat<num_core::complex::Complex<f64>>, incx: i32) -> f64 {
     asum(n, cx, incx)
 }
 
@@ -102,10 +102,11 @@ impl AsumTerm for num_core::complex::Complex<f64> {
 
 /// The accumulator type is `N::Real`, not `N`: summing the magnitudes of a
 /// complex vector produces a real number.
-fn asum<N>(n: i32, sx: &FortranArray<N>, incx: i32) -> N::Real
+fn asum<N>(n: i32, sx: &impl AsMat<N>, incx: i32) -> N::Real
 where
     N: Number + AsumTerm,
 {
+    let sx = &sx.as_mat();
     let mut stemp = N::Real::zero();
     if n <= 0 || incx <= 0 {
         return stemp;

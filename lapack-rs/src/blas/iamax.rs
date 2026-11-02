@@ -75,6 +75,34 @@ where
         return 1;
     }
 
+    // Unit stride without a NaN: the largest magnitude as a vectorisable reduction, then the
+    // first element that has it (the same element the scan below selects).
+    let unit = (incx == 1)
+        .then(|| {
+            usize::try_from(n)
+                .ok()
+                .and_then(|nu| sx.get_data().get(..nu))
+        })
+        .flatten();
+    if let Some(d) = unit {
+        let (mut max, mut nan) = (d[0].abs1(), false);
+        for v in d {
+            let a = v.abs1();
+            nan |= a.is_nan();
+            if a > max {
+                max = a;
+            }
+        }
+        let first = if nan {
+            None
+        } else {
+            d.iter().position(|v| v.abs1() == max)
+        };
+        if let Some(i) = first {
+            return i32::try_from(i).unwrap_or(i32::MAX - 1) + 1;
+        }
+    }
+
     // A NaN wins as soon as it is seen (the first one), else the first
     // element of largest magnitude does; `!(a <= smax)` is true for a NaN.
     let mut index = 1;

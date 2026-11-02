@@ -115,7 +115,8 @@ def classify(name, sides):
     if tf <= 0 or tr <= 0:
         return "failed", "zero time", None
     if min(tf, tr) < 3.0:
-        return "untimed", f"under 3 ns ({tf:.0f} / {tr:.0f} ns): below timer resolution", None
+        # shorter than the timer loop itself: the ratio carries its overhead, so the row is flagged
+        same_info = (same_info + "; " if same_info else "") + f"call under 3 ns ({tf:.1f} / {tr:.1f} ns), includes loop overhead"
     return "ok", same_info, tr / tf
 
 
@@ -200,10 +201,14 @@ def main():
         f"- geometric mean of rust/fortran time: **{gmean(ratios):.2f}x**, median **{statistics.median(ratios):.2f}x**"
         " (below 1 = Rust faster)",
     ]
-    flagged = [x["name"] for x in ok if x["why"]]
+    flagged = [x["name"] for x in ok if x["why"].startswith("both")]
+    tiny = [x["name"] for x in ok if "under 3 ns" in x["why"]]
     if flagged:
         md += [f"- of those, {len(flagged)} get a positive `INFO` from both sides on the generated input "
                f"(same value, results compared): {', '.join(flagged[:12])}{', ...' if len(flagged) > 12 else ''}"]
+    if tiny:
+        md += [f"- {len(tiny)} calls take under 3 ns, so their ratio mostly measures the timing loop: "
+               f"{', '.join(tiny[:10])}{', ...' if len(tiny) > 10 else ''}"]
     md += [
         "",
         "| band | routines |", "|---|---:|",

@@ -115,6 +115,12 @@ class Routine:
                 n, v = item.split('=', 1)
                 self.params[n.strip()] = v.strip()
             return
+        if '::' in u:
+            # Fortran 90 declaration `TYPE, ATTRS :: names`
+            attrs, _, names = u.partition('::')
+            if re.search(r'\bEXTERNAL\b', attrs):
+                return
+            u = re.sub(r'\s+', ' ', attrs.split(',')[0].strip()) + ' ' + names.strip()
         u2 = re.sub(r'\s+', ' ', u)
         for kw, t in TYPEKW:
             if u2.startswith(kw):

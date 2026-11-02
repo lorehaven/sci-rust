@@ -58,7 +58,8 @@ SIGS = json.load(open(f"{WORK}/gen/sigs.json"))
 def _plain(decl):
     """Kernels that take views (`&impl AsMat<T>`) accept a `FortranArray` too: the catalog calls them with one."""
     decl = re.sub(r"&mut impl AsMatMut<([^<>]*(?:<[^<>]*>)?)>", r"&mut FortranArray<\1>", decl)
-    return re.sub(r"&impl AsMat<([^<>]*(?:<[^<>]*>)?)>", r"&FortranArray<\1>", decl)
+    decl = re.sub(r"&impl AsMat<([^<>]*(?:<[^<>]*>)?)>", r"&FortranArray<\1>", decl)
+    return re.sub(r"<(?:Complex<(f32|f64)>|(f32|f64)) as Scalar>::Real", lambda m: m.group(1) or m.group(2), decl)
 
 
 for _k, _v in SIGS.items():
@@ -239,6 +240,7 @@ def _lg(n):
 
 # Internal steps whose arguments describe a state only their driver can build.
 SKIP_ROUTINES = {
+    "tgsja": "needs the K, L and triangular factors that ?ggsvp3 produces",
     "lals0": "internal step of lalsa: needs the divide-and-conquer tree state",
     "lalsa": "internal step of lalsd: needs the divide-and-conquer tree state",
     "laed0_merge_pair": "one merge step of laed0_br: its arguments describe the merge tree",
@@ -248,6 +250,24 @@ SCALAR_OVERRIDES = {
     "gebal": {"JOB": "B"}, "gebak": {"JOB": "B"}, "ggbal": {"JOB": "B"}, "ggbak": {"JOB": "B"},
     "lagts": {"JOB": "1"},
     "lahilb": {"N": "6"},
+    "lascl": {"TYPE": "G"},
+    "gejsv": {"JOBA": "C", "JOBU": "U", "JOBV": "V", "JOBR": "N", "JOBT": "N", "JOBP": "N"},
+    "laqz0": {"WANTS": "S", "WANTQ": "I", "WANTZ": "I", "REC": "0"},
+    "syconv": {"WAY": "C"}, "syconvf": {"WAY": "C"}, "syconvf_rook": {"WAY": "C"},
+    "trsen": {"COMPQ": "V"},
+    "lacon": {"KASE": "0"},
+    "laein": {"WI": "0.0"},
+    # xLAQZ2/3/4 are numbered differently in the real and complex families
+    "dlaqz4": {"NSHIFTS": "4", "NBLOCK_DESIRED": "32"}, "slaqz4": {"NSHIFTS": "4", "NBLOCK_DESIRED": "32"},
+    "claqz3": {"NSHIFTS": "4", "NBLOCK_DESIRED": "32"}, "zlaqz3": {"NSHIFTS": "4", "NBLOCK_DESIRED": "32"},
+    **{nm: {"K": "10", "ISTARTM": "1", "ISTOPM": lambda n: str(n), "IHI": lambda n: str(n), "NQ": lambda n: str(n),
+            "QSTART": "1", "NZ": lambda n: str(n), "ZSTART": "1"} for nm in ("dlaqz2", "slaqz2", "claqz1", "zlaqz1")},
+    "larfb_gett": {"IDENT": "N"},
+    "la_geamv": {"TRANS": "111"}, "la_gbamv": {"TRANS": "111"},
+    "la_syamv": {"UPLO": "122"}, "la_heamv": {"UPLO": "122"},
+    "hbtrd": {"VECT": "N"}, "sbtrd": {"VECT": "N"}, "hbgst": {"VECT": "N"}, "sbgst": {"VECT": "N"},
+    "ggsvd3": {"JOBU": "U", "JOBV": "V", "JOBQ": "Q"}, "ggsvp3": {"JOBU": "U", "JOBV": "V", "JOBQ": "Q"},
+    "tgsja": {"JOBU": "U", "JOBV": "V", "JOBQ": "Q"},
     "laqp2": {"OFFSET": "0"},
     "hb2st_kernels": {"TTYPE": "1", "ST": "2", "ED": "33", "SWEEP": "1", "IB": "32"},
     "sb2st_kernels": {"TTYPE": "1", "ST": "2", "ED": "33", "SWEEP": "1", "IB": "32"},
@@ -374,6 +394,7 @@ FILL_OVERRIDES = {
               "ISPLIT": "split_one({total}, {n})"},
     "tgex2": {"A": "upper_tri::<{ty}>({n}, {n} as f64 + 1.0)", "B": "upper_tri::<{ty}>({n}, 3.0 * ({n} as f64 + 1.0))"},
     "laqp2": {"VN1": "positive_vec::<{ty}>({total})", "VN2": "positive_vec::<{ty}>({total})"},
+    "tgevc": {"S": "upper_tri::<{ty}>({n}, {n} as f64 + 1.0)", "P": "upper_tri::<{ty}>({n}, {n} as f64 + 1.0)"},
     "pftrf": {"A": "rfp_dominant::<{ty}>({n})"}, "tftri": {"A": "rfp_dominant::<{ty}>({n})"},
     "lasq3": {"Z": "positive_vec::<{ty}>({total})"},
     "lasq4": {"Z": "positive_vec::<{ty}>({total})"},
@@ -383,7 +404,7 @@ FILL_OVERRIDES = {
 def scalar_value(ctx, name, typ):
     """Rust expression for the scalar argument `name` (uppercase)."""
     n = ctx.n
-    ov = SCALAR_OVERRIDES.get(root_of(ctx.rt.name), {})
+    ov = {**SCALAR_OVERRIDES.get(root_of(ctx.rt.name), {}), **SCALAR_OVERRIDES.get(ctx.rt.name.lower(), {})}
     if name in ov:
         v = ov[name]
         return v(n) if callable(v) else v
@@ -460,7 +481,7 @@ KEYWORDS = {"in", "type", "ref", "fn", "loop", "match", "mod", "move", "box", "a
 def rid(name):
     """Fortran name -> a Rust identifier that is not a keyword."""
     n = name.lower()
-    return n + "_" if n in KEYWORDS else n
+    return n + "_" if n in KEYWORDS or n == "d" else n  # `d` is the data parameter of the generated closures
 
 
 EXPLICIT_ENUMS = {
@@ -468,7 +489,15 @@ EXPLICIT_ENUMS = {
     "GsvdVec": {"N": "None", "U": "Compute", "V": "Compute", "Q": "Compute", "I": "Identity"},
     "Signs": {"D": "Default", "O": "Other"},
     "BidiagVect": {"N": "None", "Q": "Q", "P": "P", "B": "Both"},
+    "Ident": {"I": "Identity", "N": "General"},
     "DisnaJob": {"E": "Eigen", "L": "Left", "R": "Right"},
+}
+
+
+# integer-coded options of the `?la_*amv` family (BLAS_NO_TRANS = 111, BLAS_UPPER = 121, ...)
+INT_ENUMS = {
+    "Trans": {"111": "NoTranspose", "112": "Transpose", "113": "ConjugateTranspose"},
+    "Uplo": {"121": "Upper", "122": "Lower"},
 }
 
 
@@ -526,13 +555,17 @@ def gen_case(fname, out_skips):
         raise Skip(SKIP_ROUTINES[root_of(name)])
     mod, decl = SIGS[name][0], SIGS[name][1]
     rname, generics, rparams, rret = parse_rust_sig(decl)
-    if generics:
+    if generics and not re.search(r"\bFn\(", generics):
         raise Skip("generic callback parameter")
     if rt.rettype == "s":
         raise Skip("character result")
+    cbs = []  # selection callbacks, never called with SORT = 'N'
     for a in rt.args:
-        if a.startswith(("SELECT", "SELCT", "FCN")) or (a.startswith("SELE")):
-            raise Skip("callback argument")
+        if a.startswith(("SELECT", "SELCT", "FCN", "SELE")) and rt.vars.get(a, ("l", 0))[1] == 0:
+            rt.vars.setdefault(a, ("l", 0))
+            if "SORT" not in rt.args or not a.startswith(("SELECT", "SELCT")):
+                raise Skip("callback argument")
+            cbs.append(a)
     n = size_for(name)
     ctx = Ctx(rt, docs, n)
 
@@ -544,6 +577,8 @@ def gen_case(fname, out_skips):
         t, rank = rt.vars[a]
         intent = docs.get(a, ["in", None, ""])[0]
         out = "out" in intent or a == "INFO"
+        if a in cbs:
+            continue
         if rank == 0:
             scal[a] = (t, scalar_value(ctx, a, t), out)
         else:
@@ -607,7 +642,7 @@ def gen_case(fname, out_skips):
     rust_args = []
     fnames = list(rt.args)
     for idx, (pn, pt) in enumerate(rparams):
-        up = pn.upper().rstrip("_")
+        up = pn.upper().rstrip("_").lstrip("_")
         if pn == "type_":
             up = "TYPE"
         if pn == "r_":
@@ -617,8 +652,30 @@ def gen_case(fname, out_skips):
         if up not in fnames and len(rparams) == len(fnames):
             up = fnames[idx]  # same arity: match by position (BLAS CA/CB vs alpha/beta)
         rust_args.append((pn, up, pt))
+        # the element type of an array follows the Rust signature (mixed precision, real workspaces)
+        mt = re.search(r"FortranArray<((?:Complex<)?f(?:32|64)>?)>", pt)
+        if mt and up in arrays:
+            ety = mt.group(1)
+            arrays[up]["type"] = "c" if ety.startswith("Complex") else "r"
+            arrays[up]["prec"] = "s" if "f32" in ety else "d"
+    # Rust parameters named differently from the Fortran argument (`a` for `AP`, `kind` for `TYPE`):
+    # pair the leftovers in order
+    used = {up for _, up, _ in rust_args if up in fnames}
+    last = -1
+    for i, (pn, up, pt) in enumerate(rust_args):
+        if up in fnames:
+            last = fnames.index(up)
+            continue
+        if pn == "isave":
+            continue  # state array the Fortran routine keeps in SAVE variables
+        for j in range(last + 1, len(fnames)):
+            if fnames[j] not in used and fnames[j] not in cbs:
+                rust_args[i] = (pn, fnames[j], pt)
+                used.add(fnames[j])
+                last = j
+                break
     return dict(rt=rt, name=name, prec=prec, n=n, scal=scal, arrays=arrays, rparams=rust_args,
-                rret=rret, rname=rname, mod=mod, ctx=ctx, docs=docs)
+                rret=rret, rname=rname, mod=mod, ctx=ctx, docs=docs, cbs=cbs, generics=generics)
 
 
 # --------------------------------------------------------------- fill
@@ -634,7 +691,7 @@ def fill_expr(case, a, info):
     nm = a
     n = case["n"]
     bw = case["ctx"].bw
-    prec = case["prec"]
+    prec = info.get("prec", case["prec"])
     fov = FILL_OVERRIDES.get(root_of(case["name"]), {}).get(nm)
     if fov:
         return fov.format(ty=rust_ty("r" if t == "r" else t, prec), total=total, n=n)
@@ -694,10 +751,12 @@ def emit_case(case):
         if rank == 0 and t == "s":
             ffi_args.append(f"{rid(a)}: *const c_char")
             nchar += 1
+        elif a in case["cbs"]:
+            ffi_args.append(f"{rid(a)}: *const std::ffi::c_void")
         elif rank == 0:
             ffi_args.append(f"{rid(a)}: {fortran_ffi_ty(t, prec, 0, scal[a][2])}")
         else:
-            ffi_args.append(f"{rid(a)}: {fortran_ffi_ty(arrays[a]['type'], prec, rank, False)}")
+            ffi_args.append(f"{rid(a)}: {fortran_ffi_ty(arrays[a]['type'], arrays[a].get('prec', prec), rank, False)}")
     ffi_args += [f"len{k}: usize" for k in range(nchar)]
     ret = ""
     if rt.is_func and rt.rettype:
@@ -731,7 +790,7 @@ def emit_case(case):
         elif t == "l":
             et = "i32"
         else:
-            et = rust_ty(t, prec)
+            et = rust_ty(t, info.get("prec", prec))
         fstruct.append(f"{la}: Vec<{et}>")
         finit.append(f"{la}: {'padi' if t in 'il' else 'pad'}({la}_init.clone())")
         shape = ", ".join(str(d) for d in dims)
@@ -771,7 +830,9 @@ def emit_case(case):
     for a in rt.args:
         t, rank = rt.vars[a]
         la = rid(a)
-        if rank > 0:
+        if a in case["cbs"]:
+            fcall.append("dummy_select as *const std::ffi::c_void")
+        elif rank > 0:
             fcall.append(f"d.{la}.as_mut_ptr()")
         elif t == "s":
             fcall.append(f"&{la}")
@@ -799,7 +860,10 @@ def emit_case(case):
     for pn, up, pt in case["rparams"]:
         la = pn
         if up in arrays:
-            if pt.startswith("&mut"):
+            mfix = re.search(r"\[(?:f32|f64); (\d+)\]", pt)
+            if mfix:
+                rargs.append(f"(&{'mut ' if pt.startswith('&mut') else ''}d.{rid(up)}[..{mfix.group(1)}]).try_into().unwrap()")
+            elif pt.startswith("&mut"):
                 if re.search(r"\[i32; \d+\]", pt) or "FortranArray" in pt:
                     rargs.append(f"&mut d.{rid(up)}")
                 else:
@@ -807,12 +871,24 @@ def emit_case(case):
             else:
                 rargs.append(f"&d.{rid(up)}" if "FortranArray" in pt else f"&d.{rid(up)}[..]")
             continue
+        if up in case["cbs"]:
+            m_ = re.search(r"FnMut\(([^)]*)\)", pt) or re.search(r"Fn\(([^)]*)\)", case["generics"] or "")
+            if not m_:
+                raise Skip(f"callback type {pt}")
+            clo = "|" + ", ".join("_" for _ in m_.group(1).split(",")) + "| false"
+            rargs.append(f"&mut {clo}" if "dyn" in pt else clo)
+            continue
+        if pn == "isave" and up not in scal:
+            rargs.append("&mut [0i32; 3]")
+            continue
         if up not in scal:
             raise Skip(f"Rust parameter {pn} has no Fortran counterpart")
         t, v, out = scal[up]
         la2 = rid(up)
         if pt in ("i32", "f32", "f64") or pt.startswith("Complex"):
             rargs.append(la2)
+        elif pt == "usize":
+            rargs.append(f"{la2} as usize")
         elif pt == "char" and t == "s":
             rargs.append(f"({la2} as u8 as char)")
         elif pt == "bool":
@@ -838,6 +914,11 @@ def emit_case(case):
             rargs.append(f"{tn}::from_char({la2} as u8 as char)")
         elif pt in EXPLICIT_ENUMS and t == "s":
             var = EXPLICIT_ENUMS[pt].get(v.upper())
+            if var is None:
+                raise Skip(f"{pt} value {v}")
+            rargs.append(f"{pt}::{var}")
+        elif t == "i" and pt in INT_ENUMS:
+            var = INT_ENUMS[pt].get(v)
             if var is None:
                 raise Skip(f"{pt} value {v}")
             rargs.append(f"{pt}::{var}")

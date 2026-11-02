@@ -82,10 +82,10 @@ operands were generated, so it cannot be reproduced by one rule. `lasq1` and
 
 `perf/report.html` (summary in `perf/report.md`, data in `perf/results.csv`
 and `perf/raw.tsv`) compares every routine a call could be generated for
-against the reference built with `gfortran -O3`: 2044 of 2063 cases timed on
+against the reference built with `gfortran -O3`: 2284 of 2284 cases timed on
 both sides with agreeing results (geometric mean Rust/Fortran 1.2x; the BLAS
 is within a few percent of the reference, most of LAPACK is within 2x, and the
-slowest routines are about 3.5x slower).
+slowest routines are about 3.5-5x slower).
 
 Reproduce:
 
@@ -119,8 +119,9 @@ Together with inline array indexing and an allocation-free shape in
 `fortran_array`, `dgbbrd` went from about 17,000x to 2.4x the reference time
 (`zgbbrd` 1.3x), `dlalsd` from about 380x to 3.4x, and the 61 routines of the
 affected families from a geometric mean of 55x to 3.7x. `perf/` holds the full run after these
-changes: 2044 of 2063 cases compared (the catalog's inputs were corrected, so 436 more routines are
-timed), geometric mean 1.20x (was 2.5x), no routine above 10x (was 100). The slowest are
+changes: 2284 of 2284 cases compared (the catalog's inputs were corrected and its generator now covers
+mixed-precision, fixed-size-array, selection-callback and integer-coded-option signatures, so 676 more
+routines are timed), geometric mean 1.20x (was 2.5x), no routine above 10x (was 100). The slowest are
 `?lapmr`/`?lapmt` (3-3.5x, but 100 ns calls) and `?latmr`, `bdsvdmr3`, `?lalsd`, `?sb2st_kernels` (3-3.8x).
 
 Applying reflectors and the triangular solves in place (slice-level `gemv`, `ger`,
@@ -138,7 +139,7 @@ to the end of `work` on every call, now clamped) and is 3x; `?tgsyl`, `?larzt`, 
 `?tpqrt2` and `?sygs2` stopped copying whole arrays; `?gbtf2`, `?getf2`, `?geqrt2`, `?trti2`,
 `?lauu2`, `?getri`, `?sytrd` and `?gehrd` work in place; the packed and triangular BLAS-2
 kernels sweep memory in the reference's order (a cold sawtooth read cost `?tpmv` 3x); complex
-division no longer branches on data. The median is now 1.16x and no routine is above 4x. The last 19 cases are calls under 3 ns; 13 more get
+division no longer branches on data. The median is now 1.19x. 22 cases are calls under 3 ns (flagged: the ratio is mostly loop overhead); 13 get
 the same positive `INFO` from both sides on the generated input (non-convergence, a singular pivot)
 and are compared on that path. Along the way the catalog found `?gtts2`, which treated `ITRANS` above 2 as
 a plain transpose where the reference conjugates (fixed), and `?tgex2` copying its whole workspace.

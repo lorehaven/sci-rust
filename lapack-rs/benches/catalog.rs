@@ -33,6 +33,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 use fortran_array::prelude::*;
+use lapack_rs::larfb_gett::Ident;
 use lapack_rs::options::*;
 use num_core::complex::Complex;
 
@@ -332,6 +333,11 @@ pub fn alternating_vec<T: El>(total: usize, a: f64, b: f64) -> Vec<T> {
     (0..total)
         .map(|i| T::mk(if i % 2 == 0 { a } else { b }, 0.0))
         .collect()
+}
+
+/// The selection routine handed to the reference `?gees`/`?gges` family, which never calls it with `SORT = 'N'`.
+pub extern "C" fn dummy_select() -> i32 {
+    0
 }
 
 pub fn pad<T: El>(mut v: Vec<T>) -> Vec<T> {

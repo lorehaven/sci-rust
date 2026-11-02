@@ -99,4 +99,5 @@ def main(path):
     print(f"{path}: {done} rewritten, {kept} kept")
 
 
-main(sys.argv[1])
+if __name__ == "__main__":
+    main(sys.argv[1])

@@ -68,7 +68,7 @@ use crate::blas::nrm2::{dnrm2, snrm2};
 use crate::blas::scal::{dscal, sscal};
 use crate::blas::swap::{dswap, sswap};
 use crate::error::{LapackError, Result};
-use crate::helpers::win::{mput_, mwin, orm_query, sput_, swin, vput_, vwin};
+use crate::helpers::win::{mput_, mwin, orm_query, rview, sput_, swin, vput_, vwin, wview};
 use crate::ilaenv::ilaenv;
 use crate::lamch::MachineParam;
 use crate::lamch::{dlamch, slamch};
@@ -352,6 +352,62 @@ pub fn slar1v_tgk(
     r_out: &mut i32,
     mut isuppz: &mut Fa<i32>,
     mut work: &mut Fa<f32>,
+) -> Result<()> {
+    slar1v_tgk_v(
+        rep,
+        n,
+        b1,
+        bn,
+        sigma,
+        &d.as_mat(),
+        &l.as_mat(),
+        &ld.as_mat(),
+        &lld.as_mat(),
+        eval,
+        &gersch.as_mat(),
+        &mut z.as_mat_mut(),
+        ztz_out,
+        mingma_out,
+        r_out,
+        &mut isuppz.as_mat_mut(),
+        &mut work.as_mat_mut(),
+    )
+}
+
+/// `slar1v_tgk` on views of the callers' arrays, so no window has to be copied.
+///
+/// # Errors
+///
+/// Returns an error when an argument is invalid.
+#[allow(
+    unused_variables,
+    unused_assignments,
+    unused_mut,
+    unused_parens,
+    unused_imports,
+    clippy::too_many_arguments,
+    clippy::cognitive_complexity,
+    clippy::needless_late_init,
+    unreachable_code
+)]
+pub fn slar1v_tgk_v(
+    rep: char,
+    n: i32,
+    b1: i32,
+    bn: i32,
+    sigma: f32,
+    d: &MatRef<'_, f32>,
+    l: &MatRef<'_, f32>,
+    ld: &MatRef<'_, f32>,
+    lld: &MatRef<'_, f32>,
+    eval: f32,
+    gersch: &MatRef<'_, f32>,
+    mut z: &mut MatMut<'_, f32>,
+    ztz_out: &mut f32,
+    mingma_out: &mut f32,
+    r_out: &mut i32,
+    mut isuppz: &mut MatMut<'_, i32>,
+    mut work: &mut MatMut<'_, f32>,
 ) -> Result<()> {
     type R = f32;
     type T = f32;
@@ -687,6 +743,62 @@ pub fn dlar1v_tgk(
     r_out: &mut i32,
     mut isuppz: &mut Fa<i32>,
     mut work: &mut Fa<f64>,
+) -> Result<()> {
+    dlar1v_tgk_v(
+        rep,
+        n,
+        b1,
+        bn,
+        sigma,
+        &d.as_mat(),
+        &l.as_mat(),
+        &ld.as_mat(),
+        &lld.as_mat(),
+        eval,
+        &gersch.as_mat(),
+        &mut z.as_mat_mut(),
+        ztz_out,
+        mingma_out,
+        r_out,
+        &mut isuppz.as_mat_mut(),
+        &mut work.as_mat_mut(),
+    )
+}
+
+/// `dlar1v_tgk` on views of the callers' arrays, so no window has to be copied.
+///
+/// # Errors
+///
+/// Returns an error when an argument is invalid.
+#[allow(
+    unused_variables,
+    unused_assignments,
+    unused_mut,
+    unused_parens,
+    unused_imports,
+    clippy::too_many_arguments,
+    clippy::cognitive_complexity,
+    clippy::needless_late_init,
+    unreachable_code
+)]
+pub fn dlar1v_tgk_v(
+    rep: char,
+    n: i32,
+    b1: i32,
+    bn: i32,
+    sigma: f64,
+    d: &MatRef<'_, f64>,
+    l: &MatRef<'_, f64>,
+    ld: &MatRef<'_, f64>,
+    lld: &MatRef<'_, f64>,
+    eval: f64,
+    gersch: &MatRef<'_, f64>,
+    mut z: &mut MatMut<'_, f64>,
+    ztz_out: &mut f64,
+    mingma_out: &mut f64,
+    r_out: &mut i32,
+    mut isuppz: &mut MatMut<'_, i32>,
+    mut work: &mut MatMut<'_, f64>,
 ) -> Result<()> {
     type R = f64;
     type T = f64;
@@ -4707,94 +4819,38 @@ pub fn slarrv_tgk(
                                                         'l90: loop {
                                                             lambda = work[k];
                                                             {
-                                                                let w2_ = vwin(
-                                                                    d,
-                                                                    (ibegin - 1),
-                                                                    i32::min(
-                                                                        d.len() as i32
-                                                                            - (ibegin - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                );
-                                                                let w4_ = vwin(
-                                                                    l,
-                                                                    (ibegin - 1),
-                                                                    i32::min(
-                                                                        l.len() as i32
-                                                                            - (ibegin - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                );
-                                                                let w6_ = vwin(
-                                                                    work,
-                                                                    ((indld + 1) - 1),
-                                                                    i32::min(
-                                                                        work.len() as i32
-                                                                            - ((indld + 1) - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                );
-                                                                let w8_ = vwin(
-                                                                    work,
-                                                                    ((indlld + 1) - 1),
-                                                                    i32::min(
-                                                                        work.len() as i32
-                                                                            - ((indlld + 1) - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                );
-                                                                let w10_ = vwin(
-                                                                    gersch,
-                                                                    (((2 * oldien) + 1) - 1),
-                                                                    i32::min(
-                                                                        gersch.len() as i32
-                                                                            - (((2 * oldien) + 1)
-                                                                                - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                );
-                                                                let w12_n = (i32::min(
-                                                                    z.len() as i32
-                                                                        - (ibegin - 1
-                                                                            + (ktot - 1)
-                                                                                * (z.get_shape()[0]
-                                                                                    as i32)),
-                                                                    cap_,
-                                                                ))
-                                                                .max(1);
-                                                                let mut w12_ = vwin(
-                                                                    z,
-                                                                    (ibegin - 1
-                                                                        + (ktot - 1)
-                                                                            * (z.get_shape()[0]
-                                                                                as i32)),
-                                                                    w12_n,
-                                                                );
-                                                                let w12_o = w12_.clone();
                                                                 let mut t13_ =
                                                                     iwork[(iindr + ktot)];
-                                                                let w15_n = (i32::min(
-                                                                    isuppz.len() as i32
-                                                                        - (((2 * ktot) - 1) - 1),
-                                                                    cap_,
-                                                                ))
-                                                                .max(1);
-                                                                let mut w15_ = vwin(
-                                                                    isuppz,
-                                                                    (((2 * ktot) - 1) - 1),
-                                                                    w15_n,
+                                                                let ow2_ = (ibegin - 1);
+                                                                let ow4_ = (ibegin - 1);
+                                                                let ow6_ = ((indld + 1) - 1);
+                                                                let ow8_ = ((indlld + 1) - 1);
+                                                                let ow10_ =
+                                                                    (((2 * oldien) + 1) - 1);
+                                                                let ow12_ = (ibegin - 1
+                                                                    + (ktot - 1)
+                                                                        * (z.get_shape()[0]
+                                                                            as i32));
+                                                                let ow15_ = (((2 * ktot) - 1) - 1);
+                                                                let ow17_ = (indwrk - 1);
+                                                                let (wh_, wt_) = work
+                                                                    .get_data_mut()
+                                                                    .split_at_mut(ow17_ as usize);
+                                                                let w2_ = rview(d.get_data(), ow2_);
+                                                                let w4_ = rview(l.get_data(), ow4_);
+                                                                let w6_ = rview(&*wh_, ow6_);
+                                                                let w8_ = rview(&*wh_, ow8_);
+                                                                let w10_ =
+                                                                    rview(gersch.get_data(), ow10_);
+                                                                let mut w12_ =
+                                                                    wview(z.get_data_mut(), ow12_);
+                                                                let mut w15_ = wview(
+                                                                    isuppz.get_data_mut(),
+                                                                    ow15_,
                                                                 );
-                                                                let w15_o = w15_.clone();
-                                                                let w17_n = (i32::min(
-                                                                    work.len() as i32
-                                                                        - (indwrk - 1),
-                                                                    cap_,
-                                                                ))
-                                                                .max(1);
-                                                                let mut w17_ =
-                                                                    vwin(work, (indwrk - 1), w17_n);
-                                                                let w17_o = w17_.clone();
-                                                                slar1v_tgk(
+                                                                let mut w17_ = wview(wt_, 0);
+
+                                                                slar1v_tgk_v(
                                                                     rep,
                                                                     in_,
                                                                     1,
@@ -4813,31 +4869,7 @@ pub fn slarrv_tgk(
                                                                     &mut w15_,
                                                                     &mut w17_,
                                                                 )?;
-                                                                vput_(
-                                                                    z,
-                                                                    (ibegin - 1
-                                                                        + (ktot - 1)
-                                                                            * (z.get_shape()[0]
-                                                                                as i32)),
-                                                                    w12_n,
-                                                                    &w12_,
-                                                                    &w12_o,
-                                                                );
                                                                 iwork[(iindr + ktot)] = t13_;
-                                                                vput_(
-                                                                    isuppz,
-                                                                    (((2 * ktot) - 1) - 1),
-                                                                    w15_n,
-                                                                    &w15_,
-                                                                    &w15_o,
-                                                                );
-                                                                vput_(
-                                                                    work,
-                                                                    (indwrk - 1),
-                                                                    w17_n,
-                                                                    &w17_,
-                                                                    &w17_o,
-                                                                );
                                                             }
                                                             tmp = (one / ztz);
                                                             nrminv = (tmp).sqrt();
@@ -5133,88 +5165,32 @@ pub fn slarrv_tgk(
                                                 lambda2 = work[k2];
                                                 if !(done1) {
                                                     {
-                                                        let w2_ = vwin(
-                                                            d,
-                                                            (ibegin - 1),
-                                                            i32::min(
-                                                                d.len() as i32 - (ibegin - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w4_ = vwin(
-                                                            l,
-                                                            (ibegin - 1),
-                                                            i32::min(
-                                                                l.len() as i32 - (ibegin - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w6_ = vwin(
-                                                            work,
-                                                            ((indld + 1) - 1),
-                                                            i32::min(
-                                                                work.len() as i32
-                                                                    - ((indld + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w8_ = vwin(
-                                                            work,
-                                                            ((indlld + 1) - 1),
-                                                            i32::min(
-                                                                work.len() as i32
-                                                                    - ((indlld + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w10_ = vwin(
-                                                            gersch,
-                                                            (((2 * oldien) + 1) - 1),
-                                                            i32::min(
-                                                                gersch.len() as i32
-                                                                    - (((2 * oldien) + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w12_n = (i32::min(
-                                                            z.len() as i32
-                                                                - (ibegin - 1
-                                                                    + (ktot - 1)
-                                                                        * (z.get_shape()[0]
-                                                                            as i32)),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w12_ = vwin(
-                                                            z,
-                                                            (ibegin - 1
-                                                                + (ktot - 1)
-                                                                    * (z.get_shape()[0] as i32)),
-                                                            w12_n,
-                                                        );
-                                                        let w12_o = w12_.clone();
                                                         let mut t13_ = iwork[(iindr + ktot)];
-                                                        let w15_n = (i32::min(
-                                                            isuppz.len() as i32
-                                                                - (((2 * ktot) - 1) - 1),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w15_ = vwin(
-                                                            isuppz,
-                                                            (((2 * ktot) - 1) - 1),
-                                                            w15_n,
-                                                        );
-                                                        let w15_o = w15_.clone();
-                                                        let w17_n = (i32::min(
-                                                            work.len() as i32 - (indwrk - 1),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w17_ =
-                                                            vwin(work, (indwrk - 1), w17_n);
-                                                        let w17_o = w17_.clone();
-                                                        slar1v_tgk(
+                                                        let ow2_ = (ibegin - 1);
+                                                        let ow4_ = (ibegin - 1);
+                                                        let ow6_ = ((indld + 1) - 1);
+                                                        let ow8_ = ((indlld + 1) - 1);
+                                                        let ow10_ = (((2 * oldien) + 1) - 1);
+                                                        let ow12_ = (ibegin - 1
+                                                            + (ktot - 1)
+                                                                * (z.get_shape()[0] as i32));
+                                                        let ow15_ = (((2 * ktot) - 1) - 1);
+                                                        let ow17_ = (indwrk - 1);
+                                                        let (wh_, wt_) = work
+                                                            .get_data_mut()
+                                                            .split_at_mut(ow17_ as usize);
+                                                        let w2_ = rview(d.get_data(), ow2_);
+                                                        let w4_ = rview(l.get_data(), ow4_);
+                                                        let w6_ = rview(&*wh_, ow6_);
+                                                        let w8_ = rview(&*wh_, ow8_);
+                                                        let w10_ = rview(gersch.get_data(), ow10_);
+                                                        let mut w12_ =
+                                                            wview(z.get_data_mut(), ow12_);
+                                                        let mut w15_ =
+                                                            wview(isuppz.get_data_mut(), ow15_);
+                                                        let mut w17_ = wview(wt_, 0);
+
+                                                        slar1v_tgk_v(
                                                             rep,
                                                             in_,
                                                             1,
@@ -5233,120 +5209,37 @@ pub fn slarrv_tgk(
                                                             &mut w15_,
                                                             &mut w17_,
                                                         )?;
-                                                        vput_(
-                                                            z,
-                                                            (ibegin - 1
-                                                                + (ktot - 1)
-                                                                    * (z.get_shape()[0] as i32)),
-                                                            w12_n,
-                                                            &w12_,
-                                                            &w12_o,
-                                                        );
                                                         iwork[(iindr + ktot)] = t13_;
-                                                        vput_(
-                                                            isuppz,
-                                                            (((2 * ktot) - 1) - 1),
-                                                            w15_n,
-                                                            &w15_,
-                                                            &w15_o,
-                                                        );
-                                                        vput_(
-                                                            work,
-                                                            (indwrk - 1),
-                                                            w17_n,
-                                                            &w17_,
-                                                            &w17_o,
-                                                        );
                                                     }
                                                 }
                                                 if !(done2) {
                                                     {
-                                                        let w2_ = vwin(
-                                                            d,
-                                                            (ibegin - 1),
-                                                            i32::min(
-                                                                d.len() as i32 - (ibegin - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w4_ = vwin(
-                                                            l,
-                                                            (ibegin - 1),
-                                                            i32::min(
-                                                                l.len() as i32 - (ibegin - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w6_ = vwin(
-                                                            work,
-                                                            ((indld + 1) - 1),
-                                                            i32::min(
-                                                                work.len() as i32
-                                                                    - ((indld + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w8_ = vwin(
-                                                            work,
-                                                            ((indlld + 1) - 1),
-                                                            i32::min(
-                                                                work.len() as i32
-                                                                    - ((indlld + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w10_ = vwin(
-                                                            gersch,
-                                                            (((2 * oldien) + 1) - 1),
-                                                            i32::min(
-                                                                gersch.len() as i32
-                                                                    - (((2 * oldien) + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w12_n = (i32::min(
-                                                            z.len() as i32
-                                                                - (ibegin - 1
-                                                                    + (ktot2 - 1)
-                                                                        * (z.get_shape()[0]
-                                                                            as i32)),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w12_ = vwin(
-                                                            z,
-                                                            (ibegin - 1
-                                                                + (ktot2 - 1)
-                                                                    * (z.get_shape()[0] as i32)),
-                                                            w12_n,
-                                                        );
-                                                        let w12_o = w12_.clone();
                                                         let mut t13_ = iwork[(iindr + ktot2)];
-                                                        let w15_n = (i32::min(
-                                                            isuppz.len() as i32
-                                                                - (((2 * ktot2) - 1) - 1),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w15_ = vwin(
-                                                            isuppz,
-                                                            (((2 * ktot2) - 1) - 1),
-                                                            w15_n,
-                                                        );
-                                                        let w15_o = w15_.clone();
-                                                        let w17_n = (i32::min(
-                                                            work.len() as i32
-                                                                - ((indwrk + (4 * in_)) - 1),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w17_ = vwin(
-                                                            work,
-                                                            ((indwrk + (4 * in_)) - 1),
-                                                            w17_n,
-                                                        );
-                                                        let w17_o = w17_.clone();
-                                                        slar1v_tgk(
+                                                        let ow2_ = (ibegin - 1);
+                                                        let ow4_ = (ibegin - 1);
+                                                        let ow6_ = ((indld + 1) - 1);
+                                                        let ow8_ = ((indlld + 1) - 1);
+                                                        let ow10_ = (((2 * oldien) + 1) - 1);
+                                                        let ow12_ = (ibegin - 1
+                                                            + (ktot2 - 1)
+                                                                * (z.get_shape()[0] as i32));
+                                                        let ow15_ = (((2 * ktot2) - 1) - 1);
+                                                        let ow17_ = ((indwrk + (4 * in_)) - 1);
+                                                        let (wh_, wt_) = work
+                                                            .get_data_mut()
+                                                            .split_at_mut(ow17_ as usize);
+                                                        let w2_ = rview(d.get_data(), ow2_);
+                                                        let w4_ = rview(l.get_data(), ow4_);
+                                                        let w6_ = rview(&*wh_, ow6_);
+                                                        let w8_ = rview(&*wh_, ow8_);
+                                                        let w10_ = rview(gersch.get_data(), ow10_);
+                                                        let mut w12_ =
+                                                            wview(z.get_data_mut(), ow12_);
+                                                        let mut w15_ =
+                                                            wview(isuppz.get_data_mut(), ow15_);
+                                                        let mut w17_ = wview(wt_, 0);
+
+                                                        slar1v_tgk_v(
                                                             rep,
                                                             in_,
                                                             1,
@@ -5365,30 +5258,7 @@ pub fn slarrv_tgk(
                                                             &mut w15_,
                                                             &mut w17_,
                                                         )?;
-                                                        vput_(
-                                                            z,
-                                                            (ibegin - 1
-                                                                + (ktot2 - 1)
-                                                                    * (z.get_shape()[0] as i32)),
-                                                            w12_n,
-                                                            &w12_,
-                                                            &w12_o,
-                                                        );
                                                         iwork[(iindr + ktot2)] = t13_;
-                                                        vput_(
-                                                            isuppz,
-                                                            (((2 * ktot2) - 1) - 1),
-                                                            w15_n,
-                                                            &w15_,
-                                                            &w15_o,
-                                                        );
-                                                        vput_(
-                                                            work,
-                                                            ((indwrk + (4 * in_)) - 1),
-                                                            w17_n,
-                                                            &w17_,
-                                                            &w17_o,
-                                                        );
                                                     }
                                                 }
                                                 if !(done1) {
@@ -5534,81 +5404,30 @@ pub fn slarrv_tgk(
                                             'l143: loop {
                                                 lambda = work[k];
                                                 {
-                                                    let w2_ = vwin(
-                                                        d,
-                                                        (ibegin - 1),
-                                                        i32::min(
-                                                            d.len() as i32 - (ibegin - 1),
-                                                            cap_,
-                                                        ),
-                                                    );
-                                                    let w4_ = vwin(
-                                                        l,
-                                                        (ibegin - 1),
-                                                        i32::min(
-                                                            l.len() as i32 - (ibegin - 1),
-                                                            cap_,
-                                                        ),
-                                                    );
-                                                    let w6_ = vwin(
-                                                        work,
-                                                        ((indld + 1) - 1),
-                                                        i32::min(
-                                                            work.len() as i32 - ((indld + 1) - 1),
-                                                            cap_,
-                                                        ),
-                                                    );
-                                                    let w8_ = vwin(
-                                                        work,
-                                                        ((indlld + 1) - 1),
-                                                        i32::min(
-                                                            work.len() as i32 - ((indlld + 1) - 1),
-                                                            cap_,
-                                                        ),
-                                                    );
-                                                    let w10_ = vwin(
-                                                        gersch,
-                                                        (((2 * oldien) + 1) - 1),
-                                                        i32::min(
-                                                            gersch.len() as i32
-                                                                - (((2 * oldien) + 1) - 1),
-                                                            cap_,
-                                                        ),
-                                                    );
-                                                    let w12_n = (i32::min(
-                                                        z.len() as i32
-                                                            - (ibegin - 1
-                                                                + (ktot - 1)
-                                                                    * (z.get_shape()[0] as i32)),
-                                                        cap_,
-                                                    ))
-                                                    .max(1);
-                                                    let mut w12_ = vwin(
-                                                        z,
-                                                        (ibegin - 1
-                                                            + (ktot - 1)
-                                                                * (z.get_shape()[0] as i32)),
-                                                        w12_n,
-                                                    );
-                                                    let w12_o = w12_.clone();
                                                     let mut t13_ = iwork[(iindr + ktot)];
-                                                    let w15_n = (i32::min(
-                                                        isuppz.len() as i32
-                                                            - (((2 * ktot) - 1) - 1),
-                                                        cap_,
-                                                    ))
-                                                    .max(1);
+                                                    let ow2_ = (ibegin - 1);
+                                                    let ow4_ = (ibegin - 1);
+                                                    let ow6_ = ((indld + 1) - 1);
+                                                    let ow8_ = ((indlld + 1) - 1);
+                                                    let ow10_ = (((2 * oldien) + 1) - 1);
+                                                    let ow12_ = (ibegin - 1
+                                                        + (ktot - 1) * (z.get_shape()[0] as i32));
+                                                    let ow15_ = (((2 * ktot) - 1) - 1);
+                                                    let ow17_ = (indwrk - 1);
+                                                    let (wh_, wt_) = work
+                                                        .get_data_mut()
+                                                        .split_at_mut(ow17_ as usize);
+                                                    let w2_ = rview(d.get_data(), ow2_);
+                                                    let w4_ = rview(l.get_data(), ow4_);
+                                                    let w6_ = rview(&*wh_, ow6_);
+                                                    let w8_ = rview(&*wh_, ow8_);
+                                                    let w10_ = rview(gersch.get_data(), ow10_);
+                                                    let mut w12_ = wview(z.get_data_mut(), ow12_);
                                                     let mut w15_ =
-                                                        vwin(isuppz, (((2 * ktot) - 1) - 1), w15_n);
-                                                    let w15_o = w15_.clone();
-                                                    let w17_n = (i32::min(
-                                                        work.len() as i32 - (indwrk - 1),
-                                                        cap_,
-                                                    ))
-                                                    .max(1);
-                                                    let mut w17_ = vwin(work, (indwrk - 1), w17_n);
-                                                    let w17_o = w17_.clone();
-                                                    slar1v_tgk(
+                                                        wview(isuppz.get_data_mut(), ow15_);
+                                                    let mut w17_ = wview(wt_, 0);
+
+                                                    slar1v_tgk_v(
                                                         rep,
                                                         in_,
                                                         1,
@@ -5627,24 +5446,7 @@ pub fn slarrv_tgk(
                                                         &mut w15_,
                                                         &mut w17_,
                                                     )?;
-                                                    vput_(
-                                                        z,
-                                                        (ibegin - 1
-                                                            + (ktot - 1)
-                                                                * (z.get_shape()[0] as i32)),
-                                                        w12_n,
-                                                        &w12_,
-                                                        &w12_o,
-                                                    );
                                                     iwork[(iindr + ktot)] = t13_;
-                                                    vput_(
-                                                        isuppz,
-                                                        (((2 * ktot) - 1) - 1),
-                                                        w15_n,
-                                                        &w15_,
-                                                        &w15_o,
-                                                    );
-                                                    vput_(work, (indwrk - 1), w17_n, &w17_, &w17_o);
                                                 }
                                                 tmp = (one / ztz);
                                                 nrminv = (tmp).sqrt();
@@ -6581,94 +6383,38 @@ pub fn dlarrv_tgk(
                                                         'l90: loop {
                                                             lambda = work[k];
                                                             {
-                                                                let w2_ = vwin(
-                                                                    d,
-                                                                    (ibegin - 1),
-                                                                    i32::min(
-                                                                        d.len() as i32
-                                                                            - (ibegin - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                );
-                                                                let w4_ = vwin(
-                                                                    l,
-                                                                    (ibegin - 1),
-                                                                    i32::min(
-                                                                        l.len() as i32
-                                                                            - (ibegin - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                );
-                                                                let w6_ = vwin(
-                                                                    work,
-                                                                    ((indld + 1) - 1),
-                                                                    i32::min(
-                                                                        work.len() as i32
-                                                                            - ((indld + 1) - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                );
-                                                                let w8_ = vwin(
-                                                                    work,
-                                                                    ((indlld + 1) - 1),
-                                                                    i32::min(
-                                                                        work.len() as i32
-                                                                            - ((indlld + 1) - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                );
-                                                                let w10_ = vwin(
-                                                                    gersch,
-                                                                    (((2 * oldien) + 1) - 1),
-                                                                    i32::min(
-                                                                        gersch.len() as i32
-                                                                            - (((2 * oldien) + 1)
-                                                                                - 1),
-                                                                        cap_,
-                                                                    ),
-                                                                );
-                                                                let w12_n = (i32::min(
-                                                                    z.len() as i32
-                                                                        - (ibegin - 1
-                                                                            + (ktot - 1)
-                                                                                * (z.get_shape()[0]
-                                                                                    as i32)),
-                                                                    cap_,
-                                                                ))
-                                                                .max(1);
-                                                                let mut w12_ = vwin(
-                                                                    z,
-                                                                    (ibegin - 1
-                                                                        + (ktot - 1)
-                                                                            * (z.get_shape()[0]
-                                                                                as i32)),
-                                                                    w12_n,
-                                                                );
-                                                                let w12_o = w12_.clone();
                                                                 let mut t13_ =
                                                                     iwork[(iindr + ktot)];
-                                                                let w15_n = (i32::min(
-                                                                    isuppz.len() as i32
-                                                                        - (((2 * ktot) - 1) - 1),
-                                                                    cap_,
-                                                                ))
-                                                                .max(1);
-                                                                let mut w15_ = vwin(
-                                                                    isuppz,
-                                                                    (((2 * ktot) - 1) - 1),
-                                                                    w15_n,
+                                                                let ow2_ = (ibegin - 1);
+                                                                let ow4_ = (ibegin - 1);
+                                                                let ow6_ = ((indld + 1) - 1);
+                                                                let ow8_ = ((indlld + 1) - 1);
+                                                                let ow10_ =
+                                                                    (((2 * oldien) + 1) - 1);
+                                                                let ow12_ = (ibegin - 1
+                                                                    + (ktot - 1)
+                                                                        * (z.get_shape()[0]
+                                                                            as i32));
+                                                                let ow15_ = (((2 * ktot) - 1) - 1);
+                                                                let ow17_ = (indwrk - 1);
+                                                                let (wh_, wt_) = work
+                                                                    .get_data_mut()
+                                                                    .split_at_mut(ow17_ as usize);
+                                                                let w2_ = rview(d.get_data(), ow2_);
+                                                                let w4_ = rview(l.get_data(), ow4_);
+                                                                let w6_ = rview(&*wh_, ow6_);
+                                                                let w8_ = rview(&*wh_, ow8_);
+                                                                let w10_ =
+                                                                    rview(gersch.get_data(), ow10_);
+                                                                let mut w12_ =
+                                                                    wview(z.get_data_mut(), ow12_);
+                                                                let mut w15_ = wview(
+                                                                    isuppz.get_data_mut(),
+                                                                    ow15_,
                                                                 );
-                                                                let w15_o = w15_.clone();
-                                                                let w17_n = (i32::min(
-                                                                    work.len() as i32
-                                                                        - (indwrk - 1),
-                                                                    cap_,
-                                                                ))
-                                                                .max(1);
-                                                                let mut w17_ =
-                                                                    vwin(work, (indwrk - 1), w17_n);
-                                                                let w17_o = w17_.clone();
-                                                                dlar1v_tgk(
+                                                                let mut w17_ = wview(wt_, 0);
+
+                                                                dlar1v_tgk_v(
                                                                     rep,
                                                                     in_,
                                                                     1,
@@ -6687,31 +6433,7 @@ pub fn dlarrv_tgk(
                                                                     &mut w15_,
                                                                     &mut w17_,
                                                                 )?;
-                                                                vput_(
-                                                                    z,
-                                                                    (ibegin - 1
-                                                                        + (ktot - 1)
-                                                                            * (z.get_shape()[0]
-                                                                                as i32)),
-                                                                    w12_n,
-                                                                    &w12_,
-                                                                    &w12_o,
-                                                                );
                                                                 iwork[(iindr + ktot)] = t13_;
-                                                                vput_(
-                                                                    isuppz,
-                                                                    (((2 * ktot) - 1) - 1),
-                                                                    w15_n,
-                                                                    &w15_,
-                                                                    &w15_o,
-                                                                );
-                                                                vput_(
-                                                                    work,
-                                                                    (indwrk - 1),
-                                                                    w17_n,
-                                                                    &w17_,
-                                                                    &w17_o,
-                                                                );
                                                             }
                                                             tmp = (one / ztz);
                                                             nrminv = (tmp).sqrt();
@@ -7007,88 +6729,32 @@ pub fn dlarrv_tgk(
                                                 lambda2 = work[k2];
                                                 if !(done1) {
                                                     {
-                                                        let w2_ = vwin(
-                                                            d,
-                                                            (ibegin - 1),
-                                                            i32::min(
-                                                                d.len() as i32 - (ibegin - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w4_ = vwin(
-                                                            l,
-                                                            (ibegin - 1),
-                                                            i32::min(
-                                                                l.len() as i32 - (ibegin - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w6_ = vwin(
-                                                            work,
-                                                            ((indld + 1) - 1),
-                                                            i32::min(
-                                                                work.len() as i32
-                                                                    - ((indld + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w8_ = vwin(
-                                                            work,
-                                                            ((indlld + 1) - 1),
-                                                            i32::min(
-                                                                work.len() as i32
-                                                                    - ((indlld + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w10_ = vwin(
-                                                            gersch,
-                                                            (((2 * oldien) + 1) - 1),
-                                                            i32::min(
-                                                                gersch.len() as i32
-                                                                    - (((2 * oldien) + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w12_n = (i32::min(
-                                                            z.len() as i32
-                                                                - (ibegin - 1
-                                                                    + (ktot - 1)
-                                                                        * (z.get_shape()[0]
-                                                                            as i32)),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w12_ = vwin(
-                                                            z,
-                                                            (ibegin - 1
-                                                                + (ktot - 1)
-                                                                    * (z.get_shape()[0] as i32)),
-                                                            w12_n,
-                                                        );
-                                                        let w12_o = w12_.clone();
                                                         let mut t13_ = iwork[(iindr + ktot)];
-                                                        let w15_n = (i32::min(
-                                                            isuppz.len() as i32
-                                                                - (((2 * ktot) - 1) - 1),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w15_ = vwin(
-                                                            isuppz,
-                                                            (((2 * ktot) - 1) - 1),
-                                                            w15_n,
-                                                        );
-                                                        let w15_o = w15_.clone();
-                                                        let w17_n = (i32::min(
-                                                            work.len() as i32 - (indwrk - 1),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w17_ =
-                                                            vwin(work, (indwrk - 1), w17_n);
-                                                        let w17_o = w17_.clone();
-                                                        dlar1v_tgk(
+                                                        let ow2_ = (ibegin - 1);
+                                                        let ow4_ = (ibegin - 1);
+                                                        let ow6_ = ((indld + 1) - 1);
+                                                        let ow8_ = ((indlld + 1) - 1);
+                                                        let ow10_ = (((2 * oldien) + 1) - 1);
+                                                        let ow12_ = (ibegin - 1
+                                                            + (ktot - 1)
+                                                                * (z.get_shape()[0] as i32));
+                                                        let ow15_ = (((2 * ktot) - 1) - 1);
+                                                        let ow17_ = (indwrk - 1);
+                                                        let (wh_, wt_) = work
+                                                            .get_data_mut()
+                                                            .split_at_mut(ow17_ as usize);
+                                                        let w2_ = rview(d.get_data(), ow2_);
+                                                        let w4_ = rview(l.get_data(), ow4_);
+                                                        let w6_ = rview(&*wh_, ow6_);
+                                                        let w8_ = rview(&*wh_, ow8_);
+                                                        let w10_ = rview(gersch.get_data(), ow10_);
+                                                        let mut w12_ =
+                                                            wview(z.get_data_mut(), ow12_);
+                                                        let mut w15_ =
+                                                            wview(isuppz.get_data_mut(), ow15_);
+                                                        let mut w17_ = wview(wt_, 0);
+
+                                                        dlar1v_tgk_v(
                                                             rep,
                                                             in_,
                                                             1,
@@ -7107,120 +6773,37 @@ pub fn dlarrv_tgk(
                                                             &mut w15_,
                                                             &mut w17_,
                                                         )?;
-                                                        vput_(
-                                                            z,
-                                                            (ibegin - 1
-                                                                + (ktot - 1)
-                                                                    * (z.get_shape()[0] as i32)),
-                                                            w12_n,
-                                                            &w12_,
-                                                            &w12_o,
-                                                        );
                                                         iwork[(iindr + ktot)] = t13_;
-                                                        vput_(
-                                                            isuppz,
-                                                            (((2 * ktot) - 1) - 1),
-                                                            w15_n,
-                                                            &w15_,
-                                                            &w15_o,
-                                                        );
-                                                        vput_(
-                                                            work,
-                                                            (indwrk - 1),
-                                                            w17_n,
-                                                            &w17_,
-                                                            &w17_o,
-                                                        );
                                                     }
                                                 }
                                                 if !(done2) {
                                                     {
-                                                        let w2_ = vwin(
-                                                            d,
-                                                            (ibegin - 1),
-                                                            i32::min(
-                                                                d.len() as i32 - (ibegin - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w4_ = vwin(
-                                                            l,
-                                                            (ibegin - 1),
-                                                            i32::min(
-                                                                l.len() as i32 - (ibegin - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w6_ = vwin(
-                                                            work,
-                                                            ((indld + 1) - 1),
-                                                            i32::min(
-                                                                work.len() as i32
-                                                                    - ((indld + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w8_ = vwin(
-                                                            work,
-                                                            ((indlld + 1) - 1),
-                                                            i32::min(
-                                                                work.len() as i32
-                                                                    - ((indlld + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w10_ = vwin(
-                                                            gersch,
-                                                            (((2 * oldien) + 1) - 1),
-                                                            i32::min(
-                                                                gersch.len() as i32
-                                                                    - (((2 * oldien) + 1) - 1),
-                                                                cap_,
-                                                            ),
-                                                        );
-                                                        let w12_n = (i32::min(
-                                                            z.len() as i32
-                                                                - (ibegin - 1
-                                                                    + (ktot2 - 1)
-                                                                        * (z.get_shape()[0]
-                                                                            as i32)),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w12_ = vwin(
-                                                            z,
-                                                            (ibegin - 1
-                                                                + (ktot2 - 1)
-                                                                    * (z.get_shape()[0] as i32)),
-                                                            w12_n,
-                                                        );
-                                                        let w12_o = w12_.clone();
                                                         let mut t13_ = iwork[(iindr + ktot2)];
-                                                        let w15_n = (i32::min(
-                                                            isuppz.len() as i32
-                                                                - (((2 * ktot2) - 1) - 1),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w15_ = vwin(
-                                                            isuppz,
-                                                            (((2 * ktot2) - 1) - 1),
-                                                            w15_n,
-                                                        );
-                                                        let w15_o = w15_.clone();
-                                                        let w17_n = (i32::min(
-                                                            work.len() as i32
-                                                                - ((indwrk + (4 * in_)) - 1),
-                                                            cap_,
-                                                        ))
-                                                        .max(1);
-                                                        let mut w17_ = vwin(
-                                                            work,
-                                                            ((indwrk + (4 * in_)) - 1),
-                                                            w17_n,
-                                                        );
-                                                        let w17_o = w17_.clone();
-                                                        dlar1v_tgk(
+                                                        let ow2_ = (ibegin - 1);
+                                                        let ow4_ = (ibegin - 1);
+                                                        let ow6_ = ((indld + 1) - 1);
+                                                        let ow8_ = ((indlld + 1) - 1);
+                                                        let ow10_ = (((2 * oldien) + 1) - 1);
+                                                        let ow12_ = (ibegin - 1
+                                                            + (ktot2 - 1)
+                                                                * (z.get_shape()[0] as i32));
+                                                        let ow15_ = (((2 * ktot2) - 1) - 1);
+                                                        let ow17_ = ((indwrk + (4 * in_)) - 1);
+                                                        let (wh_, wt_) = work
+                                                            .get_data_mut()
+                                                            .split_at_mut(ow17_ as usize);
+                                                        let w2_ = rview(d.get_data(), ow2_);
+                                                        let w4_ = rview(l.get_data(), ow4_);
+                                                        let w6_ = rview(&*wh_, ow6_);
+                                                        let w8_ = rview(&*wh_, ow8_);
+                                                        let w10_ = rview(gersch.get_data(), ow10_);
+                                                        let mut w12_ =
+                                                            wview(z.get_data_mut(), ow12_);
+                                                        let mut w15_ =
+                                                            wview(isuppz.get_data_mut(), ow15_);
+                                                        let mut w17_ = wview(wt_, 0);
+
+                                                        dlar1v_tgk_v(
                                                             rep,
                                                             in_,
                                                             1,
@@ -7239,30 +6822,7 @@ pub fn dlarrv_tgk(
                                                             &mut w15_,
                                                             &mut w17_,
                                                         )?;
-                                                        vput_(
-                                                            z,
-                                                            (ibegin - 1
-                                                                + (ktot2 - 1)
-                                                                    * (z.get_shape()[0] as i32)),
-                                                            w12_n,
-                                                            &w12_,
-                                                            &w12_o,
-                                                        );
                                                         iwork[(iindr + ktot2)] = t13_;
-                                                        vput_(
-                                                            isuppz,
-                                                            (((2 * ktot2) - 1) - 1),
-                                                            w15_n,
-                                                            &w15_,
-                                                            &w15_o,
-                                                        );
-                                                        vput_(
-                                                            work,
-                                                            ((indwrk + (4 * in_)) - 1),
-                                                            w17_n,
-                                                            &w17_,
-                                                            &w17_o,
-                                                        );
                                                     }
                                                 }
                                                 if !(done1) {
@@ -7408,81 +6968,30 @@ pub fn dlarrv_tgk(
                                             'l143: loop {
                                                 lambda = work[k];
                                                 {
-                                                    let w2_ = vwin(
-                                                        d,
-                                                        (ibegin - 1),
-                                                        i32::min(
-                                                            d.len() as i32 - (ibegin - 1),
-                                                            cap_,
-                                                        ),
-                                                    );
-                                                    let w4_ = vwin(
-                                                        l,
-                                                        (ibegin - 1),
-                                                        i32::min(
-                                                            l.len() as i32 - (ibegin - 1),
-                                                            cap_,
-                                                        ),
-                                                    );
-                                                    let w6_ = vwin(
-                                                        work,
-                                                        ((indld + 1) - 1),
-                                                        i32::min(
-                                                            work.len() as i32 - ((indld + 1) - 1),
-                                                            cap_,
-                                                        ),
-                                                    );
-                                                    let w8_ = vwin(
-                                                        work,
-                                                        ((indlld + 1) - 1),
-                                                        i32::min(
-                                                            work.len() as i32 - ((indlld + 1) - 1),
-                                                            cap_,
-                                                        ),
-                                                    );
-                                                    let w10_ = vwin(
-                                                        gersch,
-                                                        (((2 * oldien) + 1) - 1),
-                                                        i32::min(
-                                                            gersch.len() as i32
-                                                                - (((2 * oldien) + 1) - 1),
-                                                            cap_,
-                                                        ),
-                                                    );
-                                                    let w12_n = (i32::min(
-                                                        z.len() as i32
-                                                            - (ibegin - 1
-                                                                + (ktot - 1)
-                                                                    * (z.get_shape()[0] as i32)),
-                                                        cap_,
-                                                    ))
-                                                    .max(1);
-                                                    let mut w12_ = vwin(
-                                                        z,
-                                                        (ibegin - 1
-                                                            + (ktot - 1)
-                                                                * (z.get_shape()[0] as i32)),
-                                                        w12_n,
-                                                    );
-                                                    let w12_o = w12_.clone();
                                                     let mut t13_ = iwork[(iindr + ktot)];
-                                                    let w15_n = (i32::min(
-                                                        isuppz.len() as i32
-                                                            - (((2 * ktot) - 1) - 1),
-                                                        cap_,
-                                                    ))
-                                                    .max(1);
+                                                    let ow2_ = (ibegin - 1);
+                                                    let ow4_ = (ibegin - 1);
+                                                    let ow6_ = ((indld + 1) - 1);
+                                                    let ow8_ = ((indlld + 1) - 1);
+                                                    let ow10_ = (((2 * oldien) + 1) - 1);
+                                                    let ow12_ = (ibegin - 1
+                                                        + (ktot - 1) * (z.get_shape()[0] as i32));
+                                                    let ow15_ = (((2 * ktot) - 1) - 1);
+                                                    let ow17_ = (indwrk - 1);
+                                                    let (wh_, wt_) = work
+                                                        .get_data_mut()
+                                                        .split_at_mut(ow17_ as usize);
+                                                    let w2_ = rview(d.get_data(), ow2_);
+                                                    let w4_ = rview(l.get_data(), ow4_);
+                                                    let w6_ = rview(&*wh_, ow6_);
+                                                    let w8_ = rview(&*wh_, ow8_);
+                                                    let w10_ = rview(gersch.get_data(), ow10_);
+                                                    let mut w12_ = wview(z.get_data_mut(), ow12_);
                                                     let mut w15_ =
-                                                        vwin(isuppz, (((2 * ktot) - 1) - 1), w15_n);
-                                                    let w15_o = w15_.clone();
-                                                    let w17_n = (i32::min(
-                                                        work.len() as i32 - (indwrk - 1),
-                                                        cap_,
-                                                    ))
-                                                    .max(1);
-                                                    let mut w17_ = vwin(work, (indwrk - 1), w17_n);
-                                                    let w17_o = w17_.clone();
-                                                    dlar1v_tgk(
+                                                        wview(isuppz.get_data_mut(), ow15_);
+                                                    let mut w17_ = wview(wt_, 0);
+
+                                                    dlar1v_tgk_v(
                                                         rep,
                                                         in_,
                                                         1,
@@ -7501,24 +7010,7 @@ pub fn dlarrv_tgk(
                                                         &mut w15_,
                                                         &mut w17_,
                                                     )?;
-                                                    vput_(
-                                                        z,
-                                                        (ibegin - 1
-                                                            + (ktot - 1)
-                                                                * (z.get_shape()[0] as i32)),
-                                                        w12_n,
-                                                        &w12_,
-                                                        &w12_o,
-                                                    );
                                                     iwork[(iindr + ktot)] = t13_;
-                                                    vput_(
-                                                        isuppz,
-                                                        (((2 * ktot) - 1) - 1),
-                                                        w15_n,
-                                                        &w15_,
-                                                        &w15_o,
-                                                    );
-                                                    vput_(work, (indwrk - 1), w17_n, &w17_, &w17_o);
                                                 }
                                                 tmp = (one / ztz);
                                                 nrminv = (tmp).sqrt();
@@ -8549,6 +8041,7 @@ pub fn sbdsvdmr3_work(
     mut work: &mut Fa<f32>,
     mut iwork: &mut Fa<i32>,
 ) -> Result<(i32, i32)> {
+    let cap_: i32 = 40 * (n).max(0) + 64;
     type R = f32;
     type T = f32;
     let (zero, one) = (R::zero(), R::one());
@@ -8744,13 +8237,13 @@ pub fn sbdsvdmr3_work(
         bnrm = (bnrm * scl);
     }
     {
-        let w2_n = (work.len() as i32 - (indtgk - 1)).max(1);
+        let w2_n = (i32::min(work.len() as i32 - (indtgk - 1), cap_)).max(1);
         let mut w2_ = vwin(work, (indtgk - 1), w2_n);
         let w2_o = w2_.clone();
-        let w4_n = (work.len() as i32 - (inde2 - 1)).max(1);
+        let w4_n = (i32::min(work.len() as i32 - (inde2 - 1), cap_)).max(1);
         let mut w4_ = vwin(work, (inde2 - 1), w4_n);
         let w4_o = w4_.clone();
-        let w6_n = (work.len() as i32 - (indgsc - 1)).max(1);
+        let w6_n = (i32::min(work.len() as i32 - (indgsc - 1), cap_)).max(1);
         let mut w6_ = vwin(work, (indgsc - 1), w6_n);
         let w6_o = w6_.clone();
         sbdtgk(uplo, n, d, e, &mut w2_, &mut w4_, &mut w6_)?;
@@ -8814,7 +8307,7 @@ pub fn sbdsvdmr3_work(
                     let w4_n = (kb).max(1);
                     let mut w4_ = vwin(work, (iebl - 1), i32::min(w4_n, i32::max(1, (kb))));
                     let w4_o = w4_.clone();
-                    let w6_n = (work.len() as i32 - (iq - 1)).max(1);
+                    let w6_n = (i32::min(work.len() as i32 - (iq - 1), cap_)).max(1);
                     let mut w6_ = vwin(work, (iq - 1), i32::min(w6_n, i32::max(1, 4 * (kb))));
                     let w6_o = w6_.clone();
                     let r_ = slasq1(kb, &mut w2_, &mut w4_, &mut w6_)?;
@@ -8859,7 +8352,7 @@ pub fn sbdsvdmr3_work(
                     let w4_n = (kb + 1).max(1);
                     let mut w4_ = vwin(work, (iebl - 1), i32::min(w4_n, i32::max(1, (kb + 1))));
                     let w4_o = w4_.clone();
-                    let w6_n = (work.len() as i32 - (iq - 1)).max(1);
+                    let w6_n = (i32::min(work.len() as i32 - (iq - 1), cap_)).max(1);
                     let mut w6_ = vwin(work, (iq - 1), i32::min(w6_n, i32::max(1, 4 * (kb + 1))));
                     let w6_o = w6_.clone();
                     let r_ = slasq1((kb + 1), &mut w2_, &mut w4_, &mut w6_)?;
@@ -9034,30 +8527,49 @@ pub fn sbdsvdmr3_work(
     if (mpos > 0) {
         tol = fmax((fr((2 * n)) * eps), zero);
         {
-            let w2_n = (work.len() as i32 - (indtgk - 1)).max(1);
+            let w2_n = (i32::min(work.len() as i32 - (indtgk - 1), cap_)).max(1);
             let mut w2_ = vwin(work, (indtgk - 1), w2_n);
             let w2_o = w2_.clone();
-            let w4_n = (work.len() as i32 - (inde2 - 1)).max(1);
+            let w4_n = (i32::min(work.len() as i32 - (inde2 - 1), cap_)).max(1);
             let mut w4_ = vwin(work, (inde2 - 1), w4_n);
             let w4_o = w4_.clone();
-            let w6_ = vwin(iwork, (indisp - 1), iwork.len() as i32 - (indisp - 1));
-            let w8_ = vwin(iwork, (indbl - 1), iwork.len() as i32 - (indbl - 1));
-            let w10_ = vwin(iwork, (indixw - 1), iwork.len() as i32 - (indixw - 1));
-            let w12_ = vwin(work, (indgsc - 1), work.len() as i32 - (indgsc - 1));
+            let w6_ = vwin(
+                iwork,
+                (indisp - 1),
+                i32::min(iwork.len() as i32 - (indisp - 1), cap_),
+            );
+            let w8_ = vwin(
+                iwork,
+                (indbl - 1),
+                i32::min(iwork.len() as i32 - (indbl - 1), cap_),
+            );
+            let w10_ = vwin(
+                iwork,
+                (indixw - 1),
+                i32::min(iwork.len() as i32 - (indixw - 1), cap_),
+            );
+            let w12_ = vwin(
+                work,
+                (indgsc - 1),
+                i32::min(work.len() as i32 - (indgsc - 1), cap_),
+            );
             let (w14_ld, w14_c) = (
                 (2 * n).max(1),
-                (((work.len() as i32 - (indwk - 1)).max(1) + (2 * n).max(1) - 1) / (2 * n).max(1))
-                    .max(1),
+                ((((work.len() as i32 - (indwk - 1)).max(1) + (2 * n).max(1) - 1)
+                    / (2 * n).max(1))
+                .max(1))
+                .min(n + 1),
             );
             let mut w14_ = mwin(work, (indwk - 1), w14_ld, w14_c);
             let w14_o = w14_.clone();
-            let w16_n = (iwork.len() as i32 - (indisup - 1)).max(1);
+            let w16_n = (i32::min(iwork.len() as i32 - (indisup - 1), cap_)).max(1);
             let mut w16_ = vwin(iwork, (indisup - 1), w16_n);
             let w16_o = w16_.clone();
-            let w18_n = (work.len() as i32 - ((indwk + ((2 * n) * mpos)) - 1)).max(1);
+            let w18_n =
+                (i32::min(work.len() as i32 - ((indwk + ((2 * n) * mpos)) - 1), cap_)).max(1);
             let mut w18_ = vwin(work, ((indwk + ((2 * n) * mpos)) - 1), w18_n);
             let w18_o = w18_.clone();
-            let w20_n = (iwork.len() as i32 - (indiwk - 1)).max(1);
+            let w20_n = (i32::min(iwork.len() as i32 - (indiwk - 1), cap_)).max(1);
             let mut w20_ = vwin(iwork, (indiwk - 1), w20_n);
             let w20_o = w20_.clone();
             let t_ = slarrv_tgk(
@@ -9807,6 +9319,7 @@ pub fn dbdsvdmr3_work(
     mut work: &mut Fa<f64>,
     mut iwork: &mut Fa<i32>,
 ) -> Result<(i32, i32)> {
+    let cap_: i32 = 40 * (n).max(0) + 64;
     type R = f64;
     type T = f64;
     let (zero, one) = (R::zero(), R::one());
@@ -9999,13 +9512,13 @@ pub fn dbdsvdmr3_work(
         bnrm = (bnrm * scl);
     }
     {
-        let w2_n = (work.len() as i32 - (indtgk - 1)).max(1);
+        let w2_n = (i32::min(work.len() as i32 - (indtgk - 1), cap_)).max(1);
         let mut w2_ = vwin(work, (indtgk - 1), w2_n);
         let w2_o = w2_.clone();
-        let w4_n = (work.len() as i32 - (inde2 - 1)).max(1);
+        let w4_n = (i32::min(work.len() as i32 - (inde2 - 1), cap_)).max(1);
         let mut w4_ = vwin(work, (inde2 - 1), w4_n);
         let w4_o = w4_.clone();
-        let w6_n = (work.len() as i32 - (indgsc - 1)).max(1);
+        let w6_n = (i32::min(work.len() as i32 - (indgsc - 1), cap_)).max(1);
         let mut w6_ = vwin(work, (indgsc - 1), w6_n);
         let w6_o = w6_.clone();
         dbdtgk(uplo, n, d, e, &mut w2_, &mut w4_, &mut w6_)?;
@@ -10069,7 +9582,7 @@ pub fn dbdsvdmr3_work(
                     let w4_n = (kb).max(1);
                     let mut w4_ = vwin(work, (iebl - 1), i32::min(w4_n, i32::max(1, (kb))));
                     let w4_o = w4_.clone();
-                    let w6_n = (work.len() as i32 - (iq - 1)).max(1);
+                    let w6_n = (i32::min(work.len() as i32 - (iq - 1), cap_)).max(1);
                     let mut w6_ = vwin(work, (iq - 1), i32::min(w6_n, i32::max(1, 4 * (kb))));
                     let w6_o = w6_.clone();
                     let r_ = dlasq1(kb, &mut w2_, &mut w4_, &mut w6_)?;
@@ -10114,7 +9627,7 @@ pub fn dbdsvdmr3_work(
                     let w4_n = (kb + 1).max(1);
                     let mut w4_ = vwin(work, (iebl - 1), i32::min(w4_n, i32::max(1, (kb + 1))));
                     let w4_o = w4_.clone();
-                    let w6_n = (work.len() as i32 - (iq - 1)).max(1);
+                    let w6_n = (i32::min(work.len() as i32 - (iq - 1), cap_)).max(1);
                     let mut w6_ = vwin(work, (iq - 1), i32::min(w6_n, i32::max(1, 4 * (kb + 1))));
                     let w6_o = w6_.clone();
                     let r_ = dlasq1((kb + 1), &mut w2_, &mut w4_, &mut w6_)?;
@@ -10286,30 +9799,49 @@ pub fn dbdsvdmr3_work(
     if (mpos > 0) {
         tol = fmax((fr((2 * n)) * eps), zero);
         {
-            let w2_n = (work.len() as i32 - (indtgk - 1)).max(1);
+            let w2_n = (i32::min(work.len() as i32 - (indtgk - 1), cap_)).max(1);
             let mut w2_ = vwin(work, (indtgk - 1), w2_n);
             let w2_o = w2_.clone();
-            let w4_n = (work.len() as i32 - (inde2 - 1)).max(1);
+            let w4_n = (i32::min(work.len() as i32 - (inde2 - 1), cap_)).max(1);
             let mut w4_ = vwin(work, (inde2 - 1), w4_n);
             let w4_o = w4_.clone();
-            let w6_ = vwin(iwork, (indisp - 1), iwork.len() as i32 - (indisp - 1));
-            let w8_ = vwin(iwork, (indbl - 1), iwork.len() as i32 - (indbl - 1));
-            let w10_ = vwin(iwork, (indixw - 1), iwork.len() as i32 - (indixw - 1));
-            let w12_ = vwin(work, (indgsc - 1), work.len() as i32 - (indgsc - 1));
+            let w6_ = vwin(
+                iwork,
+                (indisp - 1),
+                i32::min(iwork.len() as i32 - (indisp - 1), cap_),
+            );
+            let w8_ = vwin(
+                iwork,
+                (indbl - 1),
+                i32::min(iwork.len() as i32 - (indbl - 1), cap_),
+            );
+            let w10_ = vwin(
+                iwork,
+                (indixw - 1),
+                i32::min(iwork.len() as i32 - (indixw - 1), cap_),
+            );
+            let w12_ = vwin(
+                work,
+                (indgsc - 1),
+                i32::min(work.len() as i32 - (indgsc - 1), cap_),
+            );
             let (w14_ld, w14_c) = (
                 (2 * n).max(1),
-                (((work.len() as i32 - (indwk - 1)).max(1) + (2 * n).max(1) - 1) / (2 * n).max(1))
-                    .max(1),
+                ((((work.len() as i32 - (indwk - 1)).max(1) + (2 * n).max(1) - 1)
+                    / (2 * n).max(1))
+                .max(1))
+                .min(n + 1),
             );
             let mut w14_ = mwin(work, (indwk - 1), w14_ld, w14_c);
             let w14_o = w14_.clone();
-            let w16_n = (iwork.len() as i32 - (indisup - 1)).max(1);
+            let w16_n = (i32::min(iwork.len() as i32 - (indisup - 1), cap_)).max(1);
             let mut w16_ = vwin(iwork, (indisup - 1), w16_n);
             let w16_o = w16_.clone();
-            let w18_n = (work.len() as i32 - ((indwk + ((2 * n) * mpos)) - 1)).max(1);
+            let w18_n =
+                (i32::min(work.len() as i32 - ((indwk + ((2 * n) * mpos)) - 1), cap_)).max(1);
             let mut w18_ = vwin(work, ((indwk + ((2 * n) * mpos)) - 1), w18_n);
             let w18_o = w18_.clone();
-            let w20_n = (iwork.len() as i32 - (indiwk - 1)).max(1);
+            let w20_n = (i32::min(iwork.len() as i32 - (indiwk - 1), cap_)).max(1);
             let mut w20_ = vwin(iwork, (indiwk - 1), w20_n);
             let w20_o = w20_.clone();
             let t_ = dlarrv_tgk(
@@ -10715,7 +10247,8 @@ pub fn sbdsvdmr3_work_size(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (iufull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w8_ = mwin(work, (iufull - 1), w8_ld, w8_c);
             let w8_o = w8_.clone();
@@ -10723,7 +10256,8 @@ pub fn sbdsvdmr3_work_size(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (ivtfull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w10_ = mwin(work, (ivtfull - 1), w10_ld, w10_c);
             let w10_o = w10_.clone();
@@ -10868,7 +10402,8 @@ pub fn sbdsvdmr3_work_size(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (iufull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w6_ = mwin(work, (iufull - 1), w6_ld, w6_c);
             let w6_o = w6_.clone();
@@ -10876,7 +10411,8 @@ pub fn sbdsvdmr3_work_size(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (ivtfull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w8_ = mwin(work, (ivtfull - 1), w8_ld, w8_c);
             let w8_o = w8_.clone();
@@ -11411,20 +10947,24 @@ pub fn sbdsvdmr3(
             let w6_o = w6_.clone();
             let (w8_ld, w8_c) = (
                 (n).max(1),
-                (((work.len() as i32 - (iufull - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+                (((work.len() as i32 - (iufull - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
+                    .max(1)
+                    .min(n + 1),
             );
             let mut w8_ = mwin(work, (iufull - 1), w8_ld, w8_c);
             let w8_o = w8_.clone();
             let (w10_ld, w10_c) = (
                 (n).max(1),
-                (((work.len() as i32 - (ivtfull - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+                (((work.len() as i32 - (ivtfull - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
+                    .max(1)
+                    .min(n + 1),
             );
             let mut w10_ = mwin(work, (ivtfull - 1), w10_ld, w10_c);
             let w10_o = w10_.clone();
-            let w12_n = (iwkeng).max(1);
+            let w12_n = (i32::min(iwkeng, (2 * n) * (n + 1) + 40 * n + 64)).max(1);
             let mut w12_ = vwin(work, (iwrk - 1), w12_n);
             let w12_o = w12_.clone();
-            let w14_n = (iiweng).max(1);
+            let w14_n = (i32::min(iiweng, 40 * n + 64)).max(1);
             let mut w14_ = vwin(iwork, 0, w14_n);
             let w14_o = w14_.clone();
             let t_ = sbdsvdmr3_work(
@@ -11466,7 +11006,8 @@ pub fn sbdsvdmr3(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (iufull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w8_ = mwin(work, (iufull - 1), w8_ld, w8_c);
             let w8_o = w8_.clone();
@@ -11474,14 +11015,15 @@ pub fn sbdsvdmr3(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (ivtfull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w10_ = mwin(work, (ivtfull - 1), w10_ld, w10_c);
             let w10_o = w10_.clone();
-            let w12_n = (iwkeng).max(1);
+            let w12_n = (i32::min(iwkeng, (2 * n) * (n + 1) + 40 * n + 64)).max(1);
             let mut w12_ = vwin(work, (iwrk - 1), w12_n);
             let w12_o = w12_.clone();
-            let w14_n = (iiweng).max(1);
+            let w14_n = (i32::min(iiweng, 40 * n + 64)).max(1);
             let mut w14_ = vwin(iwork, 0, w14_n);
             let w14_o = w14_.clone();
             let t_ = sbdsvdmr3_work(
@@ -11619,7 +11161,8 @@ pub fn sbdsvdmr3(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (iufull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w6_ = mwin(work, (iufull - 1), w6_ld, w6_c);
             let w6_o = w6_.clone();
@@ -11627,7 +11170,8 @@ pub fn sbdsvdmr3(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (ivtfull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w8_ = mwin(work, (ivtfull - 1), w8_ld, w8_c);
             let w8_o = w8_.clone();
@@ -12220,7 +11764,8 @@ pub fn dbdsvdmr3_work_size(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (iufull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w8_ = mwin(work, (iufull - 1), w8_ld, w8_c);
             let w8_o = w8_.clone();
@@ -12228,7 +11773,8 @@ pub fn dbdsvdmr3_work_size(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (ivtfull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w10_ = mwin(work, (ivtfull - 1), w10_ld, w10_c);
             let w10_o = w10_.clone();
@@ -12373,7 +11919,8 @@ pub fn dbdsvdmr3_work_size(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (iufull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w6_ = mwin(work, (iufull - 1), w6_ld, w6_c);
             let w6_o = w6_.clone();
@@ -12381,7 +11928,8 @@ pub fn dbdsvdmr3_work_size(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (ivtfull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w8_ = mwin(work, (ivtfull - 1), w8_ld, w8_c);
             let w8_o = w8_.clone();
@@ -12913,20 +12461,24 @@ pub fn dbdsvdmr3(
             let w6_o = w6_.clone();
             let (w8_ld, w8_c) = (
                 (n).max(1),
-                (((work.len() as i32 - (iufull - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+                (((work.len() as i32 - (iufull - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
+                    .max(1)
+                    .min(n + 1),
             );
             let mut w8_ = mwin(work, (iufull - 1), w8_ld, w8_c);
             let w8_o = w8_.clone();
             let (w10_ld, w10_c) = (
                 (n).max(1),
-                (((work.len() as i32 - (ivtfull - 1)).max(1) + (n).max(1) - 1) / (n).max(1)).max(1),
+                (((work.len() as i32 - (ivtfull - 1)).max(1) + (n).max(1) - 1) / (n).max(1))
+                    .max(1)
+                    .min(n + 1),
             );
             let mut w10_ = mwin(work, (ivtfull - 1), w10_ld, w10_c);
             let w10_o = w10_.clone();
-            let w12_n = (iwkeng).max(1);
+            let w12_n = (i32::min(iwkeng, (2 * n) * (n + 1) + 40 * n + 64)).max(1);
             let mut w12_ = vwin(work, (iwrk - 1), w12_n);
             let w12_o = w12_.clone();
-            let w14_n = (iiweng).max(1);
+            let w14_n = (i32::min(iiweng, 40 * n + 64)).max(1);
             let mut w14_ = vwin(iwork, 0, w14_n);
             let w14_o = w14_.clone();
             let t_ = dbdsvdmr3_work(
@@ -12968,7 +12520,8 @@ pub fn dbdsvdmr3(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (iufull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w8_ = mwin(work, (iufull - 1), w8_ld, w8_c);
             let w8_o = w8_.clone();
@@ -12976,14 +12529,15 @@ pub fn dbdsvdmr3(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (ivtfull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w10_ = mwin(work, (ivtfull - 1), w10_ld, w10_c);
             let w10_o = w10_.clone();
-            let w12_n = (iwkeng).max(1);
+            let w12_n = (i32::min(iwkeng, (2 * n) * (n + 1) + 40 * n + 64)).max(1);
             let mut w12_ = vwin(work, (iwrk - 1), w12_n);
             let w12_o = w12_.clone();
-            let w14_n = (iiweng).max(1);
+            let w14_n = (i32::min(iiweng, 40 * n + 64)).max(1);
             let mut w14_ = vwin(iwork, 0, w14_n);
             let w14_o = w14_.clone();
             let t_ = dbdsvdmr3_work(
@@ -13121,7 +12675,8 @@ pub fn dbdsvdmr3(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (iufull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w6_ = mwin(work, (iufull - 1), w6_ld, w6_c);
             let w6_o = w6_.clone();
@@ -13129,7 +12684,8 @@ pub fn dbdsvdmr3(
                 (imax(1, n)).max(1),
                 (((work.len() as i32 - (ivtfull - 1)).max(1) + (imax(1, n)).max(1) - 1)
                     / (imax(1, n)).max(1))
-                .max(1),
+                .max(1)
+                .min(n + 1),
             );
             let mut w8_ = mwin(work, (ivtfull - 1), w8_ld, w8_c);
             let w8_o = w8_.clone();

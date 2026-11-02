@@ -186,6 +186,21 @@ pub(crate) fn orm_query(
     nw * nb + 65 * nb
 }
 
+/// The tail of `d` from the 0-based flat offset `off` as a one-column view (no copy), for callees
+/// that would otherwise get a [`vwin`] window.
+pub(crate) fn rview<X: Number>(d: &[X], off: i32) -> MatRef<'_, X> {
+    let t = &d[(off.max(0) as usize).min(d.len())..];
+    MatRef::new(t, t.len().max(1), t.len(), 1)
+}
+
+/// [`rview`] for a callee that writes: the changes land in `d`.
+pub(crate) fn wview<X: Number>(d: &mut [X], off: i32) -> MatMut<'_, X> {
+    let at = (off.max(0) as usize).min(d.len());
+    let t = &mut d[at..];
+    let n = t.len();
+    MatMut::new(t, n.max(1), n, 1)
+}
+
 /// Two disjoint tails of one slice, starting at `o1` and `o2`: each runs up to the start of the
 /// other (the last to the end), so callers that need two blocks of one array at once can hold
 /// both mutably. `o1` and `o2` must differ.

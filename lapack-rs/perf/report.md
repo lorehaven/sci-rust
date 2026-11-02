@@ -9,8 +9,8 @@
 |---|---:|
 | faster | 472 |
 | within 5% | 296 |
-| 1.05-2x | 1359 |
-| 2-4x | 156 |
+| 1.05-2x | 1364 |
+| 2-4x | 151 |
 | 4-10x | 1 |
 | >10x | 0 |
 
@@ -34,8 +34,8 @@
 | LAPACK SPD tridiagonal (pt) | 30 | 1.45x | 1.44x | 0.85x | 2.03x |
 | LAPACK SPD/HPD (po) | 52 | 1.25x | 1.30x | 0.50x | 2.91x |
 | LAPACK auxiliary | 730 | 1.09x | 1.12x | 0.07x | 5.14x |
-| LAPACK bidiagonal (bd) | 14 | 1.63x | 1.33x | 0.89x | 3.69x |
-| LAPACK general (ge) | 248 | 1.33x | 1.28x | 0.48x | 3.56x |
+| LAPACK bidiagonal (bd) | 14 | 1.36x | 1.26x | 0.89x | 2.15x |
+| LAPACK general (ge) | 248 | 1.32x | 1.27x | 0.48x | 3.56x |
 | LAPACK general band (gb) | 48 | 1.52x | 1.48x | 1.04x | 2.81x |
 | LAPACK general tridiagonal (gt) | 28 | 1.14x | 1.11x | 0.80x | 1.95x |
 | LAPACK generalized (gg) | 64 | 1.49x | 1.41x | 0.87x | 3.04x |
@@ -58,7 +58,6 @@
 | routine | n | Fortran | Rust | ratio |
 |---|---:|---:|---:|---:|
 | zlaqz2 | 128 | 32.96 µs | 169.38 µs | 5.14x |
-| dbdsvdmr3 | 128 | 1.60 ms | 5.90 ms | 3.69x |
 | clapmr | 128 | 97 ns | 354 ns | 3.66x |
 | slapmt | 128 | 95 ns | 342 ns | 3.60x |
 | dlaqz3 | 128 | 24.05 µs | 86.15 µs | 3.58x |
@@ -78,10 +77,11 @@
 | dlapmr | 128 | 114 ns | 354 ns | 3.11x |
 | zlapmr | 128 | 114 ns | 352 ns | 3.09x |
 | strevc | 64 | 30.95 µs | 95.14 µs | 3.07x |
-| sbdsvdmr3 | 128 | 1.10 ms | 3.34 ms | 3.05x |
 | dtrevc | 64 | 33.31 µs | 101.34 µs | 3.04x |
 | sggsvd3 | 64 | 574.63 µs | 1.74 ms | 3.04x |
 | sgelq | 128 | 112.72 µs | 340.12 µs | 3.02x |
+| slatmr | 128 | 49.52 µs | 148.37 µs | 3.00x |
+| dlapmt | 128 | 117 ns | 350 ns | 2.99x |
 
 ## Fastest relative to Fortran
 

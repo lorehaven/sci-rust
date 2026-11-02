@@ -361,6 +361,143 @@ pub fn sum_abs<T: El>(v: &[T]) -> f64 {
         .sum()
 }
 
+// ------------------------------------------------------- hardware counters
+
+/// Hardware performance counters for one batch of calls, read through `perf_event_open` (user space only,
+/// so `perf_event_paranoid <= 2` is enough). A diagnostic for the catalog (`LAPACK_COUNTERS=1`); none of it is
+/// part of the library.
+mod counters {
+    use std::os::raw::{c_int, c_long, c_ulong, c_void};
+
+    unsafe extern "C" {
+        fn syscall(num: c_long, ...) -> c_long;
+        fn ioctl(fd: c_int, req: c_ulong, ...) -> c_int;
+        fn read(fd: c_int, buf: *mut c_void, n: usize) -> isize;
+        fn close(fd: c_int) -> c_int;
+    }
+
+    const SYS_PERF_EVENT_OPEN: c_long = 298;
+    const IOC_ENABLE: c_ulong = 0x2400;
+    const IOC_DISABLE: c_ulong = 0x2401;
+    const IOC_RESET: c_ulong = 0x2403;
+    const FLAG_GROUP: c_ulong = 1;
+
+    /// (name, perf type, config)
+    const HW: u32 = 0;
+    const SW: u32 = 1;
+    const CACHE: u32 = 3;
+    /// The PMU holds only a few events at once, so they come in groups that are measured one after the other.
+    pub const GROUPS: &[&[(&str, u32, u64)]] = &[
+        &[
+            ("cycles", HW, 0),
+            ("instructions", HW, 1),
+            ("branch-misses", HW, 5),
+            ("L1D-read-miss", CACHE, 0x1_0000),
+            ("page-faults", SW, 2),
+        ],
+        &[
+            ("cycles2", HW, 0),
+            ("dTLB-read-miss", CACHE, 0x1_0003),
+            ("stall-frontend", HW, 7),
+            ("stall-backend", HW, 8),
+        ],
+    ];
+
+    pub struct Counters {
+        leader: c_int,
+        events: &'static [(&'static str, u32, u64)],
+        fds: Vec<(usize, c_int)>,
+    }
+
+    fn open(kind: u32, config: u64, group: c_int) -> c_int {
+        // struct perf_event_attr, VER5 (112 bytes)
+        let mut attr = [0u8; 112];
+        attr[0..4].copy_from_slice(&kind.to_ne_bytes());
+        attr[4..8].copy_from_slice(&112u32.to_ne_bytes());
+        attr[8..16].copy_from_slice(&config.to_ne_bytes());
+        // read_format: TOTAL_TIME_ENABLED | TOTAL_TIME_RUNNING | GROUP
+        attr[32..40].copy_from_slice(&((1u64 << 0) | (1 << 1) | (1 << 3)).to_ne_bytes());
+        // flags: disabled (bit 0) for the leader only, exclude_kernel (5), exclude_hv (6)
+        let flags: u64 = (if group < 0 { 1 } else { 0 }) | (1 << 5) | (1 << 6);
+        attr[40..48].copy_from_slice(&flags.to_ne_bytes());
+        // SAFETY: plain syscall with a valid attr buffer.
+        unsafe {
+            syscall(
+                SYS_PERF_EVENT_OPEN,
+                attr.as_ptr(),
+                0 as c_int,
+                -1 as c_int,
+                group,
+                0 as c_ulong,
+            ) as c_int
+        }
+    }
+
+    impl Counters {
+        /// The events that this CPU accepts, in one group.
+        pub fn new(group: usize) -> Option<Self> {
+            let events = GROUPS[group];
+            let mut leader = -1;
+            let mut fds = Vec::new();
+            for (i, &(_, kind, config)) in events.iter().enumerate() {
+                let fd = open(kind, config, leader);
+                if fd < 0 {
+                    continue;
+                }
+                if leader < 0 {
+                    leader = fd;
+                }
+                fds.push((i, fd));
+            }
+            (leader >= 0).then_some(Self {
+                leader,
+                events,
+                fds,
+            })
+        }
+
+        pub fn start(&self) {
+            // SAFETY: ioctls on our own descriptors.
+            unsafe {
+                ioctl(self.leader, IOC_RESET, FLAG_GROUP);
+                ioctl(self.leader, IOC_ENABLE, FLAG_GROUP);
+            }
+        }
+
+        /// Stops and returns `(name, count)` for each event, scaled for multiplexing.
+        pub fn stop(&self) -> Vec<(&'static str, f64)> {
+            // SAFETY: ioctl and read on our own descriptors into a buffer of the documented size.
+            unsafe { ioctl(self.leader, IOC_DISABLE, FLAG_GROUP) };
+            let mut buf = vec![0u64; 3 + self.fds.len()];
+            // SAFETY: as above.
+            let got = unsafe { read(self.leader, buf.as_mut_ptr().cast(), buf.len() * 8) };
+            if got < 24 {
+                return Vec::new();
+            }
+            let (enabled, running) = (buf[1] as f64, buf[2] as f64);
+            let scale = if running > 0.0 {
+                enabled / running
+            } else {
+                1.0
+            };
+            self.fds
+                .iter()
+                .enumerate()
+                .map(|(slot, &(i, _))| (self.events[i].0, buf[3 + slot] as f64 * scale))
+                .collect()
+        }
+    }
+
+    impl Drop for Counters {
+        fn drop(&mut self) {
+            for &(_, fd) in &self.fds {
+                // SAFETY: closing descriptors that this value opened.
+                unsafe { close(fd) };
+            }
+        }
+    }
+}
+
 // -------------------------------------------------------------- runner
 
 #[derive(Clone, Copy, PartialEq)]
@@ -410,6 +547,46 @@ impl Runner {
             let e = t.elapsed();
             samples.push(e.as_nanos() as f64 / k as f64);
             drop(batch);
+        }
+        if std::env::var_os("LAPACK_COUNTERS").is_some() {
+            let side = if self.side == Which::Rust {
+                "rust"
+            } else {
+                "fortran"
+            };
+            let mut sums: Vec<(&str, f64)> = Vec::new();
+            let rounds = 10;
+            for group in 0..counters::GROUPS.len() {
+                let Some(c) = counters::Counters::new(group) else {
+                    continue;
+                };
+                let mut acc: Vec<(&str, f64)> = Vec::new();
+                for _ in 0..rounds {
+                    let mut batch: Vec<T> = (0..k).map(|_| d0.clone()).collect();
+                    c.start();
+                    for d in batch.iter_mut() {
+                        black_box(go(d));
+                    }
+                    let got = c.stop();
+                    for (j, (n, v)) in got.into_iter().enumerate() {
+                        if acc.len() <= j {
+                            acc.push((n, 0.0));
+                        }
+                        acc[j].1 += v;
+                    }
+                    drop(batch);
+                }
+                sums.extend(acc);
+            }
+            if sums.is_empty() {
+                println!("COUNTERS\t{name}\tunavailable");
+            } else {
+                let per_call: Vec<String> = sums
+                    .iter()
+                    .map(|(n, v)| format!("{n}={:.1}", v / (rounds * k) as f64))
+                    .collect();
+                println!("COUNTERS\t{name}\t{side}\t{}", per_call.join("\t"));
+            }
         }
         samples.sort_by(|a, b| a.partial_cmp(b).unwrap());
         let median = samples[samples.len() / 2];

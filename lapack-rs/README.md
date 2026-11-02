@@ -103,6 +103,13 @@ for. Timings under 50 ns are reported but not used. The older criterion
 benchmark (`benches/fortran_vs_rust.rs`, `tools/bench_report.py`) is kept for
 a fixed set of kernels at several sizes.
 
+To see why a routine is slower than the reference, count what the CPU does per call with
+`python3 lapack-rs/tools/counters.py dgebal ssytri_3 ...`. The catalog harness reads the hardware
+counters through `perf_event_open` (user space only, no root: `perf_event_paranoid` of 2 or less) and the
+script prints cycles, IPC and, as Rust/Fortran, instructions, branch misses, L1D and dTLB read misses,
+front-end stalls and page faults for both sides. (Valgrind instruction totals include the harness's input
+copies, so they mislead for short calls; these counters cover only the timed batches.)
+
 ### Sub-array windows
 
 The translated routines pass a callee the sub-array it would have received as

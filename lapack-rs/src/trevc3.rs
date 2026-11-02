@@ -77,14 +77,11 @@ use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::blas::asum::{dzasum, scasum};
-use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
-use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
 use crate::blas::iamax::{icamax, idamax, isamax, izamax};
 use crate::blas::scal::{csscal, zdscal};
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::{blk, put_block, vget, vput};
 use crate::ilaenv::ilaenv;
-use crate::lahr2::{Gemm, Gemv};
 use crate::laln2::{dlaln2, slaln2};
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::latrs::{clatrs, zlatrs};
@@ -122,6 +119,81 @@ fn dot_slices<R: RealScalar>(x: &[R], y: &[R]) -> R {
     t
 }
 
+/// `y := alpha * A * x + beta * y` for the `k` columns of a column-major array from `a_off` on, `y`
+/// being a column of the same array (one before or after the block), as the back-transformation
+/// calls `GEMV`.
+fn gemv_cols<T: Number + Scalar>(
+    v: &mut [T],
+    ldv: usize,
+    a_off: usize,
+    k: i32,
+    x: &[T],
+    x_off: usize,
+    alpha: T,
+    beta: T,
+    y_off: usize,
+    n: i32,
+) -> Result<()> {
+    let (nu, ku) = (n.max(0) as usize, k.max(0) as usize);
+    let x = &MatRef::new(&x[x_off..], ku.max(1), ku.max(1), 1);
+    let (a, y): (&[T], &mut [T]) = if y_off < a_off {
+        let (head, tail) = v.split_at_mut(a_off);
+        (&*tail, &mut head[y_off..y_off + nu])
+    } else {
+        let (head, tail) = v.split_at_mut(y_off);
+        (&head[a_off..], &mut tail[..nu])
+    };
+    let a = &MatRef::new(a, ldv.max(1), ldv.max(1), ku.max(1));
+    crate::blas::gemv::gemv(
+        Trans::NoTranspose,
+        n,
+        k,
+        alpha,
+        a,
+        ldv.max(1) as i32,
+        x,
+        1,
+        beta,
+        &mut MatMut::new(y, nu.max(1), nu, 1),
+        1,
+    )
+}
+
+/// `C := alpha * A * B + beta * C` where `A` is a block of one array and `B` and `C` lie in the workspace
+/// (`B` ahead of `C`), as the blocked back-transformation calls `GEMM`.
+fn gemm_cols<T: Number + Scalar>(
+    a: &[T],
+    a_off: usize,
+    lda: usize,
+    work: &mut [T],
+    b_off: usize,
+    ldb: usize,
+    c_off: usize,
+    n: i32,
+    cols: i32,
+    kk: i32,
+    alpha: T,
+    beta: T,
+) -> Result<()> {
+    let (head, tail) = work.split_at_mut(c_off);
+    let (cu, ku) = (cols.max(1) as usize, kk.max(1) as usize);
+    crate::blas::gemm::gemm(
+        Trans::NoTranspose,
+        Trans::NoTranspose,
+        n,
+        cols,
+        kk,
+        alpha,
+        &MatRef::new(&a[a_off..], lda.max(1), lda.max(1), ku),
+        lda.max(1) as i32,
+        &MatRef::new(&head[b_off..], ldb.max(1), ldb.max(1), cu),
+        ldb.max(1) as i32,
+        beta,
+        &mut MatMut::new(tail, n.max(1) as usize, n.max(1) as usize, cu),
+        n.max(1),
+    )
+}
+
 type Iamax<R> = fn(i32, &Fa<R>, i32) -> i32;
 
 #[derive(Clone, Copy)]
@@ -130,14 +202,12 @@ struct Kit<R: RealScalar> {
     unfl: R,
     ulp: R,
     laln2: Laln2<R>,
-    gemv: Gemv<R>,
-    gemm: Gemm<R>,
     iamax: Iamax<R>,
 }
 
 macro_rules! trevc3_api {
     ($(#[$doc:meta])* $name:ident, $size:ident, $r:ty, $nm:literal, $lam:ident, $laln2:ident,
-     $gemv:ident, $gemm:ident, $iamax:ident) => {
+     $iamax:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -162,8 +232,6 @@ macro_rules! trevc3_api {
                 unfl: $lam(MachineParam::SafeMin),
                 ulp: $lam(MachineParam::Precision),
                 laln2: $laln2,
-                gemv: $gemv,
-                gemm: $gemm,
                 iamax: $iamax,
             };
             trevc3(side, howmny, select, n, t, ldt, vl, ldvl, vr, ldvr, mm, work, &kit)
@@ -186,8 +254,6 @@ trevc3_api!(
     "STREVC",
     slamch,
     slaln2,
-    sgemv,
-    sgemm,
     isamax
 );
 trevc3_api!(
@@ -198,8 +264,6 @@ trevc3_api!(
     "DTREVC",
     dlamch,
     dlaln2,
-    dgemv,
-    dgemm,
     idamax
 );
 
@@ -579,25 +643,19 @@ fn trevc3<R: RealScalar>(
                     // version 1: back-transform each vector with GEMV,
                     // Q*x.
                     if ki > 1 {
-                        let (am, ldam) =
-                            blk(vr.get_data(), 0, ldvr_u, n as usize, (ki - 1) as usize);
-                        let xv = vget(work.get_data(), wi_(1, iv), 1, (ki - 1) as usize);
-                        let mut yv = vget(vr.get_data(), ivr(1, ki), 1, n as usize);
                         let beta = work.get_data()[wi_(ki, iv)];
-                        (kit.gemv)(
-                            Trans::NoTranspose,
-                            n,
+                        gemv_cols(
+                            vr.get_data_mut(),
+                            ldvr_u,
+                            0,
                             ki - 1,
+                            work.get_data(),
+                            wi_(1, iv),
                             one,
-                            &am,
-                            ldam,
-                            &xv,
-                            1,
                             beta,
-                            &mut yv,
-                            1,
+                            ivr(1, ki),
+                            n,
                         )?;
-                        vput(vr.get_data_mut(), ivr(1, ki), 1, n as usize, &yv);
                     }
                     let vv = vget(vr.get_data(), ivr(1, ki), 1, n as usize);
                     let ii = (kit.iamax)(n, &vv, 1);
@@ -770,42 +828,33 @@ fn trevc3<R: RealScalar>(
                     // ------------------------------
                     // version 1: back-transform each vector with GEMV, Q*x.
                     if ki > 2 {
-                        let (am, ldam) =
-                            blk(vr.get_data(), 0, ldvr_u, n as usize, (ki - 2) as usize);
-                        let xv = vget(work.get_data(), wi_(1, iv - 1), 1, (ki - 2) as usize);
-                        let mut yv = vget(vr.get_data(), ivr(1, ki - 1), 1, n as usize);
                         let beta = work.get_data()[wi_(ki - 1, iv - 1)];
-                        (kit.gemv)(
-                            Trans::NoTranspose,
-                            n,
+                        gemv_cols(
+                            vr.get_data_mut(),
+                            ldvr_u,
+                            0,
                             ki - 2,
+                            work.get_data(),
+                            wi_(1, iv - 1),
                             one,
-                            &am,
-                            ldam,
-                            &xv,
-                            1,
                             beta,
-                            &mut yv,
-                            1,
+                            ivr(1, ki - 1),
+                            n,
                         )?;
-                        vput(vr.get_data_mut(), ivr(1, ki - 1), 1, n as usize, &yv);
-                        let xv = vget(work.get_data(), wi_(1, iv), 1, (ki - 2) as usize);
-                        let mut yv = vget(vr.get_data(), ivr(1, ki), 1, n as usize);
+
                         let beta = work.get_data()[wi_(ki, iv)];
-                        (kit.gemv)(
-                            Trans::NoTranspose,
-                            n,
+                        gemv_cols(
+                            vr.get_data_mut(),
+                            ldvr_u,
+                            0,
                             ki - 2,
+                            work.get_data(),
+                            wi_(1, iv),
                             one,
-                            &am,
-                            ldam,
-                            &xv,
-                            1,
                             beta,
-                            &mut yv,
-                            1,
+                            ivr(1, ki),
+                            n,
                         )?;
-                        vput(vr.get_data_mut(), ivr(1, ki), 1, n as usize, &yv);
                     } else {
                         let s1 = work.get_data()[wi_(ki - 1, iv - 1)];
                         let s2 = work.get_data()[wi_(ki, iv)];
@@ -853,40 +902,20 @@ fn trevc3<R: RealScalar>(
                     let kk = ki2 + nb - iv;
                     let cols = nb - iv + 1;
                     {
-                        let (am, ldam) = blk(vr.get_data(), 0, ldvr_u, n as usize, kk as usize);
-                        let (bm, ldbm) = blk(
-                            work.get_data(),
+                        gemm_cols(
+                            vr.get_data(),
+                            0,
+                            ldvr_u,
+                            work.get_data_mut(),
                             wi_(1, iv),
                             n as usize,
-                            kk as usize,
-                            cols as usize,
-                        );
-                        let mut cm = FortranArray::new(
-                            &vec![zero; (n as usize).max(1) * (cols as usize).max(1)],
-                            &[(n as usize).max(1), (cols as usize).max(1)],
-                        );
-                        (kit.gemm)(
-                            Trans::NoTranspose,
-                            Trans::NoTranspose,
+                            wi_(1, nb + iv),
                             n,
                             cols,
                             kk,
                             one,
-                            &am,
-                            ldam,
-                            &bm,
-                            ldbm,
                             zero,
-                            &mut cm,
-                            n.max(1),
                         )?;
-                        let wd = work.get_data_mut();
-                        for c in 0..cols as usize {
-                            for r in 0..n as usize {
-                                wd[wi_(1, nb + iv) + r + c * n as usize] =
-                                    cm.get_data()[r + c * (n as usize).max(1)];
-                            }
-                        }
                     }
                     // normalize vectors
                     for k in iv..=nb {
@@ -1138,30 +1167,19 @@ fn trevc3<R: RealScalar>(
                     // ------------------------------
                     // version 1: back-transform each vector with GEMV, Q*x.
                     if ki < n {
-                        let (am, ldam) = blk(
-                            vl.get_data(),
-                            ivl(1, ki + 1),
-                            ldvl_u,
-                            n as usize,
-                            (n - ki) as usize,
-                        );
-                        let xv = vget(work.get_data(), wi_(ki + 1, iv), 1, (n - ki) as usize);
-                        let mut yv = vget(vl.get_data(), ivl(1, ki), 1, n as usize);
                         let beta = work.get_data()[wi_(ki, iv)];
-                        (kit.gemv)(
-                            Trans::NoTranspose,
-                            n,
+                        gemv_cols(
+                            vl.get_data_mut(),
+                            ldvl_u,
+                            ivl(1, ki + 1),
                             n - ki,
+                            work.get_data(),
+                            wi_(ki + 1, iv),
                             one,
-                            &am,
-                            ldam,
-                            &xv,
-                            1,
                             beta,
-                            &mut yv,
-                            1,
+                            ivl(1, ki),
+                            n,
                         )?;
-                        vput(vl.get_data_mut(), ivl(1, ki), 1, n as usize, &yv);
                     }
                     let vv = vget(vl.get_data(), ivl(1, ki), 1, n as usize);
                     let ii = (kit.iamax)(n, &vv, 1);
@@ -1385,52 +1403,33 @@ fn trevc3<R: RealScalar>(
                     // ------------------------------
                     // version 1: back-transform each vector with GEMV, Q*x.
                     if ki < n - 1 {
-                        let (am, ldam) = blk(
-                            vl.get_data(),
-                            ivl(1, ki + 2),
-                            ldvl_u,
-                            n as usize,
-                            (n - ki - 1) as usize,
-                        );
-                        let xv = vget(work.get_data(), wi_(ki + 2, iv), 1, (n - ki - 1) as usize);
-                        let mut yv = vget(vl.get_data(), ivl(1, ki), 1, n as usize);
                         let beta = work.get_data()[wi_(ki, iv)];
-                        (kit.gemv)(
-                            Trans::NoTranspose,
-                            n,
+                        gemv_cols(
+                            vl.get_data_mut(),
+                            ldvl_u,
+                            ivl(1, ki + 2),
                             n - ki - 1,
+                            work.get_data(),
+                            wi_(ki + 2, iv),
                             one,
-                            &am,
-                            ldam,
-                            &xv,
-                            1,
                             beta,
-                            &mut yv,
-                            1,
+                            ivl(1, ki),
+                            n,
                         )?;
-                        vput(vl.get_data_mut(), ivl(1, ki), 1, n as usize, &yv);
-                        let xv = vget(
+
+                        let beta = work.get_data()[wi_(ki + 1, iv + 1)];
+                        gemv_cols(
+                            vl.get_data_mut(),
+                            ldvl_u,
+                            ivl(1, ki + 2),
+                            n - ki - 1,
                             work.get_data(),
                             wi_(ki + 2, iv + 1),
-                            1,
-                            (n - ki - 1) as usize,
-                        );
-                        let mut yv = vget(vl.get_data(), ivl(1, ki + 1), 1, n as usize);
-                        let beta = work.get_data()[wi_(ki + 1, iv + 1)];
-                        (kit.gemv)(
-                            Trans::NoTranspose,
-                            n,
-                            n - ki - 1,
                             one,
-                            &am,
-                            ldam,
-                            &xv,
-                            1,
                             beta,
-                            &mut yv,
-                            1,
+                            ivl(1, ki + 1),
+                            n,
                         )?;
-                        vput(vl.get_data_mut(), ivl(1, ki + 1), 1, n as usize, &yv);
                     } else {
                         let s1 = work.get_data()[wi_(ki, iv)];
                         let s2 = work.get_data()[wi_(ki + 1, iv + 1)];
@@ -1478,46 +1477,20 @@ fn trevc3<R: RealScalar>(
                 if iv >= nb - 1 || ki2 == n {
                     let kk = n - ki2 + iv;
                     {
-                        let (am, ldam) = blk(
+                        gemm_cols(
                             vl.get_data(),
                             ivl(1, ki2 - iv + 1),
                             ldvl_u,
-                            n as usize,
-                            kk as usize,
-                        );
-                        let (bm, ldbm) = blk(
-                            work.get_data(),
+                            work.get_data_mut(),
                             wi_(ki2 - iv + 1, 1),
                             n as usize,
-                            kk as usize,
-                            iv as usize,
-                        );
-                        let mut cm = FortranArray::new(
-                            &vec![zero; (n as usize).max(1) * (iv as usize).max(1)],
-                            &[(n as usize).max(1), (iv as usize).max(1)],
-                        );
-                        (kit.gemm)(
-                            Trans::NoTranspose,
-                            Trans::NoTranspose,
+                            wi_(1, nb + 1),
                             n,
                             iv,
                             kk,
                             one,
-                            &am,
-                            ldam,
-                            &bm,
-                            ldbm,
                             zero,
-                            &mut cm,
-                            n.max(1),
                         )?;
-                        let wd = work.get_data_mut();
-                        for c in 0..iv as usize {
-                            for r in 0..n as usize {
-                                wd[wi_(1, nb + 1) + r + c * n as usize] =
-                                    cm.get_data()[r + c * (n as usize).max(1)];
-                            }
-                        }
                     }
                     // normalize vectors
                     for k in 1..=iv {
@@ -1583,8 +1556,6 @@ type Latrs<T, R> =
 struct CKit<T: Number, R: RealScalar> {
     unfl: R,
     ulp: R,
-    gemv: Gemv<T>,
-    gemm: Gemm<T>,
     iamax: fn(i32, &Fa<T>, i32) -> i32,
     asum: fn(i32, &Fa<T>, i32) -> R,
     zdscal: fn(i32, R, &mut Fa<T>, i32),
@@ -1592,8 +1563,8 @@ struct CKit<T: Number, R: RealScalar> {
 }
 
 macro_rules! ctrevc3_api {
-    ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $r:ty, $nm:literal, $lam:ident, $gemv:ident,
-     $gemm:ident, $iamax:ident, $asum:ident, $zdscal:ident, $latrs:ident) => {
+    ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $r:ty, $nm:literal, $lam:ident,
+     $iamax:ident, $asum:ident, $zdscal:ident, $latrs:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -1617,8 +1588,6 @@ macro_rules! ctrevc3_api {
             let kit = CKit::<$t, $r> {
                 unfl: $lam(MachineParam::SafeMin),
                 ulp: $lam(MachineParam::Precision),
-                gemv: $gemv,
-                gemm: $gemm,
                 iamax: $iamax,
                 asum: $asum,
                 zdscal: $zdscal,
@@ -1644,8 +1613,6 @@ ctrevc3_api!(
     f32,
     "CTREVC",
     slamch,
-    cgemv,
-    cgemm,
     icamax,
     scasum,
     csscal,
@@ -1659,8 +1626,6 @@ ctrevc3_api!(
     f64,
     "ZTREVC",
     dlamch,
-    zgemv,
-    zgemm,
     izamax,
     dzasum,
     zdscal,
@@ -1883,23 +1848,18 @@ fn trevc3_complex<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: R
                 // ------------------------------
                 // version 1: back-transform each vector with GEMV, Q*x.
                 if ki > 1 {
-                    let (am, ldam) = blk(vr.get_data(), 0, ldvr_u, n as usize, (ki - 1) as usize);
-                    let xv = vget(work.get_data(), wi_(1, iv), 1, (ki - 1) as usize);
-                    let mut yv = vget(vr.get_data(), ivr(1, ki), 1, n as usize);
-                    (kit.gemv)(
-                        Trans::NoTranspose,
-                        n,
+                    gemv_cols(
+                        vr.get_data_mut(),
+                        ldvr_u,
+                        0,
                         ki - 1,
+                        work.get_data(),
+                        wi_(1, iv),
                         cone,
-                        &am,
-                        ldam,
-                        &xv,
-                        1,
                         cr(scale),
-                        &mut yv,
-                        1,
+                        ivr(1, ki),
+                        n,
                     )?;
-                    vput(vr.get_data_mut(), ivr(1, ki), 1, n as usize, &yv);
                 }
                 let vv = vget(vr.get_data(), ivr(1, ki), 1, n as usize);
                 let ii = (kit.iamax)(n, &vv, 1);
@@ -1924,40 +1884,20 @@ fn trevc3_complex<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: R
                     let kk = ki + nb - iv;
                     let cols = nb - iv + 1;
                     {
-                        let (am, ldam) = blk(vr.get_data(), 0, ldvr_u, n as usize, kk as usize);
-                        let (bm, ldbm) = blk(
-                            work.get_data(),
+                        gemm_cols(
+                            vr.get_data(),
+                            0,
+                            ldvr_u,
+                            work.get_data_mut(),
                             wi_(1, iv),
                             n as usize,
-                            kk as usize,
-                            cols as usize,
-                        );
-                        let mut cm = FortranArray::new(
-                            &vec![czero; (n as usize).max(1) * (cols as usize).max(1)],
-                            &[(n as usize).max(1), (cols as usize).max(1)],
-                        );
-                        (kit.gemm)(
-                            Trans::NoTranspose,
-                            Trans::NoTranspose,
+                            wi_(1, nb + iv),
                             n,
                             cols,
                             kk,
                             cone,
-                            &am,
-                            ldam,
-                            &bm,
-                            ldbm,
                             czero,
-                            &mut cm,
-                            n.max(1),
                         )?;
-                        let wd = work.get_data_mut();
-                        for c in 0..cols as usize {
-                            for r in 0..n as usize {
-                                wd[wi_(1, nb + iv) + r + c * n as usize] =
-                                    cm.get_data()[r + c * (n as usize).max(1)];
-                            }
-                        }
                     }
                     // normalize vectors
                     for k in iv..=nb {
@@ -2094,29 +2034,18 @@ fn trevc3_complex<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: R
                 // ------------------------------
                 // version 1: back-transform each vector with GEMV, Q*x.
                 if ki < n {
-                    let (am, ldam) = blk(
-                        vl.get_data(),
-                        ivl(1, ki + 1),
+                    gemv_cols(
+                        vl.get_data_mut(),
                         ldvl_u,
-                        n as usize,
-                        (n - ki) as usize,
-                    );
-                    let xv = vget(work.get_data(), wi_(ki + 1, iv), 1, (n - ki) as usize);
-                    let mut yv = vget(vl.get_data(), ivl(1, ki), 1, n as usize);
-                    (kit.gemv)(
-                        Trans::NoTranspose,
-                        n,
+                        ivl(1, ki + 1),
                         n - ki,
+                        work.get_data(),
+                        wi_(ki + 1, iv),
                         cone,
-                        &am,
-                        ldam,
-                        &xv,
-                        1,
                         cr(scale),
-                        &mut yv,
-                        1,
+                        ivl(1, ki),
+                        n,
                     )?;
-                    vput(vl.get_data_mut(), ivl(1, ki), 1, n as usize, &yv);
                 }
                 let vv = vget(vl.get_data(), ivl(1, ki), 1, n as usize);
                 let ii = (kit.iamax)(n, &vv, 1);
@@ -2140,46 +2069,20 @@ fn trevc3_complex<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: R
                 if iv == nb || ki == n {
                     let kk = n - ki + iv;
                     {
-                        let (am, ldam) = blk(
+                        gemm_cols(
                             vl.get_data(),
                             ivl(1, ki - iv + 1),
                             ldvl_u,
-                            n as usize,
-                            kk as usize,
-                        );
-                        let (bm, ldbm) = blk(
-                            work.get_data(),
+                            work.get_data_mut(),
                             wi_(ki - iv + 1, 1),
                             n as usize,
-                            kk as usize,
-                            iv as usize,
-                        );
-                        let mut cm = FortranArray::new(
-                            &vec![czero; (n as usize).max(1) * (iv as usize).max(1)],
-                            &[(n as usize).max(1), (iv as usize).max(1)],
-                        );
-                        (kit.gemm)(
-                            Trans::NoTranspose,
-                            Trans::NoTranspose,
+                            wi_(1, nb + 1),
                             n,
                             iv,
                             kk,
                             cone,
-                            &am,
-                            ldam,
-                            &bm,
-                            ldbm,
                             czero,
-                            &mut cm,
-                            n.max(1),
                         )?;
-                        let wd = work.get_data_mut();
-                        for c in 0..iv as usize {
-                            for r in 0..n as usize {
-                                wd[wi_(1, nb + 1) + r + c * n as usize] =
-                                    cm.get_data()[r + c * (n as usize).max(1)];
-                            }
-                        }
                     }
                     // normalize vectors
                     for k in 1..=iv {

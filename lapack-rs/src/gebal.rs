@@ -66,13 +66,9 @@ use crate::blas::iamax::{icamax, idamax, isamax, izamax};
 use crate::blas::nrm2::{dnrm2, dznrm2, scnrm2, snrm2};
 use crate::blas::scal::{csscal, dscal, sscal, zdscal};
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{vget, vput};
+use crate::helpers::win::{rview, wview};
 use crate::lamch::{MachineParam, dlamch, slamch};
 use crate::options::BalanceJob;
-
-type Nrm2<T, R> = fn(i32, &FortranArray<T>, i32) -> R;
-type Iamax<T> = fn(i32, &FortranArray<T>, i32) -> i32;
-type Scal<T, R> = fn(i32, R, &mut FortranArray<T>, i32);
 
 macro_rules! gebal_wrapper {
     ($(#[$doc:meta])* $name:ident, $t:ty, $r:ty, $lam:ident, $nrm2:ident, $iamax:ident, $scal:ident) => {
@@ -96,9 +92,9 @@ macro_rules! gebal_wrapper {
                 scale,
                 $lam(MachineParam::SafeMin),
                 $lam(MachineParam::Precision),
-                $nrm2,
-                $iamax,
-                $scal,
+                |n, x, inc| $nrm2(n, x, inc),
+                |n, x, inc| $iamax(n, x, inc),
+                |n, sa, x, inc| $scal(n, sa, x, inc),
             )
         }
     };
@@ -161,9 +157,9 @@ fn gebal<T: Scalar<Real = R> + Number, R: RealScalar>(
     scale: &mut FortranArray<R>,
     safmin: R,
     prec: R,
-    nrm2: Nrm2<T, R>,
-    iamax: Iamax<T>,
-    scal: Scal<T, R>,
+    nrm2: impl Fn(i32, &MatRef<'_, T>, i32) -> R,
+    iamax: impl Fn(i32, &MatRef<'_, T>, i32) -> i32,
+    scal: impl Fn(i32, R, &mut MatMut<'_, T>, i32),
 ) -> Result<(i32, i32)> {
     if n < 0 {
         return Err(LapackError::invalid_argument(2, "N must be non-negative"));
@@ -275,15 +271,11 @@ fn gebal<T: Scalar<Real = R> + Number, R: RealScalar>(
     while noconv {
         noconv = false;
         for i in k..=l {
-            let cv = vget(ad, ia(k, i), 1, (l - k + 1) as usize);
-            let rv = vget(ad, ia(i, k), ld, (l - k + 1) as usize);
-            let mut c = nrm2(l - k + 1, &cv, 1);
-            let mut r = nrm2(l - k + 1, &rv, 1);
-            let colv = vget(ad, ia(1, i), 1, l as usize);
-            let ica = iamax(l, &colv, 1);
+            let mut c = nrm2(l - k + 1, &rview(ad, ia(k, i) as i32), 1);
+            let mut r = nrm2(l - k + 1, &rview(ad, ia(i, k) as i32), ld as i32);
+            let ica = iamax(l, &rview(ad, ia(1, i) as i32), 1);
             let mut ca = ad[ia(ica, i)].modulus();
-            let rowv = vget(ad, ia(i, k), ld, (n - k + 1) as usize);
-            let ira = iamax(n - k + 1, &rowv, 1);
+            let ira = iamax(n - k + 1, &rview(ad, ia(i, k) as i32), ld as i32);
             let mut ra = ad[ia(i, ira + k - 1)].modulus();
             if c == zero || r == zero {
                 continue;
@@ -325,12 +317,8 @@ fn gebal<T: Scalar<Real = R> + Number, R: RealScalar>(
             g = one / f;
             sd[idx_r(i)] = si * f;
             noconv = true;
-            let mut row = vget(ad, ia(i, k), ld, (n - k + 1) as usize);
-            scal(n - k + 1, g, &mut row, 1);
-            vput(ad, ia(i, k), ld, (n - k + 1) as usize, &row);
-            let mut col = vget(ad, ia(1, i), 1, l as usize);
-            scal(l, f, &mut col, 1);
-            vput(ad, ia(1, i), 1, l as usize, &col);
+            scal(n - k + 1, g, &mut wview(ad, ia(i, k) as i32), ld as i32);
+            scal(l, f, &mut wview(ad, ia(1, i) as i32), 1);
         }
     }
     Ok((k, l))

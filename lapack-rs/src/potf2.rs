@@ -184,13 +184,15 @@ pub(crate) fn potf2<T: Scalar<Real = R> + Number + core::ops::MulAssign<R>, R: R
                     // accumulation `*dot`/`*dotc` computes, inlined directly
                     // since it runs once per target column -- O(n) times
                     // per outer step, O(n^2) calls total.
+                    let (left, right) = a_data.split_at_mut((j + 1) * ldau);
+                    let cj = &left[j * ldau..][..j];
                     for k in 0..rowlen {
-                        let col = j + 1 + k;
+                        let col = &mut right[k * ldau..];
                         let mut sum = T::zero();
-                        for i in 0..j {
-                            sum += a_data[j * ldau + i].conjugate() * a_data[col * ldau + i];
+                        for (x, y) in cj.iter().zip(&col[..j]) {
+                            sum += x.conjugate() * *y;
                         }
-                        a_data[col * ldau + j] -= sum;
+                        col[j] -= sum;
                     }
                     let inv = R::one() / ajj;
                     for k in 0..rowlen {
@@ -221,10 +223,13 @@ pub(crate) fn potf2<T: Scalar<Real = R> + Number + core::ops::MulAssign<R>, R: R
                     // A(j+1:n, j) -= sum_{j2<j} conj(A(j, j2)) * A(j+1:n, j2),
                     // one rank-1 term at a time -- see the module note on why
                     // this can't be a single dot product.
+                    let (left, right) = a_data.split_at_mut(j * ldau);
+                    let y = &mut right[j + 1..][..rows];
                     for j2 in 0..j {
-                        let rowval = a_data[j2 * ldau + j].conjugate();
-                        for i in 0..rows {
-                            a_data[j * ldau + j + 1 + i] -= rowval * a_data[j2 * ldau + j + 1 + i];
+                        let rowval = left[j2 * ldau + j].conjugate();
+                        let x = &left[j2 * ldau + j + 1..][..rows];
+                        for (yv, xv) in y.iter_mut().zip(x) {
+                            *yv -= rowval * *xv;
                         }
                     }
                     let inv = R::one() / ajj;

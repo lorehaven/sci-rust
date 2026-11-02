@@ -40,7 +40,8 @@ use num_core::complex::Complex;
 use crate::blas::gemm::gemm;
 use crate::blas::trmm::trmm;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{blk, put_block};
+use crate::helpers::blocks::blk;
+use crate::helpers::win::{mview, mwview};
 use crate::heswapr::{cheswapr, zheswapr};
 use crate::ilaenv::ilaenv;
 use crate::options::{Diag, Side, Trans, Uplo};
@@ -379,8 +380,19 @@ pub(crate) fn sytri_3x<T: PtElem>(
             }
             // WORK(U11+1.., 1..nnb) := U11ᵀ·WORK(U11+1.., 1..nnb)
             {
-                let (am, lam) = blk(a.get_data(), ia(cut + 1, cut + 1), lda, nnb, nnb);
-                let (mut bm, lbm) = blk(work, wi(u11 + 1, 1), ldw, nnb, nnb);
+                let (am, lam) = (
+                    mview(
+                        a.get_data(),
+                        (ia(cut + 1, cut + 1)) as i32,
+                        lda as i32,
+                        nnb as i32,
+                    ),
+                    lda as i32,
+                );
+                let (mut bm, lbm) = (
+                    mwview(work, (wi(u11 + 1, 1)) as i32, ldw as i32, nnb as i32),
+                    ldw as i32,
+                );
                 let _ = trmm(
                     Side::Left,
                     Uplo::Upper,
@@ -394,7 +406,6 @@ pub(crate) fn sytri_3x<T: PtElem>(
                     &mut bm,
                     lbm,
                 );
-                put_block(work, wi(u11 + 1, 1), ldw, nnb, nnb, &bm);
             }
             for i in 1..=nnb {
                 for j in i..=nnb {
@@ -402,9 +413,20 @@ pub(crate) fn sytri_3x<T: PtElem>(
                 }
             }
             if cut > 0 {
-                let (am, lam) = blk(a.get_data(), ia(1, cut + 1), lda, cut, nnb);
+                let (am, lam) = (
+                    mview(
+                        a.get_data(),
+                        (ia(1, cut + 1)) as i32,
+                        lda as i32,
+                        nnb as i32,
+                    ),
+                    lda as i32,
+                );
                 let (wm, lwm) = blk(work, wi(1, 1), ldw, cut, nnb);
-                let (mut cm, lcm) = blk(work, wi(u11 + 1, 1), ldw, nnb, nnb);
+                let (mut cm, lcm) = (
+                    mwview(work, (wi(u11 + 1, 1)) as i32, ldw as i32, nnb as i32),
+                    ldw as i32,
+                );
                 let _ = gemm(
                     trans,
                     Trans::NoTranspose,
@@ -420,7 +442,6 @@ pub(crate) fn sytri_3x<T: PtElem>(
                     &mut cm,
                     lcm,
                 );
-                put_block(work, wi(u11 + 1, 1), ldw, nnb, nnb, &cm);
             } else {
                 // DGEMM with K = 0 and BETA = 0 zeroes C.
                 for j in 1..=nnb {
@@ -436,8 +457,11 @@ pub(crate) fn sytri_3x<T: PtElem>(
                 }
             }
             if cut > 0 {
-                let (am, lam) = blk(a.get_data(), 0, lda, cut, cut);
-                let (mut bm, lbm) = blk(work, wi(1, 1), ldw, cut, nnb);
+                let (am, lam) = (mview(a.get_data(), 0, lda as i32, cut as i32), lda as i32);
+                let (mut bm, lbm) = (
+                    mwview(work, (wi(1, 1)) as i32, ldw as i32, nnb as i32),
+                    ldw as i32,
+                );
                 let _ = trmm(
                     Side::Left,
                     uplo,
@@ -451,7 +475,6 @@ pub(crate) fn sytri_3x<T: PtElem>(
                     &mut bm,
                     lbm,
                 );
-                put_block(work, wi(1, 1), ldw, cut, nnb, &bm);
                 for i in 1..=cut {
                     for j in 1..=nnb {
                         a.get_data_mut()[ia(i, cut + j)] = work[wi(i, j)];
@@ -577,8 +600,19 @@ pub(crate) fn sytri_3x<T: PtElem>(
                 i -= 1;
             }
             {
-                let (am, lam) = blk(a.get_data(), ia(cut + 1, cut + 1), lda, nnb, nnb);
-                let (mut bm, lbm) = blk(work, wi(u11 + 1, 1), ldw, nnb, nnb);
+                let (am, lam) = (
+                    mview(
+                        a.get_data(),
+                        (ia(cut + 1, cut + 1)) as i32,
+                        lda as i32,
+                        nnb as i32,
+                    ),
+                    lda as i32,
+                );
+                let (mut bm, lbm) = (
+                    mwview(work, (wi(u11 + 1, 1)) as i32, ldw as i32, nnb as i32),
+                    ldw as i32,
+                );
                 let _ = trmm(
                     Side::Left,
                     uplo,
@@ -592,7 +626,6 @@ pub(crate) fn sytri_3x<T: PtElem>(
                     &mut bm,
                     lbm,
                 );
-                put_block(work, wi(u11 + 1, 1), ldw, nnb, nnb, &bm);
             }
             for i in 1..=nnb {
                 for j in 1..=i {
@@ -602,9 +635,20 @@ pub(crate) fn sytri_3x<T: PtElem>(
             if cut + nnb < n {
                 let rest = n - nnb - cut;
                 {
-                    let (am, lam) = blk(a.get_data(), ia(cut + nnb + 1, cut + 1), lda, rest, nnb);
+                    let (am, lam) = (
+                        mview(
+                            a.get_data(),
+                            (ia(cut + nnb + 1, cut + 1)) as i32,
+                            lda as i32,
+                            nnb as i32,
+                        ),
+                        lda as i32,
+                    );
                     let (wm, lwm) = blk(work, wi(1, 1), ldw, rest, nnb);
-                    let (mut cm, lcm) = blk(work, wi(u11 + 1, 1), ldw, nnb, nnb);
+                    let (mut cm, lcm) = (
+                        mwview(work, (wi(u11 + 1, 1)) as i32, ldw as i32, nnb as i32),
+                        ldw as i32,
+                    );
                     let _ = gemm(
                         trans,
                         Trans::NoTranspose,
@@ -620,7 +664,6 @@ pub(crate) fn sytri_3x<T: PtElem>(
                         &mut cm,
                         lcm,
                     );
-                    put_block(work, wi(u11 + 1, 1), ldw, nnb, nnb, &cm);
                 }
                 for i in 1..=nnb {
                     for j in 1..=i {
@@ -629,14 +672,19 @@ pub(crate) fn sytri_3x<T: PtElem>(
                     }
                 }
                 {
-                    let (am, lam) = blk(
-                        a.get_data(),
-                        ia(cut + nnb + 1, cut + nnb + 1),
-                        lda,
-                        rest,
-                        rest,
+                    let (am, lam) = (
+                        mview(
+                            a.get_data(),
+                            (ia(cut + nnb + 1, cut + nnb + 1)) as i32,
+                            lda as i32,
+                            rest as i32,
+                        ),
+                        lda as i32,
                     );
-                    let (mut bm, lbm) = blk(work, wi(1, 1), ldw, rest, nnb);
+                    let (mut bm, lbm) = (
+                        mwview(work, (wi(1, 1)) as i32, ldw as i32, nnb as i32),
+                        ldw as i32,
+                    );
                     let _ = trmm(
                         Side::Left,
                         uplo,
@@ -650,7 +698,6 @@ pub(crate) fn sytri_3x<T: PtElem>(
                         &mut bm,
                         lbm,
                     );
-                    put_block(work, wi(1, 1), ldw, rest, nnb, &bm);
                 }
                 for i in 1..=rest {
                     for j in 1..=nnb {

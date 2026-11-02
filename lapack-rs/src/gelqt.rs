@@ -45,6 +45,7 @@ use crate::error::{LapackError, Result};
 use crate::geqrt::{Larfg, conj_trans, gemm_into, trmm_ab};
 use crate::helpers::blocks::{block, put_block, vget, vput};
 use crate::helpers::lu::trmm_buf;
+use crate::helpers::win::mview;
 use crate::larfb::{clarfb, dlarfb, slarfb, zlarfb};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
 use crate::options::{Diag, Direct, Side, Storev, Trans, Uplo};
@@ -120,8 +121,8 @@ pub(crate) fn gelqt3<T: Scalar + Number>(
         ldt,
     );
     {
-        let am = block(a, ia(i1, i1), lda, m2, n - m1);
-        let bm = block(a, ia(1, i1), lda, m1, n - m1);
+        let am = mview(a, ia(i1, i1) as i32, lda as i32, (n - m1) as i32);
+        let bm = mview(a, ia(1, i1) as i32, lda as i32, (n - m1) as i32);
         gemm_into(
             Trans::NoTranspose,
             ct,
@@ -151,7 +152,7 @@ pub(crate) fn gelqt3<T: Scalar + Number>(
         ldt,
     );
     {
-        let am = block(t, it(i1, 1), ldt, m2, m1);
+        let am = mview(t, it(i1, 1) as i32, ldt as i32, (m1) as i32);
         let bm = block(a, ia(1, i1), lda, m1, n - m1);
         gemm_into(
             Trans::NoTranspose,
@@ -218,8 +219,8 @@ pub(crate) fn gelqt3<T: Scalar + Number>(
         ldt,
     );
     {
-        let am = block(a, ia(1, j1), lda, m1, n - m);
-        let bm = block(a, ia(i1, j1), lda, m2, n - m);
+        let am = mview(a, ia(1, j1) as i32, lda as i32, (n - m) as i32);
+        let bm = mview(a, ia(i1, j1) as i32, lda as i32, (n - m) as i32);
         gemm_into(
             Trans::NoTranspose,
             ct,

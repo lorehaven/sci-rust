@@ -16,6 +16,7 @@ use fortran_array::prelude::*;
 use crate::blas::gemm::gemm;
 use crate::blas::trsm::trsm;
 use crate::helpers::blocks::block;
+use crate::helpers::win::rview;
 use crate::options::{Diag, Side, Trans, Uplo};
 
 /// `xLASWP(n, A(off), lda, k1, k2, ipiv, incx)` with the rows exchanged in
@@ -335,9 +336,14 @@ pub(crate) fn dot_buf<T: Scalar + Number>(
     incy: usize,
     conj: bool,
 ) -> T {
-    let xv = fa_vec(&gather(n, buf, xo, incx));
-    let yv = fa_vec(&gather(n, buf, yo, incy));
-    crate::blas::dot::dot(n as i32, &xv, 1, &yv, 1, conj)
+    crate::blas::dot::dot(
+        n as i32,
+        &rview(buf, xo as i32),
+        incx as i32,
+        &rview(buf, yo as i32),
+        incy as i32,
+        conj,
+    )
 }
 
 /// `xSCAL(n, alpha, X(xo), inc)` with a stride.

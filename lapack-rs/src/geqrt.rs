@@ -48,6 +48,7 @@ use crate::blas::trmv::trmv;
 use crate::error::{LapackError, Result};
 use crate::helpers::blocks::{block, put_block, vector, vget, vput};
 use crate::helpers::lu::{gemm_buf, trmm_buf};
+use crate::helpers::win::mview;
 use crate::larfb::{clarfb, dlarfb, slarfb, zlarfb};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
 use crate::options::{Diag, Direct, Side, Storev, Trans, Uplo};
@@ -120,10 +121,6 @@ pub(crate) fn gemm_into<T: Scalar + Number>(
     if m == 0 || n == 0 {
         return;
     }
-    let (ar, br) = (
-        if ta == Trans::NoTranspose { m } else { k },
-        if tb == Trans::NoTranspose { k } else { n },
-    );
     let mut cm = MatMut::new(&mut c[co..], ldc, m, n);
     let _ = gemm(
         ta,
@@ -133,9 +130,9 @@ pub(crate) fn gemm_into<T: Scalar + Number>(
         k as i32,
         alpha,
         am,
-        ar.max(1) as i32,
+        am.ld().max(1) as i32,
         bm,
-        br.max(1) as i32,
+        bm.ld().max(1) as i32,
         T::one(),
         &mut cm,
         ldc as i32,
@@ -202,8 +199,8 @@ pub(crate) fn geqrt3<T: Scalar + Number>(
         ldt,
     );
     {
-        let am = block(a, ia(j1, 1), lda, m - n1, n1);
-        let bm = block(a, ia(j1, j1), lda, m - n1, n2);
+        let am = mview(a, ia(j1, 1) as i32, lda as i32, (n1) as i32);
+        let bm = mview(a, ia(j1, j1) as i32, lda as i32, (n2) as i32);
         gemm_into(
             ct,
             Trans::NoTranspose,
@@ -234,7 +231,7 @@ pub(crate) fn geqrt3<T: Scalar + Number>(
     );
     {
         let am = block(a, ia(j1, 1), lda, m - n1, n1);
-        let bm = block(t, it(1, j1), ldt, n1, n2);
+        let bm = mview(t, it(1, j1) as i32, ldt as i32, (n2) as i32);
         gemm_into(
             Trans::NoTranspose,
             Trans::NoTranspose,
@@ -300,8 +297,8 @@ pub(crate) fn geqrt3<T: Scalar + Number>(
         ldt,
     );
     {
-        let am = block(a, ia(i1, 1), lda, m - n, n1);
-        let bm = block(a, ia(i1, j1), lda, m - n, n2);
+        let am = mview(a, ia(i1, 1) as i32, lda as i32, (n1) as i32);
+        let bm = mview(a, ia(i1, j1) as i32, lda as i32, (n2) as i32);
         gemm_into(
             ct,
             Trans::NoTranspose,

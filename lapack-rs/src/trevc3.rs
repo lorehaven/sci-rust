@@ -77,7 +77,6 @@ use crate::helpers::GfMaxMin;
 use fortran_array::prelude::*;
 
 use crate::blas::asum::{dzasum, scasum};
-use crate::blas::dot::{ddot, sdot};
 use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
 use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
 use crate::blas::iamax::{icamax, idamax, isamax, izamax};
@@ -113,7 +112,16 @@ type Laln2<R> = fn(
     &mut R,
     &mut i32,
 );
-type Dot<R> = fn(i32, &Fa<R>, i32, &Fa<R>, i32) -> R;
+
+/// `DDOT` of two unit-stride runs: the reference's left-to-right accumulation.
+fn dot_slices<R: RealScalar>(x: &[R], y: &[R]) -> R {
+    let mut t = R::zero();
+    for (a, b) in x.iter().zip(y) {
+        t = t + *a * *b;
+    }
+    t
+}
+
 type Iamax<R> = fn(i32, &Fa<R>, i32) -> i32;
 
 #[derive(Clone, Copy)]
@@ -122,7 +130,6 @@ struct Kit<R: RealScalar> {
     unfl: R,
     ulp: R,
     laln2: Laln2<R>,
-    dot: Dot<R>,
     gemv: Gemv<R>,
     gemm: Gemm<R>,
     iamax: Iamax<R>,
@@ -130,7 +137,7 @@ struct Kit<R: RealScalar> {
 
 macro_rules! trevc3_api {
     ($(#[$doc:meta])* $name:ident, $size:ident, $r:ty, $nm:literal, $lam:ident, $laln2:ident,
-     $dot:ident, $gemv:ident, $gemm:ident, $iamax:ident) => {
+     $gemv:ident, $gemm:ident, $iamax:ident) => {
         $(#[$doc])*
         ///
         /// # Errors
@@ -155,7 +162,6 @@ macro_rules! trevc3_api {
                 unfl: $lam(MachineParam::SafeMin),
                 ulp: $lam(MachineParam::Precision),
                 laln2: $laln2,
-                dot: $dot,
                 gemv: $gemv,
                 gemm: $gemm,
                 iamax: $iamax,
@@ -180,7 +186,6 @@ trevc3_api!(
     "STREVC",
     slamch,
     slaln2,
-    sdot,
     sgemv,
     sgemm,
     isamax
@@ -193,7 +198,6 @@ trevc3_api!(
     "DTREVC",
     dlamch,
     dlaln2,
-    ddot,
     dgemv,
     dgemm,
     idamax
@@ -1013,14 +1017,13 @@ fn trevc3<R: RealScalar>(
                             vmax = one;
                             vcrit = bignum;
                         }
-                        let tv = vget(td, it(ki + 1, j), 1, (j - ki - 1).max(0) as usize);
-                        let wv = vget(
-                            work.get_data(),
-                            wi_(ki + 1, iv),
-                            1,
-                            (j - ki - 1).max(0) as usize,
-                        );
-                        let d = (kit.dot)(j - ki - 1, &tv, 1, &wv, 1);
+                        let tv_o = it(ki + 1, j);
+                        let tv_n = (j - ki - 1).max(0) as usize;
+                        let tv = &td[tv_o..tv_o + tv_n];
+                        let wv_o = wi_(ki + 1, iv);
+                        let wv_n = (j - ki - 1).max(0) as usize;
+                        let wv = &work.get_data()[wv_o..wv_o + wv_n];
+                        let d = dot_slices(tv, wv);
                         let wd = work.get_data_mut();
                         wd[wi_(j, iv)] = wd[wi_(j, iv)] - d;
                         // Solve [ T(J,J) - WR ]**T * X = SCALE*WORK
@@ -1062,11 +1065,17 @@ fn trevc3<R: RealScalar>(
                             vcrit = bignum;
                         }
                         let cnt = (j - ki - 1).max(0) as usize;
-                        let tv = vget(td, it(ki + 1, j), 1, cnt);
-                        let wv = vget(work.get_data(), wi_(ki + 1, iv), 1, cnt);
-                        let d1 = (kit.dot)(j - ki - 1, &tv, 1, &wv, 1);
-                        let tv2 = vget(td, it(ki + 1, j + 1), 1, cnt);
-                        let d2 = (kit.dot)(j - ki - 1, &tv2, 1, &wv, 1);
+                        let tv_o = it(ki + 1, j);
+                        let tv_n = cnt;
+                        let tv = &td[tv_o..tv_o + tv_n];
+                        let wv_o = wi_(ki + 1, iv);
+                        let wv_n = cnt;
+                        let wv = &work.get_data()[wv_o..wv_o + wv_n];
+                        let d1 = dot_slices(tv, wv);
+                        let tv2_o = it(ki + 1, j + 1);
+                        let tv2_n = cnt;
+                        let tv2 = &td[tv2_o..tv2_o + tv2_n];
+                        let d2 = dot_slices(tv2, wv);
                         {
                             let wd = work.get_data_mut();
                             wd[wi_(j, iv)] = wd[wi_(j, iv)] - d1;
@@ -1221,11 +1230,17 @@ fn trevc3<R: RealScalar>(
                             vmax = one;
                             vcrit = bignum;
                         }
-                        let tv = vget(td, it(ki + 2, j), 1, cnt);
-                        let w0 = vget(work.get_data(), wi_(ki + 2, iv), 1, cnt);
-                        let w1 = vget(work.get_data(), wi_(ki + 2, iv + 1), 1, cnt);
-                        let d0 = (kit.dot)(j - ki - 2, &tv, 1, &w0, 1);
-                        let d1 = (kit.dot)(j - ki - 2, &tv, 1, &w1, 1);
+                        let tv_o = it(ki + 2, j);
+                        let tv_n = cnt;
+                        let tv = &td[tv_o..tv_o + tv_n];
+                        let w0_o = wi_(ki + 2, iv);
+                        let w0_n = cnt;
+                        let w0 = &work.get_data()[w0_o..w0_o + w0_n];
+                        let w1_o = wi_(ki + 2, iv + 1);
+                        let w1_n = cnt;
+                        let w1 = &work.get_data()[w1_o..w1_o + w1_n];
+                        let d0 = dot_slices(tv, w0);
+                        let d1 = dot_slices(tv, w1);
                         {
                             let wd = work.get_data_mut();
                             wd[wi_(j, iv)] = wd[wi_(j, iv)] - d0;
@@ -1275,14 +1290,22 @@ fn trevc3<R: RealScalar>(
                             vmax = one;
                             vcrit = bignum;
                         }
-                        let tv = vget(td, it(ki + 2, j), 1, cnt);
-                        let tv2 = vget(td, it(ki + 2, j + 1), 1, cnt);
-                        let w0 = vget(work.get_data(), wi_(ki + 2, iv), 1, cnt);
-                        let w1 = vget(work.get_data(), wi_(ki + 2, iv + 1), 1, cnt);
-                        let d00 = (kit.dot)(j - ki - 2, &tv, 1, &w0, 1);
-                        let d01 = (kit.dot)(j - ki - 2, &tv, 1, &w1, 1);
-                        let d10 = (kit.dot)(j - ki - 2, &tv2, 1, &w0, 1);
-                        let d11 = (kit.dot)(j - ki - 2, &tv2, 1, &w1, 1);
+                        let tv_o = it(ki + 2, j);
+                        let tv_n = cnt;
+                        let tv = &td[tv_o..tv_o + tv_n];
+                        let tv2_o = it(ki + 2, j + 1);
+                        let tv2_n = cnt;
+                        let tv2 = &td[tv2_o..tv2_o + tv2_n];
+                        let w0_o = wi_(ki + 2, iv);
+                        let w0_n = cnt;
+                        let w0 = &work.get_data()[w0_o..w0_o + w0_n];
+                        let w1_o = wi_(ki + 2, iv + 1);
+                        let w1_n = cnt;
+                        let w1 = &work.get_data()[w1_o..w1_o + w1_n];
+                        let d00 = dot_slices(tv, w0);
+                        let d01 = dot_slices(tv, w1);
+                        let d10 = dot_slices(tv2, w0);
+                        let d11 = dot_slices(tv2, w1);
                         {
                             let wd = work.get_data_mut();
                             wd[wi_(j, iv)] = wd[wi_(j, iv)] - d00;

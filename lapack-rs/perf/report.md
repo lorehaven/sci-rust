@@ -9,8 +9,8 @@
 |---|---:|
 | faster | 469 |
 | within 5% | 335 |
-| 1.05-2x | 1361 |
-| 2-4x | 119 |
+| 1.05-2x | 1363 |
+| 2-4x | 117 |
 | 4-10x | 0 |
 | >10x | 0 |
 
@@ -47,7 +47,7 @@
 | LAPACK symmetric band (sb) | 24 | 1.93x | 2.07x | 1.20x | 2.65x |
 | LAPACK symmetric packed (sp) | 45 | 1.44x | 1.44x | 0.81x | 2.13x |
 | LAPACK symmetric tridiagonal (st) | 36 | 1.18x | 1.16x | 0.86x | 1.67x |
-| LAPACK triangular (tr) | 56 | 1.18x | 1.14x | 0.66x | 2.38x |
+| LAPACK triangular (tr) | 56 | 1.16x | 1.14x | 0.66x | 1.90x |
 | LAPACK triangular band (tb) | 12 | 1.17x | 1.18x | 0.75x | 1.49x |
 | LAPACK triangular packed (tp) | 52 | 1.07x | 1.07x | 0.43x | 1.81x |
 | LAPACK unitary (un) | 74 | 1.05x | 1.00x | 0.67x | 2.34x |

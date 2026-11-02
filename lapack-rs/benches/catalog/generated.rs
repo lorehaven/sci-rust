@@ -222,8 +222,6 @@ mod ffi {
         pub fn clallm_(uplo: *const c_char, n: *const i32, a: *mut Complex<f32>, lda: *const i32, info: *mut i32, len0: usize);
         pub fn clallm_blocked_(uplo: *const c_char, n: *const i32, a: *mut Complex<f32>, lda: *const i32, info: *mut i32, len0: usize);
         pub fn clallm_recursive_(uplo: *const c_char, n: *const i32, a: *mut Complex<f32>, lda: *const i32, info: *mut i32, len0: usize);
-        pub fn clals0_(icompq: *const i32, nl: *const i32, nr: *const i32, sqre: *const i32, nrhs: *const i32, b: *mut Complex<f32>, ldb: *const i32, bx: *mut Complex<f32>, ldbx: *const i32, perm: *mut i32, givptr: *const i32, givcol: *mut i32, ldgcol: *const i32, givnum: *mut f32, ldgnum: *const i32, poles: *mut f32, difl: *mut f32, difr: *mut f32, z: *mut f32, k: *const i32, c: *const f32, s: *const f32, rwork: *mut f32, info: *mut i32);
-        pub fn clalsa_(icompq: *const i32, smlsiz: *const i32, n: *const i32, nrhs: *const i32, b: *mut Complex<f32>, ldb: *const i32, bx: *mut Complex<f32>, ldbx: *const i32, u: *mut f32, ldu: *const i32, vt: *mut f32, k: *mut i32, difl: *mut f32, difr: *mut f32, z: *mut f32, poles: *mut f32, givptr: *mut i32, givcol: *mut i32, ldgcol: *const i32, perm: *mut i32, givnum: *mut f32, c: *mut f32, s: *mut f32, rwork: *mut f32, iwork: *mut i32, info: *mut i32);
         pub fn clalsd_(uplo: *const c_char, smlsiz: *const i32, n: *const i32, nrhs: *const i32, d: *mut f32, e: *mut f32, b: *mut Complex<f32>, ldb: *const i32, rcond: *const f32, rank: *mut i32, work: *mut Complex<f32>, rwork: *mut f32, iwork: *mut i32, info: *mut i32, len0: usize);
         pub fn clamswlq_(side: *const c_char, trans: *const c_char, m: *const i32, n: *const i32, k: *const i32, mb: *const i32, nb: *const i32, a: *mut Complex<f32>, lda: *const i32, t: *mut Complex<f32>, ldt: *const i32, c: *mut Complex<f32>, ldc: *const i32, work: *mut Complex<f32>, lwork: *const i32, info: *mut i32, len0: usize, len1: usize);
         pub fn clamtsqr_(side: *const c_char, trans: *const c_char, m: *const i32, n: *const i32, k: *const i32, mb: *const i32, nb: *const i32, a: *mut Complex<f32>, lda: *const i32, t: *mut Complex<f32>, ldt: *const i32, c: *mut Complex<f32>, ldc: *const i32, work: *mut Complex<f32>, lwork: *const i32, info: *mut i32, len0: usize, len1: usize);
@@ -582,7 +580,6 @@ mod ffi {
         pub fn dlae2_(a: *const f64, b: *const f64, c: *const f64, rt1: *mut f64, rt2: *mut f64);
         pub fn dlaed0_(icompq: *const i32, qsiz: *const i32, n: *const i32, d: *mut f64, e: *mut f64, q: *mut f64, ldq: *const i32, qstore: *mut f64, ldqs: *const i32, work: *mut f64, iwork: *mut i32, info: *mut i32);
         pub fn dlaed0_br_(n: *const i32, d: *mut f64, e: *mut f64, work: *mut f64, iwork: *mut i32, info: *mut i32);
-        pub fn dlaed0_merge_pair_(merge: *const i32, nmerge: *const i32, iwork: *mut i32, wantq: *const i32, d: *mut f64, e: *mut f64, work: *mut f64, iblo: *const i32, ibhi: *const i32, iscr: *const i32, iiwrk: *const i32, indxq: *const i32, submat: *const i32, matsiz: *const i32, msd2: *const i32, wrkbase: *const i32, iwbase: *const i32, kdefl: *const i32, info: *mut i32, wrkstr: *const i32);
         pub fn dlaed1_(n: *const i32, d: *mut f64, q: *mut f64, ldq: *const i32, indxq: *mut i32, rho: *const f64, cutpnt: *const i32, work: *mut f64, iwork: *mut i32, info: *mut i32);
         pub fn dlaed2_(k: *mut i32, n: *const i32, n1: *const i32, d: *mut f64, q: *mut f64, ldq: *const i32, indxq: *mut i32, rho: *mut f64, z: *mut f64, dlambda: *mut f64, w: *mut f64, q2: *mut f64, indx: *mut i32, indxc: *mut i32, indxp: *mut i32, coltyp: *mut i32, info: *mut i32);
         pub fn dlaed3_(k: *const i32, n: *const i32, n1: *const i32, d: *mut f64, q: *mut f64, ldq: *const i32, rho: *const f64, dlambda: *mut f64, q2: *mut f64, indx: *mut i32, ctot: *mut i32, w: *mut f64, s: *mut f64, info: *mut i32);
@@ -611,8 +608,6 @@ mod ffi {
         pub fn dlallm_blocked_(uplo: *const c_char, n: *const i32, a: *mut f64, lda: *const i32, info: *mut i32, len0: usize);
         pub fn dlallm_recursive_(uplo: *const c_char, n: *const i32, a: *mut f64, lda: *const i32, info: *mut i32, len0: usize);
         pub fn dlaln2_(ltrans: *const i32, na: *const i32, nw: *const i32, smin: *const f64, ca: *const f64, a: *mut f64, lda: *const i32, d1: *const f64, d2: *const f64, b: *mut f64, ldb: *const i32, wr: *const f64, wi: *const f64, x: *mut f64, ldx: *const i32, scale: *mut f64, xnorm: *mut f64, info: *mut i32);
-        pub fn dlals0_(icompq: *const i32, nl: *const i32, nr: *const i32, sqre: *const i32, nrhs: *const i32, b: *mut f64, ldb: *const i32, bx: *mut f64, ldbx: *const i32, perm: *mut i32, givptr: *const i32, givcol: *mut i32, ldgcol: *const i32, givnum: *mut f64, ldgnum: *const i32, poles: *mut f64, difl: *mut f64, difr: *mut f64, z: *mut f64, k: *const i32, c: *const f64, s: *const f64, work: *mut f64, info: *mut i32);
-        pub fn dlalsa_(icompq: *const i32, smlsiz: *const i32, n: *const i32, nrhs: *const i32, b: *mut f64, ldb: *const i32, bx: *mut f64, ldbx: *const i32, u: *mut f64, ldu: *const i32, vt: *mut f64, k: *mut i32, difl: *mut f64, difr: *mut f64, z: *mut f64, poles: *mut f64, givptr: *mut i32, givcol: *mut i32, ldgcol: *const i32, perm: *mut i32, givnum: *mut f64, c: *mut f64, s: *mut f64, work: *mut f64, iwork: *mut i32, info: *mut i32);
         pub fn dlalsd_(uplo: *const c_char, smlsiz: *const i32, n: *const i32, nrhs: *const i32, d: *mut f64, e: *mut f64, b: *mut f64, ldb: *const i32, rcond: *const f64, rank: *mut i32, work: *mut f64, iwork: *mut i32, info: *mut i32, len0: usize);
         pub fn dlamrg_(n1: *const i32, n2: *const i32, a: *mut f64, dtrd1: *const i32, dtrd2: *const i32, index: *mut i32);
         pub fn dlamswlq_(side: *const c_char, trans: *const c_char, m: *const i32, n: *const i32, k: *const i32, mb: *const i32, nb: *const i32, a: *mut f64, lda: *const i32, t: *mut f64, ldt: *const i32, c: *mut f64, ldc: *const i32, work: *mut f64, lwork: *const i32, info: *mut i32, len0: usize, len1: usize);
@@ -1055,7 +1050,6 @@ mod ffi {
         pub fn slae2_(a: *const f32, b: *const f32, c: *const f32, rt1: *mut f32, rt2: *mut f32);
         pub fn slaed0_(icompq: *const i32, qsiz: *const i32, n: *const i32, d: *mut f32, e: *mut f32, q: *mut f32, ldq: *const i32, qstore: *mut f32, ldqs: *const i32, work: *mut f32, iwork: *mut i32, info: *mut i32);
         pub fn slaed0_br_(n: *const i32, d: *mut f32, e: *mut f32, work: *mut f32, iwork: *mut i32, info: *mut i32);
-        pub fn slaed0_merge_pair_(merge: *const i32, nmerge: *const i32, iwork: *mut i32, wantq: *const i32, d: *mut f32, e: *mut f32, work: *mut f32, iblo: *const i32, ibhi: *const i32, iscr: *const i32, iiwrk: *const i32, indxq: *const i32, submat: *const i32, matsiz: *const i32, msd2: *const i32, wrkbase: *const i32, iwbase: *const i32, kdefl: *const i32, info: *mut i32, wrkstr: *const i32);
         pub fn slaed1_(n: *const i32, d: *mut f32, q: *mut f32, ldq: *const i32, indxq: *mut i32, rho: *const f32, cutpnt: *const i32, work: *mut f32, iwork: *mut i32, info: *mut i32);
         pub fn slaed2_(k: *mut i32, n: *const i32, n1: *const i32, d: *mut f32, q: *mut f32, ldq: *const i32, indxq: *mut i32, rho: *mut f32, z: *mut f32, dlambda: *mut f32, w: *mut f32, q2: *mut f32, indx: *mut i32, indxc: *mut i32, indxp: *mut i32, coltyp: *mut i32, info: *mut i32);
         pub fn slaed3_(k: *const i32, n: *const i32, n1: *const i32, d: *mut f32, q: *mut f32, ldq: *const i32, rho: *const f32, dlambda: *mut f32, q2: *mut f32, indx: *mut i32, ctot: *mut i32, w: *mut f32, s: *mut f32, info: *mut i32);
@@ -1084,8 +1078,6 @@ mod ffi {
         pub fn slallm_blocked_(uplo: *const c_char, n: *const i32, a: *mut f32, lda: *const i32, info: *mut i32, len0: usize);
         pub fn slallm_recursive_(uplo: *const c_char, n: *const i32, a: *mut f32, lda: *const i32, info: *mut i32, len0: usize);
         pub fn slaln2_(ltrans: *const i32, na: *const i32, nw: *const i32, smin: *const f32, ca: *const f32, a: *mut f32, lda: *const i32, d1: *const f32, d2: *const f32, b: *mut f32, ldb: *const i32, wr: *const f32, wi: *const f32, x: *mut f32, ldx: *const i32, scale: *mut f32, xnorm: *mut f32, info: *mut i32);
-        pub fn slals0_(icompq: *const i32, nl: *const i32, nr: *const i32, sqre: *const i32, nrhs: *const i32, b: *mut f32, ldb: *const i32, bx: *mut f32, ldbx: *const i32, perm: *mut i32, givptr: *const i32, givcol: *mut i32, ldgcol: *const i32, givnum: *mut f32, ldgnum: *const i32, poles: *mut f32, difl: *mut f32, difr: *mut f32, z: *mut f32, k: *const i32, c: *const f32, s: *const f32, work: *mut f32, info: *mut i32);
-        pub fn slalsa_(icompq: *const i32, smlsiz: *const i32, n: *const i32, nrhs: *const i32, b: *mut f32, ldb: *const i32, bx: *mut f32, ldbx: *const i32, u: *mut f32, ldu: *const i32, vt: *mut f32, k: *mut i32, difl: *mut f32, difr: *mut f32, z: *mut f32, poles: *mut f32, givptr: *mut i32, givcol: *mut i32, ldgcol: *const i32, perm: *mut i32, givnum: *mut f32, c: *mut f32, s: *mut f32, work: *mut f32, iwork: *mut i32, info: *mut i32);
         pub fn slalsd_(uplo: *const c_char, smlsiz: *const i32, n: *const i32, nrhs: *const i32, d: *mut f32, e: *mut f32, b: *mut f32, ldb: *const i32, rcond: *const f32, rank: *mut i32, work: *mut f32, iwork: *mut i32, info: *mut i32, len0: usize);
         pub fn slamrg_(n1: *const i32, n2: *const i32, a: *mut f32, strd1: *const i32, strd2: *const i32, index: *mut i32);
         pub fn slamswlq_(side: *const c_char, trans: *const c_char, m: *const i32, n: *const i32, k: *const i32, mb: *const i32, nb: *const i32, a: *mut f32, lda: *const i32, t: *mut f32, ldt: *const i32, c: *mut f32, ldc: *const i32, work: *mut f32, lwork: *const i32, info: *mut i32, len0: usize, len1: usize);
@@ -1620,8 +1612,6 @@ mod ffi {
         pub fn zlallm_(uplo: *const c_char, n: *const i32, a: *mut Complex<f64>, lda: *const i32, info: *mut i32, len0: usize);
         pub fn zlallm_blocked_(uplo: *const c_char, n: *const i32, a: *mut Complex<f64>, lda: *const i32, info: *mut i32, len0: usize);
         pub fn zlallm_recursive_(uplo: *const c_char, n: *const i32, a: *mut Complex<f64>, lda: *const i32, info: *mut i32, len0: usize);
-        pub fn zlals0_(icompq: *const i32, nl: *const i32, nr: *const i32, sqre: *const i32, nrhs: *const i32, b: *mut Complex<f64>, ldb: *const i32, bx: *mut Complex<f64>, ldbx: *const i32, perm: *mut i32, givptr: *const i32, givcol: *mut i32, ldgcol: *const i32, givnum: *mut f64, ldgnum: *const i32, poles: *mut f64, difl: *mut f64, difr: *mut f64, z: *mut f64, k: *const i32, c: *const f64, s: *const f64, rwork: *mut f64, info: *mut i32);
-        pub fn zlalsa_(icompq: *const i32, smlsiz: *const i32, n: *const i32, nrhs: *const i32, b: *mut Complex<f64>, ldb: *const i32, bx: *mut Complex<f64>, ldbx: *const i32, u: *mut f64, ldu: *const i32, vt: *mut f64, k: *mut i32, difl: *mut f64, difr: *mut f64, z: *mut f64, poles: *mut f64, givptr: *mut i32, givcol: *mut i32, ldgcol: *const i32, perm: *mut i32, givnum: *mut f64, c: *mut f64, s: *mut f64, rwork: *mut f64, iwork: *mut i32, info: *mut i32);
         pub fn zlalsd_(uplo: *const c_char, smlsiz: *const i32, n: *const i32, nrhs: *const i32, d: *mut f64, e: *mut f64, b: *mut Complex<f64>, ldb: *const i32, rcond: *const f64, rank: *mut i32, work: *mut Complex<f64>, rwork: *mut f64, iwork: *mut i32, info: *mut i32, len0: usize);
         pub fn zlamswlq_(side: *const c_char, trans: *const c_char, m: *const i32, n: *const i32, k: *const i32, mb: *const i32, nb: *const i32, a: *mut Complex<f64>, lda: *const i32, t: *mut Complex<f64>, ldt: *const i32, c: *mut Complex<f64>, ldc: *const i32, work: *mut Complex<f64>, lwork: *const i32, info: *mut i32, len0: usize, len1: usize);
         pub fn zlamtsqr_(side: *const c_char, trans: *const c_char, m: *const i32, n: *const i32, k: *const i32, mb: *const i32, nb: *const i32, a: *mut Complex<f64>, lda: *const i32, t: *mut Complex<f64>, ldt: *const i32, c: *mut Complex<f64>, ldc: *const i32, work: *mut Complex<f64>, lwork: *const i32, info: *mut i32, len0: usize, len1: usize);
@@ -2091,35 +2081,35 @@ fn case_cbbcsd(rn_: &mut Runner) {
     let jobv2t: c_char = b'N' as c_char;
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldu1: i32 = 128;
     let ldu2: i32 = 128;
     let ldv1t: i32 = 128;
     let ldv2t: i32 = 128;
     let lrwork: i32 = 139264;
     let info: i32 = 0;
-    let theta_init = random_vec::<f32>(128);
-    let phi_init = random_vec::<f32>(127);
-    let u1_init = random_vec::<Complex<f32>>(16384);
-    let u2_init = random_vec::<Complex<f32>>(0);
-    let v1t_init = random_vec::<Complex<f32>>(16384);
-    let v2t_init = random_vec::<Complex<f32>>(0);
-    let b11d_init = random_vec::<f32>(128);
-    let b11e_init = random_vec::<f32>(127);
-    let b12d_init = random_vec::<f32>(128);
-    let b12e_init = random_vec::<f32>(127);
-    let b21d_init = random_vec::<f32>(128);
-    let b21e_init = random_vec::<f32>(127);
-    let b22d_init = random_vec::<f32>(128);
-    let b22e_init = random_vec::<f32>(127);
+    let theta_init = random_vec::<f32>(32);
+    let phi_init = random_vec::<f32>(31);
+    let u1_init = random_vec::<Complex<f32>>(8192);
+    let u2_init = random_vec::<Complex<f32>>(8192);
+    let v1t_init = random_vec::<Complex<f32>>(4096);
+    let v2t_init = random_vec::<Complex<f32>>(12288);
+    let b11d_init = random_vec::<f32>(32);
+    let b11e_init = random_vec::<f32>(31);
+    let b12d_init = random_vec::<f32>(32);
+    let b12e_init = random_vec::<f32>(31);
+    let b21d_init = random_vec::<f32>(32);
+    let b21e_init = random_vec::<f32>(31);
+    let b22d_init = random_vec::<f32>(32);
+    let b22e_init = random_vec::<f32>(31);
     let rwork_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { theta: Vec<f32>, phi: Vec<f32>, u1: Vec<Complex<f32>>, u2: Vec<Complex<f32>>, v1t: Vec<Complex<f32>>, v2t: Vec<Complex<f32>>, b11d: Vec<f32>, b11e: Vec<f32>, b12d: Vec<f32>, b12e: Vec<f32>, b21d: Vec<f32>, b21e: Vec<f32>, b22d: Vec<f32>, b22e: Vec<f32>, rwork: Vec<f32> }
     #[derive(Clone)]
     struct R { theta: Fa<f32>, phi: Fa<f32>, u1: Fa<Complex<f32>>, u2: Fa<Complex<f32>>, v1t: Fa<Complex<f32>>, v2t: Fa<Complex<f32>>, b11d: Fa<f32>, b11e: Fa<f32>, b12d: Fa<f32>, b12e: Fa<f32>, b21d: Fa<f32>, b21e: Fa<f32>, b22d: Fa<f32>, b22e: Fa<f32>, rwork: Fa<f32> }
     let fdat_ = F { theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), v2t: pad(v2t_init.clone()), b11d: pad(b11d_init.clone()), b11e: pad(b11e_init.clone()), b12d: pad(b12d_init.clone()), b12e: pad(b12e_init.clone()), b21d: pad(b21d_init.clone()), b21e: pad(b21e_init.clone()), b22d: pad(b22d_init.clone()), b22e: pad(b22e_init.clone()), rwork: pad(rwork_init.clone()) };
-    let rdat_ = R { theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), b11d: fa(&b11d_init, &[128]), b11e: fa(&b11e_init, &[127]), b12d: fa(&b12d_init, &[128]), b12e: fa(&b12e_init, &[127]), b21d: fa(&b21d_init, &[128]), b21e: fa(&b21e_init, &[127]), b22d: fa(&b22d_init, &[128]), b22e: fa(&b22e_init, &[127]), rwork: fa(&rwork_init, &[139264]) };
+    let rdat_ = R { theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), u1: fa(&u1_init, &[128, 64]), u2: fa(&u2_init, &[128, 64]), v1t: fa(&v1t_init, &[128, 32]), v2t: fa(&v2t_init, &[128, 96]), b11d: fa(&b11d_init, &[32]), b11e: fa(&b11e_init, &[31]), b12d: fa(&b12d_init, &[32]), b12e: fa(&b12e_init, &[31]), b21d: fa(&b21d_init, &[32]), b21e: fa(&b21e_init, &[31]), b22d: fa(&b22d_init, &[32]), b22e: fa(&b22e_init, &[31]), rwork: fa(&rwork_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cbbcsd_(&jobu1, &jobu2, &jobv1t, &jobv2t, &trans, &m, &p, &q, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.v2t.as_mut_ptr(), &ldv2t, d.b11d.as_mut_ptr(), d.b11e.as_mut_ptr(), d.b12d.as_mut_ptr(), d.b12e.as_mut_ptr(), d.b21d.as_mut_ptr(), d.b21e.as_mut_ptr(), d.b22d.as_mut_ptr(), d.b22e.as_mut_ptr(), d.rwork.as_mut_ptr(), &lrwork, &mut info_o, 1, 1, 1, 1, 1) };
@@ -2520,7 +2510,7 @@ fn case_cgbtrs(rn_: &mut Runner) {
 
 fn case_cgebak(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let side: c_char = b'L' as c_char;
     let n: i32 = 128;
     let ilo: i32 = 1;
@@ -2551,7 +2541,7 @@ fn case_cgebak(rn_: &mut Runner) {
 
 fn case_cgebal(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
     let ilo: i32 = 1;
@@ -2822,18 +2812,18 @@ fn case_cgelq(rn_: &mut Runner) {
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let t_init = random_vec::<Complex<f32>>(128);
+    let t_init = random_vec::<Complex<f32>>(16448);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, t: Vec<Complex<f32>>, work: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, t: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cgelq_(&m, &n, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -3010,13 +3000,13 @@ fn case_cgelsd(rn_: &mut Runner) {
     let s_init = random_vec::<f32>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, b: Vec<Complex<f32>>, s: Vec<f32>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, b: Fa<Complex<f32>>, s: Fa<f32>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), s: pad(s_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 8]), s: fa(&s_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 8]), s: fa(&s_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut rank_o = rank;
         let mut info_o = info;
@@ -3143,12 +3133,12 @@ fn case_cgemlq(rn_: &mut Runner) {
     let n: i32 = 128;
     let k: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let t_init = random_vec::<Complex<f32>>(128);
+    let t_init = qr_header::<Complex<f32>>(16448, 32, 32);
     let c_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
@@ -3156,7 +3146,7 @@ fn case_cgemlq(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, t: Fa<Complex<f32>>, c: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cgemlq_(&side, &trans, &m, &n, &k, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -3213,12 +3203,12 @@ fn case_cgemqr(rn_: &mut Runner) {
     let n: i32 = 128;
     let k: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let t_init = random_vec::<Complex<f32>>(128);
+    let t_init = qr_header::<Complex<f32>>(16448, 32, 32);
     let c_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
@@ -3226,7 +3216,7 @@ fn case_cgemqr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, t: Fa<Complex<f32>>, c: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cgemqr_(&side, &trans, &m, &n, &k, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -3382,13 +3372,13 @@ fn case_cgeqp3rk(rn_: &mut Runner) {
     let tau_init = small_vec::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, jpiv: Vec<i32>, tau: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, jpiv: Fa<i32>, tau: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), jpiv: padi(jpiv_init.clone()), tau: pad(tau_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut k_o = k;
         let mut maxc2nrmk_o = maxc2nrmk;
@@ -3415,18 +3405,18 @@ fn case_cgeqr(rn_: &mut Runner) {
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let t_init = random_vec::<Complex<f32>>(128);
+    let t_init = random_vec::<Complex<f32>>(16448);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, t: Vec<Complex<f32>>, work: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, t: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cgeqr_(&m, &n, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -3813,7 +3803,7 @@ fn case_cgesc2(rn_: &mut Runner) {
 
 fn case_cgesdd(rn_: &mut Runner) {
     let n_: usize = 64;
-    let jobz: c_char = b'V' as c_char;
+    let jobz: c_char = b'A' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
     let lda: i32 = 64;
@@ -3827,13 +3817,13 @@ fn case_cgesdd(rn_: &mut Runner) {
     let vt_init = random_vec::<Complex<f32>>(4096);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, s: Vec<f32>, u: Vec<Complex<f32>>, vt: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, s: Fa<f32>, u: Fa<Complex<f32>>, vt: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cgesdd_(&jobz, &m, &n, d.a.as_mut_ptr(), &lda, d.s.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), &ldvt, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -3914,8 +3904,8 @@ fn case_cgesvd(rn_: &mut Runner) {
 
 fn case_cgesvdmr3(rn_: &mut Runner) {
     let n_: usize = 128;
-    let jobu: c_char = b'S' as c_char;
-    let jobvt: c_char = b'S' as c_char;
+    let jobu: c_char = b'V' as c_char;
+    let jobvt: c_char = b'V' as c_char;
     let range: c_char = b'A' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
@@ -3935,13 +3925,13 @@ fn case_cgesvdmr3(rn_: &mut Runner) {
     let vt_init = random_vec::<Complex<f32>>(16384);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 3072];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, s: Vec<f32>, u: Vec<Complex<f32>>, vt: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, s: Fa<f32>, u: Fa<Complex<f32>>, vt: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[3072]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -3960,7 +3950,7 @@ fn case_cgesvdq(rn_: &mut Runner) {
     let n_: usize = 64;
     let joba: c_char = b'A' as c_char;
     let jobp: c_char = b'P' as c_char;
-    let jobr: c_char = b'R' as c_char;
+    let jobr: c_char = b'N' as c_char;
     let jobu: c_char = b'S' as c_char;
     let jobv: c_char = b'V' as c_char;
     let m: i32 = 64;
@@ -3969,15 +3959,15 @@ fn case_cgesvdq(rn_: &mut Runner) {
     let ldu: i32 = 64;
     let ldv: i32 = 64;
     let numrank: i32 = 64;
-    let liwork: i32 = 1480;
-    let lcwork: i32 = 64;
+    let liwork: i32 = 2760;
+    let lcwork: i32 = 36864;
     let lrwork: i32 = 36864;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(64);
     let s_init = random_vec::<f32>(64);
     let u_init = dominant::<Complex<f32>>(64);
     let v_init = dominant::<Complex<f32>>(64);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let cwork_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
     #[derive(Clone)]
@@ -3985,7 +3975,7 @@ fn case_cgesvdq(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, s: Fa<f32>, u: Fa<Complex<f32>>, v: Fa<Complex<f32>>, iwork: Fa<i32>, cwork: Fa<Complex<f32>>, rwork: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), v: pad(v_init.clone()), iwork: padi(iwork_init.clone()), cwork: pad(cwork_init.clone()), rwork: pad(rwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), v: fa(&v_init, &[64, 64]), iwork: fa(&iwork_init, &[1480]), cwork: fa(&cwork_init, &[36864]), rwork: fa(&rwork_init, &[36864]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), v: fa(&v_init, &[64, 64]), iwork: fa(&iwork_init, &[2760]), cwork: fa(&cwork_init, &[36864]), rwork: fa(&rwork_init, &[36864]) };
     let ff = |d: &mut F| -> i32 {
         let mut numrank_o = numrank;
         let mut lcwork_o = lcwork;
@@ -4003,8 +3993,8 @@ fn case_cgesvdq(rn_: &mut Runner) {
 
 fn case_cgesvdx(rn_: &mut Runner) {
     let n_: usize = 64;
-    let jobu: c_char = b'S' as c_char;
-    let jobvt: c_char = b'S' as c_char;
+    let jobu: c_char = b'V' as c_char;
+    let jobvt: c_char = b'V' as c_char;
     let range: c_char = b'A' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
@@ -4024,13 +4014,13 @@ fn case_cgesvdx(rn_: &mut Runner) {
     let vt_init = random_vec::<Complex<f32>>(4096);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, s: Vec<f32>, u: Vec<Complex<f32>>, vt: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, s: Fa<f32>, u: Fa<Complex<f32>>, vt: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -4048,8 +4038,8 @@ fn case_cgesvdx(rn_: &mut Runner) {
 
 fn case_cgesvj(rn_: &mut Runner) {
     let n_: usize = 64;
-    let joba: c_char = b'A' as c_char;
-    let jobu: c_char = b'S' as c_char;
+    let joba: c_char = b'G' as c_char;
+    let jobu: c_char = b'U' as c_char;
     let jobv: c_char = b'V' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
@@ -4382,7 +4372,7 @@ fn case_cgetsqrhrt(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb1: i32 = 128;
+    let mb1: i32 = 256;
     let nb1: i32 = 128;
     let nb2: i32 = 128;
     let lda: i32 = 128;
@@ -4413,7 +4403,7 @@ fn case_cgetsqrhrt(rn_: &mut Runner) {
 
 fn case_cggbak(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let side: c_char = b'L' as c_char;
     let n: i32 = 128;
     let ilo: i32 = 1;
@@ -4445,7 +4435,7 @@ fn case_cggbak(rn_: &mut Runner) {
 
 fn case_cggbal(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
     let ldb: i32 = 128;
@@ -4583,14 +4573,14 @@ fn case_cggevx(rn_: &mut Runner) {
     let rcondv_init = random_vec::<f32>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let bwork_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, b: Vec<Complex<f32>>, alpha: Vec<Complex<f32>>, beta: Vec<Complex<f32>>, vl: Vec<Complex<f32>>, vr: Vec<Complex<f32>>, lscale: Vec<f32>, rscale: Vec<f32>, rconde: Vec<f32>, rcondv: Vec<f32>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32>, bwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, b: Fa<Complex<f32>>, alpha: Fa<Complex<f32>>, beta: Fa<Complex<f32>>, vl: Fa<Complex<f32>>, vr: Fa<Complex<f32>>, lscale: Fa<f32>, rscale: Fa<f32>, rconde: Fa<f32>, rcondv: Fa<f32>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32>, bwork: Vec<bool> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), alpha: pad(alpha_init.clone()), beta: pad(beta_init.clone()), vl: pad(vl_init.clone()), vr: pad(vr_init.clone()), lscale: pad(lscale_init.clone()), rscale: pad(rscale_init.clone()), rconde: pad(rconde_init.clone()), rcondv: pad(rcondv_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()), bwork: padi(bwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), alpha: fa(&alpha_init, &[64]), beta: fa(&beta_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), lscale: fa(&lscale_init, &[64]), rscale: fa(&rscale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]), bwork: bwork_init.iter().map(|&v| v != 0).collect() };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), alpha: fa(&alpha_init, &[64]), beta: fa(&beta_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), lscale: fa(&lscale_init, &[64]), rscale: fa(&rscale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]), bwork: bwork_init.iter().map(|&v| v != 0).collect() };
     let ff = |d: &mut F| -> i32 {
         let mut ilo_o = ilo;
         let mut ihi_o = ihi;
@@ -5242,20 +5232,20 @@ fn case_chbevd(rn_: &mut Runner) {
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ab_init = band_dominant::<Complex<f32>>(25, 64, 8, 64);
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<Complex<f32>>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::chbevd_(&jobz, &uplo, &n, &kd, d.ab.as_mut_ptr(), &ldab, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -5279,20 +5269,20 @@ fn case_chbevd_2stage(rn_: &mut Runner) {
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
     let lrwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let ab_init = band_dominant::<Complex<f32>>(25, 128, 8, 128);
     let w_init = random_vec::<f32>(128);
     let z_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::chbevd_2stage_(&jobz, &uplo, &n, &kd, d.ab.as_mut_ptr(), &ldab, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -5329,7 +5319,7 @@ fn case_chbevx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f32>>, q: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -5376,14 +5366,14 @@ fn case_chbevx_2stage(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f32>>, q: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<Complex<f32>>, q: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), q: pad(q_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), q: fa(&q_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[128]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), q: fa(&q_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]), ifail: fa(&ifail_init, &[128]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -5447,7 +5437,7 @@ fn case_chbgvd(rn_: &mut Runner) {
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
     let lrwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let ab_init = band_dominant::<Complex<f32>>(25, 128, 8, 128);
     let bb_init = band_dominant::<Complex<f32>>(25, 128, 8, 128);
@@ -5455,13 +5445,13 @@ fn case_chbgvd(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f32>>, bb: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<Complex<f32>>, bb: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), bb: pad(bb_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), bb: fa(&bb_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), bb: fa(&bb_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::chbgvd_(&jobz, &uplo, &n, &ka, &kb, d.ab.as_mut_ptr(), &ldab, d.bb.as_mut_ptr(), &ldbb, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -5501,7 +5491,7 @@ fn case_chbgvx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f32>>, bb: Vec<Complex<f32>>, q: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -5688,19 +5678,19 @@ fn case_cheevd(rn_: &mut Runner) {
     let lda: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(64);
     let w_init = random_vec::<f32>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, w: Vec<f32>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, w: Fa<f32>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cheevd_(&jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -5722,19 +5712,19 @@ fn case_cheevd_2stage(rn_: &mut Runner) {
     let lda: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(64);
     let w_init = random_vec::<f32>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, w: Vec<f32>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, w: Fa<f32>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cheevd_2stage_(&jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -5764,7 +5754,7 @@ fn case_cheevr(rn_: &mut Runner) {
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(64);
     let w_init = random_vec::<f32>(64);
@@ -5772,13 +5762,13 @@ fn case_cheevr(rn_: &mut Runner) {
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, isuppz: Vec<i32>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, isuppz: Fa<i32>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -5810,7 +5800,7 @@ fn case_cheevr_2stage(rn_: &mut Runner) {
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
     let lrwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
     let w_init = random_vec::<f32>(128);
@@ -5818,13 +5808,13 @@ fn case_cheevr_2stage(rn_: &mut Runner) {
     let isuppz_init = vec![0i32; 256];
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, isuppz: Vec<i32>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, isuppz: Fa<i32>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -5861,14 +5851,14 @@ fn case_cheevx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -5905,14 +5895,14 @@ fn case_cheevx_2stage(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]), ifail: fa(&ifail_init, &[128]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -6064,20 +6054,20 @@ fn case_chegvd(rn_: &mut Runner) {
     let ldb: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(64);
     let b_init = dominant::<Complex<f32>>(64);
     let w_init = random_vec::<f32>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, b: Vec<Complex<f32>>, w: Vec<f32>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, b: Fa<Complex<f32>>, w: Fa<f32>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::chegvd_(&itype, &jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.b.as_mut_ptr(), &ldb, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -6115,14 +6105,14 @@ fn case_chegvx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, b: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, b: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -6292,12 +6282,12 @@ fn case_chesv_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let tb_init = random_vec::<Complex<f32>>(128);
+    let tb_init = random_vec::<Complex<f32>>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let b_init = random_vec::<Complex<f32>>(1024);
@@ -6307,7 +6297,7 @@ fn case_chesv_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, tb: Fa<Complex<f32>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::chesv_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -6650,25 +6640,25 @@ fn case_chetrd(rn_: &mut Runner) {
 
 fn case_chetrd_2stage(rn_: &mut Runner) {
     let n_: usize = 128;
-    let vect: c_char = b'Q' as c_char;
+    let vect: c_char = b'N' as c_char;
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let lhous2: i32 = 128;
+    let lhous2: i32 = 131072;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
     let d_init = diag_vec::<f32>(128, 128);
     let e_init = small_vec::<f32>(127);
     let tau_init = small_vec::<Complex<f32>>(128);
-    let hous2_init = random_vec::<Complex<f32>>(128);
+    let hous2_init = random_vec::<Complex<f32>>(131072);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, d: Vec<f32>, e: Vec<f32>, tau: Vec<Complex<f32>>, hous2: Vec<Complex<f32>>, work: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, d: Fa<f32>, e: Fa<f32>, tau: Fa<Complex<f32>>, hous2: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), tau: pad(tau_init.clone()), hous2: pad(hous2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), tau: fa(&tau_init, &[128]), hous2: fa(&hous2_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), tau: fa(&tau_init, &[128]), hous2: fa(&hous2_init, &[131072]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::chetrd_2stage_(&vect, &uplo, &n, d.a.as_mut_ptr(), &lda, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.tau.as_mut_ptr(), d.hous2.as_mut_ptr(), &lhous2, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -6777,11 +6767,11 @@ fn case_chetrf_aa_2stage(rn_: &mut Runner) {
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let tb_init = random_vec::<Complex<f32>>(128);
+    let tb_init = random_vec::<Complex<f32>>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let work_init = zeros::<Complex<f32>>(139264);
@@ -6790,7 +6780,7 @@ fn case_chetrf_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, tb: Fa<Complex<f32>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::chetrf_aa_2stage_(&uplo, &n, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -7167,20 +7157,20 @@ fn case_chetrs_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let tb_init = random_vec::<Complex<f32>>(128);
+    let tb_init = qr_header::<Complex<f32>>(24704, 64, 0);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
-    let ipiv2_init = vec![0i32; 128];
+    let ipiv2_init = (1..=128 as i32).collect::<Vec<i32>>();
     let b_init = random_vec::<Complex<f32>>(1024);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, tb: Vec<Complex<f32>>, ipiv: Vec<i32>, ipiv2: Vec<i32>, b: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, tb: Fa<Complex<f32>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::chetrs_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, &mut info_o, 1) };
@@ -7364,20 +7354,20 @@ fn case_chpevd(rn_: &mut Runner) {
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ap_init = packed_dominant::<Complex<f32>>(2080, 64);
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<Complex<f32>>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ap: fa(&ap_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::chpevd_(&jobz, &uplo, &n, d.ap.as_mut_ptr(), d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -7410,7 +7400,7 @@ fn case_chpevx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -7502,7 +7492,7 @@ fn case_chpgvd(rn_: &mut Runner) {
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
     let lrwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let ap_init = packed_dominant::<Complex<f32>>(8256, 128);
     let bp_init = packed_dominant::<Complex<f32>>(8256, 128);
@@ -7510,13 +7500,13 @@ fn case_chpgvd(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f32>>, bp: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f32>>, bp: Fa<Complex<f32>>, w: Fa<f32>, z: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), bp: pad(bp_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), bp: fa(&bp_init, &[8256]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), bp: fa(&bp_init, &[8256]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::chpgvd_(&itype, &jobz, &uplo, &n, d.ap.as_mut_ptr(), d.bp.as_mut_ptr(), d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -7551,7 +7541,7 @@ fn case_chpgvx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f32>>, bp: Vec<Complex<f32>>, w: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -7896,8 +7886,8 @@ fn case_cla_gbrcond_x(rn_: &mut Runner) {
 
 fn case_cla_gbrfsx_extended(rn_: &mut Runner) {
     let n_: usize = 128;
-    let prec_type: i32 = 128;
-    let trans_type: i32 = 128;
+    let prec_type: i32 = 213;
+    let trans_type: i32 = 111;
     let n: i32 = 128;
     let kl: i32 = 8;
     let ku: i32 = 8;
@@ -8045,8 +8035,8 @@ fn case_cla_gercond_x(rn_: &mut Runner) {
 
 fn case_cla_gerfsx_extended(rn_: &mut Runner) {
     let n_: usize = 128;
-    let prec_type: i32 = 128;
-    let trans_type: i32 = 128;
+    let prec_type: i32 = 213;
+    let trans_type: i32 = 111;
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
@@ -8847,18 +8837,18 @@ fn case_claed0(rn_: &mut Runner) {
     let ldq: i32 = 128;
     let ldqs: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_halves::<f32>(128, 128 / 2);
     let e_init = small_vec::<f32>(127);
     let q_init = dominant::<Complex<f32>>(128);
     let qstore_init = random_vec::<Complex<f32>>(16384);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5254];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, q: Vec<Complex<f32>>, qstore: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, q: Fa<Complex<f32>>, qstore: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), q: pad(q_init.clone()), qstore: pad(qstore_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), q: fa(&q_init, &[128, 128]), qstore: fa(&qstore_init, &[128, 128]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), q: fa(&q_init, &[128, 128]), qstore: fa(&qstore_init, &[128, 128]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5254]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::claed0_(&qsiz, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, d.qstore.as_mut_ptr(), &ldqs, d.rwork.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -8883,9 +8873,9 @@ fn case_claed7(rn_: &mut Runner) {
     let ldq: i32 = 128;
     let rho: f32 = 0.5;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_halves::<f32>(128, 128 / 2);
     let q_init = dominant::<Complex<f32>>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let qstore_init = random_vec::<f32>(16385);
     let qptr_init = vec![0i32; 130];
     let prmptr_init = vec![0i32; 128];
@@ -8895,13 +8885,13 @@ fn case_claed7(rn_: &mut Runner) {
     let givnum_init = random_vec::<f32>(256);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, q: Vec<Complex<f32>>, indxq: Vec<i32>, qstore: Vec<f32>, qptr: Vec<i32>, prmptr: Vec<i32>, perm: Vec<i32>, givptr: Vec<i32>, givcol: Vec<i32>, givnum: Vec<f32>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, q: Fa<Complex<f32>>, indxq: Fa<i32>, qstore: Fa<f32>, qptr: Fa<i32>, prmptr: Fa<i32>, perm: Fa<i32>, givptr: Fa<i32>, givcol: Fa<i32>, givnum: Fa<f32>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), q: pad(q_init.clone()), indxq: padi(indxq_init.clone()), qstore: pad(qstore_init.clone()), qptr: padi(qptr_init.clone()), prmptr: padi(prmptr_init.clone()), perm: padi(perm_init.clone()), givptr: padi(givptr_init.clone()), givcol: padi(givcol_init.clone()), givnum: pad(givnum_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), qstore: fa(&qstore_init, &[16385]), qptr: fa(&qptr_init, &[130]), prmptr: fa(&prmptr_init, &[128]), perm: fa(&perm_init, &[128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[2, 128]), givnum: fa(&givnum_init, &[2, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), qstore: fa(&qstore_init, &[16385]), qptr: fa(&qptr_init, &[130]), prmptr: fa(&prmptr_init, &[128]), perm: fa(&perm_init, &[128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[2, 128]), givnum: fa(&givnum_init, &[2, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::claed7_(&n, &cutpnt, &qsiz, &tlvls, &curlvl, &curpbm, d.d.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, &rho, d.indxq.as_mut_ptr(), d.qstore.as_mut_ptr(), d.qptr.as_mut_ptr(), d.prmptr.as_mut_ptr(), d.perm.as_mut_ptr(), d.givptr.as_mut_ptr(), d.givcol.as_mut_ptr(), d.givnum.as_mut_ptr(), d.work.as_mut_ptr(), d.rwork.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -8928,14 +8918,14 @@ fn case_claed8(rn_: &mut Runner) {
     let givptr: i32 = 128;
     let info: i32 = 0;
     let q_init = dominant::<Complex<f32>>(128);
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_halves::<f32>(128, 128 / 2);
     let z_init = random_vec::<f32>(128);
     let dlambda_init = random_vec::<f32>(128);
     let q2_init = random_vec::<Complex<f32>>(16384);
     let w_init = random_vec::<f32>(128);
     let indxp_init = vec![0i32; 128];
     let indx_init = vec![0i32; 128];
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let perm_init = vec![0i32; 128];
     let givcol_init = vec![0i32; 256];
     let givnum_init = random_vec::<f32>(256);
@@ -9147,7 +9137,7 @@ fn case_clahef(rn_: &mut Runner) {
 fn case_clahef_aa(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
-    let j1: i32 = 128;
+    let j1: i32 = 1;
     let m: i32 = 128;
     let nb: i32 = 32;
     let lda: i32 = 128;
@@ -9443,98 +9433,6 @@ fn case_clallm_recursive(rn_: &mut Runner) {
     rn_.run("clallm_recursive", n_, fdat_, rdat_, ff, rf, cf, cr);
 }
 
-fn case_clals0(rn_: &mut Runner) {
-    let n_: usize = 128;
-    let icompq: i32 = 0;
-    let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
-    let sqre: i32 = 0;
-    let nrhs: i32 = 8;
-    let ldb: i32 = 128;
-    let ldbx: i32 = 128;
-    let givptr: i32 = 128;
-    let ldgcol: i32 = 128;
-    let ldgnum: i32 = 128;
-    let k: i32 = 128;
-    let c: f32 = 0.6;
-    let s: f32 = 0.8;
-    let info: i32 = 0;
-    let b_init = random_vec::<Complex<f32>>(1024);
-    let bx_init = random_vec::<Complex<f32>>(1024);
-    let perm_init = vec![0i32; 128];
-    let givcol_init = vec![0i32; 256];
-    let givnum_init = random_vec::<f32>(256);
-    let poles_init = random_vec::<f32>(256);
-    let difl_init = random_vec::<f32>(128);
-    let difr_init = random_vec::<f32>(256);
-    let z_init = random_vec::<f32>(128);
-    let rwork_init = zeros::<f32>(139264);
-    #[derive(Clone)]
-    struct F { b: Vec<Complex<f32>>, bx: Vec<Complex<f32>>, perm: Vec<i32>, givcol: Vec<i32>, givnum: Vec<f32>, poles: Vec<f32>, difl: Vec<f32>, difr: Vec<f32>, z: Vec<f32>, rwork: Vec<f32> }
-    #[derive(Clone)]
-    struct R { b: Fa<Complex<f32>>, bx: Fa<Complex<f32>>, perm: Fa<i32>, givcol: Fa<i32>, givnum: Fa<f32>, poles: Fa<f32>, difl: Fa<f32>, difr: Fa<f32>, z: Fa<f32>, rwork: Fa<f32> }
-    let fdat_ = F { b: pad(b_init.clone()), bx: pad(bx_init.clone()), perm: padi(perm_init.clone()), givcol: padi(givcol_init.clone()), givnum: pad(givnum_init.clone()), poles: pad(poles_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), rwork: pad(rwork_init.clone()) };
-    let rdat_ = R { b: fa(&b_init, &[128, 8]), bx: fa(&bx_init, &[128, 8]), perm: fa(&perm_init, &[128]), givcol: fa(&givcol_init, &[128, 2]), givnum: fa(&givnum_init, &[128, 2]), poles: fa(&poles_init, &[128, 2]), difl: fa(&difl_init, &[128]), difr: fa(&difr_init, &[128, 2]), z: fa(&z_init, &[128]), rwork: fa(&rwork_init, &[139264]) };
-    let ff = |d: &mut F| -> i32 {
-        let mut info_o = info;
-        unsafe { ffi::clals0_(&icompq, &nl, &nr, &sqre, &nrhs, d.b.as_mut_ptr(), &ldb, d.bx.as_mut_ptr(), &ldbx, d.perm.as_mut_ptr(), &givptr, d.givcol.as_mut_ptr(), &ldgcol, d.givnum.as_mut_ptr(), &ldgnum, d.poles.as_mut_ptr(), d.difl.as_mut_ptr(), d.difr.as_mut_ptr(), d.z.as_mut_ptr(), &k, &c, &s, d.rwork.as_mut_ptr(), &mut info_o) };
-        info_o
-    };
-    let rf = |d: &mut R| -> i32 {
-        match lapack_rs::lals::clals0(icompq, nl, nr, sqre, nrhs, &mut d.b, ldb, &mut d.bx, ldbx, &d.perm, givptr, &d.givcol, ldgcol, &d.givnum, ldgnum, &d.poles, &d.difl, &d.difr, &d.z, k, c, s, &mut d.rwork) { Ok(_) => 0, Err(_) => -1000 }
-    };
-    let cf = |d: &F| -> f64 { sum_abs(&d.b) + sum_abs(&d.bx) + sum_abs(&d.givnum) + sum_abs(&d.poles) + sum_abs(&d.difl) + sum_abs(&d.difr) + sum_abs(&d.z) };
-    let cr = |d: &R| -> f64 { sum_abs(d.b.get_data()) + sum_abs(d.bx.get_data()) + sum_abs(d.givnum.get_data()) + sum_abs(d.poles.get_data()) + sum_abs(d.difl.get_data()) + sum_abs(d.difr.get_data()) + sum_abs(d.z.get_data()) };
-    rn_.run("clals0", n_, fdat_, rdat_, ff, rf, cf, cr);
-}
-
-fn case_clalsa(rn_: &mut Runner) {
-    let n_: usize = 128;
-    let icompq: i32 = 0;
-    let smlsiz: i32 = 25;
-    let n: i32 = 128;
-    let nrhs: i32 = 8;
-    let ldb: i32 = 128;
-    let ldbx: i32 = 128;
-    let ldu: i32 = 128;
-    let ldgcol: i32 = 128;
-    let info: i32 = 0;
-    let b_init = random_vec::<Complex<f32>>(1024);
-    let bx_init = random_vec::<Complex<f32>>(1024);
-    let u_init = random_vec::<f32>(3200);
-    let vt_init = random_vec::<f32>(3328);
-    let k_init = vec![0i32; 128];
-    let difl_init = random_vec::<f32>(16384);
-    let difr_init = random_vec::<f32>(16384);
-    let z_init = dominant::<f32>(128);
-    let poles_init = random_vec::<f32>(16384);
-    let givptr_init = vec![0i32; 128];
-    let givcol_init = vec![0i32; 16384];
-    let perm_init = vec![0i32; 16384];
-    let givnum_init = random_vec::<f32>(16384);
-    let c_init = random_vec::<f32>(128);
-    let s_init = random_vec::<f32>(128);
-    let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
-    #[derive(Clone)]
-    struct F { b: Vec<Complex<f32>>, bx: Vec<Complex<f32>>, u: Vec<f32>, vt: Vec<f32>, k: Vec<i32>, difl: Vec<f32>, difr: Vec<f32>, z: Vec<f32>, poles: Vec<f32>, givptr: Vec<i32>, givcol: Vec<i32>, perm: Vec<i32>, givnum: Vec<f32>, c: Vec<f32>, s: Vec<f32>, rwork: Vec<f32>, iwork: Vec<i32> }
-    #[derive(Clone)]
-    struct R { b: Fa<Complex<f32>>, bx: Fa<Complex<f32>>, u: Fa<f32>, vt: Fa<f32>, k: Fa<i32>, difl: Fa<f32>, difr: Fa<f32>, z: Fa<f32>, poles: Fa<f32>, givptr: Fa<i32>, givcol: Fa<i32>, perm: Fa<i32>, givnum: Fa<f32>, c: Fa<f32>, s: Fa<f32>, rwork: Fa<f32>, iwork: Fa<i32> }
-    let fdat_ = F { b: pad(b_init.clone()), bx: pad(bx_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), k: padi(k_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), poles: pad(poles_init.clone()), givptr: padi(givptr_init.clone()), givcol: padi(givcol_init.clone()), perm: padi(perm_init.clone()), givnum: pad(givnum_init.clone()), c: pad(c_init.clone()), s: pad(s_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { b: fa(&b_init, &[128, 8]), bx: fa(&bx_init, &[128, 8]), u: fa(&u_init, &[128, 25]), vt: fa(&vt_init, &[128, 26]), k: fa(&k_init, &[128]), difl: fa(&difl_init, &[128, 128]), difr: fa(&difr_init, &[128, 128]), z: fa(&z_init, &[128, 128]), poles: fa(&poles_init, &[128, 128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[128, 128]), perm: fa(&perm_init, &[128, 128]), givnum: fa(&givnum_init, &[128, 128]), c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
-    let ff = |d: &mut F| -> i32 {
-        let mut info_o = info;
-        unsafe { ffi::clalsa_(&icompq, &smlsiz, &n, &nrhs, d.b.as_mut_ptr(), &ldb, d.bx.as_mut_ptr(), &ldbx, d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), d.k.as_mut_ptr(), d.difl.as_mut_ptr(), d.difr.as_mut_ptr(), d.z.as_mut_ptr(), d.poles.as_mut_ptr(), d.givptr.as_mut_ptr(), d.givcol.as_mut_ptr(), &ldgcol, d.perm.as_mut_ptr(), d.givnum.as_mut_ptr(), d.c.as_mut_ptr(), d.s.as_mut_ptr(), d.rwork.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
-        info_o
-    };
-    let rf = |d: &mut R| -> i32 {
-        match lapack_rs::lals::clalsa(icompq, smlsiz, n, nrhs, &mut d.b, ldb, &mut d.bx, ldbx, &d.u, ldu, &d.vt, &d.k, &d.difl, &d.difr, &d.z, &d.poles, &d.givptr, &d.givcol, ldgcol, &d.perm, &d.givnum, &d.c, &d.s, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
-    };
-    let cf = |d: &F| -> f64 { sum_abs(&d.b) + sum_abs(&d.bx) + sum_abs(&d.u) + sum_abs(&d.vt) + sum_abs(&d.difl) + sum_abs(&d.difr) + sum_abs(&d.z) + sum_abs(&d.poles) + sum_abs(&d.givnum) + sum_abs(&d.c) + sum_abs(&d.s) };
-    let cr = |d: &R| -> f64 { sum_abs(d.b.get_data()) + sum_abs(d.bx.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) + sum_abs(d.difl.get_data()) + sum_abs(d.difr.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.poles.get_data()) + sum_abs(d.givnum.get_data()) + sum_abs(d.c.get_data()) + sum_abs(d.s.get_data()) };
-    rn_.run("clalsa", n_, fdat_, rdat_, ff, rf, cf, cr);
-}
-
 fn case_clalsd(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
@@ -9550,13 +9448,13 @@ fn case_clalsd(rn_: &mut Runner) {
     let b_init = random_vec::<Complex<f32>>(1024);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, b: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, b: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rank_o = rank;
         let mut info_o = info;
@@ -10102,7 +10000,7 @@ fn case_clapmr(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldx: i32 = 128;
     let x_init = dominant::<Complex<f32>>(128);
-    let k_init = vec![0i32; 128];
+    let k_init = (1..=128 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { x: Vec<Complex<f32>>, k: Vec<i32> }
     #[derive(Clone)]
@@ -10129,7 +10027,7 @@ fn case_clapmt(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldx: i32 = 128;
     let x_init = dominant::<Complex<f32>>(128);
-    let k_init = vec![0i32; 128];
+    let k_init = (1..=128 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { x: Vec<Complex<f32>>, k: Vec<i32> }
     #[derive(Clone)]
@@ -10309,13 +10207,13 @@ fn case_claqp3rk(rn_: &mut Runner) {
     let vn2_init = random_vec::<f32>(128);
     let auxv_init = random_vec::<Complex<f32>>(32);
     let f_init = random_vec::<Complex<f32>>(4096);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, jpiv: Vec<i32>, tau: Vec<Complex<f32>>, vn1: Vec<f32>, vn2: Vec<f32>, auxv: Vec<Complex<f32>>, f: Vec<Complex<f32>>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, jpiv: Fa<i32>, tau: Fa<Complex<f32>>, vn1: Fa<f32>, vn2: Fa<f32>, auxv: Fa<Complex<f32>>, f: Fa<Complex<f32>>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), jpiv: padi(jpiv_init.clone()), tau: pad(tau_init.clone()), vn1: pad(vn1_init.clone()), vn2: pad(vn2_init.clone()), auxv: pad(auxv_init.clone()), f: pad(f_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[0]), vn1: fa(&vn1_init, &[128]), vn2: fa(&vn2_init, &[128]), auxv: fa(&auxv_init, &[32]), f: fa(&f_init, &[128, 32]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[0]), vn1: fa(&vn1_init, &[128]), vn2: fa(&vn2_init, &[128]), auxv: fa(&auxv_init, &[32]), f: fa(&f_init, &[128, 32]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut done_o = done;
         let mut kb_o = kb;
@@ -10342,7 +10240,7 @@ fn case_claqps(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let nb: i32 = 32;
     let kb: i32 = 8;
     let lda: i32 = 128;
@@ -10915,13 +10813,13 @@ fn case_clarfg(rn_: &mut Runner) {
     let alpha: Complex<f32> = Complex::new(0.75, 0.25);
     let incx: i32 = 1;
     let tau: Complex<f32> = Complex::new(0.75, 0.25);
-    let x_init = random_vec::<Complex<f32>>(128);
+    let x_init = random_vec::<Complex<f32>>(127);
     #[derive(Clone)]
     struct F { x: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { x: Fa<Complex<f32>> }
     let fdat_ = F { x: pad(x_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[128]) };
+    let rdat_ = R { x: fa(&x_init, &[127]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut tau_o = tau;
@@ -10945,13 +10843,13 @@ fn case_clarfgp(rn_: &mut Runner) {
     let alpha: Complex<f32> = Complex::new(0.75, 0.25);
     let incx: i32 = 1;
     let tau: Complex<f32> = Complex::new(0.75, 0.25);
-    let x_init = random_vec::<Complex<f32>>(128);
+    let x_init = random_vec::<Complex<f32>>(127);
     #[derive(Clone)]
     struct F { x: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { x: Fa<Complex<f32>> }
     let fdat_ = F { x: pad(x_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[128]) };
+    let rdat_ = R { x: fa(&x_init, &[127]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut tau_o = tau;
@@ -11164,13 +11062,13 @@ fn case_clarrv(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(128);
     let isuppz_init = vec![0i32; 256];
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, l: Vec<f32>, isplit: Vec<i32>, w: Vec<f32>, werr: Vec<f32>, wgap: Vec<f32>, iblock: Vec<i32>, indexw: Vec<i32>, gers: Vec<f32>, z: Vec<Complex<f32>>, isuppz: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, l: Fa<f32>, isplit: Fa<i32>, w: Fa<f32>, werr: Fa<f32>, wgap: Fa<f32>, iblock: Fa<i32>, indexw: Fa<i32>, gers: Fa<f32>, z: Fa<Complex<f32>>, isuppz: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), l: pad(l_init.clone()), isplit: padi(isplit_init.clone()), w: pad(w_init.clone()), werr: pad(werr_init.clone()), wgap: pad(wgap_init.clone()), iblock: padi(iblock_init.clone()), indexw: padi(indexw_init.clone()), gers: pad(gers_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::clarrv_(&n, &vl, &vu, d.d.as_mut_ptr(), d.l.as_mut_ptr(), &pivmin, d.isplit.as_mut_ptr(), &m, &dol, &dou, &minrgp, &rtol1, &rtol2, d.w.as_mut_ptr(), d.werr.as_mut_ptr(), d.wgap.as_mut_ptr(), d.iblock.as_mut_ptr(), d.indexw.as_mut_ptr(), d.gers.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.isuppz.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -11275,8 +11173,8 @@ fn case_clarzb(rn_: &mut Runner) {
     let n_: usize = 128;
     let side: c_char = b'L' as c_char;
     let trans: c_char = b'N' as c_char;
-    let direct: c_char = b'F' as c_char;
-    let storev: c_char = b'C' as c_char;
+    let direct: c_char = b'B' as c_char;
+    let storev: c_char = b'R' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
     let k: i32 = 128;
@@ -11309,8 +11207,8 @@ fn case_clarzb(rn_: &mut Runner) {
 
 fn case_clarzt(rn_: &mut Runner) {
     let n_: usize = 128;
-    let direct: c_char = b'F' as c_char;
-    let storev: c_char = b'C' as c_char;
+    let direct: c_char = b'B' as c_char;
+    let storev: c_char = b'R' as c_char;
     let n: i32 = 128;
     let k: i32 = 128;
     let ldv: i32 = 128;
@@ -11393,20 +11291,20 @@ fn case_claset(rn_: &mut Runner) {
 fn case_clasr(rn_: &mut Runner) {
     let n_: usize = 128;
     let side: c_char = b'L' as c_char;
-    let pivot: c_char = b'N' as c_char;
+    let pivot: c_char = b'V' as c_char;
     let direct: c_char = b'F' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let c_init = random_vec::<f32>(128);
-    let s_init = random_vec::<f32>(128);
+    let c_init = random_vec::<f32>(127);
+    let s_init = random_vec::<f32>(127);
     let a_init = dominant::<Complex<f32>>(128);
     #[derive(Clone)]
     struct F { c: Vec<f32>, s: Vec<f32>, a: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { c: Fa<f32>, s: Fa<f32>, a: Fa<Complex<f32>> }
     let fdat_ = F { c: pad(c_init.clone()), s: pad(s_init.clone()), a: pad(a_init.clone()) };
-    let rdat_ = R { c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), a: fa(&a_init, &[128, 128]) };
+    let rdat_ = R { c: fa(&c_init, &[127]), s: fa(&s_init, &[127]), a: fa(&a_init, &[128, 128]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::clasr_(&side, &pivot, &direct, &m, &n, d.c.as_mut_ptr(), d.s.as_mut_ptr(), d.a.as_mut_ptr(), &lda, 1, 1, 1) };
         0
@@ -11515,7 +11413,7 @@ fn case_clasyf(rn_: &mut Runner) {
 fn case_clasyf_aa(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
-    let j1: i32 = 128;
+    let j1: i32 = 1;
     let m: i32 = 128;
     let nb: i32 = 32;
     let lda: i32 = 128;
@@ -11647,20 +11545,20 @@ fn case_clatbs(rn_: &mut Runner) {
 fn case_clatdf(rn_: &mut Runner) {
     let n_: usize = 128;
     let ijob: i32 = 1;
-    let n: i32 = 128;
-    let ldz: i32 = 128;
+    let n: i32 = 8;
+    let ldz: i32 = 8;
     let rdsum: f32 = 0.5;
     let rdscal: f32 = 0.5;
-    let z_init = dominant::<Complex<f32>>(128);
-    let rhs_init = random_vec::<Complex<f32>>(128);
-    let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
-    let jpiv_init = (1..=128 as i32).collect::<Vec<i32>>();
+    let z_init = dominant::<Complex<f32>>(8);
+    let rhs_init = random_vec::<Complex<f32>>(8);
+    let ipiv_init = (1..=8 as i32).collect::<Vec<i32>>();
+    let jpiv_init = (1..=8 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { z: Vec<Complex<f32>>, rhs: Vec<Complex<f32>>, ipiv: Vec<i32>, jpiv: Vec<i32> }
     #[derive(Clone)]
     struct R { z: Fa<Complex<f32>>, rhs: Fa<Complex<f32>>, ipiv: Fa<i32>, jpiv: Fa<i32> }
     let fdat_ = F { z: pad(z_init.clone()), rhs: pad(rhs_init.clone()), ipiv: padi(ipiv_init.clone()), jpiv: padi(jpiv_init.clone()) };
-    let rdat_ = R { z: fa(&z_init, &[128, 128]), rhs: fa(&rhs_init, &[128]), ipiv: fa(&ipiv_init, &[128]), jpiv: fa(&jpiv_init, &[128]) };
+    let rdat_ = R { z: fa(&z_init, &[8, 8]), rhs: fa(&rhs_init, &[8]), ipiv: fa(&ipiv_init, &[8]), jpiv: fa(&jpiv_init, &[8]) };
     let ff = |d: &mut F| -> i32 {
         let mut rdsum_o = rdsum;
         let mut rdscal_o = rdscal;
@@ -13316,7 +13214,7 @@ fn case_cspmv(rn_: &mut Runner) {
     let incx: i32 = 1;
     let beta: Complex<f32> = Complex::new(0.75, 0.25);
     let incy: i32 = 1;
-    let ap_init = packed_dominant::<Complex<f32>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f32>>(500500, 1000);
     let x_init = random_vec::<Complex<f32>>(1000);
     let y_init = random_vec::<Complex<f32>>(1000);
     #[derive(Clone)]
@@ -13324,7 +13222,7 @@ fn case_cspmv(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f32>>, x: Fa<Complex<f32>>, y: Fa<Complex<f32>> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()), y: pad(y_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::cspmv_(&uplo, &n, &alpha, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, &beta, d.y.as_mut_ptr(), &incy, 1) };
         0
@@ -13344,13 +13242,13 @@ fn case_cspr(rn_: &mut Runner) {
     let alpha: Complex<f32> = Complex::new(0.75, 0.25);
     let incx: i32 = 1;
     let x_init = random_vec::<Complex<f32>>(1000);
-    let ap_init = packed_dominant::<Complex<f32>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f32>>(500500, 1000);
     #[derive(Clone)]
     struct F { x: Vec<Complex<f32>>, ap: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { x: Fa<Complex<f32>>, ap: Fa<Complex<f32>> }
     let fdat_ = F { x: pad(x_init.clone()), ap: pad(ap_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[1000]) };
+    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[500500]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::cspr_(&uplo, &n, &alpha, d.x.as_mut_ptr(), &incx, d.ap.as_mut_ptr(), 1) };
         0
@@ -13582,20 +13480,20 @@ fn case_cstedc(rn_: &mut Runner) {
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(64, 64);
     let e_init = small_vec::<f32>(63);
     let z_init = dominant::<Complex<f32>>(64);
     let work_init = zeros::<Complex<f32>>(36864);
     let rwork_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, z: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, z: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cstedc_(&compz, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1) };
@@ -13617,19 +13515,19 @@ fn case_cstein(rn_: &mut Runner) {
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(64, 64);
     let e_init = small_vec::<f32>(63);
-    let w_init = random_vec::<f32>(64);
-    let iblock_init = vec![0i32; 64];
-    let isplit_init = vec![0i32; 64];
+    let w_init = ascending_halves::<f32>(64, 64);
+    let iblock_init = vec![1i32; 64];
+    let isplit_init = split_one(64, 64);
     let z_init = dominant::<Complex<f32>>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, w: Vec<f32>, iblock: Vec<i32>, isplit: Vec<i32>, z: Vec<Complex<f32>>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, w: Fa<f32>, iblock: Fa<i32>, isplit: Fa<i32>, z: Fa<Complex<f32>>, work: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), iblock: padi(iblock_init.clone()), isplit: padi(isplit_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), iblock: fa(&iblock_init, &[64]), isplit: fa(&isplit_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), iblock: fa(&iblock_init, &[64]), isplit: fa(&isplit_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cstein_(&n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), &m, d.w.as_mut_ptr(), d.iblock.as_mut_ptr(), d.isplit.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), d.ifail.as_mut_ptr(), &mut info_o) };
@@ -13657,7 +13555,7 @@ fn case_cstemr(rn_: &mut Runner) {
     let nzc: i32 = 64;
     let tryrac: i32 = 0;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(64, 64);
     let e_init = small_vec::<f32>(64);
@@ -13665,13 +13563,13 @@ fn case_cstemr(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f32>>(64);
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, w: Vec<f32>, z: Vec<Complex<f32>>, isuppz: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, w: Fa<f32>, z: Fa<Complex<f32>>, isuppz: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut tryrac_o = tryrac;
@@ -14023,12 +13921,12 @@ fn case_csysv_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let tb_init = random_vec::<Complex<f32>>(128);
+    let tb_init = random_vec::<Complex<f32>>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let b_init = random_vec::<Complex<f32>>(1024);
@@ -14038,7 +13936,7 @@ fn case_csysv_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, tb: Fa<Complex<f32>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::csysv_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -14382,11 +14280,11 @@ fn case_csytrf_aa_2stage(rn_: &mut Runner) {
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let tb_init = random_vec::<Complex<f32>>(128);
+    let tb_init = random_vec::<Complex<f32>>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let work_init = zeros::<Complex<f32>>(139264);
@@ -14395,7 +14293,7 @@ fn case_csytrf_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, tb: Fa<Complex<f32>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::csytrf_aa_2stage_(&uplo, &n, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -14772,20 +14670,20 @@ fn case_csytrs_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let tb_init = random_vec::<Complex<f32>>(128);
+    let tb_init = qr_header::<Complex<f32>>(24704, 64, 0);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
-    let ipiv2_init = vec![0i32; 128];
+    let ipiv2_init = (1..=128 as i32).collect::<Vec<i32>>();
     let b_init = random_vec::<Complex<f32>>(1024);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, tb: Vec<Complex<f32>>, ipiv: Vec<i32>, ipiv2: Vec<i32>, b: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, tb: Fa<Complex<f32>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::csytrs_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, &mut info_o, 1) };
@@ -15054,7 +14952,7 @@ fn case_ctgex2(rn_: &mut Runner) {
     let ldb: i32 = 128;
     let ldq: i32 = 128;
     let ldz: i32 = 128;
-    let j1: i32 = 128;
+    let j1: i32 = 1;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
     let b_init = dominant::<Complex<f32>>(128);
@@ -15186,13 +15084,13 @@ fn case_ctgsyl(rn_: &mut Runner) {
     let e_init = random_vec::<Complex<f32>>(16384);
     let f_init = random_vec::<Complex<f32>>(16384);
     let work_init = zeros::<Complex<f32>>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, b: Vec<Complex<f32>>, c: Vec<Complex<f32>>, d: Vec<Complex<f32>>, e: Vec<Complex<f32>>, f: Vec<Complex<f32>>, work: Vec<Complex<f32>>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, b: Fa<Complex<f32>>, c: Fa<Complex<f32>>, d: Fa<Complex<f32>>, e: Fa<Complex<f32>>, f: Fa<Complex<f32>>, work: Fa<Complex<f32>>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), c: pad(c_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), f: pad(f_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut scale_o = scale;
         let mut dif_o = dif;
@@ -15632,7 +15530,7 @@ fn case_ctrcon(rn_: &mut Runner) {
 
 fn case_ctrexc(rn_: &mut Runner) {
     let n_: usize = 128;
-    let compq: c_char = b'I' as c_char;
+    let compq: c_char = b'V' as c_char;
     let n: i32 = 128;
     let ldt: i32 = 128;
     let ldq: i32 = 128;
@@ -15944,31 +15842,31 @@ fn case_cunbdb(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let signs: c_char = b'O' as c_char;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldx11: i32 = 128;
     let ldx12: i32 = 128;
     let ldx21: i32 = 128;
     let ldx22: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<Complex<f32>>(16384);
-    let x12_init = random_vec::<Complex<f32>>(0);
-    let x21_init = random_vec::<Complex<f32>>(16384);
-    let x22_init = random_vec::<Complex<f32>>(0);
-    let theta_init = random_vec::<f32>(128);
-    let phi_init = random_vec::<f32>(127);
-    let taup1_init = random_vec::<Complex<f32>>(128);
-    let taup2_init = random_vec::<Complex<f32>>(0);
-    let tauq1_init = random_vec::<Complex<f32>>(128);
-    let tauq2_init = random_vec::<Complex<f32>>(0);
+    let x11_init = random_vec::<Complex<f32>>(4096);
+    let x12_init = random_vec::<Complex<f32>>(12288);
+    let x21_init = random_vec::<Complex<f32>>(4096);
+    let x22_init = random_vec::<Complex<f32>>(12288);
+    let theta_init = random_vec::<f32>(32);
+    let phi_init = random_vec::<f32>(31);
+    let taup1_init = random_vec::<Complex<f32>>(64);
+    let taup2_init = random_vec::<Complex<f32>>(64);
+    let tauq1_init = random_vec::<Complex<f32>>(32);
+    let tauq2_init = random_vec::<Complex<f32>>(96);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<Complex<f32>>, x12: Vec<Complex<f32>>, x21: Vec<Complex<f32>>, x22: Vec<Complex<f32>>, theta: Vec<f32>, phi: Vec<f32>, taup1: Vec<Complex<f32>>, taup2: Vec<Complex<f32>>, tauq1: Vec<Complex<f32>>, tauq2: Vec<Complex<f32>>, work: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { x11: Fa<Complex<f32>>, x12: Fa<Complex<f32>>, x21: Fa<Complex<f32>>, x22: Fa<Complex<f32>>, theta: Fa<f32>, phi: Fa<f32>, taup1: Fa<Complex<f32>>, taup2: Fa<Complex<f32>>, tauq1: Fa<Complex<f32>>, tauq2: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { x11: pad(x11_init.clone()), x12: pad(x12_init.clone()), x21: pad(x21_init.clone()), x22: pad(x22_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), tauq2: pad(tauq2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[128]), taup2: fa(&taup2_init, &[0]), tauq1: fa(&tauq1_init, &[128]), tauq2: fa(&tauq2_init, &[0]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 32]), x12: fa(&x12_init, &[128, 96]), x21: fa(&x21_init, &[128, 32]), x22: fa(&x22_init, &[128, 96]), theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), taup1: fa(&taup1_init, &[64]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[32]), tauq2: fa(&tauq2_init, &[96]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cunbdb_(&trans, &signs, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x12.as_mut_ptr(), &ldx12, d.x21.as_mut_ptr(), &ldx21, d.x22.as_mut_ptr(), &ldx22, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.tauq2.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -15985,26 +15883,26 @@ fn case_cunbdb(rn_: &mut Runner) {
 fn case_cunbdb1(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldx11: i32 = 128;
     let ldx21: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<Complex<f32>>(16384);
-    let x21_init = random_vec::<Complex<f32>>(16384);
-    let theta_init = random_vec::<f32>(128);
-    let phi_init = random_vec::<f32>(127);
-    let taup1_init = random_vec::<Complex<f32>>(128);
-    let taup2_init = random_vec::<Complex<f32>>(0);
-    let tauq1_init = random_vec::<Complex<f32>>(128);
+    let x11_init = random_vec::<Complex<f32>>(4096);
+    let x21_init = random_vec::<Complex<f32>>(4096);
+    let theta_init = random_vec::<f32>(32);
+    let phi_init = random_vec::<f32>(31);
+    let taup1_init = random_vec::<Complex<f32>>(64);
+    let taup2_init = random_vec::<Complex<f32>>(64);
+    let tauq1_init = random_vec::<Complex<f32>>(32);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<Complex<f32>>, x21: Vec<Complex<f32>>, theta: Vec<f32>, phi: Vec<f32>, taup1: Vec<Complex<f32>>, taup2: Vec<Complex<f32>>, tauq1: Vec<Complex<f32>>, work: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { x11: Fa<Complex<f32>>, x21: Fa<Complex<f32>>, theta: Fa<f32>, phi: Fa<f32>, taup1: Fa<Complex<f32>>, taup2: Fa<Complex<f32>>, tauq1: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[128]), taup2: fa(&taup2_init, &[0]), tauq1: fa(&tauq1_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 32]), x21: fa(&x21_init, &[128, 32]), theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), taup1: fa(&taup1_init, &[64]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[32]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cunbdb1_(&m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -16021,26 +15919,26 @@ fn case_cunbdb1(rn_: &mut Runner) {
 fn case_cunbdb2(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 64;
     let ldx11: i32 = 128;
     let ldx21: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<Complex<f32>>(16384);
-    let x21_init = random_vec::<Complex<f32>>(16384);
-    let theta_init = random_vec::<f32>(128);
-    let phi_init = random_vec::<f32>(127);
-    let taup1_init = random_vec::<Complex<f32>>(127);
-    let taup2_init = random_vec::<Complex<f32>>(128);
-    let tauq1_init = random_vec::<Complex<f32>>(128);
+    let x11_init = random_vec::<Complex<f32>>(8192);
+    let x21_init = random_vec::<Complex<f32>>(8192);
+    let theta_init = random_vec::<f32>(64);
+    let phi_init = random_vec::<f32>(63);
+    let taup1_init = random_vec::<Complex<f32>>(63);
+    let taup2_init = random_vec::<Complex<f32>>(64);
+    let tauq1_init = random_vec::<Complex<f32>>(64);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<Complex<f32>>, x21: Vec<Complex<f32>>, theta: Vec<f32>, phi: Vec<f32>, taup1: Vec<Complex<f32>>, taup2: Vec<Complex<f32>>, tauq1: Vec<Complex<f32>>, work: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { x11: Fa<Complex<f32>>, x21: Fa<Complex<f32>>, theta: Fa<f32>, phi: Fa<f32>, taup1: Fa<Complex<f32>>, taup2: Fa<Complex<f32>>, tauq1: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[127]), taup2: fa(&taup2_init, &[128]), tauq1: fa(&tauq1_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 64]), x21: fa(&x21_init, &[128, 64]), theta: fa(&theta_init, &[64]), phi: fa(&phi_init, &[63]), taup1: fa(&taup1_init, &[63]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[64]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cunbdb2_(&m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -16132,8 +16030,8 @@ fn case_cunbdb5(rn_: &mut Runner) {
     let m1: i32 = 128;
     let m2: i32 = 128;
     let n: i32 = 128;
-    let incx1: i32 = 128;
-    let incx2: i32 = 128;
+    let incx1: i32 = 1;
+    let incx2: i32 = 1;
     let ldq1: i32 = 128;
     let ldq2: i32 = 128;
     let lwork: i32 = 139264;
@@ -16167,8 +16065,8 @@ fn case_cunbdb6(rn_: &mut Runner) {
     let m1: i32 = 128;
     let m2: i32 = 128;
     let n: i32 = 128;
-    let incx1: i32 = 128;
-    let incx2: i32 = 128;
+    let incx1: i32 = 1;
+    let incx2: i32 = 1;
     let ldq1: i32 = 128;
     let ldq2: i32 = 128;
     let lwork: i32 = 139264;
@@ -16230,13 +16128,13 @@ fn case_cuncsd(rn_: &mut Runner) {
     let v2t_init = random_vec::<Complex<f32>>(0);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { x11: Vec<Complex<f32>>, x12: Vec<Complex<f32>>, x21: Vec<Complex<f32>>, x22: Vec<Complex<f32>>, theta: Vec<f32>, u1: Vec<Complex<f32>>, u2: Vec<Complex<f32>>, v1t: Vec<Complex<f32>>, v2t: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { x11: Fa<Complex<f32>>, x12: Fa<Complex<f32>>, x21: Fa<Complex<f32>>, x22: Fa<Complex<f32>>, theta: Fa<f32>, u1: Fa<Complex<f32>>, u2: Fa<Complex<f32>>, v1t: Fa<Complex<f32>>, v2t: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x12: pad(x12_init.clone()), x21: pad(x21_init.clone()), x22: pad(x22_init.clone()), theta: pad(theta_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), v2t: pad(v2t_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cuncsd_(&jobu1, &jobu2, &jobv1t, &jobv2t, &trans, &signs, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x12.as_mut_ptr(), &ldx12, d.x21.as_mut_ptr(), &ldx21, d.x22.as_mut_ptr(), &ldx22, d.theta.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.v2t.as_mut_ptr(), &ldv2t, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1, 1, 1, 1) };
@@ -16274,13 +16172,13 @@ fn case_cuncsd2by1(rn_: &mut Runner) {
     let v1t_init = random_vec::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     let rwork_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { x11: Vec<Complex<f32>>, x21: Vec<Complex<f32>>, theta: Vec<f32>, u1: Vec<Complex<f32>>, u2: Vec<Complex<f32>>, v1t: Vec<Complex<f32>>, work: Vec<Complex<f32>>, rwork: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { x11: Fa<Complex<f32>>, x21: Fa<Complex<f32>>, theta: Fa<f32>, u1: Fa<Complex<f32>>, u2: Fa<Complex<f32>>, v1t: Fa<Complex<f32>>, work: Fa<Complex<f32>>, rwork: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128]), u2: fa(&u2_init, &[0]), v1t: fa(&v1t_init, &[128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128]), u2: fa(&u2_init, &[0]), v1t: fa(&v1t_init, &[128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cuncsd2by1_(&jobu1, &jobu2, &jobv1t, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -16624,7 +16522,7 @@ fn case_cungtsqr(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb: i32 = 128;
+    let mb: i32 = 256;
     let nb: i32 = 32;
     let lda: i32 = 128;
     let ldt: i32 = 128;
@@ -16656,7 +16554,7 @@ fn case_cungtsqr_row(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb: i32 = 128;
+    let mb: i32 = 256;
     let nb: i32 = 32;
     let lda: i32 = 128;
     let ldt: i32 = 128;
@@ -16862,7 +16760,7 @@ fn case_cunmhr(rn_: &mut Runner) {
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let tau_init = small_vec::<Complex<f32>>(128);
+    let tau_init = small_vec::<Complex<f32>>(127);
     let c_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
@@ -16870,7 +16768,7 @@ fn case_cunmhr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, tau: Fa<Complex<f32>>, c: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cunmhr_(&side, &trans, &m, &n, &ilo, &ihi, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -17058,13 +16956,13 @@ fn case_cunmr3(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
-    let k: i32 = 128;
-    let l: i32 = 128;
+    let k: i32 = 64;
+    let l: i32 = 64;
     let lda: i32 = 128;
     let ldc: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let tau_init = small_vec::<Complex<f32>>(128);
+    let tau_init = small_vec::<Complex<f32>>(64);
     let c_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
@@ -17072,7 +16970,7 @@ fn case_cunmr3(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, tau: Fa<Complex<f32>>, c: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[64]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cunmr3_(&side, &trans, &m, &n, &k, &l, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &mut info_o, 1, 1) };
@@ -17126,14 +17024,14 @@ fn case_cunmrz(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
-    let k: i32 = 128;
-    let l: i32 = 128;
+    let k: i32 = 64;
+    let l: i32 = 64;
     let lda: i32 = 128;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let tau_init = small_vec::<Complex<f32>>(128);
+    let tau_init = small_vec::<Complex<f32>>(64);
     let c_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
@@ -17141,7 +17039,7 @@ fn case_cunmrz(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, tau: Fa<Complex<f32>>, c: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[64]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cunmrz_(&side, &trans, &m, &n, &k, &l, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -17167,7 +17065,7 @@ fn case_cunmtr(rn_: &mut Runner) {
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f32>>(128);
-    let tau_init = small_vec::<Complex<f32>>(128);
+    let tau_init = small_vec::<Complex<f32>>(127);
     let c_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
     #[derive(Clone)]
@@ -17175,7 +17073,7 @@ fn case_cunmtr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, tau: Fa<Complex<f32>>, c: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cunmtr_(&side, &uplo, &trans, &m, &n, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1, 1) };
@@ -17227,7 +17125,7 @@ fn case_cupmtr(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldc: i32 = 128;
     let info: i32 = 0;
-    let ap_init = packed_dominant::<Complex<f32>>(128, 128);
+    let ap_init = packed_dominant::<Complex<f32>>(8256, 128);
     let tau_init = small_vec::<Complex<f32>>(127);
     let c_init = dominant::<Complex<f32>>(128);
     let work_init = zeros::<Complex<f32>>(139264);
@@ -17236,7 +17134,7 @@ fn case_cupmtr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f32>>, tau: Fa<Complex<f32>>, c: Fa<Complex<f32>>, work: Fa<Complex<f32>> }
     let fdat_ = F { ap: pad(ap_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[128]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::cupmtr_(&side, &uplo, &trans, &m, &n, d.ap.as_mut_ptr(), d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -17258,35 +17156,35 @@ fn case_dbbcsd(rn_: &mut Runner) {
     let jobv2t: c_char = b'N' as c_char;
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldu1: i32 = 128;
     let ldu2: i32 = 128;
     let ldv1t: i32 = 128;
     let ldv2t: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let theta_init = random_vec::<f64>(128);
-    let phi_init = random_vec::<f64>(127);
-    let u1_init = random_vec::<f64>(16384);
-    let u2_init = random_vec::<f64>(0);
-    let v1t_init = random_vec::<f64>(16384);
-    let v2t_init = random_vec::<f64>(0);
-    let b11d_init = random_vec::<f64>(128);
-    let b11e_init = random_vec::<f64>(127);
-    let b12d_init = random_vec::<f64>(128);
-    let b12e_init = random_vec::<f64>(127);
-    let b21d_init = random_vec::<f64>(128);
-    let b21e_init = random_vec::<f64>(127);
-    let b22d_init = random_vec::<f64>(128);
-    let b22e_init = random_vec::<f64>(127);
+    let theta_init = random_vec::<f64>(32);
+    let phi_init = random_vec::<f64>(31);
+    let u1_init = random_vec::<f64>(8192);
+    let u2_init = random_vec::<f64>(8192);
+    let v1t_init = random_vec::<f64>(4096);
+    let v2t_init = random_vec::<f64>(12288);
+    let b11d_init = random_vec::<f64>(32);
+    let b11e_init = random_vec::<f64>(31);
+    let b12d_init = random_vec::<f64>(32);
+    let b12e_init = random_vec::<f64>(31);
+    let b21d_init = random_vec::<f64>(32);
+    let b21e_init = random_vec::<f64>(31);
+    let b22d_init = random_vec::<f64>(32);
+    let b22e_init = random_vec::<f64>(31);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { theta: Vec<f64>, phi: Vec<f64>, u1: Vec<f64>, u2: Vec<f64>, v1t: Vec<f64>, v2t: Vec<f64>, b11d: Vec<f64>, b11e: Vec<f64>, b12d: Vec<f64>, b12e: Vec<f64>, b21d: Vec<f64>, b21e: Vec<f64>, b22d: Vec<f64>, b22e: Vec<f64>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { theta: Fa<f64>, phi: Fa<f64>, u1: Fa<f64>, u2: Fa<f64>, v1t: Fa<f64>, v2t: Fa<f64>, b11d: Fa<f64>, b11e: Fa<f64>, b12d: Fa<f64>, b12e: Fa<f64>, b21d: Fa<f64>, b21e: Fa<f64>, b22d: Fa<f64>, b22e: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), v2t: pad(v2t_init.clone()), b11d: pad(b11d_init.clone()), b11e: pad(b11e_init.clone()), b12d: pad(b12d_init.clone()), b12e: pad(b12e_init.clone()), b21d: pad(b21d_init.clone()), b21e: pad(b21e_init.clone()), b22d: pad(b22d_init.clone()), b22e: pad(b22e_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), b11d: fa(&b11d_init, &[128]), b11e: fa(&b11e_init, &[127]), b12d: fa(&b12d_init, &[128]), b12e: fa(&b12e_init, &[127]), b21d: fa(&b21d_init, &[128]), b21e: fa(&b21e_init, &[127]), b22d: fa(&b22d_init, &[128]), b22e: fa(&b22e_init, &[127]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), u1: fa(&u1_init, &[128, 64]), u2: fa(&u2_init, &[128, 64]), v1t: fa(&v1t_init, &[128, 32]), v2t: fa(&v2t_init, &[128, 96]), b11d: fa(&b11d_init, &[32]), b11e: fa(&b11e_init, &[31]), b12d: fa(&b12d_init, &[32]), b12e: fa(&b12e_init, &[31]), b21d: fa(&b21d_init, &[32]), b21e: fa(&b21e_init, &[31]), b22d: fa(&b22d_init, &[32]), b22e: fa(&b22e_init, &[31]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dbbcsd_(&jobu1, &jobu2, &jobv1t, &jobv2t, &trans, &m, &p, &q, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.v2t.as_mut_ptr(), &ldv2t, d.b11d.as_mut_ptr(), d.b11e.as_mut_ptr(), d.b12d.as_mut_ptr(), d.b12e.as_mut_ptr(), d.b21d.as_mut_ptr(), d.b21e.as_mut_ptr(), d.b22d.as_mut_ptr(), d.b22e.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1, 1, 1, 1) };
@@ -17315,13 +17213,13 @@ fn case_dbdsdc(rn_: &mut Runner) {
     let q_init = random_vec::<f64>(64);
     let iq_init = vec![0i32; 64];
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, u: Vec<f64>, vt: Vec<f64>, q: Vec<f64>, iq: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, u: Fa<f64>, vt: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), q: pad(q_init.clone()), iq: padi(iq_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dbdsdc_(&uplo, &compq, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), &ldvt, d.q.as_mut_ptr(), d.iq.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1, 1) };
@@ -17330,7 +17228,7 @@ fn case_dbdsdc(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         match lapack_rs::bdsdc::dbdsdc(Uplo::from_char(uplo as u8 as char).unwrap(), Compz::from_char(compq as u8 as char).unwrap(), n, &mut d.d, &mut d.e, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
     };
-    let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.u) + sum_abs(&d.vt) + sum_abs(&d.q) };
+    let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.u) + sum_abs(&d.vt) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) };
     rn_.run("dbdsdc", n_, fdat_, rdat_, ff, rf, cf, cr);
 }
@@ -17382,22 +17280,22 @@ fn case_dbdsvdmr3(rn_: &mut Runner) {
     let il: i32 = 1;
     let iu: i32 = 128;
     let ns: i32 = 4;
-    let ldz: i32 = 128;
+    let ldz: i32 = 256;
     let lwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(128, 128);
     let e_init = small_vec::<f64>(127);
     let s_init = random_vec::<f64>(128);
-    let z_init = dominant::<f64>(128);
+    let z_init = random_vec::<f64>(32768);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, s: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, s: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), s: pad(s_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), s: fa(&s_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), s: fa(&s_init, &[128]), z: fa(&z_init, &[256, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -17421,7 +17319,7 @@ fn case_dbdsvdmr3_work(rn_: &mut Runner) {
     let ldvt: i32 = 128;
     let m: i32 = 128;
     let lwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(128, 128);
     let e_init = small_vec::<f64>(128);
@@ -17429,13 +17327,13 @@ fn case_dbdsvdmr3_work(rn_: &mut Runner) {
     let u_init = dominant::<f64>(128);
     let vt_init = random_vec::<f64>(16384);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, s: Vec<f64>, u: Vec<f64>, vt: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, s: Fa<f64>, u: Fa<f64>, vt: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dbdsvdmr3_work_(&jobz, &uplo, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.s.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), &ldvt, &m, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -17460,20 +17358,20 @@ fn case_dbdsvdx(rn_: &mut Runner) {
     let il: i32 = 1;
     let iu: i32 = 64;
     let ns: i32 = 4;
-    let ldz: i32 = 64;
+    let ldz: i32 = 128;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(64, 64);
     let e_init = small_vec::<f64>(63);
     let s_init = random_vec::<f64>(64);
-    let z_init = dominant::<f64>(64);
+    let z_init = random_vec::<f64>(8320);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, s: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, s: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), s: pad(s_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), s: fa(&s_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), s: fa(&s_init, &[64]), z: fa(&z_init, &[128, 65]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -17495,15 +17393,15 @@ fn case_dbdtgk(rn_: &mut Runner) {
     let n: i32 = 128;
     let d_init = diag_vec::<f64>(128, 128);
     let e_init = small_vec::<f64>(128);
-    let dtgk_init = random_vec::<f64>(128);
-    let etgk_init = random_vec::<f64>(128);
-    let gersch_init = random_vec::<f64>(128);
+    let dtgk_init = random_vec::<f64>(512);
+    let etgk_init = random_vec::<f64>(512);
+    let gersch_init = random_vec::<f64>(512);
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, dtgk: Vec<f64>, etgk: Vec<f64>, gersch: Vec<f64> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, dtgk: Fa<f64>, etgk: Fa<f64>, gersch: Fa<f64> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), dtgk: pad(dtgk_init.clone()), etgk: pad(etgk_init.clone()), gersch: pad(gersch_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), dtgk: fa(&dtgk_init, &[128]), etgk: fa(&etgk_init, &[128]), gersch: fa(&gersch_init, &[128]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), dtgk: fa(&dtgk_init, &[512]), etgk: fa(&etgk_init, &[512]), gersch: fa(&gersch_init, &[512]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::dbdtgk_(&uplo, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.dtgk.as_mut_ptr(), d.etgk.as_mut_ptr(), d.gersch.as_mut_ptr(), 1) };
         0
@@ -17522,7 +17420,7 @@ fn case_ddisna(rn_: &mut Runner) {
     let m: i32 = 128;
     let n: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_halves::<f64>(128, 128);
     let sep_init = random_vec::<f64>(128);
     #[derive(Clone)]
     struct F { d: Vec<f64>, sep: Vec<f64> }
@@ -17595,13 +17493,13 @@ fn case_dgbcon(rn_: &mut Runner) {
     let ab_init = band_dominant::<f64>(25, 128, 8, 128);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, ipiv: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, ipiv: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -17636,13 +17534,13 @@ fn case_dgbrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, afb: Vec<f64>, ipiv: Vec<i32>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, afb: Fa<f64>, ipiv: Fa<i32>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dgbrfs_(&trans, &n, &kl, &ku, &nrhs, d.ab.as_mut_ptr(), &ldab, d.afb.as_mut_ptr(), &ldafb, d.ipiv.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -17684,13 +17582,13 @@ fn case_dgbrfsx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f64>(24);
     let params_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, afb: Vec<f64>, ipiv: Vec<i32>, r: Vec<f64>, c: Vec<f64>, b: Vec<f64>, x: Vec<f64>, berr: Vec<f64>, err_bnds_norm: Vec<f64>, err_bnds_comp: Vec<f64>, params: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, afb: Fa<f64>, ipiv: Fa<i32>, r: Fa<f64>, c: Fa<f64>, b: Fa<f64>, x: Fa<f64>, berr: Fa<f64>, err_bnds_norm: Fa<f64>, err_bnds_comp: Fa<f64>, params: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -17761,13 +17659,13 @@ fn case_dgbsvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, afb: Vec<f64>, ipiv: Vec<i32>, r: Vec<f64>, c: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, afb: Fa<f64>, ipiv: Fa<i32>, r: Fa<f64>, c: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -17814,13 +17712,13 @@ fn case_dgbsvxx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f64>(24);
     let params_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, afb: Vec<f64>, ipiv: Vec<i32>, r: Vec<f64>, c: Vec<f64>, b: Vec<f64>, x: Vec<f64>, berr: Vec<f64>, err_bnds_norm: Vec<f64>, err_bnds_comp: Vec<f64>, params: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, afb: Fa<f64>, ipiv: Fa<i32>, r: Fa<f64>, c: Fa<f64>, b: Fa<f64>, x: Fa<f64>, berr: Fa<f64>, err_bnds_norm: Fa<f64>, err_bnds_comp: Fa<f64>, params: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut rpvgrw_o = rpvgrw;
@@ -17929,7 +17827,7 @@ fn case_dgbtrs(rn_: &mut Runner) {
 
 fn case_dgebak(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let side: c_char = b'L' as c_char;
     let n: i32 = 128;
     let ilo: i32 = 1;
@@ -17960,7 +17858,7 @@ fn case_dgebak(rn_: &mut Runner) {
 
 fn case_dgebal(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
     let ilo: i32 = 1;
@@ -18062,13 +17960,13 @@ fn case_dgecon(rn_: &mut Runner) {
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -18142,13 +18040,13 @@ fn case_dgeevx(rn_: &mut Runner) {
     let rconde_init = random_vec::<f64>(64);
     let rcondv_init = random_vec::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f64>, wr: Vec<f64>, wi: Vec<f64>, vl: Vec<f64>, vr: Vec<f64>, scale: Vec<f64>, rconde: Vec<f64>, rcondv: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, wr: Fa<f64>, wi: Fa<f64>, vl: Fa<f64>, vr: Fa<f64>, scale: Fa<f64>, rconde: Fa<f64>, rcondv: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), wr: pad(wr_init.clone()), wi: pad(wi_init.clone()), vl: pad(vl_init.clone()), vr: pad(vr_init.clone()), scale: pad(scale_init.clone()), rconde: pad(rconde_init.clone()), rcondv: pad(rcondv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), wr: fa(&wr_init, &[64]), wi: fa(&wi_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), scale: fa(&scale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), wr: fa(&wr_init, &[64]), wi: fa(&wi_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), scale: fa(&scale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut ilo_o = ilo;
         let mut ihi_o = ihi;
@@ -18232,18 +18130,18 @@ fn case_dgelq(rn_: &mut Runner) {
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let t_init = random_vec::<f64>(128);
+    let t_init = random_vec::<f64>(16448);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { a: Vec<f64>, t: Vec<f64>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, t: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dgelq_(&m, &n, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -18419,13 +18317,13 @@ fn case_dgelsd(rn_: &mut Runner) {
     let b_init = random_vec::<f64>(512);
     let s_init = random_vec::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f64>, b: Vec<f64>, s: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, b: Fa<f64>, s: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), s: pad(s_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 8]), s: fa(&s_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 8]), s: fa(&s_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut rank_o = rank;
         let mut info_o = info;
@@ -18550,12 +18448,12 @@ fn case_dgemlq(rn_: &mut Runner) {
     let n: i32 = 128;
     let k: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let t_init = random_vec::<f64>(128);
+    let t_init = qr_header::<f64>(16448, 32, 32);
     let c_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
@@ -18563,7 +18461,7 @@ fn case_dgemlq(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f64>, t: Fa<f64>, c: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dgemlq_(&side, &trans, &m, &n, &k, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -18620,12 +18518,12 @@ fn case_dgemqr(rn_: &mut Runner) {
     let n: i32 = 128;
     let k: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let t_init = random_vec::<f64>(128);
+    let t_init = qr_header::<f64>(16448, 32, 32);
     let c_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
@@ -18633,7 +18531,7 @@ fn case_dgemqr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f64>, t: Fa<f64>, c: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dgemqr_(&side, &trans, &m, &n, &k, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -18787,13 +18685,13 @@ fn case_dgeqp3rk(rn_: &mut Runner) {
     let jpiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let tau_init = small_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, jpiv: Vec<i32>, tau: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, jpiv: Fa<i32>, tau: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), jpiv: padi(jpiv_init.clone()), tau: pad(tau_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut k_o = k;
         let mut maxc2nrmk_o = maxc2nrmk;
@@ -18820,18 +18718,18 @@ fn case_dgeqr(rn_: &mut Runner) {
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let t_init = random_vec::<f64>(128);
+    let t_init = random_vec::<f64>(16448);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { a: Vec<f64>, t: Vec<f64>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, t: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dgeqr_(&m, &n, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -19063,13 +18961,13 @@ fn case_dgerfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, ipiv: Vec<i32>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, ipiv: Fa<i32>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dgerfs_(&trans, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, d.ipiv.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -19109,13 +19007,13 @@ fn case_dgerfsx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f64>(24);
     let params_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, ipiv: Vec<i32>, r: Vec<f64>, c: Vec<f64>, b: Vec<f64>, x: Vec<f64>, berr: Vec<f64>, err_bnds_norm: Vec<f64>, err_bnds_comp: Vec<f64>, params: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, ipiv: Fa<i32>, r: Fa<f64>, c: Fa<f64>, b: Fa<f64>, x: Fa<f64>, berr: Fa<f64>, err_bnds_norm: Fa<f64>, err_bnds_comp: Fa<f64>, params: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -19218,7 +19116,7 @@ fn case_dgesc2(rn_: &mut Runner) {
 
 fn case_dgesdd(rn_: &mut Runner) {
     let n_: usize = 64;
-    let jobz: c_char = b'V' as c_char;
+    let jobz: c_char = b'A' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
     let lda: i32 = 64;
@@ -19231,13 +19129,13 @@ fn case_dgesdd(rn_: &mut Runner) {
     let u_init = dominant::<f64>(64);
     let vt_init = random_vec::<f64>(4096);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f64>, s: Vec<f64>, u: Vec<f64>, vt: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, s: Fa<f64>, u: Fa<f64>, vt: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dgesdd_(&jobz, &m, &n, d.a.as_mut_ptr(), &lda, d.s.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), &ldvt, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -19317,8 +19215,8 @@ fn case_dgesvd(rn_: &mut Runner) {
 
 fn case_dgesvdmr3(rn_: &mut Runner) {
     let n_: usize = 128;
-    let jobu: c_char = b'S' as c_char;
-    let jobvt: c_char = b'S' as c_char;
+    let jobu: c_char = b'V' as c_char;
+    let jobvt: c_char = b'V' as c_char;
     let range: c_char = b'A' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
@@ -19337,13 +19235,13 @@ fn case_dgesvdmr3(rn_: &mut Runner) {
     let u_init = dominant::<f64>(128);
     let vt_init = random_vec::<f64>(16384);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 3072];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, s: Vec<f64>, u: Vec<f64>, vt: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, s: Fa<f64>, u: Fa<f64>, vt: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[3072]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -19362,7 +19260,7 @@ fn case_dgesvdq(rn_: &mut Runner) {
     let n_: usize = 64;
     let joba: c_char = b'A' as c_char;
     let jobp: c_char = b'P' as c_char;
-    let jobr: c_char = b'R' as c_char;
+    let jobr: c_char = b'N' as c_char;
     let jobu: c_char = b'S' as c_char;
     let jobv: c_char = b'V' as c_char;
     let m: i32 = 64;
@@ -19371,7 +19269,7 @@ fn case_dgesvdq(rn_: &mut Runner) {
     let ldu: i32 = 64;
     let ldv: i32 = 64;
     let numrank: i32 = 64;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
     let info: i32 = 0;
@@ -19379,7 +19277,7 @@ fn case_dgesvdq(rn_: &mut Runner) {
     let s_init = random_vec::<f64>(64);
     let u_init = dominant::<f64>(64);
     let v_init = dominant::<f64>(64);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let work_init = zeros::<f64>(36864);
     let rwork_init = zeros::<f64>(36864);
     #[derive(Clone)]
@@ -19387,7 +19285,7 @@ fn case_dgesvdq(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f64>, s: Fa<f64>, u: Fa<f64>, v: Fa<f64>, iwork: Fa<i32>, work: Fa<f64>, rwork: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), v: pad(v_init.clone()), iwork: padi(iwork_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), v: fa(&v_init, &[64, 64]), iwork: fa(&iwork_init, &[1480]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), v: fa(&v_init, &[64, 64]), iwork: fa(&iwork_init, &[2760]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]) };
     let ff = |d: &mut F| -> i32 {
         let mut numrank_o = numrank;
         let mut lwork_o = lwork;
@@ -19405,8 +19303,8 @@ fn case_dgesvdq(rn_: &mut Runner) {
 
 fn case_dgesvdx(rn_: &mut Runner) {
     let n_: usize = 64;
-    let jobu: c_char = b'S' as c_char;
-    let jobvt: c_char = b'S' as c_char;
+    let jobu: c_char = b'V' as c_char;
+    let jobvt: c_char = b'V' as c_char;
     let range: c_char = b'A' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
@@ -19425,13 +19323,13 @@ fn case_dgesvdx(rn_: &mut Runner) {
     let u_init = dominant::<f64>(64);
     let vt_init = random_vec::<f64>(4096);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f64>, s: Vec<f64>, u: Vec<f64>, vt: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, s: Fa<f64>, u: Fa<f64>, vt: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -19449,8 +19347,8 @@ fn case_dgesvdx(rn_: &mut Runner) {
 
 fn case_dgesvj(rn_: &mut Runner) {
     let n_: usize = 64;
-    let joba: c_char = b'A' as c_char;
-    let jobu: c_char = b'S' as c_char;
+    let joba: c_char = b'G' as c_char;
+    let jobu: c_char = b'U' as c_char;
     let jobv: c_char = b'V' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
@@ -19505,13 +19403,13 @@ fn case_dgesvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, ipiv: Vec<i32>, r: Vec<f64>, c: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, ipiv: Fa<i32>, r: Fa<f64>, c: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), af: fa(&af_init, &[64, 64]), ipiv: fa(&ipiv_init, &[64]), r: fa(&r_init, &[64]), c: fa(&c_init, &[64]), b: fa(&b_init, &[64, 8]), x: fa(&x_init, &[64, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), af: fa(&af_init, &[64, 64]), ipiv: fa(&ipiv_init, &[64]), r: fa(&r_init, &[64]), c: fa(&c_init, &[64]), b: fa(&b_init, &[64, 8]), x: fa(&x_init, &[64, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -19556,13 +19454,13 @@ fn case_dgesvxx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f64>(24);
     let params_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, ipiv: Vec<i32>, r: Vec<f64>, c: Vec<f64>, b: Vec<f64>, x: Vec<f64>, berr: Vec<f64>, err_bnds_norm: Vec<f64>, err_bnds_comp: Vec<f64>, params: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, ipiv: Fa<i32>, r: Fa<f64>, c: Fa<f64>, b: Fa<f64>, x: Fa<f64>, berr: Fa<f64>, err_bnds_norm: Fa<f64>, err_bnds_comp: Fa<f64>, params: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut rpvgrw_o = rpvgrw;
@@ -19781,7 +19679,7 @@ fn case_dgetsqrhrt(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb1: i32 = 128;
+    let mb1: i32 = 256;
     let nb1: i32 = 128;
     let nb2: i32 = 128;
     let lda: i32 = 128;
@@ -19812,7 +19710,7 @@ fn case_dgetsqrhrt(rn_: &mut Runner) {
 
 fn case_dggbak(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let side: c_char = b'L' as c_char;
     let n: i32 = 128;
     let ilo: i32 = 1;
@@ -19844,7 +19742,7 @@ fn case_dggbak(rn_: &mut Runner) {
 
 fn case_dggbal(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
     let ldb: i32 = 128;
@@ -19982,14 +19880,14 @@ fn case_dggevx(rn_: &mut Runner) {
     let rconde_init = random_vec::<f64>(64);
     let rcondv_init = random_vec::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let bwork_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<f64>, b: Vec<f64>, alphar: Vec<f64>, alphai: Vec<f64>, beta: Vec<f64>, vl: Vec<f64>, vr: Vec<f64>, lscale: Vec<f64>, rscale: Vec<f64>, rconde: Vec<f64>, rcondv: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, bwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, b: Fa<f64>, alphar: Fa<f64>, alphai: Fa<f64>, beta: Fa<f64>, vl: Fa<f64>, vr: Fa<f64>, lscale: Fa<f64>, rscale: Fa<f64>, rconde: Fa<f64>, rcondv: Fa<f64>, work: Fa<f64>, iwork: Fa<i32>, bwork: Vec<bool> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), alphar: pad(alphar_init.clone()), alphai: pad(alphai_init.clone()), beta: pad(beta_init.clone()), vl: pad(vl_init.clone()), vr: pad(vr_init.clone()), lscale: pad(lscale_init.clone()), rscale: pad(rscale_init.clone()), rconde: pad(rconde_init.clone()), rcondv: pad(rcondv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), bwork: padi(bwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), alphar: fa(&alphar_init, &[64]), alphai: fa(&alphai_init, &[64]), beta: fa(&beta_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), lscale: fa(&lscale_init, &[64]), rscale: fa(&rscale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), bwork: bwork_init.iter().map(|&v| v != 0).collect() };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), alphar: fa(&alphar_init, &[64]), alphai: fa(&alphai_init, &[64]), beta: fa(&beta_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), lscale: fa(&lscale_init, &[64]), rscale: fa(&rscale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), bwork: bwork_init.iter().map(|&v| v != 0).collect() };
     let ff = |d: &mut F| -> i32 {
         let mut ilo_o = ilo;
         let mut ihi_o = ihi;
@@ -20303,13 +20201,13 @@ fn case_dgtcon(rn_: &mut Runner) {
     let du2_init = small_vec::<f64>(126);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { dl: Vec<f64>, d: Vec<f64>, du: Vec<f64>, du2: Vec<f64>, ipiv: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { dl: Fa<f64>, d: Fa<f64>, du: Fa<f64>, du2: Fa<f64>, ipiv: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { dl: pad(dl_init.clone()), d: pad(d_init.clone()), du: pad(du_init.clone()), du2: pad(du2_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -20345,13 +20243,13 @@ fn case_dgtrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { dl: Vec<f64>, d: Vec<f64>, du: Vec<f64>, dlf: Vec<f64>, df: Vec<f64>, duf: Vec<f64>, du2: Vec<f64>, ipiv: Vec<i32>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { dl: Fa<f64>, d: Fa<f64>, du: Fa<f64>, dlf: Fa<f64>, df: Fa<f64>, duf: Fa<f64>, du2: Fa<f64>, ipiv: Fa<i32>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { dl: pad(dl_init.clone()), d: pad(d_init.clone()), du: pad(du_init.clone()), dlf: pad(dlf_init.clone()), df: pad(df_init.clone()), duf: pad(duf_init.clone()), du2: pad(du2_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), dlf: fa(&dlf_init, &[127]), df: fa(&df_init, &[128]), duf: fa(&duf_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), dlf: fa(&dlf_init, &[127]), df: fa(&df_init, &[128]), duf: fa(&duf_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dgtrfs_(&trans, &n, &nrhs, d.dl.as_mut_ptr(), d.d.as_mut_ptr(), d.du.as_mut_ptr(), d.dlf.as_mut_ptr(), d.df.as_mut_ptr(), d.duf.as_mut_ptr(), d.du2.as_mut_ptr(), d.ipiv.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -20417,13 +20315,13 @@ fn case_dgtsvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { dl: Vec<f64>, d: Vec<f64>, du: Vec<f64>, dlf: Vec<f64>, df: Vec<f64>, duf: Vec<f64>, du2: Vec<f64>, ipiv: Vec<i32>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { dl: Fa<f64>, d: Fa<f64>, du: Fa<f64>, dlf: Fa<f64>, df: Fa<f64>, duf: Fa<f64>, du2: Fa<f64>, ipiv: Fa<i32>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { dl: pad(dl_init.clone()), d: pad(d_init.clone()), du: pad(du_init.clone()), dlf: pad(dlf_init.clone()), df: pad(df_init.clone()), duf: pad(duf_init.clone()), du2: pad(du2_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), dlf: fa(&dlf_init, &[127]), df: fa(&df_init, &[128]), duf: fa(&duf_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), dlf: fa(&dlf_init, &[127]), df: fa(&df_init, &[128]), duf: fa(&duf_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -20620,13 +20518,13 @@ fn case_dla_gbrcond(rn_: &mut Runner) {
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let c_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, afb: Vec<f64>, ipiv: Vec<i32>, c: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, afb: Fa<f64>, ipiv: Fa<i32>, c: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), ipiv: padi(ipiv_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         let v = unsafe { ffi::dla_gbrcond_(&trans, &n, &kl, &ku, d.ab.as_mut_ptr(), &ldab, d.afb.as_mut_ptr(), &ldafb, d.ipiv.as_mut_ptr(), &cmode, d.c.as_mut_ptr(), &mut info_o, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), 1) };
@@ -20643,8 +20541,8 @@ fn case_dla_gbrcond(rn_: &mut Runner) {
 
 fn case_dla_gbrfsx_extended(rn_: &mut Runner) {
     let n_: usize = 128;
-    let prec_type: i32 = 128;
-    let trans_type: i32 = 128;
+    let prec_type: i32 = 213;
+    let trans_type: i32 = 111;
     let n: i32 = 128;
     let kl: i32 = 8;
     let ku: i32 = 8;
@@ -20736,13 +20634,13 @@ fn case_dla_gercond(rn_: &mut Runner) {
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let c_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, ipiv: Vec<i32>, c: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, ipiv: Fa<i32>, c: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         let v = unsafe { ffi::dla_gercond_(&trans, &n, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, d.ipiv.as_mut_ptr(), &cmode, d.c.as_mut_ptr(), &mut info_o, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), 1) };
@@ -20759,8 +20657,8 @@ fn case_dla_gercond(rn_: &mut Runner) {
 
 fn case_dla_gerfsx_extended(rn_: &mut Runner) {
     let n_: usize = 128;
-    let prec_type: i32 = 128;
-    let trans_type: i32 = 128;
+    let prec_type: i32 = 213;
+    let trans_type: i32 = 111;
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
@@ -20874,13 +20772,13 @@ fn case_dla_porcond(rn_: &mut Runner) {
     let af_init = dominant::<f64>(128);
     let c_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, c: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, c: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         let v = unsafe { ffi::dla_porcond_(&uplo, &n, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, &cmode, d.c.as_mut_ptr(), &mut info_o, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), 1) };
@@ -20986,13 +20884,13 @@ fn case_dla_syrcond(rn_: &mut Runner) {
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let c_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, ipiv: Vec<i32>, c: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, ipiv: Fa<i32>, c: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         let v = unsafe { ffi::dla_syrcond_(&uplo, &n, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, d.ipiv.as_mut_ptr(), &cmode, d.c.as_mut_ptr(), &mut info_o, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), 1) };
@@ -21245,18 +21143,18 @@ fn case_dlaed0(rn_: &mut Runner) {
     let ldq: i32 = 128;
     let ldqs: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_halves::<f64>(128, 128 / 2);
     let e_init = small_vec::<f64>(127);
     let q_init = dominant::<f64>(128);
     let qstore_init = random_vec::<f64>(16384);
-    let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let work_init = zeros::<f64>(51329);
+    let iwork_init = vec![0i32; 5254];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, q: Vec<f64>, qstore: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, q: Fa<f64>, qstore: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), q: pad(q_init.clone()), qstore: pad(qstore_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), q: fa(&q_init, &[128, 128]), qstore: fa(&qstore_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), q: fa(&q_init, &[128, 128]), qstore: fa(&qstore_init, &[128, 128]), work: fa(&work_init, &[51329]), iwork: fa(&iwork_init, &[5254]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlaed0_(&icompq, &qsiz, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, d.qstore.as_mut_ptr(), &ldqs, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -21277,13 +21175,13 @@ fn case_dlaed0_br(rn_: &mut Runner) {
     let d_init = diag_vec::<f64>(128, 128);
     let e_init = small_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlaed0_br_(&n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -21297,47 +21195,6 @@ fn case_dlaed0_br(rn_: &mut Runner) {
     rn_.run("dlaed0_br", n_, fdat_, rdat_, ff, rf, cf, cr);
 }
 
-fn case_dlaed0_merge_pair(rn_: &mut Runner) {
-    let n_: usize = 128;
-    let merge: i32 = 128;
-    let nmerge: i32 = 128;
-    let wantq: i32 = 0;
-    let iblo: i32 = 128;
-    let ibhi: i32 = 128;
-    let iscr: i32 = 128;
-    let iiwrk: i32 = 128;
-    let indxq: i32 = 128;
-    let submat: i32 = 128;
-    let matsiz: i32 = 128;
-    let msd2: i32 = 128;
-    let wrkbase: i32 = 128;
-    let iwbase: i32 = 128;
-    let kdefl: i32 = 128;
-    let info: i32 = 0;
-    let wrkstr: i32 = 128;
-    let iwork_init = vec![0i32; 2760];
-    let d_init = diag_vec::<f64>(128, 128);
-    let e_init = small_vec::<f64>(128);
-    let work_init = zeros::<f64>(139264);
-    #[derive(Clone)]
-    struct F { iwork: Vec<i32>, d: Vec<f64>, e: Vec<f64>, work: Vec<f64> }
-    #[derive(Clone)]
-    struct R { iwork: Fa<i32>, d: Fa<f64>, e: Fa<f64>, work: Fa<f64> }
-    let fdat_ = F { iwork: padi(iwork_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { iwork: fa(&iwork_init, &[2760]), d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), work: fa(&work_init, &[139264]) };
-    let ff = |d: &mut F| -> i32 {
-        let mut info_o = info;
-        unsafe { ffi::dlaed0_merge_pair_(&merge, &nmerge, d.iwork.as_mut_ptr(), &wantq, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.work.as_mut_ptr(), &iblo, &ibhi, &iscr, &iiwrk, &indxq, &submat, &matsiz, &msd2, &wrkbase, &iwbase, &kdefl, &mut info_o, &wrkstr) };
-        info_o
-    };
-    let rf = |d: &mut R| -> i32 {
-        match lapack_rs::stebr::dlaed0_merge_pair(merge, nmerge, &mut d.iwork, (wantq != 0), &mut d.d, &mut d.e, &mut d.work, iblo, ibhi, iscr, iiwrk, indxq, wrkstr) { Ok(_) => 0, Err(_) => -1000 }
-    };
-    let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) };
-    let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) };
-    rn_.run("dlaed0_merge_pair", n_, fdat_, rdat_, ff, rf, cf, cr);
-}
-
 fn case_dlaed1(rn_: &mut Runner) {
     let n_: usize = 128;
     let n: i32 = 128;
@@ -21345,17 +21202,17 @@ fn case_dlaed1(rn_: &mut Runner) {
     let rho: f64 = 0.5;
     let cutpnt: i32 = 128/2;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_halves::<f64>(128, 128 / 2);
     let q_init = dominant::<f64>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, q: Vec<f64>, indxq: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, q: Fa<f64>, indxq: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), q: pad(q_init.clone()), indxq: padi(indxq_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlaed1_(&n, d.d.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, d.indxq.as_mut_ptr(), &rho, &cutpnt, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -21378,9 +21235,9 @@ fn case_dlaed2(rn_: &mut Runner) {
     let ldq: i32 = 128;
     let rho: f64 = 0.5;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_halves::<f64>(128, 128 / 2);
     let q_init = dominant::<f64>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let z_init = random_vec::<f64>(128);
     let dlambda_init = random_vec::<f64>(128);
     let w_init = random_vec::<f64>(128);
@@ -21522,9 +21379,9 @@ fn case_dlaed7(rn_: &mut Runner) {
     let rho: f64 = 0.5;
     let cutpnt: i32 = 128/2;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_halves::<f64>(128, 128 / 2);
     let q_init = dominant::<f64>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let qstore_init = random_vec::<f64>(16385);
     let qptr_init = vec![0i32; 130];
     let prmptr_init = vec![0i32; 128];
@@ -21533,13 +21390,13 @@ fn case_dlaed7(rn_: &mut Runner) {
     let givcol_init = vec![0i32; 256];
     let givnum_init = random_vec::<f64>(256);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, q: Vec<f64>, indxq: Vec<i32>, qstore: Vec<f64>, qptr: Vec<i32>, prmptr: Vec<i32>, perm: Vec<i32>, givptr: Vec<i32>, givcol: Vec<i32>, givnum: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, q: Fa<f64>, indxq: Fa<i32>, qstore: Fa<f64>, qptr: Fa<i32>, prmptr: Fa<i32>, perm: Fa<i32>, givptr: Fa<i32>, givcol: Fa<i32>, givnum: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), q: pad(q_init.clone()), indxq: padi(indxq_init.clone()), qstore: pad(qstore_init.clone()), qptr: padi(qptr_init.clone()), prmptr: padi(prmptr_init.clone()), perm: padi(perm_init.clone()), givptr: padi(givptr_init.clone()), givcol: padi(givcol_init.clone()), givnum: pad(givnum_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), qstore: fa(&qstore_init, &[16385]), qptr: fa(&qptr_init, &[130]), prmptr: fa(&prmptr_init, &[128]), perm: fa(&perm_init, &[128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[2, 128]), givnum: fa(&givnum_init, &[2, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), qstore: fa(&qstore_init, &[16385]), qptr: fa(&qptr_init, &[130]), prmptr: fa(&prmptr_init, &[128]), perm: fa(&perm_init, &[128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[2, 128]), givnum: fa(&givnum_init, &[2, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlaed7_(&icompq, &n, &qsiz, &tlvls, &curlvl, &curpbm, d.d.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, d.indxq.as_mut_ptr(), &rho, &cutpnt, d.qstore.as_mut_ptr(), d.qptr.as_mut_ptr(), d.prmptr.as_mut_ptr(), d.perm.as_mut_ptr(), d.givptr.as_mut_ptr(), d.givcol.as_mut_ptr(), d.givnum.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -21562,18 +21419,18 @@ fn case_dlaed7_br(rn_: &mut Runner) {
     let rho: f64 = 0.5;
     let kdefl: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
-    let indxq_init = vec![0i32; 128];
+    let d_init = ascending_halves::<f64>(128, 128 / 2);
+    let indxq_init = perm_halves(128, 128 / 2);
     let blo_init = random_vec::<f64>(128);
     let bhi_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, indxq: Vec<i32>, blo: Vec<f64>, bhi: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, indxq: Fa<i32>, blo: Fa<f64>, bhi: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), indxq: padi(indxq_init.clone()), blo: pad(blo_init.clone()), bhi: pad(bhi_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), indxq: fa(&indxq_init, &[128]), blo: fa(&blo_init, &[128]), bhi: fa(&bhi_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), indxq: fa(&indxq_init, &[128]), blo: fa(&blo_init, &[128]), bhi: fa(&bhi_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlaed7_br_(&wantq, &n, &cutpnt, d.d.as_mut_ptr(), d.indxq.as_mut_ptr(), &rho, d.blo.as_mut_ptr(), d.bhi.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &kdefl, &mut info_o) };
@@ -21601,9 +21458,9 @@ fn case_dlaed8(rn_: &mut Runner) {
     let ldq2: i32 = 128;
     let givptr: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_halves::<f64>(128, 128 / 2);
     let q_init = dominant::<f64>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let z_init = random_vec::<f64>(128);
     let dlambda_init = random_vec::<f64>(128);
     let q2_init = random_vec::<f64>(16384);
@@ -21648,9 +21505,9 @@ fn case_dlaed8_br(rn_: &mut Runner) {
     let ldq2: i32 = 128;
     let givptr: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_halves::<f64>(128, 128 / 2);
     let q_init = dominant::<f64>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let z_init = random_vec::<f64>(128);
     let dlambda_init = random_vec::<f64>(128);
     let q2_init = random_vec::<f64>(16384);
@@ -22001,7 +21858,7 @@ fn case_dlagtm(rn_: &mut Runner) {
 
 fn case_dlagts(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: i32 = 128;
+    let job: i32 = 1;
     let n: i32 = 128;
     let tol: f64 = 1.0e-12;
     let info: i32 = 0;
@@ -22319,98 +22176,6 @@ fn case_dlaln2(rn_: &mut Runner) {
     rn_.run("dlaln2", n_, fdat_, rdat_, ff, rf, cf, cr);
 }
 
-fn case_dlals0(rn_: &mut Runner) {
-    let n_: usize = 128;
-    let icompq: i32 = 0;
-    let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
-    let sqre: i32 = 0;
-    let nrhs: i32 = 8;
-    let ldb: i32 = 128;
-    let ldbx: i32 = 128;
-    let givptr: i32 = 128;
-    let ldgcol: i32 = 128;
-    let ldgnum: i32 = 128;
-    let k: i32 = 128;
-    let c: f64 = 0.6;
-    let s: f64 = 0.8;
-    let info: i32 = 0;
-    let b_init = random_vec::<f64>(1024);
-    let bx_init = random_vec::<f64>(1024);
-    let perm_init = vec![0i32; 128];
-    let givcol_init = vec![0i32; 256];
-    let givnum_init = random_vec::<f64>(256);
-    let poles_init = random_vec::<f64>(256);
-    let difl_init = random_vec::<f64>(128);
-    let difr_init = random_vec::<f64>(256);
-    let z_init = random_vec::<f64>(128);
-    let work_init = zeros::<f64>(139264);
-    #[derive(Clone)]
-    struct F { b: Vec<f64>, bx: Vec<f64>, perm: Vec<i32>, givcol: Vec<i32>, givnum: Vec<f64>, poles: Vec<f64>, difl: Vec<f64>, difr: Vec<f64>, z: Vec<f64>, work: Vec<f64> }
-    #[derive(Clone)]
-    struct R { b: Fa<f64>, bx: Fa<f64>, perm: Fa<i32>, givcol: Fa<i32>, givnum: Fa<f64>, poles: Fa<f64>, difl: Fa<f64>, difr: Fa<f64>, z: Fa<f64>, work: Fa<f64> }
-    let fdat_ = F { b: pad(b_init.clone()), bx: pad(bx_init.clone()), perm: padi(perm_init.clone()), givcol: padi(givcol_init.clone()), givnum: pad(givnum_init.clone()), poles: pad(poles_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { b: fa(&b_init, &[128, 8]), bx: fa(&bx_init, &[128, 8]), perm: fa(&perm_init, &[128]), givcol: fa(&givcol_init, &[128, 2]), givnum: fa(&givnum_init, &[128, 2]), poles: fa(&poles_init, &[128, 2]), difl: fa(&difl_init, &[128]), difr: fa(&difr_init, &[128, 2]), z: fa(&z_init, &[128]), work: fa(&work_init, &[139264]) };
-    let ff = |d: &mut F| -> i32 {
-        let mut info_o = info;
-        unsafe { ffi::dlals0_(&icompq, &nl, &nr, &sqre, &nrhs, d.b.as_mut_ptr(), &ldb, d.bx.as_mut_ptr(), &ldbx, d.perm.as_mut_ptr(), &givptr, d.givcol.as_mut_ptr(), &ldgcol, d.givnum.as_mut_ptr(), &ldgnum, d.poles.as_mut_ptr(), d.difl.as_mut_ptr(), d.difr.as_mut_ptr(), d.z.as_mut_ptr(), &k, &c, &s, d.work.as_mut_ptr(), &mut info_o) };
-        info_o
-    };
-    let rf = |d: &mut R| -> i32 {
-        match lapack_rs::lals::dlals0(icompq, nl, nr, sqre, nrhs, &mut d.b, ldb, &mut d.bx, ldbx, &d.perm, givptr, &d.givcol, ldgcol, &d.givnum, ldgnum, &d.poles, &d.difl, &d.difr, &d.z, k, c, s, &mut d.work) { Ok(_) => 0, Err(_) => -1000 }
-    };
-    let cf = |d: &F| -> f64 { sum_abs(&d.b) + sum_abs(&d.bx) + sum_abs(&d.givnum) + sum_abs(&d.poles) + sum_abs(&d.difl) + sum_abs(&d.difr) + sum_abs(&d.z) };
-    let cr = |d: &R| -> f64 { sum_abs(d.b.get_data()) + sum_abs(d.bx.get_data()) + sum_abs(d.givnum.get_data()) + sum_abs(d.poles.get_data()) + sum_abs(d.difl.get_data()) + sum_abs(d.difr.get_data()) + sum_abs(d.z.get_data()) };
-    rn_.run("dlals0", n_, fdat_, rdat_, ff, rf, cf, cr);
-}
-
-fn case_dlalsa(rn_: &mut Runner) {
-    let n_: usize = 128;
-    let icompq: i32 = 0;
-    let smlsiz: i32 = 25;
-    let n: i32 = 128;
-    let nrhs: i32 = 8;
-    let ldb: i32 = 128;
-    let ldbx: i32 = 128;
-    let ldu: i32 = 128;
-    let ldgcol: i32 = 128;
-    let info: i32 = 0;
-    let b_init = random_vec::<f64>(1024);
-    let bx_init = random_vec::<f64>(1024);
-    let u_init = random_vec::<f64>(3200);
-    let vt_init = random_vec::<f64>(3328);
-    let k_init = vec![0i32; 128];
-    let difl_init = random_vec::<f64>(16384);
-    let difr_init = random_vec::<f64>(16384);
-    let z_init = dominant::<f64>(128);
-    let poles_init = random_vec::<f64>(16384);
-    let givptr_init = vec![0i32; 128];
-    let givcol_init = vec![0i32; 16384];
-    let perm_init = vec![0i32; 16384];
-    let givnum_init = random_vec::<f64>(16384);
-    let c_init = random_vec::<f64>(128);
-    let s_init = random_vec::<f64>(128);
-    let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
-    #[derive(Clone)]
-    struct F { b: Vec<f64>, bx: Vec<f64>, u: Vec<f64>, vt: Vec<f64>, k: Vec<i32>, difl: Vec<f64>, difr: Vec<f64>, z: Vec<f64>, poles: Vec<f64>, givptr: Vec<i32>, givcol: Vec<i32>, perm: Vec<i32>, givnum: Vec<f64>, c: Vec<f64>, s: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
-    #[derive(Clone)]
-    struct R { b: Fa<f64>, bx: Fa<f64>, u: Fa<f64>, vt: Fa<f64>, k: Fa<i32>, difl: Fa<f64>, difr: Fa<f64>, z: Fa<f64>, poles: Fa<f64>, givptr: Fa<i32>, givcol: Fa<i32>, perm: Fa<i32>, givnum: Fa<f64>, c: Fa<f64>, s: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
-    let fdat_ = F { b: pad(b_init.clone()), bx: pad(bx_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), k: padi(k_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), poles: pad(poles_init.clone()), givptr: padi(givptr_init.clone()), givcol: padi(givcol_init.clone()), perm: padi(perm_init.clone()), givnum: pad(givnum_init.clone()), c: pad(c_init.clone()), s: pad(s_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { b: fa(&b_init, &[128, 8]), bx: fa(&bx_init, &[128, 8]), u: fa(&u_init, &[128, 25]), vt: fa(&vt_init, &[128, 26]), k: fa(&k_init, &[128]), difl: fa(&difl_init, &[128, 128]), difr: fa(&difr_init, &[128, 128]), z: fa(&z_init, &[128, 128]), poles: fa(&poles_init, &[128, 128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[128, 128]), perm: fa(&perm_init, &[128, 128]), givnum: fa(&givnum_init, &[128, 128]), c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
-    let ff = |d: &mut F| -> i32 {
-        let mut info_o = info;
-        unsafe { ffi::dlalsa_(&icompq, &smlsiz, &n, &nrhs, d.b.as_mut_ptr(), &ldb, d.bx.as_mut_ptr(), &ldbx, d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), d.k.as_mut_ptr(), d.difl.as_mut_ptr(), d.difr.as_mut_ptr(), d.z.as_mut_ptr(), d.poles.as_mut_ptr(), d.givptr.as_mut_ptr(), d.givcol.as_mut_ptr(), &ldgcol, d.perm.as_mut_ptr(), d.givnum.as_mut_ptr(), d.c.as_mut_ptr(), d.s.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
-        info_o
-    };
-    let rf = |d: &mut R| -> i32 {
-        match lapack_rs::lals::dlalsa(icompq, smlsiz, n, nrhs, &mut d.b, ldb, &mut d.bx, ldbx, &d.u, ldu, &d.vt, &d.k, &d.difl, &d.difr, &d.z, &d.poles, &d.givptr, &d.givcol, ldgcol, &d.perm, &d.givnum, &d.c, &d.s, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
-    };
-    let cf = |d: &F| -> f64 { sum_abs(&d.b) + sum_abs(&d.bx) + sum_abs(&d.u) + sum_abs(&d.vt) + sum_abs(&d.difl) + sum_abs(&d.difr) + sum_abs(&d.z) + sum_abs(&d.poles) + sum_abs(&d.givnum) + sum_abs(&d.c) + sum_abs(&d.s) };
-    let cr = |d: &R| -> f64 { sum_abs(d.b.get_data()) + sum_abs(d.bx.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) + sum_abs(d.difl.get_data()) + sum_abs(d.difr.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.poles.get_data()) + sum_abs(d.givnum.get_data()) + sum_abs(d.c.get_data()) + sum_abs(d.s.get_data()) };
-    rn_.run("dlalsa", n_, fdat_, rdat_, ff, rf, cf, cr);
-}
-
 fn case_dlalsd(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
@@ -22425,13 +22190,13 @@ fn case_dlalsd(rn_: &mut Runner) {
     let e_init = small_vec::<f64>(127);
     let b_init = random_vec::<f64>(1024);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, b: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, b: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rank_o = rank;
         let mut info_o = info;
@@ -22450,9 +22215,9 @@ fn case_dlamrg(rn_: &mut Runner) {
     let n_: usize = 128;
     let n1: i32 = 128/2;
     let n2: i32 = 128-128/2;
-    let dtrd1: i32 = 128;
-    let dtrd2: i32 = 128;
-    let a_init = random_vec::<f64>(128);
+    let dtrd1: i32 = 1;
+    let dtrd2: i32 = 1;
+    let a_init = ascending_halves::<f64>(128, 128 / 2);
     let index_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { a: Vec<f64>, index: Vec<i32> }
@@ -23001,7 +22766,7 @@ fn case_dlapmr(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldx: i32 = 128;
     let x_init = dominant::<f64>(128);
-    let k_init = vec![0i32; 128];
+    let k_init = (1..=128 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { x: Vec<f64>, k: Vec<i32> }
     #[derive(Clone)]
@@ -23028,7 +22793,7 @@ fn case_dlapmt(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldx: i32 = 128;
     let x_init = dominant::<f64>(128);
-    let k_init = vec![0i32; 128];
+    let k_init = (1..=128 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { x: Vec<f64>, k: Vec<i32> }
     #[derive(Clone)]
@@ -23199,13 +22964,13 @@ fn case_dlaqp3rk(rn_: &mut Runner) {
     let vn2_init = random_vec::<f64>(128);
     let auxv_init = random_vec::<f64>(32);
     let f_init = random_vec::<f64>(4096);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, jpiv: Vec<i32>, tau: Vec<f64>, vn1: Vec<f64>, vn2: Vec<f64>, auxv: Vec<f64>, f: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, jpiv: Fa<i32>, tau: Fa<f64>, vn1: Fa<f64>, vn2: Fa<f64>, auxv: Fa<f64>, f: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), jpiv: padi(jpiv_init.clone()), tau: pad(tau_init.clone()), vn1: pad(vn1_init.clone()), vn2: pad(vn2_init.clone()), auxv: pad(auxv_init.clone()), f: pad(f_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[0]), vn1: fa(&vn1_init, &[128]), vn2: fa(&vn2_init, &[128]), auxv: fa(&auxv_init, &[32]), f: fa(&f_init, &[128, 32]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[0]), vn1: fa(&vn1_init, &[128]), vn2: fa(&vn2_init, &[128]), auxv: fa(&auxv_init, &[32]), f: fa(&f_init, &[128, 32]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut done_o = done;
         let mut kb_o = kb;
@@ -23232,7 +22997,7 @@ fn case_dlaqps(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let nb: i32 = 32;
     let kb: i32 = 8;
     let lda: i32 = 128;
@@ -23856,13 +23621,13 @@ fn case_dlarfg(rn_: &mut Runner) {
     let alpha: f64 = 1.25;
     let incx: i32 = 1;
     let tau: f64 = 1.5;
-    let x_init = random_vec::<f64>(128);
+    let x_init = random_vec::<f64>(127);
     #[derive(Clone)]
     struct F { x: Vec<f64> }
     #[derive(Clone)]
     struct R { x: Fa<f64> }
     let fdat_ = F { x: pad(x_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[128]) };
+    let rdat_ = R { x: fa(&x_init, &[127]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut tau_o = tau;
@@ -23886,13 +23651,13 @@ fn case_dlarfgp(rn_: &mut Runner) {
     let alpha: f64 = 1.25;
     let incx: i32 = 1;
     let tau: f64 = 1.5;
-    let x_init = random_vec::<f64>(128);
+    let x_init = random_vec::<f64>(127);
     #[derive(Clone)]
     struct F { x: Vec<f64> }
     #[derive(Clone)]
     struct R { x: Fa<f64> }
     let fdat_ = F { x: pad(x_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[128]) };
+    let rdat_ = R { x: fa(&x_init, &[127]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut tau_o = tau;
@@ -24143,24 +23908,24 @@ fn case_dlarrb(rn_: &mut Runner) {
     let ilast: i32 = 128;
     let rtol1: f64 = 0.5;
     let rtol2: f64 = 0.5;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let pivmin: f64 = 1.0e-30;
-    let spdiam: f64 = 0.5;
+    let spdiam: f64 = 10.0;
     let twist: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
-    let lld_init = random_vec::<f64>(127);
-    let w_init = random_vec::<f64>(128);
-    let wgap_init = random_vec::<f64>(127);
-    let werr_init = random_vec::<f64>(128);
+    let d_init = ascending_range::<f64>(128, 10.0, 20.0);
+    let lld_init = constant_vec::<f64>(127, 1e-4);
+    let w_init = ascending_range::<f64>(128, 10.0, 20.0);
+    let wgap_init = constant_vec::<f64>(128, 0.05);
+    let werr_init = constant_vec::<f64>(128, 1e-3);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, lld: Vec<f64>, w: Vec<f64>, wgap: Vec<f64>, werr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, lld: Fa<f64>, w: Fa<f64>, wgap: Fa<f64>, werr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), lld: pad(lld_init.clone()), w: pad(w_init.clone()), wgap: pad(wgap_init.clone()), werr: pad(werr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), lld: fa(&lld_init, &[127]), w: fa(&w_init, &[128]), wgap: fa(&wgap_init, &[127]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), lld: fa(&lld_init, &[127]), w: fa(&w_init, &[128]), wgap: fa(&wgap_init, &[128]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlarrb_(&n, d.d.as_mut_ptr(), d.lld.as_mut_ptr(), &ifirst, &ilast, &rtol1, &rtol2, &offset, d.w.as_mut_ptr(), d.wgap.as_mut_ptr(), d.werr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &pivmin, &spdiam, &twist, &mut info_o) };
@@ -24181,7 +23946,7 @@ fn case_dlarrb_tgk(rn_: &mut Runner) {
     let ilast: i32 = 128;
     let rtol1: f64 = 0.5;
     let rtol2: f64 = 0.5;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(128, 128);
     let l_init = random_vec::<f64>(128);
@@ -24191,13 +23956,13 @@ fn case_dlarrb_tgk(rn_: &mut Runner) {
     let wgap_init = random_vec::<f64>(128);
     let werr_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, l: Vec<f64>, ld: Vec<f64>, lld: Vec<f64>, w: Vec<f64>, wgap: Vec<f64>, werr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, l: Fa<f64>, ld: Fa<f64>, lld: Fa<f64>, w: Fa<f64>, wgap: Fa<f64>, werr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), l: pad(l_init.clone()), ld: pad(ld_init.clone()), lld: pad(lld_init.clone()), w: pad(w_init.clone()), wgap: pad(wgap_init.clone()), werr: pad(werr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), ld: fa(&ld_init, &[128]), lld: fa(&lld_init, &[128]), w: fa(&w_init, &[128]), wgap: fa(&wgap_init, &[128]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), ld: fa(&ld_init, &[128]), lld: fa(&lld_init, &[128]), w: fa(&w_init, &[128]), wgap: fa(&wgap_init, &[128]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlarrb_tgk_(&n, d.d.as_mut_ptr(), d.l.as_mut_ptr(), d.ld.as_mut_ptr(), d.lld.as_mut_ptr(), &ifirst, &ilast, &rtol1, &rtol2, &offset, d.w.as_mut_ptr(), d.wgap.as_mut_ptr(), d.werr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -24275,13 +24040,13 @@ fn case_dlarrd(rn_: &mut Runner) {
     let iblock_init = vec![0i32; 128];
     let indexw_init = vec![0i32; 128];
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { gers: Vec<f64>, d: Vec<f64>, e: Vec<f64>, e2: Vec<f64>, isplit: Vec<i32>, w: Vec<f64>, werr: Vec<f64>, iblock: Vec<i32>, indexw: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { gers: Fa<f64>, d: Fa<f64>, e2: Fa<f64>, isplit: Fa<i32>, w: Fa<f64>, werr: Fa<f64>, iblock: Fa<i32>, indexw: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { gers: pad(gers_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), e2: pad(e2_init.clone()), isplit: padi(isplit_init.clone()), w: pad(w_init.clone()), werr: pad(werr_init.clone()), iblock: padi(iblock_init.clone()), indexw: padi(indexw_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { gers: fa(&gers_init, &[256]), d: fa(&d_init, &[128]), e2: fa(&e2_init, &[127]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { gers: fa(&gers_init, &[256]), d: fa(&d_init, &[128]), e2: fa(&e2_init, &[127]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut wl_o = wl;
@@ -24296,7 +24061,7 @@ fn case_dlarrd(rn_: &mut Runner) {
         let mut wu_r = wu;
         match lapack_rs::larrd::dlarrd(EigRange::from_char(range as u8 as char).unwrap(), EigOrder::from_char(order as u8 as char).unwrap(), n, vl, vu, il, iu, &d.gers, reltol, &d.d, &d.e2, pivmin, nsplit, &d.isplit, &mut m_r, &mut d.w, &mut d.werr, &mut wl_r, &mut wu_r, &mut d.iblock, &mut d.indexw, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
     };
-    let cf = |d: &F| -> f64 { sum_abs(&d.gers) + sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.e2) + sum_abs(&d.w) + sum_abs(&d.werr) };
+    let cf = |d: &F| -> f64 { sum_abs(&d.gers) + sum_abs(&d.d) + sum_abs(&d.e2) + sum_abs(&d.w) + sum_abs(&d.werr) };
     let cr = |d: &R| -> f64 { sum_abs(d.gers.get_data()) + sum_abs(d.d.get_data()) + sum_abs(d.e2.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.werr.get_data()) };
     rn_.run("dlarrd", n_, fdat_, rdat_, ff, rf, cf, cr);
 }
@@ -24327,13 +24092,13 @@ fn case_dlarre(rn_: &mut Runner) {
     let indexw_init = vec![0i32; 128];
     let gers_init = random_vec::<f64>(256);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, e2: Vec<f64>, isplit: Vec<i32>, w: Vec<f64>, werr: Vec<f64>, wgap: Vec<f64>, iblock: Vec<i32>, indexw: Vec<i32>, gers: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, e2: Fa<f64>, isplit: Fa<i32>, w: Fa<f64>, werr: Fa<f64>, wgap: Fa<f64>, iblock: Fa<i32>, indexw: Fa<i32>, gers: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), e2: pad(e2_init.clone()), isplit: padi(isplit_init.clone()), w: pad(w_init.clone()), werr: pad(werr_init.clone()), wgap: pad(wgap_init.clone()), iblock: padi(iblock_init.clone()), indexw: padi(indexw_init.clone()), gers: pad(gers_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), e2: fa(&e2_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), e2: fa(&e2_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut vl_o = vl;
         let mut vu_o = vu;
@@ -24362,7 +24127,7 @@ fn case_dlarrf(rn_: &mut Runner) {
     let n: i32 = 128;
     let clstrt: i32 = 128;
     let clend: i32 = 128;
-    let spdiam: f64 = 0.5;
+    let spdiam: f64 = 10.0;
     let clgapl: f64 = 0.5;
     let clgapr: f64 = 0.5;
     let pivmin: f64 = 1.0e-30;
@@ -24441,22 +24206,22 @@ fn case_dlarrj(rn_: &mut Runner) {
     let ifirst: i32 = 1;
     let ilast: i32 = 128;
     let rtol: f64 = 0.5;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let pivmin: f64 = 1.0e-30;
-    let spdiam: f64 = 0.5;
+    let spdiam: f64 = 10.0;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
-    let e2_init = random_vec::<f64>(127);
-    let w_init = random_vec::<f64>(128);
-    let werr_init = random_vec::<f64>(128);
+    let d_init = ascending_range::<f64>(128, 10.0, 20.0);
+    let e2_init = constant_vec::<f64>(127, 1e-8);
+    let w_init = ascending_range::<f64>(128, 10.0, 20.0);
+    let werr_init = constant_vec::<f64>(128, 1e-3);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e2: Vec<f64>, w: Vec<f64>, werr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e2: Fa<f64>, w: Fa<f64>, werr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e2: pad(e2_init.clone()), w: pad(w_init.clone()), werr: pad(werr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e2: fa(&e2_init, &[127]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e2: fa(&e2_init, &[127]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlarrj_(&n, d.d.as_mut_ptr(), d.e2.as_mut_ptr(), &ifirst, &ilast, &rtol, &offset, d.w.as_mut_ptr(), d.werr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &pivmin, &spdiam, &mut info_o) };
@@ -24557,13 +24322,13 @@ fn case_dlarrv(rn_: &mut Runner) {
     let z_init = dominant::<f64>(128);
     let isuppz_init = vec![0i32; 256];
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, l: Vec<f64>, isplit: Vec<i32>, w: Vec<f64>, werr: Vec<f64>, wgap: Vec<f64>, iblock: Vec<i32>, indexw: Vec<i32>, gers: Vec<f64>, z: Vec<f64>, isuppz: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, l: Fa<f64>, isplit: Fa<i32>, w: Fa<f64>, werr: Fa<f64>, wgap: Fa<f64>, iblock: Fa<i32>, indexw: Fa<i32>, gers: Fa<f64>, z: Fa<f64>, isuppz: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), l: pad(l_init.clone()), isplit: padi(isplit_init.clone()), w: pad(w_init.clone()), werr: pad(werr_init.clone()), wgap: pad(wgap_init.clone()), iblock: padi(iblock_init.clone()), indexw: padi(indexw_init.clone()), gers: pad(gers_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlarrv_(&n, &vl, &vu, d.d.as_mut_ptr(), d.l.as_mut_ptr(), &pivmin, d.isplit.as_mut_ptr(), &m, &dol, &dou, &minrgp, &rtol1, &rtol2, d.w.as_mut_ptr(), d.werr.as_mut_ptr(), d.wgap.as_mut_ptr(), d.iblock.as_mut_ptr(), d.indexw.as_mut_ptr(), d.gers.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.isuppz.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -24596,13 +24361,13 @@ fn case_dlarrv_tgk(rn_: &mut Runner) {
     let z_init = dominant::<f64>(128);
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, l: Vec<f64>, isplit: Vec<i32>, w: Vec<f64>, iblock: Vec<i32>, indexw: Vec<i32>, gersch: Vec<f64>, z: Vec<f64>, isuppz: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, l: Fa<f64>, isplit: Fa<i32>, w: Fa<f64>, iblock: Fa<i32>, indexw: Fa<i32>, gersch: Fa<f64>, z: Fa<f64>, isuppz: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), l: pad(l_init.clone()), isplit: padi(isplit_init.clone()), w: pad(w_init.clone()), iblock: padi(iblock_init.clone()), indexw: padi(indexw_init.clone()), gersch: pad(gersch_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gersch: fa(&gersch_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gersch: fa(&gersch_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlarrv_tgk_(&n, d.d.as_mut_ptr(), d.l.as_mut_ptr(), d.isplit.as_mut_ptr(), &m, d.w.as_mut_ptr(), d.iblock.as_mut_ptr(), d.indexw.as_mut_ptr(), d.gersch.as_mut_ptr(), &tol, d.z.as_mut_ptr(), &ldz, d.isuppz.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -24767,8 +24532,8 @@ fn case_dlarzb(rn_: &mut Runner) {
     let n_: usize = 128;
     let side: c_char = b'L' as c_char;
     let trans: c_char = b'N' as c_char;
-    let direct: c_char = b'F' as c_char;
-    let storev: c_char = b'C' as c_char;
+    let direct: c_char = b'B' as c_char;
+    let storev: c_char = b'R' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
     let k: i32 = 128;
@@ -24801,8 +24566,8 @@ fn case_dlarzb(rn_: &mut Runner) {
 
 fn case_dlarzt(rn_: &mut Runner) {
     let n_: usize = 128;
-    let direct: c_char = b'F' as c_char;
-    let storev: c_char = b'C' as c_char;
+    let direct: c_char = b'B' as c_char;
+    let storev: c_char = b'R' as c_char;
     let n: i32 = 128;
     let k: i32 = 128;
     let ldv: i32 = 128;
@@ -24896,14 +24661,14 @@ fn case_dlasd0(rn_: &mut Runner) {
     let e_init = small_vec::<f64>(127);
     let u_init = dominant::<f64>(128);
     let vt_init = random_vec::<f64>(16384);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, u: Vec<f64>, vt: Vec<f64>, iwork: Vec<i32>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, u: Fa<f64>, vt: Fa<f64>, iwork: Fa<i32>, work: Fa<f64> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), iwork: padi(iwork_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), iwork: fa(&iwork_init, &[2760]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), iwork: fa(&iwork_init, &[5320]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlasd0_(&n, &sqre, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), &ldvt, &smlsiz, d.iwork.as_mut_ptr(), d.work.as_mut_ptr(), &mut info_o) };
@@ -24920,25 +24685,25 @@ fn case_dlasd0(rn_: &mut Runner) {
 fn case_dlasd1(rn_: &mut Runner) {
     let n_: usize = 128;
     let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
+    let nr: i32 = 63;
     let sqre: i32 = 0;
     let alpha: f64 = 1.25;
     let beta: f64 = 0.5;
     let ldu: i32 = 128;
     let ldvt: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_mid::<f64>(128, 128 / 2);
     let u_init = dominant::<f64>(128);
     let vt_init = random_vec::<f64>(16384);
-    let idxq_init = vec![0i32; 128];
-    let iwork_init = vec![0i32; 2760];
+    let idxq_init = perm_mid(128, 128 / 2);
+    let iwork_init = vec![0i32; 5320];
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { d: Vec<f64>, u: Vec<f64>, vt: Vec<f64>, idxq: Vec<i32>, iwork: Vec<i32>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, u: Fa<f64>, vt: Fa<f64>, idxq: Fa<i32>, iwork: Fa<i32>, work: Fa<f64> }
     let fdat_ = F { d: pad(d_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), idxq: padi(idxq_init.clone()), iwork: padi(iwork_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), idxq: fa(&idxq_init, &[128]), iwork: fa(&iwork_init, &[2760]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), idxq: fa(&idxq_init, &[128]), iwork: fa(&iwork_init, &[5320]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut beta_o = beta;
@@ -24959,7 +24724,7 @@ fn case_dlasd1(rn_: &mut Runner) {
 fn case_dlasd2(rn_: &mut Runner) {
     let n_: usize = 128;
     let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
+    let nr: i32 = 63;
     let sqre: i32 = 0;
     let k: i32 = 128;
     let alpha: f64 = 1.25;
@@ -24969,7 +24734,7 @@ fn case_dlasd2(rn_: &mut Runner) {
     let ldu2: i32 = 128;
     let ldvt2: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_mid::<f64>(128, 128 / 2);
     let z_init = random_vec::<f64>(128);
     let u_init = dominant::<f64>(128);
     let vt_init = random_vec::<f64>(16384);
@@ -24979,7 +24744,7 @@ fn case_dlasd2(rn_: &mut Runner) {
     let idxp_init = vec![0i32; 128];
     let idx_init = vec![0i32; 128];
     let idxc_init = vec![0i32; 128];
-    let idxq_init = vec![0i32; 128];
+    let idxq_init = perm_mid(128, 128 / 2);
     let coltyp_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { d: Vec<f64>, z: Vec<f64>, u: Vec<f64>, vt: Vec<f64>, dsigma: Vec<f64>, u2: Vec<f64>, vt2: Vec<f64>, idxp: Vec<i32>, idx: Vec<i32>, idxc: Vec<i32>, idxq: Vec<i32>, coltyp: Vec<i32> }
@@ -25004,7 +24769,7 @@ fn case_dlasd2(rn_: &mut Runner) {
 fn case_dlasd3(rn_: &mut Runner) {
     let n_: usize = 128;
     let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
+    let nr: i32 = 63;
     let sqre: i32 = 0;
     let k: i32 = 128;
     let ldq: i32 = 128;
@@ -25078,7 +24843,7 @@ fn case_dlasd6(rn_: &mut Runner) {
     let n_: usize = 128;
     let icompq: i32 = 0;
     let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
+    let nr: i32 = 63;
     let sqre: i32 = 0;
     let alpha: f64 = 1.25;
     let beta: f64 = 0.5;
@@ -25089,7 +24854,7 @@ fn case_dlasd6(rn_: &mut Runner) {
     let c: f64 = 0.6;
     let s: f64 = 0.8;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(129, 128);
+    let d_init = diag_vec::<f64>(128, 128);
     let vf_init = random_vec::<f64>(128);
     let vl_init = random_vec::<f64>(128);
     let idxq_init = vec![0i32; 128];
@@ -25101,13 +24866,13 @@ fn case_dlasd6(rn_: &mut Runner) {
     let difr_init = random_vec::<f64>(128);
     let z_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, vf: Vec<f64>, vl: Vec<f64>, idxq: Vec<i32>, perm: Vec<i32>, givcol: Vec<i32>, givnum: Vec<f64>, poles: Vec<f64>, difl: Vec<f64>, difr: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, vf: Fa<f64>, vl: Fa<f64>, idxq: Fa<i32>, perm: Fa<i32>, givcol: Fa<i32>, givnum: Fa<f64>, poles: Fa<f64>, difl: Fa<f64>, difr: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), vf: pad(vf_init.clone()), vl: pad(vl_init.clone()), idxq: padi(idxq_init.clone()), perm: padi(perm_init.clone()), givcol: padi(givcol_init.clone()), givnum: pad(givnum_init.clone()), poles: pad(poles_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[129]), vf: fa(&vf_init, &[128]), vl: fa(&vl_init, &[128]), idxq: fa(&idxq_init, &[128]), perm: fa(&perm_init, &[128]), givcol: fa(&givcol_init, &[128, 2]), givnum: fa(&givnum_init, &[128, 2]), poles: fa(&poles_init, &[128, 2]), difl: fa(&difl_init, &[128]), difr: fa(&difr_init, &[128]), z: fa(&z_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), vf: fa(&vf_init, &[128]), vl: fa(&vl_init, &[128]), idxq: fa(&idxq_init, &[128]), perm: fa(&perm_init, &[128]), givcol: fa(&givcol_init, &[128, 2]), givnum: fa(&givnum_init, &[128, 2]), poles: fa(&poles_init, &[128, 2]), difl: fa(&difl_init, &[128]), difr: fa(&difr_init, &[128]), z: fa(&z_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut beta_o = beta;
@@ -25133,7 +24898,7 @@ fn case_dlasd7(rn_: &mut Runner) {
     let n_: usize = 128;
     let icompq: i32 = 0;
     let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
+    let nr: i32 = 63;
     let sqre: i32 = 0;
     let k: i32 = 128;
     let alpha: f64 = 1.25;
@@ -25239,13 +25004,13 @@ fn case_dlasda(rn_: &mut Runner) {
     let c_init = random_vec::<f64>(128);
     let s_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, u: Vec<f64>, vt: Vec<f64>, k: Vec<i32>, difl: Vec<f64>, difr: Vec<f64>, z: Vec<f64>, poles: Vec<f64>, givptr: Vec<i32>, givcol: Vec<i32>, perm: Vec<i32>, givnum: Vec<f64>, c: Vec<f64>, s: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, u: Fa<f64>, vt: Fa<f64>, k: Fa<i32>, difl: Fa<f64>, difr: Fa<f64>, z: Fa<f64>, poles: Fa<f64>, givptr: Fa<i32>, givcol: Fa<i32>, perm: Fa<i32>, givnum: Fa<f64>, c: Fa<f64>, s: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), k: padi(k_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), poles: pad(poles_init.clone()), givptr: padi(givptr_init.clone()), givcol: padi(givcol_init.clone()), perm: padi(perm_init.clone()), givnum: pad(givnum_init.clone()), c: pad(c_init.clone()), s: pad(s_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), u: fa(&u_init, &[128, 25]), vt: fa(&vt_init, &[128, 26]), k: fa(&k_init, &[128]), difl: fa(&difl_init, &[128, 128]), difr: fa(&difr_init, &[128, 128]), z: fa(&z_init, &[128, 128]), poles: fa(&poles_init, &[128, 128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[128, 128]), perm: fa(&perm_init, &[128, 128]), givnum: fa(&givnum_init, &[128, 128]), c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), u: fa(&u_init, &[128, 25]), vt: fa(&vt_init, &[128, 26]), k: fa(&k_init, &[128]), difl: fa(&difl_init, &[128, 128]), difr: fa(&difr_init, &[128, 128]), z: fa(&z_init, &[128, 128]), poles: fa(&poles_init, &[128, 128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[128, 128]), perm: fa(&perm_init, &[128, 128]), givnum: fa(&givnum_init, &[128, 128]), c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlasda_(&icompq, &smlsiz, &n, &sqre, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), d.k.as_mut_ptr(), d.difl.as_mut_ptr(), d.difr.as_mut_ptr(), d.z.as_mut_ptr(), d.poles.as_mut_ptr(), d.givptr.as_mut_ptr(), d.givcol.as_mut_ptr(), &ldgcol, d.perm.as_mut_ptr(), d.givnum.as_mut_ptr(), d.c.as_mut_ptr(), d.s.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -25386,7 +25151,7 @@ fn case_dlasq2(rn_: &mut Runner) {
     let n_: usize = 128;
     let n: i32 = 128;
     let info: i32 = 0;
-    let z_init = random_vec::<f64>(512);
+    let z_init = positive_vec::<f64>(512);
     #[derive(Clone)]
     struct F { z: Vec<f64> }
     #[derive(Clone)]
@@ -25408,18 +25173,18 @@ fn case_dlasq2(rn_: &mut Runner) {
 
 fn case_dlasq3(rn_: &mut Runner) {
     let n_: usize = 128;
-    let i0: i32 = 128;
+    let i0: i32 = 1;
     let n0: i32 = 128;
-    let pp: i32 = 128;
+    let pp: i32 = 0;
     let dmin: f64 = 0.5;
     let sigma: f64 = 0.5;
     let desig: f64 = 0.5;
     let qmax: f64 = 0.5;
-    let nfail: i32 = 128;
+    let nfail: i32 = 0;
     let iter: i32 = 0;
-    let ndiv: i32 = 128;
+    let ndiv: i32 = 0;
     let ieee: i32 = 0;
-    let ttype: i32 = 128;
+    let ttype: i32 = 0;
     let dmin1: f64 = 0.5;
     let dmin2: f64 = 0.5;
     let dn: f64 = 0.5;
@@ -25427,7 +25192,7 @@ fn case_dlasq3(rn_: &mut Runner) {
     let dn2: f64 = 0.5;
     let g: f64 = 0.25;
     let tau: f64 = 1.5;
-    let z_init = random_vec::<f64>(512);
+    let z_init = positive_vec::<f64>(512);
     #[derive(Clone)]
     struct F { z: Vec<f64> }
     #[derive(Clone)]
@@ -25483,9 +25248,9 @@ fn case_dlasq3(rn_: &mut Runner) {
 
 fn case_dlasq4(rn_: &mut Runner) {
     let n_: usize = 128;
-    let i0: i32 = 128;
+    let i0: i32 = 1;
     let n0: i32 = 128;
-    let pp: i32 = 128;
+    let pp: i32 = 0;
     let n0in: i32 = 128;
     let dmin: f64 = 0.5;
     let dmin1: f64 = 0.5;
@@ -25494,9 +25259,9 @@ fn case_dlasq4(rn_: &mut Runner) {
     let dn1: f64 = 0.5;
     let dn2: f64 = 0.5;
     let tau: f64 = 1.5;
-    let ttype: i32 = 128;
+    let ttype: i32 = 0;
     let g: f64 = 0.25;
-    let z_init = random_vec::<f64>(512);
+    let z_init = positive_vec::<f64>(512);
     #[derive(Clone)]
     struct F { z: Vec<f64> }
     #[derive(Clone)]
@@ -25616,20 +25381,20 @@ fn case_dlasq6(rn_: &mut Runner) {
 fn case_dlasr(rn_: &mut Runner) {
     let n_: usize = 128;
     let side: c_char = b'L' as c_char;
-    let pivot: c_char = b'N' as c_char;
+    let pivot: c_char = b'V' as c_char;
     let direct: c_char = b'F' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let c_init = random_vec::<f64>(128);
-    let s_init = random_vec::<f64>(128);
+    let c_init = random_vec::<f64>(127);
+    let s_init = random_vec::<f64>(127);
     let a_init = dominant::<f64>(128);
     #[derive(Clone)]
     struct F { c: Vec<f64>, s: Vec<f64>, a: Vec<f64> }
     #[derive(Clone)]
     struct R { c: Fa<f64>, s: Fa<f64>, a: Fa<f64> }
     let fdat_ = F { c: pad(c_init.clone()), s: pad(s_init.clone()), a: pad(a_init.clone()) };
-    let rdat_ = R { c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), a: fa(&a_init, &[128, 128]) };
+    let rdat_ = R { c: fa(&c_init, &[127]), s: fa(&s_init, &[127]), a: fa(&a_init, &[128, 128]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::dlasr_(&side, &pivot, &direct, &m, &n, d.c.as_mut_ptr(), d.s.as_mut_ptr(), d.a.as_mut_ptr(), &lda, 1, 1, 1) };
         0
@@ -25644,7 +25409,7 @@ fn case_dlasr(rn_: &mut Runner) {
 
 fn case_dlasrt(rn_: &mut Runner) {
     let n_: usize = 128;
-    let id: c_char = b'N' as c_char;
+    let id: c_char = b'I' as c_char;
     let n: i32 = 128;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(128, 128);
@@ -25774,8 +25539,8 @@ fn case_dlasy2(rn_: &mut Runner) {
     let ltranl: i32 = 0;
     let ltranr: i32 = 0;
     let isgn: i32 = 1;
-    let n1: i32 = 128/2;
-    let n2: i32 = 128-128/2;
+    let n1: i32 = 2;
+    let n2: i32 = 2;
     let ldtl: i32 = 128;
     let ldtr: i32 = 128;
     let ldb: i32 = 128;
@@ -25848,7 +25613,7 @@ fn case_dlasyf(rn_: &mut Runner) {
 fn case_dlasyf_aa(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
-    let j1: i32 = 128;
+    let j1: i32 = 1;
     let m: i32 = 128;
     let nb: i32 = 32;
     let lda: i32 = 128;
@@ -25980,20 +25745,20 @@ fn case_dlatbs(rn_: &mut Runner) {
 fn case_dlatdf(rn_: &mut Runner) {
     let n_: usize = 128;
     let ijob: i32 = 1;
-    let n: i32 = 128;
-    let ldz: i32 = 128;
+    let n: i32 = 8;
+    let ldz: i32 = 8;
     let rdsum: f64 = 0.5;
     let rdscal: f64 = 0.5;
-    let z_init = dominant::<f64>(128);
-    let rhs_init = random_vec::<f64>(128);
-    let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
-    let jpiv_init = (1..=128 as i32).collect::<Vec<i32>>();
+    let z_init = dominant::<f64>(8);
+    let rhs_init = random_vec::<f64>(8);
+    let ipiv_init = (1..=8 as i32).collect::<Vec<i32>>();
+    let jpiv_init = (1..=8 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { z: Vec<f64>, rhs: Vec<f64>, ipiv: Vec<i32>, jpiv: Vec<i32> }
     #[derive(Clone)]
     struct R { z: Fa<f64>, rhs: Fa<f64>, ipiv: Fa<i32>, jpiv: Fa<i32> }
     let fdat_ = F { z: pad(z_init.clone()), rhs: pad(rhs_init.clone()), ipiv: padi(ipiv_init.clone()), jpiv: padi(jpiv_init.clone()) };
-    let rdat_ = R { z: fa(&z_init, &[128, 128]), rhs: fa(&rhs_init, &[128]), ipiv: fa(&ipiv_init, &[128]), jpiv: fa(&jpiv_init, &[128]) };
+    let rdat_ = R { z: fa(&z_init, &[8, 8]), rhs: fa(&rhs_init, &[8]), ipiv: fa(&ipiv_init, &[8]), jpiv: fa(&jpiv_init, &[8]) };
     let ff = |d: &mut F| -> i32 {
         let mut rdsum_o = rdsum;
         let mut rdscal_o = rdscal;
@@ -26311,7 +26076,7 @@ fn case_dopmtr(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldc: i32 = 128;
     let info: i32 = 0;
-    let ap_init = packed_dominant::<f64>(128, 128);
+    let ap_init = packed_dominant::<f64>(8256, 128);
     let tau_init = small_vec::<f64>(127);
     let c_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
@@ -26320,7 +26085,7 @@ fn case_dopmtr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { ap: Fa<f64>, tau: Fa<f64>, c: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { ap: pad(ap_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[128]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dopmtr_(&side, &uplo, &trans, &m, &n, d.ap.as_mut_ptr(), d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -26339,31 +26104,31 @@ fn case_dorbdb(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let signs: c_char = b'O' as c_char;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldx11: i32 = 128;
     let ldx12: i32 = 128;
     let ldx21: i32 = 128;
     let ldx22: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<f64>(16384);
-    let x12_init = random_vec::<f64>(0);
-    let x21_init = random_vec::<f64>(16384);
-    let x22_init = random_vec::<f64>(0);
-    let theta_init = random_vec::<f64>(128);
-    let phi_init = random_vec::<f64>(127);
-    let taup1_init = random_vec::<f64>(128);
-    let taup2_init = random_vec::<f64>(0);
-    let tauq1_init = random_vec::<f64>(128);
-    let tauq2_init = random_vec::<f64>(0);
+    let x11_init = random_vec::<f64>(4096);
+    let x12_init = random_vec::<f64>(12288);
+    let x21_init = random_vec::<f64>(4096);
+    let x22_init = random_vec::<f64>(12288);
+    let theta_init = random_vec::<f64>(32);
+    let phi_init = random_vec::<f64>(31);
+    let taup1_init = random_vec::<f64>(64);
+    let taup2_init = random_vec::<f64>(64);
+    let tauq1_init = random_vec::<f64>(32);
+    let tauq2_init = random_vec::<f64>(96);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<f64>, x12: Vec<f64>, x21: Vec<f64>, x22: Vec<f64>, theta: Vec<f64>, phi: Vec<f64>, taup1: Vec<f64>, taup2: Vec<f64>, tauq1: Vec<f64>, tauq2: Vec<f64>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { x11: Fa<f64>, x12: Fa<f64>, x21: Fa<f64>, x22: Fa<f64>, theta: Fa<f64>, phi: Fa<f64>, taup1: Fa<f64>, taup2: Fa<f64>, tauq1: Fa<f64>, tauq2: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { x11: pad(x11_init.clone()), x12: pad(x12_init.clone()), x21: pad(x21_init.clone()), x22: pad(x22_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), tauq2: pad(tauq2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[128]), taup2: fa(&taup2_init, &[0]), tauq1: fa(&tauq1_init, &[128]), tauq2: fa(&tauq2_init, &[0]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 32]), x12: fa(&x12_init, &[128, 96]), x21: fa(&x21_init, &[128, 32]), x22: fa(&x22_init, &[128, 96]), theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), taup1: fa(&taup1_init, &[64]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[32]), tauq2: fa(&tauq2_init, &[96]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dorbdb_(&trans, &signs, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x12.as_mut_ptr(), &ldx12, d.x21.as_mut_ptr(), &ldx21, d.x22.as_mut_ptr(), &ldx22, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.tauq2.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -26380,26 +26145,26 @@ fn case_dorbdb(rn_: &mut Runner) {
 fn case_dorbdb1(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldx11: i32 = 128;
     let ldx21: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<f64>(16384);
-    let x21_init = random_vec::<f64>(16384);
-    let theta_init = random_vec::<f64>(128);
-    let phi_init = random_vec::<f64>(127);
-    let taup1_init = random_vec::<f64>(128);
-    let taup2_init = random_vec::<f64>(0);
-    let tauq1_init = random_vec::<f64>(128);
+    let x11_init = random_vec::<f64>(4096);
+    let x21_init = random_vec::<f64>(4096);
+    let theta_init = random_vec::<f64>(32);
+    let phi_init = random_vec::<f64>(31);
+    let taup1_init = random_vec::<f64>(64);
+    let taup2_init = random_vec::<f64>(64);
+    let tauq1_init = random_vec::<f64>(32);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<f64>, x21: Vec<f64>, theta: Vec<f64>, phi: Vec<f64>, taup1: Vec<f64>, taup2: Vec<f64>, tauq1: Vec<f64>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { x11: Fa<f64>, x21: Fa<f64>, theta: Fa<f64>, phi: Fa<f64>, taup1: Fa<f64>, taup2: Fa<f64>, tauq1: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[128]), taup2: fa(&taup2_init, &[0]), tauq1: fa(&tauq1_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 32]), x21: fa(&x21_init, &[128, 32]), theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), taup1: fa(&taup1_init, &[64]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[32]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dorbdb1_(&m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -26416,26 +26181,26 @@ fn case_dorbdb1(rn_: &mut Runner) {
 fn case_dorbdb2(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 64;
     let ldx11: i32 = 128;
     let ldx21: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<f64>(16384);
-    let x21_init = random_vec::<f64>(16384);
-    let theta_init = random_vec::<f64>(128);
-    let phi_init = random_vec::<f64>(127);
-    let taup1_init = random_vec::<f64>(127);
-    let taup2_init = random_vec::<f64>(128);
-    let tauq1_init = random_vec::<f64>(128);
+    let x11_init = random_vec::<f64>(8192);
+    let x21_init = random_vec::<f64>(8192);
+    let theta_init = random_vec::<f64>(64);
+    let phi_init = random_vec::<f64>(63);
+    let taup1_init = random_vec::<f64>(63);
+    let taup2_init = random_vec::<f64>(64);
+    let tauq1_init = random_vec::<f64>(64);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<f64>, x21: Vec<f64>, theta: Vec<f64>, phi: Vec<f64>, taup1: Vec<f64>, taup2: Vec<f64>, tauq1: Vec<f64>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { x11: Fa<f64>, x21: Fa<f64>, theta: Fa<f64>, phi: Fa<f64>, taup1: Fa<f64>, taup2: Fa<f64>, tauq1: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[127]), taup2: fa(&taup2_init, &[128]), tauq1: fa(&tauq1_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 64]), x21: fa(&x21_init, &[128, 64]), theta: fa(&theta_init, &[64]), phi: fa(&phi_init, &[63]), taup1: fa(&taup1_init, &[63]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[64]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dorbdb2_(&m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -26527,8 +26292,8 @@ fn case_dorbdb5(rn_: &mut Runner) {
     let m1: i32 = 128;
     let m2: i32 = 128;
     let n: i32 = 128;
-    let incx1: i32 = 128;
-    let incx2: i32 = 128;
+    let incx1: i32 = 1;
+    let incx2: i32 = 1;
     let ldq1: i32 = 128;
     let ldq2: i32 = 128;
     let lwork: i32 = 139264;
@@ -26562,8 +26327,8 @@ fn case_dorbdb6(rn_: &mut Runner) {
     let m1: i32 = 128;
     let m2: i32 = 128;
     let n: i32 = 128;
-    let incx1: i32 = 128;
-    let incx2: i32 = 128;
+    let incx1: i32 = 1;
+    let incx2: i32 = 1;
     let ldq1: i32 = 128;
     let ldq2: i32 = 128;
     let lwork: i32 = 139264;
@@ -26623,13 +26388,13 @@ fn case_dorcsd(rn_: &mut Runner) {
     let v1t_init = random_vec::<f64>(16384);
     let v2t_init = random_vec::<f64>(0);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { x11: Vec<f64>, x12: Vec<f64>, x21: Vec<f64>, x22: Vec<f64>, theta: Vec<f64>, u1: Vec<f64>, u2: Vec<f64>, v1t: Vec<f64>, v2t: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { x11: Fa<f64>, x12: Fa<f64>, x21: Fa<f64>, x22: Fa<f64>, theta: Fa<f64>, u1: Fa<f64>, u2: Fa<f64>, v1t: Fa<f64>, v2t: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x12: pad(x12_init.clone()), x21: pad(x21_init.clone()), x22: pad(x22_init.clone()), theta: pad(theta_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), v2t: pad(v2t_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dorcsd_(&jobu1, &jobu2, &jobv1t, &jobv2t, &trans, &signs, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x12.as_mut_ptr(), &ldx12, d.x21.as_mut_ptr(), &ldx21, d.x22.as_mut_ptr(), &ldx22, d.theta.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.v2t.as_mut_ptr(), &ldv2t, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1, 1, 1, 1) };
@@ -26665,13 +26430,13 @@ fn case_dorcsd2by1(rn_: &mut Runner) {
     let u2_init = random_vec::<f64>(0);
     let v1t_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { x11: Vec<f64>, x21: Vec<f64>, theta: Vec<f64>, u1: Vec<f64>, u2: Vec<f64>, v1t: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { x11: Fa<f64>, x21: Fa<f64>, theta: Fa<f64>, u1: Fa<f64>, u2: Fa<f64>, v1t: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128]), u2: fa(&u2_init, &[0]), v1t: fa(&v1t_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128]), u2: fa(&u2_init, &[0]), v1t: fa(&v1t_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dorcsd2by1_(&jobu1, &jobu2, &jobv1t, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -27015,7 +26780,7 @@ fn case_dorgtsqr(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb: i32 = 128;
+    let mb: i32 = 256;
     let nb: i32 = 32;
     let lda: i32 = 128;
     let ldt: i32 = 128;
@@ -27047,7 +26812,7 @@ fn case_dorgtsqr_row(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb: i32 = 128;
+    let mb: i32 = 256;
     let nb: i32 = 32;
     let lda: i32 = 128;
     let ldt: i32 = 128;
@@ -27253,7 +27018,7 @@ fn case_dormhr(rn_: &mut Runner) {
     let lwork: i32 = 36864;
     let info: i32 = 0;
     let a_init = dominant::<f64>(64);
-    let tau_init = small_vec::<f64>(64);
+    let tau_init = small_vec::<f64>(63);
     let c_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
     #[derive(Clone)]
@@ -27261,7 +27026,7 @@ fn case_dormhr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f64>, tau: Fa<f64>, c: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), tau: fa(&tau_init, &[64]), c: fa(&c_init, &[64, 64]), work: fa(&work_init, &[36864]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), tau: fa(&tau_init, &[63]), c: fa(&c_init, &[64, 64]), work: fa(&work_init, &[36864]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dormhr_(&side, &trans, &m, &n, &ilo, &ihi, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -27449,13 +27214,13 @@ fn case_dormr3(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
-    let k: i32 = 128;
-    let l: i32 = 128;
+    let k: i32 = 64;
+    let l: i32 = 64;
     let lda: i32 = 128;
     let ldc: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let tau_init = small_vec::<f64>(128);
+    let tau_init = small_vec::<f64>(64);
     let c_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
@@ -27463,7 +27228,7 @@ fn case_dormr3(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f64>, tau: Fa<f64>, c: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[64]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dormr3_(&side, &trans, &m, &n, &k, &l, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &mut info_o, 1, 1) };
@@ -27517,14 +27282,14 @@ fn case_dormrz(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
-    let k: i32 = 128;
-    let l: i32 = 128;
+    let k: i32 = 64;
+    let l: i32 = 64;
     let lda: i32 = 128;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let tau_init = small_vec::<f64>(128);
+    let tau_init = small_vec::<f64>(64);
     let c_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
@@ -27532,7 +27297,7 @@ fn case_dormrz(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f64>, tau: Fa<f64>, c: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[64]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dormrz_(&side, &trans, &m, &n, &k, &l, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -27558,7 +27323,7 @@ fn case_dormtr(rn_: &mut Runner) {
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let tau_init = small_vec::<f64>(128);
+    let tau_init = small_vec::<f64>(127);
     let c_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
@@ -27566,7 +27331,7 @@ fn case_dormtr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f64>, tau: Fa<f64>, c: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dormtr_(&side, &uplo, &trans, &m, &n, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1, 1) };
@@ -27591,13 +27356,13 @@ fn case_dpbcon(rn_: &mut Runner) {
     let info: i32 = 0;
     let ab_init = band_dominant::<f64>(25, 128, 8, 128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -27664,13 +27429,13 @@ fn case_dpbrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, afb: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, afb: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dpbrfs_(&uplo, &n, &kd, &nrhs, d.ab.as_mut_ptr(), &ldab, d.afb.as_mut_ptr(), &ldafb, d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -27763,13 +27528,13 @@ fn case_dpbsvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, afb: Vec<f64>, s: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, afb: Fa<f64>, s: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -27961,13 +27726,13 @@ fn case_dpocon(rn_: &mut Runner) {
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -27999,13 +27764,13 @@ fn case_dporfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dporfs_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -28043,13 +27808,13 @@ fn case_dporfsx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f64>(24);
     let params_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, s: Vec<f64>, b: Vec<f64>, x: Vec<f64>, berr: Vec<f64>, err_bnds_norm: Vec<f64>, err_bnds_comp: Vec<f64>, params: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, s: Fa<f64>, b: Fa<f64>, x: Fa<f64>, berr: Fa<f64>, err_bnds_norm: Fa<f64>, err_bnds_comp: Fa<f64>, params: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -28114,13 +27879,13 @@ fn case_dposvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, s: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, s: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -28163,13 +27928,13 @@ fn case_dposvxx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f64>(24);
     let params_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, s: Vec<f64>, b: Vec<f64>, x: Vec<f64>, berr: Vec<f64>, err_bnds_norm: Vec<f64>, err_bnds_comp: Vec<f64>, params: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, s: Fa<f64>, b: Fa<f64>, x: Fa<f64>, berr: Fa<f64>, err_bnds_norm: Fa<f64>, err_bnds_comp: Fa<f64>, params: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut rpvgrw_o = rpvgrw;
@@ -28366,13 +28131,13 @@ fn case_dpprfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f64>, afp: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f64>, afp: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), afp: pad(afp_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dpprfs_(&uplo, &n, &nrhs, d.ap.as_mut_ptr(), d.afp.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -28433,13 +28198,13 @@ fn case_dppsvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f64>, afp: Vec<f64>, s: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f64>, afp: Fa<f64>, s: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), afp: pad(afp_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -28970,19 +28735,19 @@ fn case_dsbevd(rn_: &mut Runner) {
     let ldab: i32 = 25;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ab_init = band_dominant::<f64>(25, 64, 8, 64);
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, w: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsbevd_(&jobz, &uplo, &n, &kd, d.ab.as_mut_ptr(), &ldab, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -29005,19 +28770,19 @@ fn case_dsbevd_2stage(rn_: &mut Runner) {
     let ldab: i32 = 25;
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let ab_init = band_dominant::<f64>(25, 128, 8, 128);
     let w_init = random_vec::<f64>(128);
     let z_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, w: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsbevd_2stage_(&jobz, &uplo, &n, &kd, d.ab.as_mut_ptr(), &ldab, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -29053,7 +28818,7 @@ fn case_dsbevx(rn_: &mut Runner) {
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, q: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -29099,14 +28864,14 @@ fn case_dsbevx_2stage(rn_: &mut Runner) {
     let w_init = random_vec::<f64>(128);
     let z_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, q: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, q: Fa<f64>, w: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), q: pad(q_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), q: fa(&q_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[128]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), q: fa(&q_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]), ifail: fa(&ifail_init, &[128]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -29168,20 +28933,20 @@ fn case_dsbgvd(rn_: &mut Runner) {
     let ldbb: i32 = 25;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ab_init = band_dominant::<f64>(25, 64, 8, 64);
     let bb_init = band_dominant::<f64>(25, 64, 8, 64);
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, bb: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, bb: Fa<f64>, w: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), bb: pad(bb_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), bb: fa(&bb_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), bb: fa(&bb_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsbgvd_(&jobz, &uplo, &n, &ka, &kb, d.ab.as_mut_ptr(), &ldab, d.bb.as_mut_ptr(), &ldbb, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -29220,7 +28985,7 @@ fn case_dsbgvx(rn_: &mut Runner) {
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, bb: Vec<f64>, q: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -29254,13 +29019,13 @@ fn case_dsfrk(rn_: &mut Runner) {
     let lda: i32 = 128;
     let beta: f64 = 0.5;
     let a_init = dominant::<f64>(128);
-    let c_init = random_vec::<f64>(128);
+    let c_init = random_vec::<f64>(8256);
     #[derive(Clone)]
     struct F { a: Vec<f64>, c: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, c: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), c: pad(c_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), c: fa(&c_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), c: fa(&c_init, &[8256]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::dsfrk_(&transr, &uplo, &trans, &n, &k, &alpha, d.a.as_mut_ptr(), &lda, &beta, d.c.as_mut_ptr(), 1, 1, 1) };
         0
@@ -29283,13 +29048,13 @@ fn case_dspcon(rn_: &mut Runner) {
     let ap_init = packed_dominant::<f64>(8256, 128);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f64>, ipiv: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f64>, ipiv: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -29341,19 +29106,19 @@ fn case_dspevd(rn_: &mut Runner) {
     let n: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ap_init = packed_dominant::<f64>(2080, 64);
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ap: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f64>, w: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ap: fa(&ap_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dspevd_(&jobz, &uplo, &n, d.ap.as_mut_ptr(), d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -29385,7 +29150,7 @@ fn case_dspevx(rn_: &mut Runner) {
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ap: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -29475,20 +29240,20 @@ fn case_dspgvd(rn_: &mut Runner) {
     let n: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ap_init = packed_dominant::<f64>(2080, 64);
     let bp_init = packed_dominant::<f64>(2080, 64);
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ap: Vec<f64>, bp: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f64>, bp: Fa<f64>, w: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), bp: pad(bp_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[2080]), bp: fa(&bp_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ap: fa(&ap_init, &[2080]), bp: fa(&bp_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dspgvd_(&itype, &jobz, &uplo, &n, d.ap.as_mut_ptr(), d.bp.as_mut_ptr(), d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -29522,7 +29287,7 @@ fn case_dspgvx(rn_: &mut Runner) {
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ap: Vec<f64>, bp: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -29561,13 +29326,13 @@ fn case_dsprfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f64>, afp: Vec<f64>, ipiv: Vec<i32>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f64>, afp: Fa<f64>, ipiv: Fa<i32>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), afp: pad(afp_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsprfs_(&uplo, &n, &nrhs, d.ap.as_mut_ptr(), d.afp.as_mut_ptr(), d.ipiv.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -29628,13 +29393,13 @@ fn case_dspsvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f64>, afp: Vec<f64>, ipiv: Vec<i32>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f64>, afp: Fa<f64>, ipiv: Fa<i32>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), afp: pad(afp_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -29764,18 +29529,18 @@ fn case_dstebr(rn_: &mut Runner) {
     let n_: usize = 128;
     let n: i32 = 128;
     let lwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(128, 128);
     let e_init = small_vec::<f64>(127);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dstebr_(&n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o) };
@@ -29808,13 +29573,13 @@ fn case_dstebz(rn_: &mut Runner) {
     let iblock_init = vec![0i32; 128];
     let isplit_init = vec![0i32; 128];
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, w: Vec<f64>, iblock: Vec<i32>, isplit: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, w: Fa<f64>, iblock: Fa<i32>, isplit: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), iblock: padi(iblock_init.clone()), isplit: padi(isplit_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), w: fa(&w_init, &[128]), iblock: fa(&iblock_init, &[128]), isplit: fa(&isplit_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), w: fa(&w_init, &[128]), iblock: fa(&iblock_init, &[128]), isplit: fa(&isplit_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut nsplit_o = nsplit;
@@ -29838,19 +29603,19 @@ fn case_dstedc(rn_: &mut Runner) {
     let n: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(64, 64);
     let e_init = small_vec::<f64>(63);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dstedc_(&compz, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1) };
@@ -29872,19 +29637,19 @@ fn case_dstein(rn_: &mut Runner) {
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(64, 64);
     let e_init = small_vec::<f64>(63);
-    let w_init = random_vec::<f64>(64);
-    let iblock_init = vec![0i32; 64];
-    let isplit_init = vec![0i32; 64];
+    let w_init = ascending_halves::<f64>(64, 64);
+    let iblock_init = vec![1i32; 64];
+    let isplit_init = split_one(64, 64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, w: Vec<f64>, iblock: Vec<i32>, isplit: Vec<i32>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, w: Fa<f64>, iblock: Fa<i32>, isplit: Fa<i32>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), iblock: padi(iblock_init.clone()), isplit: padi(isplit_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), iblock: fa(&iblock_init, &[64]), isplit: fa(&isplit_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), iblock: fa(&iblock_init, &[64]), isplit: fa(&isplit_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dstein_(&n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), &m, d.w.as_mut_ptr(), d.iblock.as_mut_ptr(), d.isplit.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), d.ifail.as_mut_ptr(), &mut info_o) };
@@ -29912,7 +29677,7 @@ fn case_dstemr(rn_: &mut Runner) {
     let nzc: i32 = 64;
     let tryrac: i32 = 0;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(64, 64);
     let e_init = small_vec::<f64>(64);
@@ -29920,13 +29685,13 @@ fn case_dstemr(rn_: &mut Runner) {
     let z_init = dominant::<f64>(64);
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, w: Vec<f64>, z: Vec<f64>, isuppz: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, w: Fa<f64>, z: Fa<f64>, isuppz: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut tryrac_o = tryrac;
@@ -29982,14 +29747,14 @@ fn case_dsteqr_boundary_br(rn_: &mut Runner) {
     let e_init = small_vec::<f64>(128);
     let blo_init = random_vec::<f64>(128);
     let bhi_init = random_vec::<f64>(128);
-    let q_init = random_vec::<f64>(128);
+    let q_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, blo: Vec<f64>, bhi: Vec<f64>, q: Vec<f64>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, blo: Fa<f64>, bhi: Fa<f64>, q: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), blo: pad(blo_init.clone()), bhi: pad(bhi_init.clone()), q: pad(q_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), blo: fa(&blo_init, &[128]), bhi: fa(&bhi_init, &[128]), q: fa(&q_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), blo: fa(&blo_init, &[128]), bhi: fa(&bhi_init, &[128]), q: fa(&q_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsteqr_boundary_br_(&n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.blo.as_mut_ptr(), d.bhi.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, d.work.as_mut_ptr(), &mut info_o) };
@@ -30063,19 +29828,19 @@ fn case_dstevd(rn_: &mut Runner) {
     let n: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(64, 64);
     let e_init = small_vec::<f64>(63);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dstevd_(&jobz, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1) };
@@ -30102,7 +29867,7 @@ fn case_dstevr(rn_: &mut Runner) {
     let m: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(64, 64);
     let e_init = small_vec::<f64>(63);
@@ -30110,13 +29875,13 @@ fn case_dstevr(rn_: &mut Runner) {
     let z_init = dominant::<f64>(64);
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, w: Vec<f64>, z: Vec<f64>, isuppz: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, w: Fa<f64>, z: Fa<f64>, isuppz: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -30150,14 +29915,14 @@ fn case_dstevx(rn_: &mut Runner) {
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, w: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -30184,13 +29949,13 @@ fn case_dsycon(rn_: &mut Runner) {
     let a_init = dominant::<f64>(128);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, ipiv: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, ipiv: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -30217,13 +29982,13 @@ fn case_dsycon_3(rn_: &mut Runner) {
     let e_init = small_vec::<f64>(128);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, e: Vec<f64>, ipiv: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, e: Fa<f64>, ipiv: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), e: pad(e_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), e: fa(&e_init, &[128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), e: fa(&e_init, &[128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -30249,13 +30014,13 @@ fn case_dsycon_rook(rn_: &mut Runner) {
     let a_init = dominant::<f64>(128);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, ipiv: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, ipiv: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -30371,18 +30136,18 @@ fn case_dsyevd(rn_: &mut Runner) {
     let n: i32 = 64;
     let lda: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<f64>(64);
     let w_init = random_vec::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f64>, w: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, w: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsyevd_(&jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -30403,18 +30168,18 @@ fn case_dsyevd_2stage(rn_: &mut Runner) {
     let n: i32 = 64;
     let lda: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<f64>(64);
     let w_init = random_vec::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f64>, w: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, w: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsyevd_2stage_(&jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -30443,20 +30208,20 @@ fn case_dsyevr(rn_: &mut Runner) {
     let m: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<f64>(64);
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f64>, w: Vec<f64>, z: Vec<f64>, isuppz: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, w: Fa<f64>, z: Fa<f64>, isuppz: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -30487,20 +30252,20 @@ fn case_dsyevr_2stage(rn_: &mut Runner) {
     let m: i32 = 128;
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
     let w_init = random_vec::<f64>(128);
     let z_init = dominant::<f64>(128);
     let isuppz_init = vec![0i32; 256];
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, w: Vec<f64>, z: Vec<f64>, isuppz: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, w: Fa<f64>, z: Fa<f64>, isuppz: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -30536,14 +30301,14 @@ fn case_dsyevx(rn_: &mut Runner) {
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, w: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -30579,14 +30344,14 @@ fn case_dsyevx_2stage(rn_: &mut Runner) {
     let w_init = random_vec::<f64>(128);
     let z_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { a: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, w: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]), ifail: fa(&ifail_init, &[128]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -30735,19 +30500,19 @@ fn case_dsygvd(rn_: &mut Runner) {
     let lda: i32 = 64;
     let ldb: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<f64>(64);
     let b_init = dominant::<f64>(64);
     let w_init = random_vec::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f64>, b: Vec<f64>, w: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, b: Fa<f64>, w: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsygvd_(&itype, &jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.b.as_mut_ptr(), &ldb, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -30784,14 +30549,14 @@ fn case_dsygvx(rn_: &mut Runner) {
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<f64>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<f64>, b: Vec<f64>, w: Vec<f64>, z: Vec<f64>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, b: Fa<f64>, w: Fa<f64>, z: Fa<f64>, work: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -30825,13 +30590,13 @@ fn case_dsyrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, ipiv: Vec<i32>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, ipiv: Fa<i32>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsyrfs_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, d.ipiv.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -30870,13 +30635,13 @@ fn case_dsyrfsx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f64>(24);
     let params_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, ipiv: Vec<i32>, s: Vec<f64>, b: Vec<f64>, x: Vec<f64>, berr: Vec<f64>, err_bnds_norm: Vec<f64>, err_bnds_comp: Vec<f64>, params: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, ipiv: Fa<i32>, s: Fa<f64>, b: Fa<f64>, x: Fa<f64>, berr: Fa<f64>, err_bnds_norm: Fa<f64>, err_bnds_comp: Fa<f64>, params: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -30961,12 +30726,12 @@ fn case_dsysv_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let tb_init = random_vec::<f64>(128);
+    let tb_init = random_vec::<f64>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let b_init = random_vec::<f64>(1024);
@@ -30976,7 +30741,7 @@ fn case_dsysv_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f64>, tb: Fa<f64>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsysv_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -31076,13 +30841,13 @@ fn case_dsysvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, ipiv: Vec<i32>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, ipiv: Fa<i32>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -31125,13 +30890,13 @@ fn case_dsysvxx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f64>(24);
     let params_init = random_vec::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, af: Vec<f64>, ipiv: Vec<i32>, s: Vec<f64>, b: Vec<f64>, x: Vec<f64>, berr: Vec<f64>, err_bnds_norm: Vec<f64>, err_bnds_comp: Vec<f64>, params: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, af: Fa<f64>, ipiv: Fa<i32>, s: Fa<f64>, b: Fa<f64>, x: Fa<f64>, berr: Fa<f64>, err_bnds_norm: Fa<f64>, err_bnds_comp: Fa<f64>, params: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut rpvgrw_o = rpvgrw;
@@ -31319,25 +31084,25 @@ fn case_dsytrd(rn_: &mut Runner) {
 
 fn case_dsytrd_2stage(rn_: &mut Runner) {
     let n_: usize = 128;
-    let vect: c_char = b'Q' as c_char;
+    let vect: c_char = b'N' as c_char;
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let lhous2: i32 = 128;
+    let lhous2: i32 = 131072;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
     let d_init = diag_vec::<f64>(128, 128);
     let e_init = small_vec::<f64>(127);
     let tau_init = small_vec::<f64>(128);
-    let hous2_init = random_vec::<f64>(128);
+    let hous2_init = random_vec::<f64>(131072);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { a: Vec<f64>, d: Vec<f64>, e: Vec<f64>, tau: Vec<f64>, hous2: Vec<f64>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, d: Fa<f64>, e: Fa<f64>, tau: Fa<f64>, hous2: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), tau: pad(tau_init.clone()), hous2: pad(hous2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), tau: fa(&tau_init, &[128]), hous2: fa(&hous2_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), tau: fa(&tau_init, &[128]), hous2: fa(&hous2_init, &[131072]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsytrd_2stage_(&vect, &uplo, &n, d.a.as_mut_ptr(), &lda, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.tau.as_mut_ptr(), d.hous2.as_mut_ptr(), &lhous2, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -31446,11 +31211,11 @@ fn case_dsytrf_aa_2stage(rn_: &mut Runner) {
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let tb_init = random_vec::<f64>(128);
+    let tb_init = random_vec::<f64>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let work_init = zeros::<f64>(139264);
@@ -31459,7 +31224,7 @@ fn case_dsytrf_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f64>, tb: Fa<f64>, ipiv: Fa<i32>, ipiv2: Fa<i32>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsytrf_aa_2stage_(&uplo, &n, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -31836,20 +31601,20 @@ fn case_dsytrs_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let tb_init = random_vec::<f64>(128);
+    let tb_init = qr_header::<f64>(24704, 64, 0);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
-    let ipiv2_init = vec![0i32; 128];
+    let ipiv2_init = (1..=128 as i32).collect::<Vec<i32>>();
     let b_init = random_vec::<f64>(1024);
     #[derive(Clone)]
     struct F { a: Vec<f64>, tb: Vec<f64>, ipiv: Vec<i32>, ipiv2: Vec<i32>, b: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, tb: Fa<f64>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dsytrs_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, &mut info_o, 1) };
@@ -31905,13 +31670,13 @@ fn case_dtbcon(rn_: &mut Runner) {
     let info: i32 = 0;
     let ab_init = band_dominant::<f64>(25, 128, 8, 128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -31944,13 +31709,13 @@ fn case_dtbrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dtbrfs_(&uplo, &trans, &diag, &n, &kd, &nrhs, d.ab.as_mut_ptr(), &ldab, d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -32118,9 +31883,9 @@ fn case_dtgex2(rn_: &mut Runner) {
     let ldb: i32 = 128;
     let ldq: i32 = 128;
     let ldz: i32 = 128;
-    let j1: i32 = 128;
-    let n1: i32 = 128/2;
-    let n2: i32 = 128-128/2;
+    let j1: i32 = 1;
+    let n1: i32 = 2;
+    let n2: i32 = 2;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
@@ -32211,13 +31976,13 @@ fn case_dtgsy2(rn_: &mut Runner) {
     let d_init = random_vec::<f64>(16384);
     let e_init = random_vec::<f64>(16384);
     let f_init = random_vec::<f64>(16384);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, b: Vec<f64>, c: Vec<f64>, d: Vec<f64>, e: Vec<f64>, f: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, b: Fa<f64>, c: Fa<f64>, d: Fa<f64>, e: Fa<f64>, f: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), c: pad(c_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), f: pad(f_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut scale_o = scale;
         let mut rdsum_o = rdsum;
@@ -32262,13 +32027,13 @@ fn case_dtgsyl(rn_: &mut Runner) {
     let e_init = random_vec::<f64>(16384);
     let f_init = random_vec::<f64>(16384);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, b: Vec<f64>, c: Vec<f64>, d: Vec<f64>, e: Vec<f64>, f: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, b: Fa<f64>, c: Fa<f64>, d: Fa<f64>, e: Fa<f64>, f: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), c: pad(c_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), f: pad(f_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut scale_o = scale;
         let mut dif_o = dif;
@@ -32544,13 +32309,13 @@ fn case_dtprfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dtprfs_(&uplo, &trans, &diag, &n, &nrhs, d.ap.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -32685,13 +32450,13 @@ fn case_dtrcon(rn_: &mut Runner) {
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -32708,7 +32473,7 @@ fn case_dtrcon(rn_: &mut Runner) {
 
 fn case_dtrexc(rn_: &mut Runner) {
     let n_: usize = 128;
-    let compq: c_char = b'I' as c_char;
+    let compq: c_char = b'V' as c_char;
     let n: i32 = 128;
     let ldt: i32 = 128;
     let ldq: i32 = 128;
@@ -32758,13 +32523,13 @@ fn case_dtrrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f64>(8);
     let berr_init = random_vec::<f64>(8);
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f64>, b: Vec<f64>, x: Vec<f64>, ferr: Vec<f64>, berr: Vec<f64>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, b: Fa<f64>, x: Fa<f64>, ferr: Fa<f64>, berr: Fa<f64>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dtrrfs_(&uplo, &trans, &diag, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -32825,20 +32590,20 @@ fn case_dtrsyl3(rn_: &mut Runner) {
     let ldb: i32 = 128;
     let ldc: i32 = 128;
     let scale: f64 = 1.0;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let ldswork: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
     let b_init = dominant::<f64>(128);
     let c_init = dominant::<f64>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let swork_init = zeros::<f64>(16384);
     #[derive(Clone)]
     struct F { a: Vec<f64>, b: Vec<f64>, c: Vec<f64>, iwork: Vec<i32>, swork: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, b: Fa<f64>, c: Fa<f64>, iwork: Fa<i32>, swork: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), c: pad(c_init.clone()), iwork: padi(iwork_init.clone()), swork: pad(swork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), iwork: fa(&iwork_init, &[2760]), swork: fa(&swork_init, &[128, 128]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), iwork: fa(&iwork_init, &[5320]), swork: fa(&swork_init, &[128, 128]) };
     let ff = |d: &mut F| -> i32 {
         let mut scale_o = scale;
         let mut info_o = info;
@@ -32946,13 +32711,13 @@ fn case_dtrttf(rn_: &mut Runner) {
     let lda: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<f64>(128);
-    let arf_init = packed_dominant::<f64>(128, 128);
+    let arf_init = packed_dominant::<f64>(8256, 128);
     #[derive(Clone)]
     struct F { a: Vec<f64>, arf: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, arf: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), arf: pad(arf_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), arf: fa(&arf_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), arf: fa(&arf_init, &[8256]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dtrttf_(&transr, &uplo, &n, d.a.as_mut_ptr(), &lda, d.arf.as_mut_ptr(), &mut info_o, 1, 1) };
@@ -33179,35 +32944,35 @@ fn case_sbbcsd(rn_: &mut Runner) {
     let jobv2t: c_char = b'N' as c_char;
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldu1: i32 = 128;
     let ldu2: i32 = 128;
     let ldv1t: i32 = 128;
     let ldv2t: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let theta_init = random_vec::<f32>(128);
-    let phi_init = random_vec::<f32>(127);
-    let u1_init = random_vec::<f32>(16384);
-    let u2_init = random_vec::<f32>(0);
-    let v1t_init = random_vec::<f32>(16384);
-    let v2t_init = random_vec::<f32>(0);
-    let b11d_init = random_vec::<f32>(128);
-    let b11e_init = random_vec::<f32>(127);
-    let b12d_init = random_vec::<f32>(128);
-    let b12e_init = random_vec::<f32>(127);
-    let b21d_init = random_vec::<f32>(128);
-    let b21e_init = random_vec::<f32>(127);
-    let b22d_init = random_vec::<f32>(128);
-    let b22e_init = random_vec::<f32>(127);
+    let theta_init = random_vec::<f32>(32);
+    let phi_init = random_vec::<f32>(31);
+    let u1_init = random_vec::<f32>(8192);
+    let u2_init = random_vec::<f32>(8192);
+    let v1t_init = random_vec::<f32>(4096);
+    let v2t_init = random_vec::<f32>(12288);
+    let b11d_init = random_vec::<f32>(32);
+    let b11e_init = random_vec::<f32>(31);
+    let b12d_init = random_vec::<f32>(32);
+    let b12e_init = random_vec::<f32>(31);
+    let b21d_init = random_vec::<f32>(32);
+    let b21e_init = random_vec::<f32>(31);
+    let b22d_init = random_vec::<f32>(32);
+    let b22e_init = random_vec::<f32>(31);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { theta: Vec<f32>, phi: Vec<f32>, u1: Vec<f32>, u2: Vec<f32>, v1t: Vec<f32>, v2t: Vec<f32>, b11d: Vec<f32>, b11e: Vec<f32>, b12d: Vec<f32>, b12e: Vec<f32>, b21d: Vec<f32>, b21e: Vec<f32>, b22d: Vec<f32>, b22e: Vec<f32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { theta: Fa<f32>, phi: Fa<f32>, u1: Fa<f32>, u2: Fa<f32>, v1t: Fa<f32>, v2t: Fa<f32>, b11d: Fa<f32>, b11e: Fa<f32>, b12d: Fa<f32>, b12e: Fa<f32>, b21d: Fa<f32>, b21e: Fa<f32>, b22d: Fa<f32>, b22e: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), v2t: pad(v2t_init.clone()), b11d: pad(b11d_init.clone()), b11e: pad(b11e_init.clone()), b12d: pad(b12d_init.clone()), b12e: pad(b12e_init.clone()), b21d: pad(b21d_init.clone()), b21e: pad(b21e_init.clone()), b22d: pad(b22d_init.clone()), b22e: pad(b22e_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), b11d: fa(&b11d_init, &[128]), b11e: fa(&b11e_init, &[127]), b12d: fa(&b12d_init, &[128]), b12e: fa(&b12e_init, &[127]), b21d: fa(&b21d_init, &[128]), b21e: fa(&b21e_init, &[127]), b22d: fa(&b22d_init, &[128]), b22e: fa(&b22e_init, &[127]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), u1: fa(&u1_init, &[128, 64]), u2: fa(&u2_init, &[128, 64]), v1t: fa(&v1t_init, &[128, 32]), v2t: fa(&v2t_init, &[128, 96]), b11d: fa(&b11d_init, &[32]), b11e: fa(&b11e_init, &[31]), b12d: fa(&b12d_init, &[32]), b12e: fa(&b12e_init, &[31]), b21d: fa(&b21d_init, &[32]), b21e: fa(&b21e_init, &[31]), b22d: fa(&b22d_init, &[32]), b22e: fa(&b22e_init, &[31]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sbbcsd_(&jobu1, &jobu2, &jobv1t, &jobv2t, &trans, &m, &p, &q, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.v2t.as_mut_ptr(), &ldv2t, d.b11d.as_mut_ptr(), d.b11e.as_mut_ptr(), d.b12d.as_mut_ptr(), d.b12e.as_mut_ptr(), d.b21d.as_mut_ptr(), d.b21e.as_mut_ptr(), d.b22d.as_mut_ptr(), d.b22e.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1, 1, 1, 1) };
@@ -33236,13 +33001,13 @@ fn case_sbdsdc(rn_: &mut Runner) {
     let q_init = random_vec::<f32>(64);
     let iq_init = vec![0i32; 64];
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, u: Vec<f32>, vt: Vec<f32>, q: Vec<f32>, iq: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, u: Fa<f32>, vt: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), q: pad(q_init.clone()), iq: padi(iq_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sbdsdc_(&uplo, &compq, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), &ldvt, d.q.as_mut_ptr(), d.iq.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1, 1) };
@@ -33251,7 +33016,7 @@ fn case_sbdsdc(rn_: &mut Runner) {
     let rf = |d: &mut R| -> i32 {
         match lapack_rs::bdsdc::sbdsdc(Uplo::from_char(uplo as u8 as char).unwrap(), Compz::from_char(compq as u8 as char).unwrap(), n, &mut d.d, &mut d.e, &mut d.u, ldu, &mut d.vt, ldvt, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
     };
-    let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.u) + sum_abs(&d.vt) + sum_abs(&d.q) };
+    let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.u) + sum_abs(&d.vt) };
     let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) };
     rn_.run("sbdsdc", n_, fdat_, rdat_, ff, rf, cf, cr);
 }
@@ -33303,22 +33068,22 @@ fn case_sbdsvdmr3(rn_: &mut Runner) {
     let il: i32 = 1;
     let iu: i32 = 128;
     let ns: i32 = 4;
-    let ldz: i32 = 128;
+    let ldz: i32 = 256;
     let lwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(128, 128);
     let e_init = small_vec::<f32>(127);
     let s_init = random_vec::<f32>(128);
-    let z_init = dominant::<f32>(128);
+    let z_init = random_vec::<f32>(32768);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, s: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, s: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), s: pad(s_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), s: fa(&s_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), s: fa(&s_init, &[128]), z: fa(&z_init, &[256, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -33342,7 +33107,7 @@ fn case_sbdsvdmr3_work(rn_: &mut Runner) {
     let ldvt: i32 = 128;
     let m: i32 = 128;
     let lwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(128, 128);
     let e_init = small_vec::<f32>(128);
@@ -33350,13 +33115,13 @@ fn case_sbdsvdmr3_work(rn_: &mut Runner) {
     let u_init = dominant::<f32>(128);
     let vt_init = random_vec::<f32>(16384);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, s: Vec<f32>, u: Vec<f32>, vt: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, s: Fa<f32>, u: Fa<f32>, vt: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sbdsvdmr3_work_(&jobz, &uplo, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.s.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), &ldvt, &m, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -33381,20 +33146,20 @@ fn case_sbdsvdx(rn_: &mut Runner) {
     let il: i32 = 1;
     let iu: i32 = 64;
     let ns: i32 = 4;
-    let ldz: i32 = 64;
+    let ldz: i32 = 128;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(64, 64);
     let e_init = small_vec::<f32>(63);
     let s_init = random_vec::<f32>(64);
-    let z_init = dominant::<f32>(64);
+    let z_init = random_vec::<f32>(8320);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, s: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, s: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), s: pad(s_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), s: fa(&s_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), s: fa(&s_init, &[64]), z: fa(&z_init, &[128, 65]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -33416,15 +33181,15 @@ fn case_sbdtgk(rn_: &mut Runner) {
     let n: i32 = 128;
     let d_init = diag_vec::<f32>(128, 128);
     let e_init = small_vec::<f32>(128);
-    let dtgk_init = random_vec::<f32>(128);
-    let etgk_init = random_vec::<f32>(128);
-    let gersch_init = random_vec::<f32>(128);
+    let dtgk_init = random_vec::<f32>(512);
+    let etgk_init = random_vec::<f32>(512);
+    let gersch_init = random_vec::<f32>(512);
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, dtgk: Vec<f32>, etgk: Vec<f32>, gersch: Vec<f32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, dtgk: Fa<f32>, etgk: Fa<f32>, gersch: Fa<f32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), dtgk: pad(dtgk_init.clone()), etgk: pad(etgk_init.clone()), gersch: pad(gersch_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), dtgk: fa(&dtgk_init, &[128]), etgk: fa(&etgk_init, &[128]), gersch: fa(&gersch_init, &[128]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), dtgk: fa(&dtgk_init, &[512]), etgk: fa(&etgk_init, &[512]), gersch: fa(&gersch_init, &[512]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::sbdtgk_(&uplo, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.dtgk.as_mut_ptr(), d.etgk.as_mut_ptr(), d.gersch.as_mut_ptr(), 1) };
         0
@@ -33468,7 +33233,7 @@ fn case_sdisna(rn_: &mut Runner) {
     let m: i32 = 128;
     let n: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_halves::<f32>(128, 128);
     let sep_init = random_vec::<f32>(128);
     #[derive(Clone)]
     struct F { d: Vec<f32>, sep: Vec<f32> }
@@ -33541,13 +33306,13 @@ fn case_sgbcon(rn_: &mut Runner) {
     let ab_init = band_dominant::<f32>(25, 128, 8, 128);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, ipiv: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, ipiv: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -33582,13 +33347,13 @@ fn case_sgbrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, afb: Vec<f32>, ipiv: Vec<i32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, afb: Fa<f32>, ipiv: Fa<i32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sgbrfs_(&trans, &n, &kl, &ku, &nrhs, d.ab.as_mut_ptr(), &ldab, d.afb.as_mut_ptr(), &ldafb, d.ipiv.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -33630,13 +33395,13 @@ fn case_sgbrfsx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f32>(24);
     let params_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, afb: Vec<f32>, ipiv: Vec<i32>, r: Vec<f32>, c: Vec<f32>, b: Vec<f32>, x: Vec<f32>, berr: Vec<f32>, err_bnds_norm: Vec<f32>, err_bnds_comp: Vec<f32>, params: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, afb: Fa<f32>, ipiv: Fa<i32>, r: Fa<f32>, c: Fa<f32>, b: Fa<f32>, x: Fa<f32>, berr: Fa<f32>, err_bnds_norm: Fa<f32>, err_bnds_comp: Fa<f32>, params: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -33707,13 +33472,13 @@ fn case_sgbsvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, afb: Vec<f32>, ipiv: Vec<i32>, r: Vec<f32>, c: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, afb: Fa<f32>, ipiv: Fa<i32>, r: Fa<f32>, c: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -33760,13 +33525,13 @@ fn case_sgbsvxx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f32>(24);
     let params_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, afb: Vec<f32>, ipiv: Vec<i32>, r: Vec<f32>, c: Vec<f32>, b: Vec<f32>, x: Vec<f32>, berr: Vec<f32>, err_bnds_norm: Vec<f32>, err_bnds_comp: Vec<f32>, params: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, afb: Fa<f32>, ipiv: Fa<i32>, r: Fa<f32>, c: Fa<f32>, b: Fa<f32>, x: Fa<f32>, berr: Fa<f32>, err_bnds_norm: Fa<f32>, err_bnds_comp: Fa<f32>, params: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut rpvgrw_o = rpvgrw;
@@ -33875,7 +33640,7 @@ fn case_sgbtrs(rn_: &mut Runner) {
 
 fn case_sgebak(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let side: c_char = b'L' as c_char;
     let n: i32 = 128;
     let ilo: i32 = 1;
@@ -33906,7 +33671,7 @@ fn case_sgebak(rn_: &mut Runner) {
 
 fn case_sgebal(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
     let ilo: i32 = 1;
@@ -34008,13 +33773,13 @@ fn case_sgecon(rn_: &mut Runner) {
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -34088,13 +33853,13 @@ fn case_sgeevx(rn_: &mut Runner) {
     let rconde_init = random_vec::<f32>(64);
     let rcondv_init = random_vec::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f32>, wr: Vec<f32>, wi: Vec<f32>, vl: Vec<f32>, vr: Vec<f32>, scale: Vec<f32>, rconde: Vec<f32>, rcondv: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, wr: Fa<f32>, wi: Fa<f32>, vl: Fa<f32>, vr: Fa<f32>, scale: Fa<f32>, rconde: Fa<f32>, rcondv: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), wr: pad(wr_init.clone()), wi: pad(wi_init.clone()), vl: pad(vl_init.clone()), vr: pad(vr_init.clone()), scale: pad(scale_init.clone()), rconde: pad(rconde_init.clone()), rcondv: pad(rcondv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), wr: fa(&wr_init, &[64]), wi: fa(&wi_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), scale: fa(&scale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), wr: fa(&wr_init, &[64]), wi: fa(&wi_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), scale: fa(&scale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut ilo_o = ilo;
         let mut ihi_o = ihi;
@@ -34178,18 +33943,18 @@ fn case_sgelq(rn_: &mut Runner) {
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let t_init = random_vec::<f32>(128);
+    let t_init = random_vec::<f32>(16448);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { a: Vec<f32>, t: Vec<f32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, t: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sgelq_(&m, &n, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -34365,13 +34130,13 @@ fn case_sgelsd(rn_: &mut Runner) {
     let b_init = random_vec::<f32>(512);
     let s_init = random_vec::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f32>, b: Vec<f32>, s: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, b: Fa<f32>, s: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), s: pad(s_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 8]), s: fa(&s_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 8]), s: fa(&s_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut rank_o = rank;
         let mut info_o = info;
@@ -34496,12 +34261,12 @@ fn case_sgemlq(rn_: &mut Runner) {
     let n: i32 = 128;
     let k: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let t_init = random_vec::<f32>(128);
+    let t_init = qr_header::<f32>(16448, 32, 32);
     let c_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
@@ -34509,7 +34274,7 @@ fn case_sgemlq(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f32>, t: Fa<f32>, c: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sgemlq_(&side, &trans, &m, &n, &k, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -34566,12 +34331,12 @@ fn case_sgemqr(rn_: &mut Runner) {
     let n: i32 = 128;
     let k: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let t_init = random_vec::<f32>(128);
+    let t_init = qr_header::<f32>(16448, 32, 32);
     let c_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
@@ -34579,7 +34344,7 @@ fn case_sgemqr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f32>, t: Fa<f32>, c: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sgemqr_(&side, &trans, &m, &n, &k, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -34733,13 +34498,13 @@ fn case_sgeqp3rk(rn_: &mut Runner) {
     let jpiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let tau_init = small_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, jpiv: Vec<i32>, tau: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, jpiv: Fa<i32>, tau: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), jpiv: padi(jpiv_init.clone()), tau: pad(tau_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut k_o = k;
         let mut maxc2nrmk_o = maxc2nrmk;
@@ -34766,18 +34531,18 @@ fn case_sgeqr(rn_: &mut Runner) {
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let t_init = random_vec::<f32>(128);
+    let t_init = random_vec::<f32>(16448);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { a: Vec<f32>, t: Vec<f32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, t: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sgeqr_(&m, &n, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -35009,13 +34774,13 @@ fn case_sgerfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, ipiv: Vec<i32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, ipiv: Fa<i32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sgerfs_(&trans, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, d.ipiv.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -35055,13 +34820,13 @@ fn case_sgerfsx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f32>(24);
     let params_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, ipiv: Vec<i32>, r: Vec<f32>, c: Vec<f32>, b: Vec<f32>, x: Vec<f32>, berr: Vec<f32>, err_bnds_norm: Vec<f32>, err_bnds_comp: Vec<f32>, params: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, ipiv: Fa<i32>, r: Fa<f32>, c: Fa<f32>, b: Fa<f32>, x: Fa<f32>, berr: Fa<f32>, err_bnds_norm: Fa<f32>, err_bnds_comp: Fa<f32>, params: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -35164,7 +34929,7 @@ fn case_sgesc2(rn_: &mut Runner) {
 
 fn case_sgesdd(rn_: &mut Runner) {
     let n_: usize = 64;
-    let jobz: c_char = b'V' as c_char;
+    let jobz: c_char = b'A' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
     let lda: i32 = 64;
@@ -35177,13 +34942,13 @@ fn case_sgesdd(rn_: &mut Runner) {
     let u_init = dominant::<f32>(64);
     let vt_init = random_vec::<f32>(4096);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f32>, s: Vec<f32>, u: Vec<f32>, vt: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, s: Fa<f32>, u: Fa<f32>, vt: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sgesdd_(&jobz, &m, &n, d.a.as_mut_ptr(), &lda, d.s.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), &ldvt, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -35263,8 +35028,8 @@ fn case_sgesvd(rn_: &mut Runner) {
 
 fn case_sgesvdmr3(rn_: &mut Runner) {
     let n_: usize = 128;
-    let jobu: c_char = b'S' as c_char;
-    let jobvt: c_char = b'S' as c_char;
+    let jobu: c_char = b'V' as c_char;
+    let jobvt: c_char = b'V' as c_char;
     let range: c_char = b'A' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
@@ -35283,13 +35048,13 @@ fn case_sgesvdmr3(rn_: &mut Runner) {
     let u_init = dominant::<f32>(128);
     let vt_init = random_vec::<f32>(16384);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 3072];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, s: Vec<f32>, u: Vec<f32>, vt: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, s: Fa<f32>, u: Fa<f32>, vt: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[3072]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -35308,7 +35073,7 @@ fn case_sgesvdq(rn_: &mut Runner) {
     let n_: usize = 64;
     let joba: c_char = b'A' as c_char;
     let jobp: c_char = b'P' as c_char;
-    let jobr: c_char = b'R' as c_char;
+    let jobr: c_char = b'N' as c_char;
     let jobu: c_char = b'S' as c_char;
     let jobv: c_char = b'V' as c_char;
     let m: i32 = 64;
@@ -35317,7 +35082,7 @@ fn case_sgesvdq(rn_: &mut Runner) {
     let ldu: i32 = 64;
     let ldv: i32 = 64;
     let numrank: i32 = 64;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
     let info: i32 = 0;
@@ -35325,7 +35090,7 @@ fn case_sgesvdq(rn_: &mut Runner) {
     let s_init = random_vec::<f32>(64);
     let u_init = dominant::<f32>(64);
     let v_init = dominant::<f32>(64);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let work_init = zeros::<f32>(36864);
     let rwork_init = zeros::<f32>(36864);
     #[derive(Clone)]
@@ -35333,7 +35098,7 @@ fn case_sgesvdq(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f32>, s: Fa<f32>, u: Fa<f32>, v: Fa<f32>, iwork: Fa<i32>, work: Fa<f32>, rwork: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), v: pad(v_init.clone()), iwork: padi(iwork_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), v: fa(&v_init, &[64, 64]), iwork: fa(&iwork_init, &[1480]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), v: fa(&v_init, &[64, 64]), iwork: fa(&iwork_init, &[2760]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]) };
     let ff = |d: &mut F| -> i32 {
         let mut numrank_o = numrank;
         let mut lwork_o = lwork;
@@ -35351,8 +35116,8 @@ fn case_sgesvdq(rn_: &mut Runner) {
 
 fn case_sgesvdx(rn_: &mut Runner) {
     let n_: usize = 64;
-    let jobu: c_char = b'S' as c_char;
-    let jobvt: c_char = b'S' as c_char;
+    let jobu: c_char = b'V' as c_char;
+    let jobvt: c_char = b'V' as c_char;
     let range: c_char = b'A' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
@@ -35371,13 +35136,13 @@ fn case_sgesvdx(rn_: &mut Runner) {
     let u_init = dominant::<f32>(64);
     let vt_init = random_vec::<f32>(4096);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f32>, s: Vec<f32>, u: Vec<f32>, vt: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, s: Fa<f32>, u: Fa<f32>, vt: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -35395,8 +35160,8 @@ fn case_sgesvdx(rn_: &mut Runner) {
 
 fn case_sgesvj(rn_: &mut Runner) {
     let n_: usize = 64;
-    let joba: c_char = b'A' as c_char;
-    let jobu: c_char = b'S' as c_char;
+    let joba: c_char = b'G' as c_char;
+    let jobu: c_char = b'U' as c_char;
     let jobv: c_char = b'V' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
@@ -35451,13 +35216,13 @@ fn case_sgesvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, ipiv: Vec<i32>, r: Vec<f32>, c: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, ipiv: Fa<i32>, r: Fa<f32>, c: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), af: fa(&af_init, &[64, 64]), ipiv: fa(&ipiv_init, &[64]), r: fa(&r_init, &[64]), c: fa(&c_init, &[64]), b: fa(&b_init, &[64, 8]), x: fa(&x_init, &[64, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), af: fa(&af_init, &[64, 64]), ipiv: fa(&ipiv_init, &[64]), r: fa(&r_init, &[64]), c: fa(&c_init, &[64]), b: fa(&b_init, &[64, 8]), x: fa(&x_init, &[64, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -35502,13 +35267,13 @@ fn case_sgesvxx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f32>(24);
     let params_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, ipiv: Vec<i32>, r: Vec<f32>, c: Vec<f32>, b: Vec<f32>, x: Vec<f32>, berr: Vec<f32>, err_bnds_norm: Vec<f32>, err_bnds_comp: Vec<f32>, params: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, ipiv: Fa<i32>, r: Fa<f32>, c: Fa<f32>, b: Fa<f32>, x: Fa<f32>, berr: Fa<f32>, err_bnds_norm: Fa<f32>, err_bnds_comp: Fa<f32>, params: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), r: pad(r_init.clone()), c: pad(c_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), r: fa(&r_init, &[128]), c: fa(&c_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut rpvgrw_o = rpvgrw;
@@ -35727,7 +35492,7 @@ fn case_sgetsqrhrt(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb1: i32 = 128;
+    let mb1: i32 = 256;
     let nb1: i32 = 128;
     let nb2: i32 = 128;
     let lda: i32 = 128;
@@ -35758,7 +35523,7 @@ fn case_sgetsqrhrt(rn_: &mut Runner) {
 
 fn case_sggbak(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let side: c_char = b'L' as c_char;
     let n: i32 = 128;
     let ilo: i32 = 1;
@@ -35790,7 +35555,7 @@ fn case_sggbak(rn_: &mut Runner) {
 
 fn case_sggbal(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
     let ldb: i32 = 128;
@@ -35928,14 +35693,14 @@ fn case_sggevx(rn_: &mut Runner) {
     let rconde_init = random_vec::<f32>(64);
     let rcondv_init = random_vec::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let bwork_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<f32>, b: Vec<f32>, alphar: Vec<f32>, alphai: Vec<f32>, beta: Vec<f32>, vl: Vec<f32>, vr: Vec<f32>, lscale: Vec<f32>, rscale: Vec<f32>, rconde: Vec<f32>, rcondv: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, bwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, b: Fa<f32>, alphar: Fa<f32>, alphai: Fa<f32>, beta: Fa<f32>, vl: Fa<f32>, vr: Fa<f32>, lscale: Fa<f32>, rscale: Fa<f32>, rconde: Fa<f32>, rcondv: Fa<f32>, work: Fa<f32>, iwork: Fa<i32>, bwork: Vec<bool> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), alphar: pad(alphar_init.clone()), alphai: pad(alphai_init.clone()), beta: pad(beta_init.clone()), vl: pad(vl_init.clone()), vr: pad(vr_init.clone()), lscale: pad(lscale_init.clone()), rscale: pad(rscale_init.clone()), rconde: pad(rconde_init.clone()), rcondv: pad(rcondv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), bwork: padi(bwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), alphar: fa(&alphar_init, &[64]), alphai: fa(&alphai_init, &[64]), beta: fa(&beta_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), lscale: fa(&lscale_init, &[64]), rscale: fa(&rscale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), bwork: bwork_init.iter().map(|&v| v != 0).collect() };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), alphar: fa(&alphar_init, &[64]), alphai: fa(&alphai_init, &[64]), beta: fa(&beta_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), lscale: fa(&lscale_init, &[64]), rscale: fa(&rscale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), bwork: bwork_init.iter().map(|&v| v != 0).collect() };
     let ff = |d: &mut F| -> i32 {
         let mut ilo_o = ilo;
         let mut ihi_o = ihi;
@@ -36249,13 +36014,13 @@ fn case_sgtcon(rn_: &mut Runner) {
     let du2_init = small_vec::<f32>(126);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { dl: Vec<f32>, d: Vec<f32>, du: Vec<f32>, du2: Vec<f32>, ipiv: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { dl: Fa<f32>, d: Fa<f32>, du: Fa<f32>, du2: Fa<f32>, ipiv: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { dl: pad(dl_init.clone()), d: pad(d_init.clone()), du: pad(du_init.clone()), du2: pad(du2_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -36291,13 +36056,13 @@ fn case_sgtrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { dl: Vec<f32>, d: Vec<f32>, du: Vec<f32>, dlf: Vec<f32>, df: Vec<f32>, duf: Vec<f32>, du2: Vec<f32>, ipiv: Vec<i32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { dl: Fa<f32>, d: Fa<f32>, du: Fa<f32>, dlf: Fa<f32>, df: Fa<f32>, duf: Fa<f32>, du2: Fa<f32>, ipiv: Fa<i32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { dl: pad(dl_init.clone()), d: pad(d_init.clone()), du: pad(du_init.clone()), dlf: pad(dlf_init.clone()), df: pad(df_init.clone()), duf: pad(duf_init.clone()), du2: pad(du2_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), dlf: fa(&dlf_init, &[127]), df: fa(&df_init, &[128]), duf: fa(&duf_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), dlf: fa(&dlf_init, &[127]), df: fa(&df_init, &[128]), duf: fa(&duf_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sgtrfs_(&trans, &n, &nrhs, d.dl.as_mut_ptr(), d.d.as_mut_ptr(), d.du.as_mut_ptr(), d.dlf.as_mut_ptr(), d.df.as_mut_ptr(), d.duf.as_mut_ptr(), d.du2.as_mut_ptr(), d.ipiv.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -36363,13 +36128,13 @@ fn case_sgtsvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { dl: Vec<f32>, d: Vec<f32>, du: Vec<f32>, dlf: Vec<f32>, df: Vec<f32>, duf: Vec<f32>, du2: Vec<f32>, ipiv: Vec<i32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { dl: Fa<f32>, d: Fa<f32>, du: Fa<f32>, dlf: Fa<f32>, df: Fa<f32>, duf: Fa<f32>, du2: Fa<f32>, ipiv: Fa<i32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { dl: pad(dl_init.clone()), d: pad(d_init.clone()), du: pad(du_init.clone()), dlf: pad(dlf_init.clone()), df: pad(df_init.clone()), duf: pad(duf_init.clone()), du2: pad(du2_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), dlf: fa(&dlf_init, &[127]), df: fa(&df_init, &[128]), duf: fa(&duf_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { dl: fa(&dl_init, &[127]), d: fa(&d_init, &[128]), du: fa(&du_init, &[127]), dlf: fa(&dlf_init, &[127]), df: fa(&df_init, &[128]), duf: fa(&duf_init, &[127]), du2: fa(&du2_init, &[126]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -36566,13 +36331,13 @@ fn case_sla_gbrcond(rn_: &mut Runner) {
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let c_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, afb: Vec<f32>, ipiv: Vec<i32>, c: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, afb: Fa<f32>, ipiv: Fa<i32>, c: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), ipiv: padi(ipiv_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         let v = unsafe { ffi::sla_gbrcond_(&trans, &n, &kl, &ku, d.ab.as_mut_ptr(), &ldab, d.afb.as_mut_ptr(), &ldafb, d.ipiv.as_mut_ptr(), &cmode, d.c.as_mut_ptr(), &mut info_o, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), 1) };
@@ -36589,8 +36354,8 @@ fn case_sla_gbrcond(rn_: &mut Runner) {
 
 fn case_sla_gbrfsx_extended(rn_: &mut Runner) {
     let n_: usize = 128;
-    let prec_type: i32 = 128;
-    let trans_type: i32 = 128;
+    let prec_type: i32 = 213;
+    let trans_type: i32 = 111;
     let n: i32 = 128;
     let kl: i32 = 8;
     let ku: i32 = 8;
@@ -36682,13 +36447,13 @@ fn case_sla_gercond(rn_: &mut Runner) {
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let c_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, ipiv: Vec<i32>, c: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, ipiv: Fa<i32>, c: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         let v = unsafe { ffi::sla_gercond_(&trans, &n, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, d.ipiv.as_mut_ptr(), &cmode, d.c.as_mut_ptr(), &mut info_o, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), 1) };
@@ -36705,8 +36470,8 @@ fn case_sla_gercond(rn_: &mut Runner) {
 
 fn case_sla_gerfsx_extended(rn_: &mut Runner) {
     let n_: usize = 128;
-    let prec_type: i32 = 128;
-    let trans_type: i32 = 128;
+    let prec_type: i32 = 213;
+    let trans_type: i32 = 111;
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
@@ -36820,13 +36585,13 @@ fn case_sla_porcond(rn_: &mut Runner) {
     let af_init = dominant::<f32>(128);
     let c_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, c: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, c: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         let v = unsafe { ffi::sla_porcond_(&uplo, &n, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, &cmode, d.c.as_mut_ptr(), &mut info_o, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), 1) };
@@ -36932,13 +36697,13 @@ fn case_sla_syrcond(rn_: &mut Runner) {
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let c_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, ipiv: Vec<i32>, c: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, ipiv: Fa<i32>, c: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), c: fa(&c_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         let v = unsafe { ffi::sla_syrcond_(&uplo, &n, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, d.ipiv.as_mut_ptr(), &cmode, d.c.as_mut_ptr(), &mut info_o, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), 1) };
@@ -37191,18 +36956,18 @@ fn case_slaed0(rn_: &mut Runner) {
     let ldq: i32 = 128;
     let ldqs: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_halves::<f32>(128, 128 / 2);
     let e_init = small_vec::<f32>(127);
     let q_init = dominant::<f32>(128);
     let qstore_init = random_vec::<f32>(16384);
-    let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let work_init = zeros::<f32>(51329);
+    let iwork_init = vec![0i32; 5254];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, q: Vec<f32>, qstore: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, q: Fa<f32>, qstore: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), q: pad(q_init.clone()), qstore: pad(qstore_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), q: fa(&q_init, &[128, 128]), qstore: fa(&qstore_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), q: fa(&q_init, &[128, 128]), qstore: fa(&qstore_init, &[128, 128]), work: fa(&work_init, &[51329]), iwork: fa(&iwork_init, &[5254]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slaed0_(&icompq, &qsiz, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, d.qstore.as_mut_ptr(), &ldqs, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -37223,13 +36988,13 @@ fn case_slaed0_br(rn_: &mut Runner) {
     let d_init = diag_vec::<f32>(128, 128);
     let e_init = small_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slaed0_br_(&n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -37243,47 +37008,6 @@ fn case_slaed0_br(rn_: &mut Runner) {
     rn_.run("slaed0_br", n_, fdat_, rdat_, ff, rf, cf, cr);
 }
 
-fn case_slaed0_merge_pair(rn_: &mut Runner) {
-    let n_: usize = 128;
-    let merge: i32 = 128;
-    let nmerge: i32 = 128;
-    let wantq: i32 = 0;
-    let iblo: i32 = 128;
-    let ibhi: i32 = 128;
-    let iscr: i32 = 128;
-    let iiwrk: i32 = 128;
-    let indxq: i32 = 128;
-    let submat: i32 = 128;
-    let matsiz: i32 = 128;
-    let msd2: i32 = 128;
-    let wrkbase: i32 = 128;
-    let iwbase: i32 = 128;
-    let kdefl: i32 = 128;
-    let info: i32 = 0;
-    let wrkstr: i32 = 128;
-    let iwork_init = vec![0i32; 2760];
-    let d_init = diag_vec::<f32>(128, 128);
-    let e_init = small_vec::<f32>(128);
-    let work_init = zeros::<f32>(139264);
-    #[derive(Clone)]
-    struct F { iwork: Vec<i32>, d: Vec<f32>, e: Vec<f32>, work: Vec<f32> }
-    #[derive(Clone)]
-    struct R { iwork: Fa<i32>, d: Fa<f32>, e: Fa<f32>, work: Fa<f32> }
-    let fdat_ = F { iwork: padi(iwork_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { iwork: fa(&iwork_init, &[2760]), d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), work: fa(&work_init, &[139264]) };
-    let ff = |d: &mut F| -> i32 {
-        let mut info_o = info;
-        unsafe { ffi::slaed0_merge_pair_(&merge, &nmerge, d.iwork.as_mut_ptr(), &wantq, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.work.as_mut_ptr(), &iblo, &ibhi, &iscr, &iiwrk, &indxq, &submat, &matsiz, &msd2, &wrkbase, &iwbase, &kdefl, &mut info_o, &wrkstr) };
-        info_o
-    };
-    let rf = |d: &mut R| -> i32 {
-        match lapack_rs::stebr::slaed0_merge_pair(merge, nmerge, &mut d.iwork, (wantq != 0), &mut d.d, &mut d.e, &mut d.work, iblo, ibhi, iscr, iiwrk, indxq, wrkstr) { Ok(_) => 0, Err(_) => -1000 }
-    };
-    let cf = |d: &F| -> f64 { sum_abs(&d.d) + sum_abs(&d.e) };
-    let cr = |d: &R| -> f64 { sum_abs(d.d.get_data()) + sum_abs(d.e.get_data()) };
-    rn_.run("slaed0_merge_pair", n_, fdat_, rdat_, ff, rf, cf, cr);
-}
-
 fn case_slaed1(rn_: &mut Runner) {
     let n_: usize = 128;
     let n: i32 = 128;
@@ -37291,17 +37015,17 @@ fn case_slaed1(rn_: &mut Runner) {
     let rho: f32 = 0.5;
     let cutpnt: i32 = 128/2;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_halves::<f32>(128, 128 / 2);
     let q_init = dominant::<f32>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, q: Vec<f32>, indxq: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, q: Fa<f32>, indxq: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), q: pad(q_init.clone()), indxq: padi(indxq_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slaed1_(&n, d.d.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, d.indxq.as_mut_ptr(), &rho, &cutpnt, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -37324,9 +37048,9 @@ fn case_slaed2(rn_: &mut Runner) {
     let ldq: i32 = 128;
     let rho: f32 = 0.5;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_halves::<f32>(128, 128 / 2);
     let q_init = dominant::<f32>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let z_init = random_vec::<f32>(128);
     let dlambda_init = random_vec::<f32>(128);
     let w_init = random_vec::<f32>(128);
@@ -37468,9 +37192,9 @@ fn case_slaed7(rn_: &mut Runner) {
     let rho: f32 = 0.5;
     let cutpnt: i32 = 128/2;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_halves::<f32>(128, 128 / 2);
     let q_init = dominant::<f32>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let qstore_init = random_vec::<f32>(16385);
     let qptr_init = vec![0i32; 130];
     let prmptr_init = vec![0i32; 128];
@@ -37479,13 +37203,13 @@ fn case_slaed7(rn_: &mut Runner) {
     let givcol_init = vec![0i32; 256];
     let givnum_init = random_vec::<f32>(256);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, q: Vec<f32>, indxq: Vec<i32>, qstore: Vec<f32>, qptr: Vec<i32>, prmptr: Vec<i32>, perm: Vec<i32>, givptr: Vec<i32>, givcol: Vec<i32>, givnum: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, q: Fa<f32>, indxq: Fa<i32>, qstore: Fa<f32>, qptr: Fa<i32>, prmptr: Fa<i32>, perm: Fa<i32>, givptr: Fa<i32>, givcol: Fa<i32>, givnum: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), q: pad(q_init.clone()), indxq: padi(indxq_init.clone()), qstore: pad(qstore_init.clone()), qptr: padi(qptr_init.clone()), prmptr: padi(prmptr_init.clone()), perm: padi(perm_init.clone()), givptr: padi(givptr_init.clone()), givcol: padi(givcol_init.clone()), givnum: pad(givnum_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), qstore: fa(&qstore_init, &[16385]), qptr: fa(&qptr_init, &[130]), prmptr: fa(&prmptr_init, &[128]), perm: fa(&perm_init, &[128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[2, 128]), givnum: fa(&givnum_init, &[2, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), qstore: fa(&qstore_init, &[16385]), qptr: fa(&qptr_init, &[130]), prmptr: fa(&prmptr_init, &[128]), perm: fa(&perm_init, &[128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[2, 128]), givnum: fa(&givnum_init, &[2, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slaed7_(&icompq, &n, &qsiz, &tlvls, &curlvl, &curpbm, d.d.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, d.indxq.as_mut_ptr(), &rho, &cutpnt, d.qstore.as_mut_ptr(), d.qptr.as_mut_ptr(), d.prmptr.as_mut_ptr(), d.perm.as_mut_ptr(), d.givptr.as_mut_ptr(), d.givcol.as_mut_ptr(), d.givnum.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -37508,18 +37232,18 @@ fn case_slaed7_br(rn_: &mut Runner) {
     let rho: f32 = 0.5;
     let kdefl: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
-    let indxq_init = vec![0i32; 128];
+    let d_init = ascending_halves::<f32>(128, 128 / 2);
+    let indxq_init = perm_halves(128, 128 / 2);
     let blo_init = random_vec::<f32>(128);
     let bhi_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, indxq: Vec<i32>, blo: Vec<f32>, bhi: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, indxq: Fa<i32>, blo: Fa<f32>, bhi: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), indxq: padi(indxq_init.clone()), blo: pad(blo_init.clone()), bhi: pad(bhi_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), indxq: fa(&indxq_init, &[128]), blo: fa(&blo_init, &[128]), bhi: fa(&bhi_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), indxq: fa(&indxq_init, &[128]), blo: fa(&blo_init, &[128]), bhi: fa(&bhi_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slaed7_br_(&wantq, &n, &cutpnt, d.d.as_mut_ptr(), d.indxq.as_mut_ptr(), &rho, d.blo.as_mut_ptr(), d.bhi.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &kdefl, &mut info_o) };
@@ -37547,9 +37271,9 @@ fn case_slaed8(rn_: &mut Runner) {
     let ldq2: i32 = 128;
     let givptr: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_halves::<f32>(128, 128 / 2);
     let q_init = dominant::<f32>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let z_init = random_vec::<f32>(128);
     let dlambda_init = random_vec::<f32>(128);
     let q2_init = random_vec::<f32>(16384);
@@ -37594,9 +37318,9 @@ fn case_slaed8_br(rn_: &mut Runner) {
     let ldq2: i32 = 128;
     let givptr: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_halves::<f32>(128, 128 / 2);
     let q_init = dominant::<f32>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let z_init = random_vec::<f32>(128);
     let dlambda_init = random_vec::<f32>(128);
     let q2_init = random_vec::<f32>(16384);
@@ -37947,7 +37671,7 @@ fn case_slagtm(rn_: &mut Runner) {
 
 fn case_slagts(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: i32 = 128;
+    let job: i32 = 1;
     let n: i32 = 128;
     let tol: f32 = 1.0e-12;
     let info: i32 = 0;
@@ -38265,98 +37989,6 @@ fn case_slaln2(rn_: &mut Runner) {
     rn_.run("slaln2", n_, fdat_, rdat_, ff, rf, cf, cr);
 }
 
-fn case_slals0(rn_: &mut Runner) {
-    let n_: usize = 128;
-    let icompq: i32 = 0;
-    let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
-    let sqre: i32 = 0;
-    let nrhs: i32 = 8;
-    let ldb: i32 = 128;
-    let ldbx: i32 = 128;
-    let givptr: i32 = 128;
-    let ldgcol: i32 = 128;
-    let ldgnum: i32 = 128;
-    let k: i32 = 128;
-    let c: f32 = 0.6;
-    let s: f32 = 0.8;
-    let info: i32 = 0;
-    let b_init = random_vec::<f32>(1024);
-    let bx_init = random_vec::<f32>(1024);
-    let perm_init = vec![0i32; 128];
-    let givcol_init = vec![0i32; 256];
-    let givnum_init = random_vec::<f32>(256);
-    let poles_init = random_vec::<f32>(256);
-    let difl_init = random_vec::<f32>(128);
-    let difr_init = random_vec::<f32>(256);
-    let z_init = random_vec::<f32>(128);
-    let work_init = zeros::<f32>(139264);
-    #[derive(Clone)]
-    struct F { b: Vec<f32>, bx: Vec<f32>, perm: Vec<i32>, givcol: Vec<i32>, givnum: Vec<f32>, poles: Vec<f32>, difl: Vec<f32>, difr: Vec<f32>, z: Vec<f32>, work: Vec<f32> }
-    #[derive(Clone)]
-    struct R { b: Fa<f32>, bx: Fa<f32>, perm: Fa<i32>, givcol: Fa<i32>, givnum: Fa<f32>, poles: Fa<f32>, difl: Fa<f32>, difr: Fa<f32>, z: Fa<f32>, work: Fa<f32> }
-    let fdat_ = F { b: pad(b_init.clone()), bx: pad(bx_init.clone()), perm: padi(perm_init.clone()), givcol: padi(givcol_init.clone()), givnum: pad(givnum_init.clone()), poles: pad(poles_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { b: fa(&b_init, &[128, 8]), bx: fa(&bx_init, &[128, 8]), perm: fa(&perm_init, &[128]), givcol: fa(&givcol_init, &[128, 2]), givnum: fa(&givnum_init, &[128, 2]), poles: fa(&poles_init, &[128, 2]), difl: fa(&difl_init, &[128]), difr: fa(&difr_init, &[128, 2]), z: fa(&z_init, &[128]), work: fa(&work_init, &[139264]) };
-    let ff = |d: &mut F| -> i32 {
-        let mut info_o = info;
-        unsafe { ffi::slals0_(&icompq, &nl, &nr, &sqre, &nrhs, d.b.as_mut_ptr(), &ldb, d.bx.as_mut_ptr(), &ldbx, d.perm.as_mut_ptr(), &givptr, d.givcol.as_mut_ptr(), &ldgcol, d.givnum.as_mut_ptr(), &ldgnum, d.poles.as_mut_ptr(), d.difl.as_mut_ptr(), d.difr.as_mut_ptr(), d.z.as_mut_ptr(), &k, &c, &s, d.work.as_mut_ptr(), &mut info_o) };
-        info_o
-    };
-    let rf = |d: &mut R| -> i32 {
-        match lapack_rs::lals::slals0(icompq, nl, nr, sqre, nrhs, &mut d.b, ldb, &mut d.bx, ldbx, &d.perm, givptr, &d.givcol, ldgcol, &d.givnum, ldgnum, &d.poles, &d.difl, &d.difr, &d.z, k, c, s, &mut d.work) { Ok(_) => 0, Err(_) => -1000 }
-    };
-    let cf = |d: &F| -> f64 { sum_abs(&d.b) + sum_abs(&d.bx) + sum_abs(&d.givnum) + sum_abs(&d.poles) + sum_abs(&d.difl) + sum_abs(&d.difr) + sum_abs(&d.z) };
-    let cr = |d: &R| -> f64 { sum_abs(d.b.get_data()) + sum_abs(d.bx.get_data()) + sum_abs(d.givnum.get_data()) + sum_abs(d.poles.get_data()) + sum_abs(d.difl.get_data()) + sum_abs(d.difr.get_data()) + sum_abs(d.z.get_data()) };
-    rn_.run("slals0", n_, fdat_, rdat_, ff, rf, cf, cr);
-}
-
-fn case_slalsa(rn_: &mut Runner) {
-    let n_: usize = 128;
-    let icompq: i32 = 0;
-    let smlsiz: i32 = 25;
-    let n: i32 = 128;
-    let nrhs: i32 = 8;
-    let ldb: i32 = 128;
-    let ldbx: i32 = 128;
-    let ldu: i32 = 128;
-    let ldgcol: i32 = 128;
-    let info: i32 = 0;
-    let b_init = random_vec::<f32>(1024);
-    let bx_init = random_vec::<f32>(1024);
-    let u_init = random_vec::<f32>(3200);
-    let vt_init = random_vec::<f32>(3328);
-    let k_init = vec![0i32; 128];
-    let difl_init = random_vec::<f32>(16384);
-    let difr_init = random_vec::<f32>(16384);
-    let z_init = dominant::<f32>(128);
-    let poles_init = random_vec::<f32>(16384);
-    let givptr_init = vec![0i32; 128];
-    let givcol_init = vec![0i32; 16384];
-    let perm_init = vec![0i32; 16384];
-    let givnum_init = random_vec::<f32>(16384);
-    let c_init = random_vec::<f32>(128);
-    let s_init = random_vec::<f32>(128);
-    let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
-    #[derive(Clone)]
-    struct F { b: Vec<f32>, bx: Vec<f32>, u: Vec<f32>, vt: Vec<f32>, k: Vec<i32>, difl: Vec<f32>, difr: Vec<f32>, z: Vec<f32>, poles: Vec<f32>, givptr: Vec<i32>, givcol: Vec<i32>, perm: Vec<i32>, givnum: Vec<f32>, c: Vec<f32>, s: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
-    #[derive(Clone)]
-    struct R { b: Fa<f32>, bx: Fa<f32>, u: Fa<f32>, vt: Fa<f32>, k: Fa<i32>, difl: Fa<f32>, difr: Fa<f32>, z: Fa<f32>, poles: Fa<f32>, givptr: Fa<i32>, givcol: Fa<i32>, perm: Fa<i32>, givnum: Fa<f32>, c: Fa<f32>, s: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
-    let fdat_ = F { b: pad(b_init.clone()), bx: pad(bx_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), k: padi(k_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), poles: pad(poles_init.clone()), givptr: padi(givptr_init.clone()), givcol: padi(givcol_init.clone()), perm: padi(perm_init.clone()), givnum: pad(givnum_init.clone()), c: pad(c_init.clone()), s: pad(s_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { b: fa(&b_init, &[128, 8]), bx: fa(&bx_init, &[128, 8]), u: fa(&u_init, &[128, 25]), vt: fa(&vt_init, &[128, 26]), k: fa(&k_init, &[128]), difl: fa(&difl_init, &[128, 128]), difr: fa(&difr_init, &[128, 128]), z: fa(&z_init, &[128, 128]), poles: fa(&poles_init, &[128, 128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[128, 128]), perm: fa(&perm_init, &[128, 128]), givnum: fa(&givnum_init, &[128, 128]), c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
-    let ff = |d: &mut F| -> i32 {
-        let mut info_o = info;
-        unsafe { ffi::slalsa_(&icompq, &smlsiz, &n, &nrhs, d.b.as_mut_ptr(), &ldb, d.bx.as_mut_ptr(), &ldbx, d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), d.k.as_mut_ptr(), d.difl.as_mut_ptr(), d.difr.as_mut_ptr(), d.z.as_mut_ptr(), d.poles.as_mut_ptr(), d.givptr.as_mut_ptr(), d.givcol.as_mut_ptr(), &ldgcol, d.perm.as_mut_ptr(), d.givnum.as_mut_ptr(), d.c.as_mut_ptr(), d.s.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
-        info_o
-    };
-    let rf = |d: &mut R| -> i32 {
-        match lapack_rs::lals::slalsa(icompq, smlsiz, n, nrhs, &mut d.b, ldb, &mut d.bx, ldbx, &d.u, ldu, &d.vt, &d.k, &d.difl, &d.difr, &d.z, &d.poles, &d.givptr, &d.givcol, ldgcol, &d.perm, &d.givnum, &d.c, &d.s, &mut d.work, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
-    };
-    let cf = |d: &F| -> f64 { sum_abs(&d.b) + sum_abs(&d.bx) + sum_abs(&d.u) + sum_abs(&d.vt) + sum_abs(&d.difl) + sum_abs(&d.difr) + sum_abs(&d.z) + sum_abs(&d.poles) + sum_abs(&d.givnum) + sum_abs(&d.c) + sum_abs(&d.s) };
-    let cr = |d: &R| -> f64 { sum_abs(d.b.get_data()) + sum_abs(d.bx.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) + sum_abs(d.difl.get_data()) + sum_abs(d.difr.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.poles.get_data()) + sum_abs(d.givnum.get_data()) + sum_abs(d.c.get_data()) + sum_abs(d.s.get_data()) };
-    rn_.run("slalsa", n_, fdat_, rdat_, ff, rf, cf, cr);
-}
-
 fn case_slalsd(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
@@ -38371,13 +38003,13 @@ fn case_slalsd(rn_: &mut Runner) {
     let e_init = small_vec::<f32>(127);
     let b_init = random_vec::<f32>(1024);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, b: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, b: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rank_o = rank;
         let mut info_o = info;
@@ -38396,9 +38028,9 @@ fn case_slamrg(rn_: &mut Runner) {
     let n_: usize = 128;
     let n1: i32 = 128/2;
     let n2: i32 = 128-128/2;
-    let strd1: i32 = 128;
-    let strd2: i32 = 128;
-    let a_init = random_vec::<f32>(128);
+    let strd1: i32 = 1;
+    let strd2: i32 = 1;
+    let a_init = ascending_halves::<f32>(128, 128 / 2);
     let index_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { a: Vec<f32>, index: Vec<i32> }
@@ -38947,7 +38579,7 @@ fn case_slapmr(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldx: i32 = 128;
     let x_init = dominant::<f32>(128);
-    let k_init = vec![0i32; 128];
+    let k_init = (1..=128 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { x: Vec<f32>, k: Vec<i32> }
     #[derive(Clone)]
@@ -38974,7 +38606,7 @@ fn case_slapmt(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldx: i32 = 128;
     let x_init = dominant::<f32>(128);
-    let k_init = vec![0i32; 128];
+    let k_init = (1..=128 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { x: Vec<f32>, k: Vec<i32> }
     #[derive(Clone)]
@@ -39145,13 +38777,13 @@ fn case_slaqp3rk(rn_: &mut Runner) {
     let vn2_init = random_vec::<f32>(128);
     let auxv_init = random_vec::<f32>(32);
     let f_init = random_vec::<f32>(4096);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, jpiv: Vec<i32>, tau: Vec<f32>, vn1: Vec<f32>, vn2: Vec<f32>, auxv: Vec<f32>, f: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, jpiv: Fa<i32>, tau: Fa<f32>, vn1: Fa<f32>, vn2: Fa<f32>, auxv: Fa<f32>, f: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), jpiv: padi(jpiv_init.clone()), tau: pad(tau_init.clone()), vn1: pad(vn1_init.clone()), vn2: pad(vn2_init.clone()), auxv: pad(auxv_init.clone()), f: pad(f_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[0]), vn1: fa(&vn1_init, &[128]), vn2: fa(&vn2_init, &[128]), auxv: fa(&auxv_init, &[32]), f: fa(&f_init, &[128, 32]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[0]), vn1: fa(&vn1_init, &[128]), vn2: fa(&vn2_init, &[128]), auxv: fa(&auxv_init, &[32]), f: fa(&f_init, &[128, 32]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut done_o = done;
         let mut kb_o = kb;
@@ -39178,7 +38810,7 @@ fn case_slaqps(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let nb: i32 = 32;
     let kb: i32 = 8;
     let lda: i32 = 128;
@@ -39802,13 +39434,13 @@ fn case_slarfg(rn_: &mut Runner) {
     let alpha: f32 = 1.25;
     let incx: i32 = 1;
     let tau: f32 = 1.5;
-    let x_init = random_vec::<f32>(128);
+    let x_init = random_vec::<f32>(127);
     #[derive(Clone)]
     struct F { x: Vec<f32> }
     #[derive(Clone)]
     struct R { x: Fa<f32> }
     let fdat_ = F { x: pad(x_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[128]) };
+    let rdat_ = R { x: fa(&x_init, &[127]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut tau_o = tau;
@@ -39832,13 +39464,13 @@ fn case_slarfgp(rn_: &mut Runner) {
     let alpha: f32 = 1.25;
     let incx: i32 = 1;
     let tau: f32 = 1.5;
-    let x_init = random_vec::<f32>(128);
+    let x_init = random_vec::<f32>(127);
     #[derive(Clone)]
     struct F { x: Vec<f32> }
     #[derive(Clone)]
     struct R { x: Fa<f32> }
     let fdat_ = F { x: pad(x_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[128]) };
+    let rdat_ = R { x: fa(&x_init, &[127]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut tau_o = tau;
@@ -40089,24 +39721,24 @@ fn case_slarrb(rn_: &mut Runner) {
     let ilast: i32 = 128;
     let rtol1: f32 = 0.5;
     let rtol2: f32 = 0.5;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let pivmin: f32 = 1.0e-30;
-    let spdiam: f32 = 0.5;
+    let spdiam: f32 = 10.0;
     let twist: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
-    let lld_init = random_vec::<f32>(127);
-    let w_init = random_vec::<f32>(128);
-    let wgap_init = random_vec::<f32>(127);
-    let werr_init = random_vec::<f32>(128);
+    let d_init = ascending_range::<f32>(128, 10.0, 20.0);
+    let lld_init = constant_vec::<f32>(127, 1e-4);
+    let w_init = ascending_range::<f32>(128, 10.0, 20.0);
+    let wgap_init = constant_vec::<f32>(128, 0.05);
+    let werr_init = constant_vec::<f32>(128, 1e-3);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, lld: Vec<f32>, w: Vec<f32>, wgap: Vec<f32>, werr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, lld: Fa<f32>, w: Fa<f32>, wgap: Fa<f32>, werr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), lld: pad(lld_init.clone()), w: pad(w_init.clone()), wgap: pad(wgap_init.clone()), werr: pad(werr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), lld: fa(&lld_init, &[127]), w: fa(&w_init, &[128]), wgap: fa(&wgap_init, &[127]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), lld: fa(&lld_init, &[127]), w: fa(&w_init, &[128]), wgap: fa(&wgap_init, &[128]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slarrb_(&n, d.d.as_mut_ptr(), d.lld.as_mut_ptr(), &ifirst, &ilast, &rtol1, &rtol2, &offset, d.w.as_mut_ptr(), d.wgap.as_mut_ptr(), d.werr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &pivmin, &spdiam, &twist, &mut info_o) };
@@ -40127,7 +39759,7 @@ fn case_slarrb_tgk(rn_: &mut Runner) {
     let ilast: i32 = 128;
     let rtol1: f32 = 0.5;
     let rtol2: f32 = 0.5;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(128, 128);
     let l_init = random_vec::<f32>(128);
@@ -40137,13 +39769,13 @@ fn case_slarrb_tgk(rn_: &mut Runner) {
     let wgap_init = random_vec::<f32>(128);
     let werr_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, l: Vec<f32>, ld: Vec<f32>, lld: Vec<f32>, w: Vec<f32>, wgap: Vec<f32>, werr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, l: Fa<f32>, ld: Fa<f32>, lld: Fa<f32>, w: Fa<f32>, wgap: Fa<f32>, werr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), l: pad(l_init.clone()), ld: pad(ld_init.clone()), lld: pad(lld_init.clone()), w: pad(w_init.clone()), wgap: pad(wgap_init.clone()), werr: pad(werr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), ld: fa(&ld_init, &[128]), lld: fa(&lld_init, &[128]), w: fa(&w_init, &[128]), wgap: fa(&wgap_init, &[128]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), ld: fa(&ld_init, &[128]), lld: fa(&lld_init, &[128]), w: fa(&w_init, &[128]), wgap: fa(&wgap_init, &[128]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slarrb_tgk_(&n, d.d.as_mut_ptr(), d.l.as_mut_ptr(), d.ld.as_mut_ptr(), d.lld.as_mut_ptr(), &ifirst, &ilast, &rtol1, &rtol2, &offset, d.w.as_mut_ptr(), d.wgap.as_mut_ptr(), d.werr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -40221,13 +39853,13 @@ fn case_slarrd(rn_: &mut Runner) {
     let iblock_init = vec![0i32; 128];
     let indexw_init = vec![0i32; 128];
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { gers: Vec<f32>, d: Vec<f32>, e: Vec<f32>, e2: Vec<f32>, isplit: Vec<i32>, w: Vec<f32>, werr: Vec<f32>, iblock: Vec<i32>, indexw: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { gers: Fa<f32>, d: Fa<f32>, e2: Fa<f32>, isplit: Fa<i32>, w: Fa<f32>, werr: Fa<f32>, iblock: Fa<i32>, indexw: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { gers: pad(gers_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), e2: pad(e2_init.clone()), isplit: padi(isplit_init.clone()), w: pad(w_init.clone()), werr: pad(werr_init.clone()), iblock: padi(iblock_init.clone()), indexw: padi(indexw_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { gers: fa(&gers_init, &[256]), d: fa(&d_init, &[128]), e2: fa(&e2_init, &[127]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { gers: fa(&gers_init, &[256]), d: fa(&d_init, &[128]), e2: fa(&e2_init, &[127]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut wl_o = wl;
@@ -40242,7 +39874,7 @@ fn case_slarrd(rn_: &mut Runner) {
         let mut wu_r = wu;
         match lapack_rs::larrd::slarrd(EigRange::from_char(range as u8 as char).unwrap(), EigOrder::from_char(order as u8 as char).unwrap(), n, vl, vu, il, iu, &d.gers, reltol, &d.d, &d.e2, pivmin, nsplit, &d.isplit, &mut m_r, &mut d.w, &mut d.werr, &mut wl_r, &mut wu_r, &mut d.iblock, &mut d.indexw, &mut d.work, &mut d.iwork) { Ok(v) => v, Err(_) => -1000 }
     };
-    let cf = |d: &F| -> f64 { sum_abs(&d.gers) + sum_abs(&d.d) + sum_abs(&d.e) + sum_abs(&d.e2) + sum_abs(&d.w) + sum_abs(&d.werr) };
+    let cf = |d: &F| -> f64 { sum_abs(&d.gers) + sum_abs(&d.d) + sum_abs(&d.e2) + sum_abs(&d.w) + sum_abs(&d.werr) };
     let cr = |d: &R| -> f64 { sum_abs(d.gers.get_data()) + sum_abs(d.d.get_data()) + sum_abs(d.e2.get_data()) + sum_abs(d.w.get_data()) + sum_abs(d.werr.get_data()) };
     rn_.run("slarrd", n_, fdat_, rdat_, ff, rf, cf, cr);
 }
@@ -40273,13 +39905,13 @@ fn case_slarre(rn_: &mut Runner) {
     let indexw_init = vec![0i32; 128];
     let gers_init = random_vec::<f32>(256);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, e2: Vec<f32>, isplit: Vec<i32>, w: Vec<f32>, werr: Vec<f32>, wgap: Vec<f32>, iblock: Vec<i32>, indexw: Vec<i32>, gers: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, e2: Fa<f32>, isplit: Fa<i32>, w: Fa<f32>, werr: Fa<f32>, wgap: Fa<f32>, iblock: Fa<i32>, indexw: Fa<i32>, gers: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), e2: pad(e2_init.clone()), isplit: padi(isplit_init.clone()), w: pad(w_init.clone()), werr: pad(werr_init.clone()), wgap: pad(wgap_init.clone()), iblock: padi(iblock_init.clone()), indexw: padi(indexw_init.clone()), gers: pad(gers_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), e2: fa(&e2_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), e2: fa(&e2_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut vl_o = vl;
         let mut vu_o = vu;
@@ -40308,7 +39940,7 @@ fn case_slarrf(rn_: &mut Runner) {
     let n: i32 = 128;
     let clstrt: i32 = 128;
     let clend: i32 = 128;
-    let spdiam: f32 = 0.5;
+    let spdiam: f32 = 10.0;
     let clgapl: f32 = 0.5;
     let clgapr: f32 = 0.5;
     let pivmin: f32 = 1.0e-30;
@@ -40387,22 +40019,22 @@ fn case_slarrj(rn_: &mut Runner) {
     let ifirst: i32 = 1;
     let ilast: i32 = 128;
     let rtol: f32 = 0.5;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let pivmin: f32 = 1.0e-30;
-    let spdiam: f32 = 0.5;
+    let spdiam: f32 = 10.0;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
-    let e2_init = random_vec::<f32>(127);
-    let w_init = random_vec::<f32>(128);
-    let werr_init = random_vec::<f32>(128);
+    let d_init = ascending_range::<f32>(128, 10.0, 20.0);
+    let e2_init = constant_vec::<f32>(127, 1e-8);
+    let w_init = ascending_range::<f32>(128, 10.0, 20.0);
+    let werr_init = constant_vec::<f32>(128, 1e-3);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e2: Vec<f32>, w: Vec<f32>, werr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e2: Fa<f32>, w: Fa<f32>, werr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e2: pad(e2_init.clone()), w: pad(w_init.clone()), werr: pad(werr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e2: fa(&e2_init, &[127]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e2: fa(&e2_init, &[127]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slarrj_(&n, d.d.as_mut_ptr(), d.e2.as_mut_ptr(), &ifirst, &ilast, &rtol, &offset, d.w.as_mut_ptr(), d.werr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &pivmin, &spdiam, &mut info_o) };
@@ -40503,13 +40135,13 @@ fn case_slarrv(rn_: &mut Runner) {
     let z_init = dominant::<f32>(128);
     let isuppz_init = vec![0i32; 256];
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, l: Vec<f32>, isplit: Vec<i32>, w: Vec<f32>, werr: Vec<f32>, wgap: Vec<f32>, iblock: Vec<i32>, indexw: Vec<i32>, gers: Vec<f32>, z: Vec<f32>, isuppz: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, l: Fa<f32>, isplit: Fa<i32>, w: Fa<f32>, werr: Fa<f32>, wgap: Fa<f32>, iblock: Fa<i32>, indexw: Fa<i32>, gers: Fa<f32>, z: Fa<f32>, isuppz: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), l: pad(l_init.clone()), isplit: padi(isplit_init.clone()), w: pad(w_init.clone()), werr: pad(werr_init.clone()), wgap: pad(wgap_init.clone()), iblock: padi(iblock_init.clone()), indexw: padi(indexw_init.clone()), gers: pad(gers_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slarrv_(&n, &vl, &vu, d.d.as_mut_ptr(), d.l.as_mut_ptr(), &pivmin, d.isplit.as_mut_ptr(), &m, &dol, &dou, &minrgp, &rtol1, &rtol2, d.w.as_mut_ptr(), d.werr.as_mut_ptr(), d.wgap.as_mut_ptr(), d.iblock.as_mut_ptr(), d.indexw.as_mut_ptr(), d.gers.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.isuppz.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -40542,13 +40174,13 @@ fn case_slarrv_tgk(rn_: &mut Runner) {
     let z_init = dominant::<f32>(128);
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, l: Vec<f32>, isplit: Vec<i32>, w: Vec<f32>, iblock: Vec<i32>, indexw: Vec<i32>, gersch: Vec<f32>, z: Vec<f32>, isuppz: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, l: Fa<f32>, isplit: Fa<i32>, w: Fa<f32>, iblock: Fa<i32>, indexw: Fa<i32>, gersch: Fa<f32>, z: Fa<f32>, isuppz: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), l: pad(l_init.clone()), isplit: padi(isplit_init.clone()), w: pad(w_init.clone()), iblock: padi(iblock_init.clone()), indexw: padi(indexw_init.clone()), gersch: pad(gersch_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gersch: fa(&gersch_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gersch: fa(&gersch_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slarrv_tgk_(&n, d.d.as_mut_ptr(), d.l.as_mut_ptr(), d.isplit.as_mut_ptr(), &m, d.w.as_mut_ptr(), d.iblock.as_mut_ptr(), d.indexw.as_mut_ptr(), d.gersch.as_mut_ptr(), &tol, d.z.as_mut_ptr(), &ldz, d.isuppz.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -40713,8 +40345,8 @@ fn case_slarzb(rn_: &mut Runner) {
     let n_: usize = 128;
     let side: c_char = b'L' as c_char;
     let trans: c_char = b'N' as c_char;
-    let direct: c_char = b'F' as c_char;
-    let storev: c_char = b'C' as c_char;
+    let direct: c_char = b'B' as c_char;
+    let storev: c_char = b'R' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
     let k: i32 = 128;
@@ -40747,8 +40379,8 @@ fn case_slarzb(rn_: &mut Runner) {
 
 fn case_slarzt(rn_: &mut Runner) {
     let n_: usize = 128;
-    let direct: c_char = b'F' as c_char;
-    let storev: c_char = b'C' as c_char;
+    let direct: c_char = b'B' as c_char;
+    let storev: c_char = b'R' as c_char;
     let n: i32 = 128;
     let k: i32 = 128;
     let ldv: i32 = 128;
@@ -40842,14 +40474,14 @@ fn case_slasd0(rn_: &mut Runner) {
     let e_init = small_vec::<f32>(127);
     let u_init = dominant::<f32>(128);
     let vt_init = random_vec::<f32>(16384);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, u: Vec<f32>, vt: Vec<f32>, iwork: Vec<i32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, u: Fa<f32>, vt: Fa<f32>, iwork: Fa<i32>, work: Fa<f32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), iwork: padi(iwork_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), iwork: fa(&iwork_init, &[2760]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), iwork: fa(&iwork_init, &[5320]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slasd0_(&n, &sqre, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), &ldvt, &smlsiz, d.iwork.as_mut_ptr(), d.work.as_mut_ptr(), &mut info_o) };
@@ -40866,25 +40498,25 @@ fn case_slasd0(rn_: &mut Runner) {
 fn case_slasd1(rn_: &mut Runner) {
     let n_: usize = 128;
     let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
+    let nr: i32 = 63;
     let sqre: i32 = 0;
     let alpha: f32 = 1.25;
     let beta: f32 = 0.5;
     let ldu: i32 = 128;
     let ldvt: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(129, 128);
+    let d_init = ascending_mid::<f32>(128, 128 / 2);
     let u_init = dominant::<f32>(128);
     let vt_init = random_vec::<f32>(16384);
-    let idxq_init = vec![0i32; 128];
-    let iwork_init = vec![0i32; 2760];
+    let idxq_init = perm_mid(128, 128 / 2);
+    let iwork_init = vec![0i32; 5320];
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { d: Vec<f32>, u: Vec<f32>, vt: Vec<f32>, idxq: Vec<i32>, iwork: Vec<i32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, u: Fa<f32>, vt: Fa<f32>, idxq: Fa<i32>, iwork: Fa<i32>, work: Fa<f32> }
     let fdat_ = F { d: pad(d_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), idxq: padi(idxq_init.clone()), iwork: padi(iwork_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[129]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), idxq: fa(&idxq_init, &[128]), iwork: fa(&iwork_init, &[2760]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), idxq: fa(&idxq_init, &[128]), iwork: fa(&iwork_init, &[5320]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut beta_o = beta;
@@ -40905,7 +40537,7 @@ fn case_slasd1(rn_: &mut Runner) {
 fn case_slasd2(rn_: &mut Runner) {
     let n_: usize = 128;
     let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
+    let nr: i32 = 63;
     let sqre: i32 = 0;
     let k: i32 = 128;
     let alpha: f32 = 1.25;
@@ -40915,7 +40547,7 @@ fn case_slasd2(rn_: &mut Runner) {
     let ldu2: i32 = 128;
     let ldvt2: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(128, 128);
+    let d_init = ascending_mid::<f32>(128, 128 / 2);
     let z_init = random_vec::<f32>(128);
     let u_init = dominant::<f32>(128);
     let vt_init = random_vec::<f32>(16384);
@@ -40925,7 +40557,7 @@ fn case_slasd2(rn_: &mut Runner) {
     let idxp_init = vec![0i32; 128];
     let idx_init = vec![0i32; 128];
     let idxc_init = vec![0i32; 128];
-    let idxq_init = vec![0i32; 128];
+    let idxq_init = perm_mid(128, 128 / 2);
     let coltyp_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { d: Vec<f32>, z: Vec<f32>, u: Vec<f32>, vt: Vec<f32>, dsigma: Vec<f32>, u2: Vec<f32>, vt2: Vec<f32>, idxp: Vec<i32>, idx: Vec<i32>, idxc: Vec<i32>, idxq: Vec<i32>, coltyp: Vec<i32> }
@@ -40950,7 +40582,7 @@ fn case_slasd2(rn_: &mut Runner) {
 fn case_slasd3(rn_: &mut Runner) {
     let n_: usize = 128;
     let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
+    let nr: i32 = 63;
     let sqre: i32 = 0;
     let k: i32 = 128;
     let ldq: i32 = 128;
@@ -41024,7 +40656,7 @@ fn case_slasd6(rn_: &mut Runner) {
     let n_: usize = 128;
     let icompq: i32 = 0;
     let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
+    let nr: i32 = 63;
     let sqre: i32 = 0;
     let alpha: f32 = 1.25;
     let beta: f32 = 0.5;
@@ -41035,7 +40667,7 @@ fn case_slasd6(rn_: &mut Runner) {
     let c: f32 = 0.6;
     let s: f32 = 0.8;
     let info: i32 = 0;
-    let d_init = diag_vec::<f32>(129, 128);
+    let d_init = diag_vec::<f32>(128, 128);
     let vf_init = random_vec::<f32>(128);
     let vl_init = random_vec::<f32>(128);
     let idxq_init = vec![0i32; 128];
@@ -41047,13 +40679,13 @@ fn case_slasd6(rn_: &mut Runner) {
     let difr_init = random_vec::<f32>(128);
     let z_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, vf: Vec<f32>, vl: Vec<f32>, idxq: Vec<i32>, perm: Vec<i32>, givcol: Vec<i32>, givnum: Vec<f32>, poles: Vec<f32>, difl: Vec<f32>, difr: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, vf: Fa<f32>, vl: Fa<f32>, idxq: Fa<i32>, perm: Fa<i32>, givcol: Fa<i32>, givnum: Fa<f32>, poles: Fa<f32>, difl: Fa<f32>, difr: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), vf: pad(vf_init.clone()), vl: pad(vl_init.clone()), idxq: padi(idxq_init.clone()), perm: padi(perm_init.clone()), givcol: padi(givcol_init.clone()), givnum: pad(givnum_init.clone()), poles: pad(poles_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[129]), vf: fa(&vf_init, &[128]), vl: fa(&vl_init, &[128]), idxq: fa(&idxq_init, &[128]), perm: fa(&perm_init, &[128]), givcol: fa(&givcol_init, &[128, 2]), givnum: fa(&givnum_init, &[128, 2]), poles: fa(&poles_init, &[128, 2]), difl: fa(&difl_init, &[128]), difr: fa(&difr_init, &[128]), z: fa(&z_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), vf: fa(&vf_init, &[128]), vl: fa(&vl_init, &[128]), idxq: fa(&idxq_init, &[128]), perm: fa(&perm_init, &[128]), givcol: fa(&givcol_init, &[128, 2]), givnum: fa(&givnum_init, &[128, 2]), poles: fa(&poles_init, &[128, 2]), difl: fa(&difl_init, &[128]), difr: fa(&difr_init, &[128]), z: fa(&z_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut beta_o = beta;
@@ -41079,7 +40711,7 @@ fn case_slasd7(rn_: &mut Runner) {
     let n_: usize = 128;
     let icompq: i32 = 0;
     let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
+    let nr: i32 = 63;
     let sqre: i32 = 0;
     let k: i32 = 128;
     let alpha: f32 = 1.25;
@@ -41185,13 +40817,13 @@ fn case_slasda(rn_: &mut Runner) {
     let c_init = random_vec::<f32>(128);
     let s_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, u: Vec<f32>, vt: Vec<f32>, k: Vec<i32>, difl: Vec<f32>, difr: Vec<f32>, z: Vec<f32>, poles: Vec<f32>, givptr: Vec<i32>, givcol: Vec<i32>, perm: Vec<i32>, givnum: Vec<f32>, c: Vec<f32>, s: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, u: Fa<f32>, vt: Fa<f32>, k: Fa<i32>, difl: Fa<f32>, difr: Fa<f32>, z: Fa<f32>, poles: Fa<f32>, givptr: Fa<i32>, givcol: Fa<i32>, perm: Fa<i32>, givnum: Fa<f32>, c: Fa<f32>, s: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), k: padi(k_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), poles: pad(poles_init.clone()), givptr: padi(givptr_init.clone()), givcol: padi(givcol_init.clone()), perm: padi(perm_init.clone()), givnum: pad(givnum_init.clone()), c: pad(c_init.clone()), s: pad(s_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), u: fa(&u_init, &[128, 25]), vt: fa(&vt_init, &[128, 26]), k: fa(&k_init, &[128]), difl: fa(&difl_init, &[128, 128]), difr: fa(&difr_init, &[128, 128]), z: fa(&z_init, &[128, 128]), poles: fa(&poles_init, &[128, 128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[128, 128]), perm: fa(&perm_init, &[128, 128]), givnum: fa(&givnum_init, &[128, 128]), c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), u: fa(&u_init, &[128, 25]), vt: fa(&vt_init, &[128, 26]), k: fa(&k_init, &[128]), difl: fa(&difl_init, &[128, 128]), difr: fa(&difr_init, &[128, 128]), z: fa(&z_init, &[128, 128]), poles: fa(&poles_init, &[128, 128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[128, 128]), perm: fa(&perm_init, &[128, 128]), givnum: fa(&givnum_init, &[128, 128]), c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slasda_(&icompq, &smlsiz, &n, &sqre, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), d.k.as_mut_ptr(), d.difl.as_mut_ptr(), d.difr.as_mut_ptr(), d.z.as_mut_ptr(), d.poles.as_mut_ptr(), d.givptr.as_mut_ptr(), d.givcol.as_mut_ptr(), &ldgcol, d.perm.as_mut_ptr(), d.givnum.as_mut_ptr(), d.c.as_mut_ptr(), d.s.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -41332,7 +40964,7 @@ fn case_slasq2(rn_: &mut Runner) {
     let n_: usize = 128;
     let n: i32 = 128;
     let info: i32 = 0;
-    let z_init = random_vec::<f32>(512);
+    let z_init = positive_vec::<f32>(512);
     #[derive(Clone)]
     struct F { z: Vec<f32> }
     #[derive(Clone)]
@@ -41354,18 +40986,18 @@ fn case_slasq2(rn_: &mut Runner) {
 
 fn case_slasq3(rn_: &mut Runner) {
     let n_: usize = 128;
-    let i0: i32 = 128;
+    let i0: i32 = 1;
     let n0: i32 = 128;
-    let pp: i32 = 128;
+    let pp: i32 = 0;
     let dmin: f32 = 0.5;
     let sigma: f32 = 0.5;
     let desig: f32 = 0.5;
     let qmax: f32 = 0.5;
-    let nfail: i32 = 128;
+    let nfail: i32 = 0;
     let iter: i32 = 0;
-    let ndiv: i32 = 128;
+    let ndiv: i32 = 0;
     let ieee: i32 = 0;
-    let ttype: i32 = 128;
+    let ttype: i32 = 0;
     let dmin1: f32 = 0.5;
     let dmin2: f32 = 0.5;
     let dn: f32 = 0.5;
@@ -41373,7 +41005,7 @@ fn case_slasq3(rn_: &mut Runner) {
     let dn2: f32 = 0.5;
     let g: f32 = 0.25;
     let tau: f32 = 1.5;
-    let z_init = random_vec::<f32>(512);
+    let z_init = positive_vec::<f32>(512);
     #[derive(Clone)]
     struct F { z: Vec<f32> }
     #[derive(Clone)]
@@ -41429,9 +41061,9 @@ fn case_slasq3(rn_: &mut Runner) {
 
 fn case_slasq4(rn_: &mut Runner) {
     let n_: usize = 128;
-    let i0: i32 = 128;
+    let i0: i32 = 1;
     let n0: i32 = 128;
-    let pp: i32 = 128;
+    let pp: i32 = 0;
     let n0in: i32 = 128;
     let dmin: f32 = 0.5;
     let dmin1: f32 = 0.5;
@@ -41440,9 +41072,9 @@ fn case_slasq4(rn_: &mut Runner) {
     let dn1: f32 = 0.5;
     let dn2: f32 = 0.5;
     let tau: f32 = 1.5;
-    let ttype: i32 = 128;
+    let ttype: i32 = 0;
     let g: f32 = 0.25;
-    let z_init = random_vec::<f32>(512);
+    let z_init = positive_vec::<f32>(512);
     #[derive(Clone)]
     struct F { z: Vec<f32> }
     #[derive(Clone)]
@@ -41562,20 +41194,20 @@ fn case_slasq6(rn_: &mut Runner) {
 fn case_slasr(rn_: &mut Runner) {
     let n_: usize = 128;
     let side: c_char = b'L' as c_char;
-    let pivot: c_char = b'N' as c_char;
+    let pivot: c_char = b'V' as c_char;
     let direct: c_char = b'F' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let c_init = random_vec::<f32>(128);
-    let s_init = random_vec::<f32>(128);
+    let c_init = random_vec::<f32>(127);
+    let s_init = random_vec::<f32>(127);
     let a_init = dominant::<f32>(128);
     #[derive(Clone)]
     struct F { c: Vec<f32>, s: Vec<f32>, a: Vec<f32> }
     #[derive(Clone)]
     struct R { c: Fa<f32>, s: Fa<f32>, a: Fa<f32> }
     let fdat_ = F { c: pad(c_init.clone()), s: pad(s_init.clone()), a: pad(a_init.clone()) };
-    let rdat_ = R { c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), a: fa(&a_init, &[128, 128]) };
+    let rdat_ = R { c: fa(&c_init, &[127]), s: fa(&s_init, &[127]), a: fa(&a_init, &[128, 128]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::slasr_(&side, &pivot, &direct, &m, &n, d.c.as_mut_ptr(), d.s.as_mut_ptr(), d.a.as_mut_ptr(), &lda, 1, 1, 1) };
         0
@@ -41590,7 +41222,7 @@ fn case_slasr(rn_: &mut Runner) {
 
 fn case_slasrt(rn_: &mut Runner) {
     let n_: usize = 128;
-    let id: c_char = b'N' as c_char;
+    let id: c_char = b'I' as c_char;
     let n: i32 = 128;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(128, 128);
@@ -41720,8 +41352,8 @@ fn case_slasy2(rn_: &mut Runner) {
     let ltranl: i32 = 0;
     let ltranr: i32 = 0;
     let isgn: i32 = 1;
-    let n1: i32 = 128/2;
-    let n2: i32 = 128-128/2;
+    let n1: i32 = 2;
+    let n2: i32 = 2;
     let ldtl: i32 = 128;
     let ldtr: i32 = 128;
     let ldb: i32 = 128;
@@ -41794,7 +41426,7 @@ fn case_slasyf(rn_: &mut Runner) {
 fn case_slasyf_aa(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
-    let j1: i32 = 128;
+    let j1: i32 = 1;
     let m: i32 = 128;
     let nb: i32 = 32;
     let lda: i32 = 128;
@@ -41926,20 +41558,20 @@ fn case_slatbs(rn_: &mut Runner) {
 fn case_slatdf(rn_: &mut Runner) {
     let n_: usize = 128;
     let ijob: i32 = 1;
-    let n: i32 = 128;
-    let ldz: i32 = 128;
+    let n: i32 = 8;
+    let ldz: i32 = 8;
     let rdsum: f32 = 0.5;
     let rdscal: f32 = 0.5;
-    let z_init = dominant::<f32>(128);
+    let z_init = dominant::<f32>(8);
     let rhs_init = random_vec::<f32>(128);
-    let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
-    let jpiv_init = (1..=128 as i32).collect::<Vec<i32>>();
+    let ipiv_init = (1..=8 as i32).collect::<Vec<i32>>();
+    let jpiv_init = (1..=8 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { z: Vec<f32>, rhs: Vec<f32>, ipiv: Vec<i32>, jpiv: Vec<i32> }
     #[derive(Clone)]
     struct R { z: Fa<f32>, rhs: Fa<f32>, ipiv: Fa<i32>, jpiv: Fa<i32> }
     let fdat_ = F { z: pad(z_init.clone()), rhs: pad(rhs_init.clone()), ipiv: padi(ipiv_init.clone()), jpiv: padi(jpiv_init.clone()) };
-    let rdat_ = R { z: fa(&z_init, &[128, 128]), rhs: fa(&rhs_init, &[128]), ipiv: fa(&ipiv_init, &[128]), jpiv: fa(&jpiv_init, &[128]) };
+    let rdat_ = R { z: fa(&z_init, &[8, 8]), rhs: fa(&rhs_init, &[128]), ipiv: fa(&ipiv_init, &[8]), jpiv: fa(&jpiv_init, &[8]) };
     let ff = |d: &mut F| -> i32 {
         let mut rdsum_o = rdsum;
         let mut rdscal_o = rdscal;
@@ -42257,7 +41889,7 @@ fn case_sopmtr(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldc: i32 = 128;
     let info: i32 = 0;
-    let ap_init = packed_dominant::<f32>(128, 128);
+    let ap_init = packed_dominant::<f32>(8256, 128);
     let tau_init = small_vec::<f32>(127);
     let c_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
@@ -42266,7 +41898,7 @@ fn case_sopmtr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { ap: Fa<f32>, tau: Fa<f32>, c: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { ap: pad(ap_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[128]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sopmtr_(&side, &uplo, &trans, &m, &n, d.ap.as_mut_ptr(), d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -42285,31 +41917,31 @@ fn case_sorbdb(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let signs: c_char = b'O' as c_char;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldx11: i32 = 128;
     let ldx12: i32 = 128;
     let ldx21: i32 = 128;
     let ldx22: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<f32>(16384);
-    let x12_init = random_vec::<f32>(0);
-    let x21_init = random_vec::<f32>(16384);
-    let x22_init = random_vec::<f32>(0);
-    let theta_init = random_vec::<f32>(128);
-    let phi_init = random_vec::<f32>(127);
-    let taup1_init = random_vec::<f32>(128);
-    let taup2_init = random_vec::<f32>(0);
-    let tauq1_init = random_vec::<f32>(128);
-    let tauq2_init = random_vec::<f32>(0);
+    let x11_init = random_vec::<f32>(4096);
+    let x12_init = random_vec::<f32>(12288);
+    let x21_init = random_vec::<f32>(4096);
+    let x22_init = random_vec::<f32>(12288);
+    let theta_init = random_vec::<f32>(32);
+    let phi_init = random_vec::<f32>(31);
+    let taup1_init = random_vec::<f32>(64);
+    let taup2_init = random_vec::<f32>(64);
+    let tauq1_init = random_vec::<f32>(32);
+    let tauq2_init = random_vec::<f32>(96);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<f32>, x12: Vec<f32>, x21: Vec<f32>, x22: Vec<f32>, theta: Vec<f32>, phi: Vec<f32>, taup1: Vec<f32>, taup2: Vec<f32>, tauq1: Vec<f32>, tauq2: Vec<f32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { x11: Fa<f32>, x12: Fa<f32>, x21: Fa<f32>, x22: Fa<f32>, theta: Fa<f32>, phi: Fa<f32>, taup1: Fa<f32>, taup2: Fa<f32>, tauq1: Fa<f32>, tauq2: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x12: pad(x12_init.clone()), x21: pad(x21_init.clone()), x22: pad(x22_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), tauq2: pad(tauq2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[128]), taup2: fa(&taup2_init, &[0]), tauq1: fa(&tauq1_init, &[128]), tauq2: fa(&tauq2_init, &[0]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 32]), x12: fa(&x12_init, &[128, 96]), x21: fa(&x21_init, &[128, 32]), x22: fa(&x22_init, &[128, 96]), theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), taup1: fa(&taup1_init, &[64]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[32]), tauq2: fa(&tauq2_init, &[96]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sorbdb_(&trans, &signs, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x12.as_mut_ptr(), &ldx12, d.x21.as_mut_ptr(), &ldx21, d.x22.as_mut_ptr(), &ldx22, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.tauq2.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -42326,26 +41958,26 @@ fn case_sorbdb(rn_: &mut Runner) {
 fn case_sorbdb1(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldx11: i32 = 128;
     let ldx21: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<f32>(16384);
-    let x21_init = random_vec::<f32>(16384);
-    let theta_init = random_vec::<f32>(128);
-    let phi_init = random_vec::<f32>(127);
-    let taup1_init = random_vec::<f32>(128);
-    let taup2_init = random_vec::<f32>(0);
-    let tauq1_init = random_vec::<f32>(128);
+    let x11_init = random_vec::<f32>(4096);
+    let x21_init = random_vec::<f32>(4096);
+    let theta_init = random_vec::<f32>(32);
+    let phi_init = random_vec::<f32>(31);
+    let taup1_init = random_vec::<f32>(64);
+    let taup2_init = random_vec::<f32>(64);
+    let tauq1_init = random_vec::<f32>(32);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<f32>, x21: Vec<f32>, theta: Vec<f32>, phi: Vec<f32>, taup1: Vec<f32>, taup2: Vec<f32>, tauq1: Vec<f32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { x11: Fa<f32>, x21: Fa<f32>, theta: Fa<f32>, phi: Fa<f32>, taup1: Fa<f32>, taup2: Fa<f32>, tauq1: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[128]), taup2: fa(&taup2_init, &[0]), tauq1: fa(&tauq1_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 32]), x21: fa(&x21_init, &[128, 32]), theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), taup1: fa(&taup1_init, &[64]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[32]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sorbdb1_(&m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -42362,26 +41994,26 @@ fn case_sorbdb1(rn_: &mut Runner) {
 fn case_sorbdb2(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 64;
     let ldx11: i32 = 128;
     let ldx21: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<f32>(16384);
-    let x21_init = random_vec::<f32>(16384);
-    let theta_init = random_vec::<f32>(128);
-    let phi_init = random_vec::<f32>(127);
-    let taup1_init = random_vec::<f32>(127);
-    let taup2_init = random_vec::<f32>(128);
-    let tauq1_init = random_vec::<f32>(128);
+    let x11_init = random_vec::<f32>(8192);
+    let x21_init = random_vec::<f32>(8192);
+    let theta_init = random_vec::<f32>(64);
+    let phi_init = random_vec::<f32>(63);
+    let taup1_init = random_vec::<f32>(63);
+    let taup2_init = random_vec::<f32>(64);
+    let tauq1_init = random_vec::<f32>(64);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<f32>, x21: Vec<f32>, theta: Vec<f32>, phi: Vec<f32>, taup1: Vec<f32>, taup2: Vec<f32>, tauq1: Vec<f32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { x11: Fa<f32>, x21: Fa<f32>, theta: Fa<f32>, phi: Fa<f32>, taup1: Fa<f32>, taup2: Fa<f32>, tauq1: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[127]), taup2: fa(&taup2_init, &[128]), tauq1: fa(&tauq1_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 64]), x21: fa(&x21_init, &[128, 64]), theta: fa(&theta_init, &[64]), phi: fa(&phi_init, &[63]), taup1: fa(&taup1_init, &[63]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[64]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sorbdb2_(&m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -42473,8 +42105,8 @@ fn case_sorbdb5(rn_: &mut Runner) {
     let m1: i32 = 128;
     let m2: i32 = 128;
     let n: i32 = 128;
-    let incx1: i32 = 128;
-    let incx2: i32 = 128;
+    let incx1: i32 = 1;
+    let incx2: i32 = 1;
     let ldq1: i32 = 128;
     let ldq2: i32 = 128;
     let lwork: i32 = 139264;
@@ -42508,8 +42140,8 @@ fn case_sorbdb6(rn_: &mut Runner) {
     let m1: i32 = 128;
     let m2: i32 = 128;
     let n: i32 = 128;
-    let incx1: i32 = 128;
-    let incx2: i32 = 128;
+    let incx1: i32 = 1;
+    let incx2: i32 = 1;
     let ldq1: i32 = 128;
     let ldq2: i32 = 128;
     let lwork: i32 = 139264;
@@ -42569,13 +42201,13 @@ fn case_sorcsd(rn_: &mut Runner) {
     let v1t_init = random_vec::<f32>(16384);
     let v2t_init = random_vec::<f32>(0);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { x11: Vec<f32>, x12: Vec<f32>, x21: Vec<f32>, x22: Vec<f32>, theta: Vec<f32>, u1: Vec<f32>, u2: Vec<f32>, v1t: Vec<f32>, v2t: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { x11: Fa<f32>, x12: Fa<f32>, x21: Fa<f32>, x22: Fa<f32>, theta: Fa<f32>, u1: Fa<f32>, u2: Fa<f32>, v1t: Fa<f32>, v2t: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x12: pad(x12_init.clone()), x21: pad(x21_init.clone()), x22: pad(x22_init.clone()), theta: pad(theta_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), v2t: pad(v2t_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sorcsd_(&jobu1, &jobu2, &jobv1t, &jobv2t, &trans, &signs, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x12.as_mut_ptr(), &ldx12, d.x21.as_mut_ptr(), &ldx21, d.x22.as_mut_ptr(), &ldx22, d.theta.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.v2t.as_mut_ptr(), &ldv2t, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1, 1, 1, 1) };
@@ -42611,13 +42243,13 @@ fn case_sorcsd2by1(rn_: &mut Runner) {
     let u2_init = random_vec::<f32>(0);
     let v1t_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { x11: Vec<f32>, x21: Vec<f32>, theta: Vec<f32>, u1: Vec<f32>, u2: Vec<f32>, v1t: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { x11: Fa<f32>, x21: Fa<f32>, theta: Fa<f32>, u1: Fa<f32>, u2: Fa<f32>, v1t: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128]), u2: fa(&u2_init, &[0]), v1t: fa(&v1t_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128]), u2: fa(&u2_init, &[0]), v1t: fa(&v1t_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sorcsd2by1_(&jobu1, &jobu2, &jobv1t, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -42961,7 +42593,7 @@ fn case_sorgtsqr(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb: i32 = 128;
+    let mb: i32 = 256;
     let nb: i32 = 32;
     let lda: i32 = 128;
     let ldt: i32 = 128;
@@ -42993,7 +42625,7 @@ fn case_sorgtsqr_row(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb: i32 = 128;
+    let mb: i32 = 256;
     let nb: i32 = 32;
     let lda: i32 = 128;
     let ldt: i32 = 128;
@@ -43199,7 +42831,7 @@ fn case_sormhr(rn_: &mut Runner) {
     let lwork: i32 = 36864;
     let info: i32 = 0;
     let a_init = dominant::<f32>(64);
-    let tau_init = small_vec::<f32>(64);
+    let tau_init = small_vec::<f32>(63);
     let c_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
     #[derive(Clone)]
@@ -43207,7 +42839,7 @@ fn case_sormhr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f32>, tau: Fa<f32>, c: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), tau: fa(&tau_init, &[64]), c: fa(&c_init, &[64, 64]), work: fa(&work_init, &[36864]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), tau: fa(&tau_init, &[63]), c: fa(&c_init, &[64, 64]), work: fa(&work_init, &[36864]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sormhr_(&side, &trans, &m, &n, &ilo, &ihi, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -43395,13 +43027,13 @@ fn case_sormr3(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
-    let k: i32 = 128;
-    let l: i32 = 128;
+    let k: i32 = 64;
+    let l: i32 = 64;
     let lda: i32 = 128;
     let ldc: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let tau_init = small_vec::<f32>(128);
+    let tau_init = small_vec::<f32>(64);
     let c_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
@@ -43409,7 +43041,7 @@ fn case_sormr3(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f32>, tau: Fa<f32>, c: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[64]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sormr3_(&side, &trans, &m, &n, &k, &l, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &mut info_o, 1, 1) };
@@ -43463,14 +43095,14 @@ fn case_sormrz(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
-    let k: i32 = 128;
-    let l: i32 = 128;
+    let k: i32 = 64;
+    let l: i32 = 64;
     let lda: i32 = 128;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let tau_init = small_vec::<f32>(128);
+    let tau_init = small_vec::<f32>(64);
     let c_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
@@ -43478,7 +43110,7 @@ fn case_sormrz(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f32>, tau: Fa<f32>, c: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[64]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sormrz_(&side, &trans, &m, &n, &k, &l, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -43504,7 +43136,7 @@ fn case_sormtr(rn_: &mut Runner) {
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let tau_init = small_vec::<f32>(128);
+    let tau_init = small_vec::<f32>(127);
     let c_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
@@ -43512,7 +43144,7 @@ fn case_sormtr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f32>, tau: Fa<f32>, c: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sormtr_(&side, &uplo, &trans, &m, &n, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1, 1) };
@@ -43537,13 +43169,13 @@ fn case_spbcon(rn_: &mut Runner) {
     let info: i32 = 0;
     let ab_init = band_dominant::<f32>(25, 128, 8, 128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -43610,13 +43242,13 @@ fn case_spbrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, afb: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, afb: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::spbrfs_(&uplo, &n, &kd, &nrhs, d.ab.as_mut_ptr(), &ldab, d.afb.as_mut_ptr(), &ldafb, d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -43709,13 +43341,13 @@ fn case_spbsvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, afb: Vec<f32>, s: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, afb: Fa<f32>, s: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), afb: pad(afb_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), afb: fa(&afb_init, &[25, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -43907,13 +43539,13 @@ fn case_spocon(rn_: &mut Runner) {
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -43945,13 +43577,13 @@ fn case_sporfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sporfs_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -43989,13 +43621,13 @@ fn case_sporfsx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f32>(24);
     let params_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, s: Vec<f32>, b: Vec<f32>, x: Vec<f32>, berr: Vec<f32>, err_bnds_norm: Vec<f32>, err_bnds_comp: Vec<f32>, params: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, s: Fa<f32>, b: Fa<f32>, x: Fa<f32>, berr: Fa<f32>, err_bnds_norm: Fa<f32>, err_bnds_comp: Fa<f32>, params: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -44060,13 +43692,13 @@ fn case_sposvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, s: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, s: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -44109,13 +43741,13 @@ fn case_sposvxx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f32>(24);
     let params_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, s: Vec<f32>, b: Vec<f32>, x: Vec<f32>, berr: Vec<f32>, err_bnds_norm: Vec<f32>, err_bnds_comp: Vec<f32>, params: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, s: Fa<f32>, b: Fa<f32>, x: Fa<f32>, berr: Fa<f32>, err_bnds_norm: Fa<f32>, err_bnds_comp: Fa<f32>, params: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut rpvgrw_o = rpvgrw;
@@ -44312,13 +43944,13 @@ fn case_spprfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f32>, afp: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f32>, afp: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), afp: pad(afp_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::spprfs_(&uplo, &n, &nrhs, d.ap.as_mut_ptr(), d.afp.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -44379,13 +44011,13 @@ fn case_sppsvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f32>, afp: Vec<f32>, s: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f32>, afp: Fa<f32>, s: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), afp: pad(afp_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -44916,19 +44548,19 @@ fn case_ssbevd(rn_: &mut Runner) {
     let ldab: i32 = 25;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ab_init = band_dominant::<f32>(25, 64, 8, 64);
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, w: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssbevd_(&jobz, &uplo, &n, &kd, d.ab.as_mut_ptr(), &ldab, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -44951,19 +44583,19 @@ fn case_ssbevd_2stage(rn_: &mut Runner) {
     let ldab: i32 = 25;
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let ab_init = band_dominant::<f32>(25, 128, 8, 128);
     let w_init = random_vec::<f32>(128);
     let z_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, w: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssbevd_2stage_(&jobz, &uplo, &n, &kd, d.ab.as_mut_ptr(), &ldab, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -44999,7 +44631,7 @@ fn case_ssbevx(rn_: &mut Runner) {
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, q: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -45045,14 +44677,14 @@ fn case_ssbevx_2stage(rn_: &mut Runner) {
     let w_init = random_vec::<f32>(128);
     let z_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, q: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, q: Fa<f32>, w: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), q: pad(q_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), q: fa(&q_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[128]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), q: fa(&q_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]), ifail: fa(&ifail_init, &[128]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -45114,20 +44746,20 @@ fn case_ssbgvd(rn_: &mut Runner) {
     let ldbb: i32 = 25;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ab_init = band_dominant::<f32>(25, 64, 8, 64);
     let bb_init = band_dominant::<f32>(25, 64, 8, 64);
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, bb: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, bb: Fa<f32>, w: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), bb: pad(bb_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), bb: fa(&bb_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), bb: fa(&bb_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssbgvd_(&jobz, &uplo, &n, &ka, &kb, d.ab.as_mut_ptr(), &ldab, d.bb.as_mut_ptr(), &ldbb, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -45166,7 +44798,7 @@ fn case_ssbgvx(rn_: &mut Runner) {
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, bb: Vec<f32>, q: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -45200,13 +44832,13 @@ fn case_ssfrk(rn_: &mut Runner) {
     let lda: i32 = 128;
     let beta: f32 = 0.5;
     let a_init = dominant::<f32>(128);
-    let c_init = random_vec::<f32>(128);
+    let c_init = random_vec::<f32>(8256);
     #[derive(Clone)]
     struct F { a: Vec<f32>, c: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, c: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), c: pad(c_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), c: fa(&c_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), c: fa(&c_init, &[8256]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::ssfrk_(&transr, &uplo, &trans, &n, &k, &alpha, d.a.as_mut_ptr(), &lda, &beta, d.c.as_mut_ptr(), 1, 1, 1) };
         0
@@ -45229,13 +44861,13 @@ fn case_sspcon(rn_: &mut Runner) {
     let ap_init = packed_dominant::<f32>(8256, 128);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f32>, ipiv: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f32>, ipiv: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -45287,19 +44919,19 @@ fn case_sspevd(rn_: &mut Runner) {
     let n: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ap_init = packed_dominant::<f32>(2080, 64);
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ap: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f32>, w: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ap: fa(&ap_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sspevd_(&jobz, &uplo, &n, d.ap.as_mut_ptr(), d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -45331,7 +44963,7 @@ fn case_sspevx(rn_: &mut Runner) {
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ap: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -45421,20 +45053,20 @@ fn case_sspgvd(rn_: &mut Runner) {
     let n: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ap_init = packed_dominant::<f32>(2080, 64);
     let bp_init = packed_dominant::<f32>(2080, 64);
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ap: Vec<f32>, bp: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f32>, bp: Fa<f32>, w: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), bp: pad(bp_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[2080]), bp: fa(&bp_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ap: fa(&ap_init, &[2080]), bp: fa(&bp_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sspgvd_(&itype, &jobz, &uplo, &n, d.ap.as_mut_ptr(), d.bp.as_mut_ptr(), d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -45468,7 +45100,7 @@ fn case_sspgvx(rn_: &mut Runner) {
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ap: Vec<f32>, bp: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -45507,13 +45139,13 @@ fn case_ssprfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f32>, afp: Vec<f32>, ipiv: Vec<i32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f32>, afp: Fa<f32>, ipiv: Fa<i32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), afp: pad(afp_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssprfs_(&uplo, &n, &nrhs, d.ap.as_mut_ptr(), d.afp.as_mut_ptr(), d.ipiv.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -45574,13 +45206,13 @@ fn case_sspsvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f32>, afp: Vec<f32>, ipiv: Vec<i32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f32>, afp: Fa<f32>, ipiv: Fa<i32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), afp: pad(afp_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), afp: fa(&afp_init, &[8256]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -45710,18 +45342,18 @@ fn case_sstebr(rn_: &mut Runner) {
     let n_: usize = 128;
     let n: i32 = 128;
     let lwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(128, 128);
     let e_init = small_vec::<f32>(127);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sstebr_(&n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o) };
@@ -45754,13 +45386,13 @@ fn case_sstebz(rn_: &mut Runner) {
     let iblock_init = vec![0i32; 128];
     let isplit_init = vec![0i32; 128];
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, w: Vec<f32>, iblock: Vec<i32>, isplit: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, w: Fa<f32>, iblock: Fa<i32>, isplit: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), iblock: padi(iblock_init.clone()), isplit: padi(isplit_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), w: fa(&w_init, &[128]), iblock: fa(&iblock_init, &[128]), isplit: fa(&isplit_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), w: fa(&w_init, &[128]), iblock: fa(&iblock_init, &[128]), isplit: fa(&isplit_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut nsplit_o = nsplit;
@@ -45784,19 +45416,19 @@ fn case_sstedc(rn_: &mut Runner) {
     let n: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(64, 64);
     let e_init = small_vec::<f32>(63);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sstedc_(&compz, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1) };
@@ -45818,19 +45450,19 @@ fn case_sstein(rn_: &mut Runner) {
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(64, 64);
     let e_init = small_vec::<f32>(63);
-    let w_init = random_vec::<f32>(64);
-    let iblock_init = vec![0i32; 64];
-    let isplit_init = vec![0i32; 64];
+    let w_init = ascending_halves::<f32>(64, 64);
+    let iblock_init = vec![1i32; 64];
+    let isplit_init = split_one(64, 64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, w: Vec<f32>, iblock: Vec<i32>, isplit: Vec<i32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, w: Fa<f32>, iblock: Fa<i32>, isplit: Fa<i32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), iblock: padi(iblock_init.clone()), isplit: padi(isplit_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), iblock: fa(&iblock_init, &[64]), isplit: fa(&isplit_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), iblock: fa(&iblock_init, &[64]), isplit: fa(&isplit_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sstein_(&n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), &m, d.w.as_mut_ptr(), d.iblock.as_mut_ptr(), d.isplit.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), d.ifail.as_mut_ptr(), &mut info_o) };
@@ -45858,7 +45490,7 @@ fn case_sstemr(rn_: &mut Runner) {
     let nzc: i32 = 64;
     let tryrac: i32 = 0;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(64, 64);
     let e_init = small_vec::<f32>(64);
@@ -45866,13 +45498,13 @@ fn case_sstemr(rn_: &mut Runner) {
     let z_init = dominant::<f32>(64);
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, w: Vec<f32>, z: Vec<f32>, isuppz: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, w: Fa<f32>, z: Fa<f32>, isuppz: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut tryrac_o = tryrac;
@@ -45928,14 +45560,14 @@ fn case_ssteqr_boundary_br(rn_: &mut Runner) {
     let e_init = small_vec::<f32>(128);
     let blo_init = random_vec::<f32>(128);
     let bhi_init = random_vec::<f32>(128);
-    let q_init = random_vec::<f32>(128);
+    let q_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, blo: Vec<f32>, bhi: Vec<f32>, q: Vec<f32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, blo: Fa<f32>, bhi: Fa<f32>, q: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), blo: pad(blo_init.clone()), bhi: pad(bhi_init.clone()), q: pad(q_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), blo: fa(&blo_init, &[128]), bhi: fa(&bhi_init, &[128]), q: fa(&q_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[128]), blo: fa(&blo_init, &[128]), bhi: fa(&bhi_init, &[128]), q: fa(&q_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssteqr_boundary_br_(&n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.blo.as_mut_ptr(), d.bhi.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, d.work.as_mut_ptr(), &mut info_o) };
@@ -46009,19 +45641,19 @@ fn case_sstevd(rn_: &mut Runner) {
     let n: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(64, 64);
     let e_init = small_vec::<f32>(63);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::sstevd_(&jobz, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1) };
@@ -46048,7 +45680,7 @@ fn case_sstevr(rn_: &mut Runner) {
     let m: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f32>(64, 64);
     let e_init = small_vec::<f32>(63);
@@ -46056,13 +45688,13 @@ fn case_sstevr(rn_: &mut Runner) {
     let z_init = dominant::<f32>(64);
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, w: Vec<f32>, z: Vec<f32>, isuppz: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, w: Fa<f32>, z: Fa<f32>, isuppz: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -46096,14 +45728,14 @@ fn case_sstevx(rn_: &mut Runner) {
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { d: Vec<f32>, e: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f32>, e: Fa<f32>, w: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -46130,13 +45762,13 @@ fn case_ssycon(rn_: &mut Runner) {
     let a_init = dominant::<f32>(128);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, ipiv: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, ipiv: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -46163,13 +45795,13 @@ fn case_ssycon_3(rn_: &mut Runner) {
     let e_init = small_vec::<f32>(128);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, e: Vec<f32>, ipiv: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, e: Fa<f32>, ipiv: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), e: pad(e_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), e: fa(&e_init, &[128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), e: fa(&e_init, &[128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -46195,13 +45827,13 @@ fn case_ssycon_rook(rn_: &mut Runner) {
     let a_init = dominant::<f32>(128);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, ipiv: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, ipiv: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), ipiv: padi(ipiv_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -46317,18 +45949,18 @@ fn case_ssyevd(rn_: &mut Runner) {
     let n: i32 = 64;
     let lda: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<f32>(64);
     let w_init = random_vec::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f32>, w: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, w: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssyevd_(&jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -46349,18 +45981,18 @@ fn case_ssyevd_2stage(rn_: &mut Runner) {
     let n: i32 = 64;
     let lda: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<f32>(64);
     let w_init = random_vec::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f32>, w: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, w: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssyevd_2stage_(&jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -46389,20 +46021,20 @@ fn case_ssyevr(rn_: &mut Runner) {
     let m: i32 = 64;
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<f32>(64);
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f32>, w: Vec<f32>, z: Vec<f32>, isuppz: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, w: Fa<f32>, z: Fa<f32>, isuppz: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -46433,20 +46065,20 @@ fn case_ssyevr_2stage(rn_: &mut Runner) {
     let m: i32 = 128;
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
     let w_init = random_vec::<f32>(128);
     let z_init = dominant::<f32>(128);
     let isuppz_init = vec![0i32; 256];
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, w: Vec<f32>, z: Vec<f32>, isuppz: Vec<i32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, w: Fa<f32>, z: Fa<f32>, isuppz: Fa<i32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -46482,14 +46114,14 @@ fn case_ssyevx(rn_: &mut Runner) {
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, w: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -46525,14 +46157,14 @@ fn case_ssyevx_2stage(rn_: &mut Runner) {
     let w_init = random_vec::<f32>(128);
     let z_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { a: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, w: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]), ifail: fa(&ifail_init, &[128]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -46681,19 +46313,19 @@ fn case_ssygvd(rn_: &mut Runner) {
     let lda: i32 = 64;
     let ldb: i32 = 64;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<f32>(64);
     let b_init = dominant::<f32>(64);
     let w_init = random_vec::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<f32>, b: Vec<f32>, w: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, b: Fa<f32>, w: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssygvd_(&itype, &jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.b.as_mut_ptr(), &ldb, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -46730,14 +46362,14 @@ fn case_ssygvx(rn_: &mut Runner) {
     let w_init = random_vec::<f32>(64);
     let z_init = dominant::<f32>(64);
     let work_init = zeros::<f32>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<f32>, b: Vec<f32>, w: Vec<f32>, z: Vec<f32>, work: Vec<f32>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, b: Fa<f32>, w: Fa<f32>, z: Fa<f32>, work: Fa<f32>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -46771,13 +46403,13 @@ fn case_ssyrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, ipiv: Vec<i32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, ipiv: Fa<i32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssyrfs_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.af.as_mut_ptr(), &ldaf, d.ipiv.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -46816,13 +46448,13 @@ fn case_ssyrfsx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f32>(24);
     let params_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, ipiv: Vec<i32>, s: Vec<f32>, b: Vec<f32>, x: Vec<f32>, berr: Vec<f32>, err_bnds_norm: Vec<f32>, err_bnds_comp: Vec<f32>, params: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, ipiv: Fa<i32>, s: Fa<f32>, b: Fa<f32>, x: Fa<f32>, berr: Fa<f32>, err_bnds_norm: Fa<f32>, err_bnds_comp: Fa<f32>, params: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -46907,12 +46539,12 @@ fn case_ssysv_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let tb_init = random_vec::<f32>(128);
+    let tb_init = random_vec::<f32>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let b_init = random_vec::<f32>(1024);
@@ -46922,7 +46554,7 @@ fn case_ssysv_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f32>, tb: Fa<f32>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssysv_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -47022,13 +46654,13 @@ fn case_ssysvx(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, ipiv: Vec<i32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, ipiv: Fa<i32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -47071,13 +46703,13 @@ fn case_ssysvxx(rn_: &mut Runner) {
     let err_bnds_comp_init = random_vec::<f32>(24);
     let params_init = random_vec::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, af: Vec<f32>, ipiv: Vec<i32>, s: Vec<f32>, b: Vec<f32>, x: Vec<f32>, berr: Vec<f32>, err_bnds_norm: Vec<f32>, err_bnds_comp: Vec<f32>, params: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, af: Fa<f32>, ipiv: Fa<i32>, s: Fa<f32>, b: Fa<f32>, x: Fa<f32>, berr: Fa<f32>, err_bnds_norm: Fa<f32>, err_bnds_comp: Fa<f32>, params: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), af: pad(af_init.clone()), ipiv: padi(ipiv_init.clone()), s: pad(s_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), berr: pad(berr_init.clone()), err_bnds_norm: pad(err_bnds_norm_init.clone()), err_bnds_comp: pad(err_bnds_comp_init.clone()), params: pad(params_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), af: fa(&af_init, &[128, 128]), ipiv: fa(&ipiv_init, &[128]), s: fa(&s_init, &[128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), berr: fa(&berr_init, &[8]), err_bnds_norm: fa(&err_bnds_norm_init, &[8, 3]), err_bnds_comp: fa(&err_bnds_comp_init, &[8, 3]), params: fa(&params_init, &[128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut rpvgrw_o = rpvgrw;
@@ -47265,25 +46897,25 @@ fn case_ssytrd(rn_: &mut Runner) {
 
 fn case_ssytrd_2stage(rn_: &mut Runner) {
     let n_: usize = 128;
-    let vect: c_char = b'Q' as c_char;
+    let vect: c_char = b'N' as c_char;
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let lhous2: i32 = 128;
+    let lhous2: i32 = 131072;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
     let d_init = diag_vec::<f32>(128, 128);
     let e_init = small_vec::<f32>(127);
     let tau_init = small_vec::<f32>(128);
-    let hous2_init = random_vec::<f32>(128);
+    let hous2_init = random_vec::<f32>(131072);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { a: Vec<f32>, d: Vec<f32>, e: Vec<f32>, tau: Vec<f32>, hous2: Vec<f32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, d: Fa<f32>, e: Fa<f32>, tau: Fa<f32>, hous2: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), tau: pad(tau_init.clone()), hous2: pad(hous2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), tau: fa(&tau_init, &[128]), hous2: fa(&hous2_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), tau: fa(&tau_init, &[128]), hous2: fa(&hous2_init, &[131072]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssytrd_2stage_(&vect, &uplo, &n, d.a.as_mut_ptr(), &lda, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.tau.as_mut_ptr(), d.hous2.as_mut_ptr(), &lhous2, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -47392,11 +47024,11 @@ fn case_ssytrf_aa_2stage(rn_: &mut Runner) {
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let tb_init = random_vec::<f32>(128);
+    let tb_init = random_vec::<f32>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let work_init = zeros::<f32>(139264);
@@ -47405,7 +47037,7 @@ fn case_ssytrf_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<f32>, tb: Fa<f32>, ipiv: Fa<i32>, ipiv2: Fa<i32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssytrf_aa_2stage_(&uplo, &n, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -47782,20 +47414,20 @@ fn case_ssytrs_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let tb_init = random_vec::<f32>(128);
+    let tb_init = qr_header::<f32>(24704, 64, 0);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
-    let ipiv2_init = vec![0i32; 128];
+    let ipiv2_init = (1..=128 as i32).collect::<Vec<i32>>();
     let b_init = random_vec::<f32>(1024);
     #[derive(Clone)]
     struct F { a: Vec<f32>, tb: Vec<f32>, ipiv: Vec<i32>, ipiv2: Vec<i32>, b: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, tb: Fa<f32>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::ssytrs_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, &mut info_o, 1) };
@@ -47851,13 +47483,13 @@ fn case_stbcon(rn_: &mut Runner) {
     let info: i32 = 0;
     let ab_init = band_dominant::<f32>(25, 128, 8, 128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -47890,13 +47522,13 @@ fn case_stbrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::stbrfs_(&uplo, &trans, &diag, &n, &kd, &nrhs, d.ab.as_mut_ptr(), &ldab, d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -48064,9 +47696,9 @@ fn case_stgex2(rn_: &mut Runner) {
     let ldb: i32 = 128;
     let ldq: i32 = 128;
     let ldz: i32 = 128;
-    let j1: i32 = 128;
-    let n1: i32 = 128/2;
-    let n2: i32 = 128-128/2;
+    let j1: i32 = 1;
+    let n1: i32 = 2;
+    let n2: i32 = 2;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
@@ -48157,13 +47789,13 @@ fn case_stgsy2(rn_: &mut Runner) {
     let d_init = random_vec::<f32>(16384);
     let e_init = random_vec::<f32>(16384);
     let f_init = random_vec::<f32>(16384);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, b: Vec<f32>, c: Vec<f32>, d: Vec<f32>, e: Vec<f32>, f: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, b: Fa<f32>, c: Fa<f32>, d: Fa<f32>, e: Fa<f32>, f: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), c: pad(c_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), f: pad(f_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut scale_o = scale;
         let mut rdsum_o = rdsum;
@@ -48208,13 +47840,13 @@ fn case_stgsyl(rn_: &mut Runner) {
     let e_init = random_vec::<f32>(16384);
     let f_init = random_vec::<f32>(16384);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, b: Vec<f32>, c: Vec<f32>, d: Vec<f32>, e: Vec<f32>, f: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, b: Fa<f32>, c: Fa<f32>, d: Fa<f32>, e: Fa<f32>, f: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), c: pad(c_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), f: pad(f_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut scale_o = scale;
         let mut dif_o = dif;
@@ -48490,13 +48122,13 @@ fn case_stprfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::stprfs_(&uplo, &trans, &diag, &n, &nrhs, d.ap.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -48631,13 +48263,13 @@ fn case_strcon(rn_: &mut Runner) {
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rcond_o = rcond;
         let mut info_o = info;
@@ -48654,7 +48286,7 @@ fn case_strcon(rn_: &mut Runner) {
 
 fn case_strexc(rn_: &mut Runner) {
     let n_: usize = 128;
-    let compq: c_char = b'I' as c_char;
+    let compq: c_char = b'V' as c_char;
     let n: i32 = 128;
     let ldt: i32 = 128;
     let ldq: i32 = 128;
@@ -48704,13 +48336,13 @@ fn case_strrfs(rn_: &mut Runner) {
     let ferr_init = random_vec::<f32>(8);
     let berr_init = random_vec::<f32>(8);
     let work_init = zeros::<f32>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<f32>, b: Vec<f32>, x: Vec<f32>, ferr: Vec<f32>, berr: Vec<f32>, work: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, b: Fa<f32>, x: Fa<f32>, ferr: Fa<f32>, berr: Fa<f32>, work: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), x: pad(x_init.clone()), ferr: pad(ferr_init.clone()), berr: pad(berr_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 8]), x: fa(&x_init, &[128, 8]), ferr: fa(&ferr_init, &[8]), berr: fa(&berr_init, &[8]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::strrfs_(&uplo, &trans, &diag, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.b.as_mut_ptr(), &ldb, d.x.as_mut_ptr(), &ldx, d.ferr.as_mut_ptr(), d.berr.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -48771,20 +48403,20 @@ fn case_strsyl3(rn_: &mut Runner) {
     let ldb: i32 = 128;
     let ldc: i32 = 128;
     let scale: f32 = 1.0;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let ldswork: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
     let b_init = dominant::<f32>(128);
     let c_init = dominant::<f32>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let swork_init = zeros::<f32>(16384);
     #[derive(Clone)]
     struct F { a: Vec<f32>, b: Vec<f32>, c: Vec<f32>, iwork: Vec<i32>, swork: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, b: Fa<f32>, c: Fa<f32>, iwork: Fa<i32>, swork: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), c: pad(c_init.clone()), iwork: padi(iwork_init.clone()), swork: pad(swork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), iwork: fa(&iwork_init, &[2760]), swork: fa(&swork_init, &[128, 128]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), iwork: fa(&iwork_init, &[5320]), swork: fa(&swork_init, &[128, 128]) };
     let ff = |d: &mut F| -> i32 {
         let mut scale_o = scale;
         let mut info_o = info;
@@ -48892,13 +48524,13 @@ fn case_strttf(rn_: &mut Runner) {
     let lda: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<f32>(128);
-    let arf_init = packed_dominant::<f32>(128, 128);
+    let arf_init = packed_dominant::<f32>(8256, 128);
     #[derive(Clone)]
     struct F { a: Vec<f32>, arf: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, arf: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), arf: pad(arf_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), arf: fa(&arf_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), arf: fa(&arf_init, &[8256]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::strttf_(&transr, &uplo, &n, d.a.as_mut_ptr(), &lda, d.arf.as_mut_ptr(), &mut info_o, 1, 1) };
@@ -48976,35 +48608,35 @@ fn case_zbbcsd(rn_: &mut Runner) {
     let jobv2t: c_char = b'N' as c_char;
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldu1: i32 = 128;
     let ldu2: i32 = 128;
     let ldv1t: i32 = 128;
     let ldv2t: i32 = 128;
     let lrwork: i32 = 139264;
     let info: i32 = 0;
-    let theta_init = random_vec::<f64>(128);
-    let phi_init = random_vec::<f64>(127);
-    let u1_init = random_vec::<Complex<f64>>(16384);
-    let u2_init = random_vec::<Complex<f64>>(0);
-    let v1t_init = random_vec::<Complex<f64>>(16384);
-    let v2t_init = random_vec::<Complex<f64>>(0);
-    let b11d_init = random_vec::<f64>(128);
-    let b11e_init = random_vec::<f64>(127);
-    let b12d_init = random_vec::<f64>(128);
-    let b12e_init = random_vec::<f64>(127);
-    let b21d_init = random_vec::<f64>(128);
-    let b21e_init = random_vec::<f64>(127);
-    let b22d_init = random_vec::<f64>(128);
-    let b22e_init = random_vec::<f64>(127);
+    let theta_init = random_vec::<f64>(32);
+    let phi_init = random_vec::<f64>(31);
+    let u1_init = random_vec::<Complex<f64>>(8192);
+    let u2_init = random_vec::<Complex<f64>>(8192);
+    let v1t_init = random_vec::<Complex<f64>>(4096);
+    let v2t_init = random_vec::<Complex<f64>>(12288);
+    let b11d_init = random_vec::<f64>(32);
+    let b11e_init = random_vec::<f64>(31);
+    let b12d_init = random_vec::<f64>(32);
+    let b12e_init = random_vec::<f64>(31);
+    let b21d_init = random_vec::<f64>(32);
+    let b21e_init = random_vec::<f64>(31);
+    let b22d_init = random_vec::<f64>(32);
+    let b22e_init = random_vec::<f64>(31);
     let rwork_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { theta: Vec<f64>, phi: Vec<f64>, u1: Vec<Complex<f64>>, u2: Vec<Complex<f64>>, v1t: Vec<Complex<f64>>, v2t: Vec<Complex<f64>>, b11d: Vec<f64>, b11e: Vec<f64>, b12d: Vec<f64>, b12e: Vec<f64>, b21d: Vec<f64>, b21e: Vec<f64>, b22d: Vec<f64>, b22e: Vec<f64>, rwork: Vec<f64> }
     #[derive(Clone)]
     struct R { theta: Fa<f64>, phi: Fa<f64>, u1: Fa<Complex<f64>>, u2: Fa<Complex<f64>>, v1t: Fa<Complex<f64>>, v2t: Fa<Complex<f64>>, b11d: Fa<f64>, b11e: Fa<f64>, b12d: Fa<f64>, b12e: Fa<f64>, b21d: Fa<f64>, b21e: Fa<f64>, b22d: Fa<f64>, b22e: Fa<f64>, rwork: Fa<f64> }
     let fdat_ = F { theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), v2t: pad(v2t_init.clone()), b11d: pad(b11d_init.clone()), b11e: pad(b11e_init.clone()), b12d: pad(b12d_init.clone()), b12e: pad(b12e_init.clone()), b21d: pad(b21d_init.clone()), b21e: pad(b21e_init.clone()), b22d: pad(b22d_init.clone()), b22e: pad(b22e_init.clone()), rwork: pad(rwork_init.clone()) };
-    let rdat_ = R { theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), b11d: fa(&b11d_init, &[128]), b11e: fa(&b11e_init, &[127]), b12d: fa(&b12d_init, &[128]), b12e: fa(&b12e_init, &[127]), b21d: fa(&b21d_init, &[128]), b21e: fa(&b21e_init, &[127]), b22d: fa(&b22d_init, &[128]), b22e: fa(&b22e_init, &[127]), rwork: fa(&rwork_init, &[139264]) };
+    let rdat_ = R { theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), u1: fa(&u1_init, &[128, 64]), u2: fa(&u2_init, &[128, 64]), v1t: fa(&v1t_init, &[128, 32]), v2t: fa(&v2t_init, &[128, 96]), b11d: fa(&b11d_init, &[32]), b11e: fa(&b11e_init, &[31]), b12d: fa(&b12d_init, &[32]), b12e: fa(&b12e_init, &[31]), b21d: fa(&b21d_init, &[32]), b21e: fa(&b21e_init, &[31]), b22d: fa(&b22d_init, &[32]), b22e: fa(&b22e_init, &[31]), rwork: fa(&rwork_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zbbcsd_(&jobu1, &jobu2, &jobv1t, &jobv2t, &trans, &m, &p, &q, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.v2t.as_mut_ptr(), &ldv2t, d.b11d.as_mut_ptr(), d.b11e.as_mut_ptr(), d.b12d.as_mut_ptr(), d.b12e.as_mut_ptr(), d.b21d.as_mut_ptr(), d.b21e.as_mut_ptr(), d.b22d.as_mut_ptr(), d.b22e.as_mut_ptr(), d.rwork.as_mut_ptr(), &lrwork, &mut info_o, 1, 1, 1, 1, 1) };
@@ -49430,7 +49062,7 @@ fn case_zgbtrs(rn_: &mut Runner) {
 
 fn case_zgebak(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let side: c_char = b'L' as c_char;
     let n: i32 = 128;
     let ilo: i32 = 1;
@@ -49461,7 +49093,7 @@ fn case_zgebak(rn_: &mut Runner) {
 
 fn case_zgebal(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
     let ilo: i32 = 1;
@@ -49732,18 +49364,18 @@ fn case_zgelq(rn_: &mut Runner) {
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let t_init = random_vec::<Complex<f64>>(128);
+    let t_init = random_vec::<Complex<f64>>(16448);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, t: Vec<Complex<f64>>, work: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, t: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zgelq_(&m, &n, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -49920,13 +49552,13 @@ fn case_zgelsd(rn_: &mut Runner) {
     let s_init = random_vec::<f64>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, b: Vec<Complex<f64>>, s: Vec<f64>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, b: Fa<Complex<f64>>, s: Fa<f64>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), s: pad(s_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 8]), s: fa(&s_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 8]), s: fa(&s_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut rank_o = rank;
         let mut info_o = info;
@@ -50053,12 +49685,12 @@ fn case_zgemlq(rn_: &mut Runner) {
     let n: i32 = 128;
     let k: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let t_init = random_vec::<Complex<f64>>(128);
+    let t_init = qr_header::<Complex<f64>>(16448, 32, 32);
     let c_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
@@ -50066,7 +49698,7 @@ fn case_zgemlq(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, t: Fa<Complex<f64>>, c: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zgemlq_(&side, &trans, &m, &n, &k, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -50123,12 +49755,12 @@ fn case_zgemqr(rn_: &mut Runner) {
     let n: i32 = 128;
     let k: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let t_init = random_vec::<Complex<f64>>(128);
+    let t_init = qr_header::<Complex<f64>>(16448, 32, 32);
     let c_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
@@ -50136,7 +49768,7 @@ fn case_zgemqr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, t: Fa<Complex<f64>>, c: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zgemqr_(&side, &trans, &m, &n, &k, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -50292,13 +49924,13 @@ fn case_zgeqp3rk(rn_: &mut Runner) {
     let tau_init = small_vec::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, jpiv: Vec<i32>, tau: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, jpiv: Fa<i32>, tau: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), jpiv: padi(jpiv_init.clone()), tau: pad(tau_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut k_o = k;
         let mut maxc2nrmk_o = maxc2nrmk;
@@ -50325,18 +49957,18 @@ fn case_zgeqr(rn_: &mut Runner) {
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let tsize: i32 = 128;
+    let tsize: i32 = 16448;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let t_init = random_vec::<Complex<f64>>(128);
+    let t_init = random_vec::<Complex<f64>>(16448);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, t: Vec<Complex<f64>>, work: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, t: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), t: pad(t_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), t: fa(&t_init, &[16448]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zgeqr_(&m, &n, d.a.as_mut_ptr(), &lda, d.t.as_mut_ptr(), &tsize, d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -50723,7 +50355,7 @@ fn case_zgesc2(rn_: &mut Runner) {
 
 fn case_zgesdd(rn_: &mut Runner) {
     let n_: usize = 64;
-    let jobz: c_char = b'V' as c_char;
+    let jobz: c_char = b'A' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
     let lda: i32 = 64;
@@ -50737,13 +50369,13 @@ fn case_zgesdd(rn_: &mut Runner) {
     let vt_init = random_vec::<Complex<f64>>(4096);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, s: Vec<f64>, u: Vec<Complex<f64>>, vt: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, s: Fa<f64>, u: Fa<Complex<f64>>, vt: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zgesdd_(&jobz, &m, &n, d.a.as_mut_ptr(), &lda, d.s.as_mut_ptr(), d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), &ldvt, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o, 1) };
@@ -50824,8 +50456,8 @@ fn case_zgesvd(rn_: &mut Runner) {
 
 fn case_zgesvdmr3(rn_: &mut Runner) {
     let n_: usize = 128;
-    let jobu: c_char = b'S' as c_char;
-    let jobvt: c_char = b'S' as c_char;
+    let jobu: c_char = b'V' as c_char;
+    let jobvt: c_char = b'V' as c_char;
     let range: c_char = b'A' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
@@ -50845,13 +50477,13 @@ fn case_zgesvdmr3(rn_: &mut Runner) {
     let vt_init = random_vec::<Complex<f64>>(16384);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 3072];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, s: Vec<f64>, u: Vec<Complex<f64>>, vt: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, s: Fa<f64>, u: Fa<Complex<f64>>, vt: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[3072]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), s: fa(&s_init, &[128]), u: fa(&u_init, &[128, 128]), vt: fa(&vt_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -50870,7 +50502,7 @@ fn case_zgesvdq(rn_: &mut Runner) {
     let n_: usize = 64;
     let joba: c_char = b'A' as c_char;
     let jobp: c_char = b'P' as c_char;
-    let jobr: c_char = b'R' as c_char;
+    let jobr: c_char = b'N' as c_char;
     let jobu: c_char = b'S' as c_char;
     let jobv: c_char = b'V' as c_char;
     let m: i32 = 64;
@@ -50879,15 +50511,15 @@ fn case_zgesvdq(rn_: &mut Runner) {
     let ldu: i32 = 64;
     let ldv: i32 = 64;
     let numrank: i32 = 64;
-    let liwork: i32 = 1480;
-    let lcwork: i32 = 64;
+    let liwork: i32 = 2760;
+    let lcwork: i32 = 36864;
     let lrwork: i32 = 36864;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(64);
     let s_init = random_vec::<f64>(64);
     let u_init = dominant::<Complex<f64>>(64);
     let v_init = dominant::<Complex<f64>>(64);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let cwork_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
     #[derive(Clone)]
@@ -50895,7 +50527,7 @@ fn case_zgesvdq(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, s: Fa<f64>, u: Fa<Complex<f64>>, v: Fa<Complex<f64>>, iwork: Fa<i32>, cwork: Fa<Complex<f64>>, rwork: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), v: pad(v_init.clone()), iwork: padi(iwork_init.clone()), cwork: pad(cwork_init.clone()), rwork: pad(rwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), v: fa(&v_init, &[64, 64]), iwork: fa(&iwork_init, &[1480]), cwork: fa(&cwork_init, &[36864]), rwork: fa(&rwork_init, &[36864]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), v: fa(&v_init, &[64, 64]), iwork: fa(&iwork_init, &[2760]), cwork: fa(&cwork_init, &[36864]), rwork: fa(&rwork_init, &[36864]) };
     let ff = |d: &mut F| -> i32 {
         let mut numrank_o = numrank;
         let mut lcwork_o = lcwork;
@@ -50913,8 +50545,8 @@ fn case_zgesvdq(rn_: &mut Runner) {
 
 fn case_zgesvdx(rn_: &mut Runner) {
     let n_: usize = 64;
-    let jobu: c_char = b'S' as c_char;
-    let jobvt: c_char = b'S' as c_char;
+    let jobu: c_char = b'V' as c_char;
+    let jobvt: c_char = b'V' as c_char;
     let range: c_char = b'A' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
@@ -50934,13 +50566,13 @@ fn case_zgesvdx(rn_: &mut Runner) {
     let vt_init = random_vec::<Complex<f64>>(4096);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, s: Vec<f64>, u: Vec<Complex<f64>>, vt: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, s: Fa<f64>, u: Fa<Complex<f64>>, vt: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), s: pad(s_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), s: fa(&s_init, &[64]), u: fa(&u_init, &[64, 64]), vt: fa(&vt_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut ns_o = ns;
         let mut info_o = info;
@@ -50958,8 +50590,8 @@ fn case_zgesvdx(rn_: &mut Runner) {
 
 fn case_zgesvj(rn_: &mut Runner) {
     let n_: usize = 64;
-    let joba: c_char = b'A' as c_char;
-    let jobu: c_char = b'S' as c_char;
+    let joba: c_char = b'G' as c_char;
+    let jobu: c_char = b'U' as c_char;
     let jobv: c_char = b'V' as c_char;
     let m: i32 = 64;
     let n: i32 = 64;
@@ -51292,7 +50924,7 @@ fn case_zgetsqrhrt(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb1: i32 = 128;
+    let mb1: i32 = 256;
     let nb1: i32 = 128;
     let nb2: i32 = 128;
     let lda: i32 = 128;
@@ -51323,7 +50955,7 @@ fn case_zgetsqrhrt(rn_: &mut Runner) {
 
 fn case_zggbak(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let side: c_char = b'L' as c_char;
     let n: i32 = 128;
     let ilo: i32 = 1;
@@ -51355,7 +50987,7 @@ fn case_zggbak(rn_: &mut Runner) {
 
 fn case_zggbal(rn_: &mut Runner) {
     let n_: usize = 128;
-    let job: c_char = b'E' as c_char;
+    let job: c_char = b'B' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
     let ldb: i32 = 128;
@@ -51493,14 +51125,14 @@ fn case_zggevx(rn_: &mut Runner) {
     let rcondv_init = random_vec::<f64>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let bwork_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, b: Vec<Complex<f64>>, alpha: Vec<Complex<f64>>, beta: Vec<Complex<f64>>, vl: Vec<Complex<f64>>, vr: Vec<Complex<f64>>, lscale: Vec<f64>, rscale: Vec<f64>, rconde: Vec<f64>, rcondv: Vec<f64>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32>, bwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, b: Fa<Complex<f64>>, alpha: Fa<Complex<f64>>, beta: Fa<Complex<f64>>, vl: Fa<Complex<f64>>, vr: Fa<Complex<f64>>, lscale: Fa<f64>, rscale: Fa<f64>, rconde: Fa<f64>, rcondv: Fa<f64>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32>, bwork: Vec<bool> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), alpha: pad(alpha_init.clone()), beta: pad(beta_init.clone()), vl: pad(vl_init.clone()), vr: pad(vr_init.clone()), lscale: pad(lscale_init.clone()), rscale: pad(rscale_init.clone()), rconde: pad(rconde_init.clone()), rcondv: pad(rcondv_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()), bwork: padi(bwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), alpha: fa(&alpha_init, &[64]), beta: fa(&beta_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), lscale: fa(&lscale_init, &[64]), rscale: fa(&rscale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]), bwork: bwork_init.iter().map(|&v| v != 0).collect() };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), alpha: fa(&alpha_init, &[64]), beta: fa(&beta_init, &[64]), vl: fa(&vl_init, &[64, 64]), vr: fa(&vr_init, &[64, 64]), lscale: fa(&lscale_init, &[64]), rscale: fa(&rscale_init, &[64]), rconde: fa(&rconde_init, &[64]), rcondv: fa(&rcondv_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]), bwork: bwork_init.iter().map(|&v| v != 0).collect() };
     let ff = |d: &mut F| -> i32 {
         let mut ilo_o = ilo;
         let mut ihi_o = ihi;
@@ -52152,20 +51784,20 @@ fn case_zhbevd(rn_: &mut Runner) {
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ab_init = band_dominant::<Complex<f64>>(25, 64, 8, 64);
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<Complex<f64>>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zhbevd_(&jobz, &uplo, &n, &kd, d.ab.as_mut_ptr(), &ldab, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -52189,20 +51821,20 @@ fn case_zhbevd_2stage(rn_: &mut Runner) {
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
     let lrwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let ab_init = band_dominant::<Complex<f64>>(25, 128, 8, 128);
     let w_init = random_vec::<f64>(128);
     let z_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zhbevd_2stage_(&jobz, &uplo, &n, &kd, d.ab.as_mut_ptr(), &ldab, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -52239,7 +51871,7 @@ fn case_zhbevx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f64>>, q: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -52286,14 +51918,14 @@ fn case_zhbevx_2stage(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f64>>, q: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<Complex<f64>>, q: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), q: pad(q_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), q: fa(&q_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[128]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), q: fa(&q_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]), ifail: fa(&ifail_init, &[128]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -52357,7 +51989,7 @@ fn case_zhbgvd(rn_: &mut Runner) {
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
     let lrwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let ab_init = band_dominant::<Complex<f64>>(25, 128, 8, 128);
     let bb_init = band_dominant::<Complex<f64>>(25, 128, 8, 128);
@@ -52365,13 +51997,13 @@ fn case_zhbgvd(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f64>>, bb: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ab: Fa<Complex<f64>>, bb: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ab: pad(ab_init.clone()), bb: pad(bb_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), bb: fa(&bb_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ab: fa(&ab_init, &[25, 128]), bb: fa(&bb_init, &[25, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zhbgvd_(&jobz, &uplo, &n, &ka, &kb, d.ab.as_mut_ptr(), &ldab, d.bb.as_mut_ptr(), &ldbb, d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -52411,7 +52043,7 @@ fn case_zhbgvx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { ab: Vec<Complex<f64>>, bb: Vec<Complex<f64>>, q: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -52598,19 +52230,19 @@ fn case_zheevd(rn_: &mut Runner) {
     let lda: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(64);
     let w_init = random_vec::<f64>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, w: Vec<f64>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, w: Fa<f64>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zheevd_(&jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -52632,19 +52264,19 @@ fn case_zheevd_2stage(rn_: &mut Runner) {
     let lda: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(64);
     let w_init = random_vec::<f64>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, w: Vec<f64>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, w: Fa<f64>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zheevd_2stage_(&jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -52674,7 +52306,7 @@ fn case_zheevr(rn_: &mut Runner) {
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(64);
     let w_init = random_vec::<f64>(64);
@@ -52682,13 +52314,13 @@ fn case_zheevr(rn_: &mut Runner) {
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, isuppz: Vec<i32>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, isuppz: Fa<i32>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -52720,7 +52352,7 @@ fn case_zheevr_2stage(rn_: &mut Runner) {
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
     let lrwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
     let w_init = random_vec::<f64>(128);
@@ -52728,13 +52360,13 @@ fn case_zheevr_2stage(rn_: &mut Runner) {
     let isuppz_init = vec![0i32; 256];
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, isuppz: Vec<i32>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, isuppz: Fa<i32>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -52771,14 +52403,14 @@ fn case_zheevx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -52815,14 +52447,14 @@ fn case_zheevx_2stage(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]), ifail: fa(&ifail_init, &[128]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -52974,20 +52606,20 @@ fn case_zhegvd(rn_: &mut Runner) {
     let ldb: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(64);
     let b_init = dominant::<Complex<f64>>(64);
     let w_init = random_vec::<f64>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, b: Vec<Complex<f64>>, w: Vec<f64>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, b: Fa<Complex<f64>>, w: Fa<f64>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), w: pad(w_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zhegvd_(&itype, &jobz, &uplo, &n, d.a.as_mut_ptr(), &lda, d.b.as_mut_ptr(), &ldb, d.w.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -53025,14 +52657,14 @@ fn case_zhegvx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, b: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, b: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { a: fa(&a_init, &[64, 64]), b: fa(&b_init, &[64, 64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut info_o = info;
@@ -53202,12 +52834,12 @@ fn case_zhesv_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let tb_init = random_vec::<Complex<f64>>(128);
+    let tb_init = random_vec::<Complex<f64>>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let b_init = random_vec::<Complex<f64>>(1024);
@@ -53217,7 +52849,7 @@ fn case_zhesv_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, tb: Fa<Complex<f64>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zhesv_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -53560,25 +53192,25 @@ fn case_zhetrd(rn_: &mut Runner) {
 
 fn case_zhetrd_2stage(rn_: &mut Runner) {
     let n_: usize = 128;
-    let vect: c_char = b'Q' as c_char;
+    let vect: c_char = b'N' as c_char;
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let lhous2: i32 = 128;
+    let lhous2: i32 = 131072;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
     let d_init = diag_vec::<f64>(128, 128);
     let e_init = small_vec::<f64>(127);
     let tau_init = small_vec::<Complex<f64>>(128);
-    let hous2_init = random_vec::<Complex<f64>>(128);
+    let hous2_init = random_vec::<Complex<f64>>(131072);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, d: Vec<f64>, e: Vec<f64>, tau: Vec<Complex<f64>>, hous2: Vec<Complex<f64>>, work: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, d: Fa<f64>, e: Fa<f64>, tau: Fa<Complex<f64>>, hous2: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), tau: pad(tau_init.clone()), hous2: pad(hous2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), tau: fa(&tau_init, &[128]), hous2: fa(&hous2_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), tau: fa(&tau_init, &[128]), hous2: fa(&hous2_init, &[131072]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zhetrd_2stage_(&vect, &uplo, &n, d.a.as_mut_ptr(), &lda, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.tau.as_mut_ptr(), d.hous2.as_mut_ptr(), &lhous2, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -53687,11 +53319,11 @@ fn case_zhetrf_aa_2stage(rn_: &mut Runner) {
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let tb_init = random_vec::<Complex<f64>>(128);
+    let tb_init = random_vec::<Complex<f64>>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let work_init = zeros::<Complex<f64>>(139264);
@@ -53700,7 +53332,7 @@ fn case_zhetrf_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, tb: Fa<Complex<f64>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zhetrf_aa_2stage_(&uplo, &n, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -54077,20 +53709,20 @@ fn case_zhetrs_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let tb_init = random_vec::<Complex<f64>>(128);
+    let tb_init = qr_header::<Complex<f64>>(24704, 64, 0);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
-    let ipiv2_init = vec![0i32; 128];
+    let ipiv2_init = (1..=128 as i32).collect::<Vec<i32>>();
     let b_init = random_vec::<Complex<f64>>(1024);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, tb: Vec<Complex<f64>>, ipiv: Vec<i32>, ipiv2: Vec<i32>, b: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, tb: Fa<Complex<f64>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zhetrs_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, &mut info_o, 1) };
@@ -54274,20 +53906,20 @@ fn case_zhpevd(rn_: &mut Runner) {
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let ap_init = packed_dominant::<Complex<f64>>(2080, 64);
     let w_init = random_vec::<f64>(64);
     let z_init = dominant::<Complex<f64>>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { ap: fa(&ap_init, &[2080]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zhpevd_(&jobz, &uplo, &n, d.ap.as_mut_ptr(), d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -54320,7 +53952,7 @@ fn case_zhpevx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -54412,7 +54044,7 @@ fn case_zhpgvd(rn_: &mut Runner) {
     let ldz: i32 = 128;
     let lwork: i32 = 139264;
     let lrwork: i32 = 139264;
-    let liwork: i32 = 2760;
+    let liwork: i32 = 5320;
     let info: i32 = 0;
     let ap_init = packed_dominant::<Complex<f64>>(8256, 128);
     let bp_init = packed_dominant::<Complex<f64>>(8256, 128);
@@ -54420,13 +54052,13 @@ fn case_zhpgvd(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f64>>, bp: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f64>>, bp: Fa<Complex<f64>>, w: Fa<f64>, z: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { ap: pad(ap_init.clone()), bp: pad(bp_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[8256]), bp: fa(&bp_init, &[8256]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), bp: fa(&bp_init, &[8256]), w: fa(&w_init, &[128]), z: fa(&z_init, &[128, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zhpgvd_(&itype, &jobz, &uplo, &n, d.ap.as_mut_ptr(), d.bp.as_mut_ptr(), d.w.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1, 1) };
@@ -54461,7 +54093,7 @@ fn case_zhpgvx(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     let ifail_init = vec![0i32; 128];
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f64>>, bp: Vec<Complex<f64>>, w: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
@@ -54806,8 +54438,8 @@ fn case_zla_gbrcond_x(rn_: &mut Runner) {
 
 fn case_zla_gbrfsx_extended(rn_: &mut Runner) {
     let n_: usize = 128;
-    let prec_type: i32 = 128;
-    let trans_type: i32 = 128;
+    let prec_type: i32 = 213;
+    let trans_type: i32 = 111;
     let n: i32 = 128;
     let kl: i32 = 8;
     let ku: i32 = 8;
@@ -54955,8 +54587,8 @@ fn case_zla_gercond_x(rn_: &mut Runner) {
 
 fn case_zla_gerfsx_extended(rn_: &mut Runner) {
     let n_: usize = 128;
-    let prec_type: i32 = 128;
-    let trans_type: i32 = 128;
+    let prec_type: i32 = 213;
+    let trans_type: i32 = 111;
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
@@ -55757,18 +55389,18 @@ fn case_zlaed0(rn_: &mut Runner) {
     let ldq: i32 = 128;
     let ldqs: i32 = 128;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_halves::<f64>(128, 128 / 2);
     let e_init = small_vec::<f64>(127);
     let q_init = dominant::<Complex<f64>>(128);
     let qstore_init = random_vec::<Complex<f64>>(16384);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5254];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, q: Vec<Complex<f64>>, qstore: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, q: Fa<Complex<f64>>, qstore: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), q: pad(q_init.clone()), qstore: pad(qstore_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), q: fa(&q_init, &[128, 128]), qstore: fa(&qstore_init, &[128, 128]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), q: fa(&q_init, &[128, 128]), qstore: fa(&qstore_init, &[128, 128]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5254]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zlaed0_(&qsiz, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, d.qstore.as_mut_ptr(), &ldqs, d.rwork.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -55793,9 +55425,9 @@ fn case_zlaed7(rn_: &mut Runner) {
     let ldq: i32 = 128;
     let rho: f64 = 0.5;
     let info: i32 = 0;
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_halves::<f64>(128, 128 / 2);
     let q_init = dominant::<Complex<f64>>(128);
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let qstore_init = random_vec::<f64>(16385);
     let qptr_init = vec![0i32; 130];
     let prmptr_init = vec![0i32; 128];
@@ -55805,13 +55437,13 @@ fn case_zlaed7(rn_: &mut Runner) {
     let givnum_init = random_vec::<f64>(256);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, q: Vec<Complex<f64>>, indxq: Vec<i32>, qstore: Vec<f64>, qptr: Vec<i32>, prmptr: Vec<i32>, perm: Vec<i32>, givptr: Vec<i32>, givcol: Vec<i32>, givnum: Vec<f64>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, q: Fa<Complex<f64>>, indxq: Fa<i32>, qstore: Fa<f64>, qptr: Fa<i32>, prmptr: Fa<i32>, perm: Fa<i32>, givptr: Fa<i32>, givcol: Fa<i32>, givnum: Fa<f64>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), q: pad(q_init.clone()), indxq: padi(indxq_init.clone()), qstore: pad(qstore_init.clone()), qptr: padi(qptr_init.clone()), prmptr: padi(prmptr_init.clone()), perm: padi(perm_init.clone()), givptr: padi(givptr_init.clone()), givcol: padi(givcol_init.clone()), givnum: pad(givnum_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), qstore: fa(&qstore_init, &[16385]), qptr: fa(&qptr_init, &[130]), prmptr: fa(&prmptr_init, &[128]), perm: fa(&perm_init, &[128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[2, 128]), givnum: fa(&givnum_init, &[2, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), q: fa(&q_init, &[128, 128]), indxq: fa(&indxq_init, &[128]), qstore: fa(&qstore_init, &[16385]), qptr: fa(&qptr_init, &[130]), prmptr: fa(&prmptr_init, &[128]), perm: fa(&perm_init, &[128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[2, 128]), givnum: fa(&givnum_init, &[2, 128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zlaed7_(&n, &cutpnt, &qsiz, &tlvls, &curlvl, &curpbm, d.d.as_mut_ptr(), d.q.as_mut_ptr(), &ldq, &rho, d.indxq.as_mut_ptr(), d.qstore.as_mut_ptr(), d.qptr.as_mut_ptr(), d.prmptr.as_mut_ptr(), d.perm.as_mut_ptr(), d.givptr.as_mut_ptr(), d.givcol.as_mut_ptr(), d.givnum.as_mut_ptr(), d.work.as_mut_ptr(), d.rwork.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -55838,14 +55470,14 @@ fn case_zlaed8(rn_: &mut Runner) {
     let givptr: i32 = 128;
     let info: i32 = 0;
     let q_init = dominant::<Complex<f64>>(128);
-    let d_init = diag_vec::<f64>(128, 128);
+    let d_init = ascending_halves::<f64>(128, 128 / 2);
     let z_init = random_vec::<f64>(128);
     let dlambda_init = random_vec::<f64>(128);
     let q2_init = random_vec::<Complex<f64>>(16384);
     let w_init = random_vec::<f64>(128);
     let indxp_init = vec![0i32; 128];
     let indx_init = vec![0i32; 128];
-    let indxq_init = vec![0i32; 128];
+    let indxq_init = perm_halves(128, 128 / 2);
     let perm_init = vec![0i32; 128];
     let givcol_init = vec![0i32; 256];
     let givnum_init = random_vec::<f64>(256);
@@ -56057,7 +55689,7 @@ fn case_zlahef(rn_: &mut Runner) {
 fn case_zlahef_aa(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
-    let j1: i32 = 128;
+    let j1: i32 = 1;
     let m: i32 = 128;
     let nb: i32 = 32;
     let lda: i32 = 128;
@@ -56353,98 +55985,6 @@ fn case_zlallm_recursive(rn_: &mut Runner) {
     rn_.run("zlallm_recursive", n_, fdat_, rdat_, ff, rf, cf, cr);
 }
 
-fn case_zlals0(rn_: &mut Runner) {
-    let n_: usize = 128;
-    let icompq: i32 = 0;
-    let nl: i32 = 128/2;
-    let nr: i32 = 128-128/2;
-    let sqre: i32 = 0;
-    let nrhs: i32 = 8;
-    let ldb: i32 = 128;
-    let ldbx: i32 = 128;
-    let givptr: i32 = 128;
-    let ldgcol: i32 = 128;
-    let ldgnum: i32 = 128;
-    let k: i32 = 128;
-    let c: f64 = 0.6;
-    let s: f64 = 0.8;
-    let info: i32 = 0;
-    let b_init = random_vec::<Complex<f64>>(1024);
-    let bx_init = random_vec::<Complex<f64>>(1024);
-    let perm_init = vec![0i32; 128];
-    let givcol_init = vec![0i32; 256];
-    let givnum_init = random_vec::<f64>(256);
-    let poles_init = random_vec::<f64>(256);
-    let difl_init = random_vec::<f64>(128);
-    let difr_init = random_vec::<f64>(256);
-    let z_init = random_vec::<f64>(128);
-    let rwork_init = zeros::<f64>(139264);
-    #[derive(Clone)]
-    struct F { b: Vec<Complex<f64>>, bx: Vec<Complex<f64>>, perm: Vec<i32>, givcol: Vec<i32>, givnum: Vec<f64>, poles: Vec<f64>, difl: Vec<f64>, difr: Vec<f64>, z: Vec<f64>, rwork: Vec<f64> }
-    #[derive(Clone)]
-    struct R { b: Fa<Complex<f64>>, bx: Fa<Complex<f64>>, perm: Fa<i32>, givcol: Fa<i32>, givnum: Fa<f64>, poles: Fa<f64>, difl: Fa<f64>, difr: Fa<f64>, z: Fa<f64>, rwork: Fa<f64> }
-    let fdat_ = F { b: pad(b_init.clone()), bx: pad(bx_init.clone()), perm: padi(perm_init.clone()), givcol: padi(givcol_init.clone()), givnum: pad(givnum_init.clone()), poles: pad(poles_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), rwork: pad(rwork_init.clone()) };
-    let rdat_ = R { b: fa(&b_init, &[128, 8]), bx: fa(&bx_init, &[128, 8]), perm: fa(&perm_init, &[128]), givcol: fa(&givcol_init, &[128, 2]), givnum: fa(&givnum_init, &[128, 2]), poles: fa(&poles_init, &[128, 2]), difl: fa(&difl_init, &[128]), difr: fa(&difr_init, &[128, 2]), z: fa(&z_init, &[128]), rwork: fa(&rwork_init, &[139264]) };
-    let ff = |d: &mut F| -> i32 {
-        let mut info_o = info;
-        unsafe { ffi::zlals0_(&icompq, &nl, &nr, &sqre, &nrhs, d.b.as_mut_ptr(), &ldb, d.bx.as_mut_ptr(), &ldbx, d.perm.as_mut_ptr(), &givptr, d.givcol.as_mut_ptr(), &ldgcol, d.givnum.as_mut_ptr(), &ldgnum, d.poles.as_mut_ptr(), d.difl.as_mut_ptr(), d.difr.as_mut_ptr(), d.z.as_mut_ptr(), &k, &c, &s, d.rwork.as_mut_ptr(), &mut info_o) };
-        info_o
-    };
-    let rf = |d: &mut R| -> i32 {
-        match lapack_rs::lals::zlals0(icompq, nl, nr, sqre, nrhs, &mut d.b, ldb, &mut d.bx, ldbx, &d.perm, givptr, &d.givcol, ldgcol, &d.givnum, ldgnum, &d.poles, &d.difl, &d.difr, &d.z, k, c, s, &mut d.rwork) { Ok(_) => 0, Err(_) => -1000 }
-    };
-    let cf = |d: &F| -> f64 { sum_abs(&d.b) + sum_abs(&d.bx) + sum_abs(&d.givnum) + sum_abs(&d.poles) + sum_abs(&d.difl) + sum_abs(&d.difr) + sum_abs(&d.z) };
-    let cr = |d: &R| -> f64 { sum_abs(d.b.get_data()) + sum_abs(d.bx.get_data()) + sum_abs(d.givnum.get_data()) + sum_abs(d.poles.get_data()) + sum_abs(d.difl.get_data()) + sum_abs(d.difr.get_data()) + sum_abs(d.z.get_data()) };
-    rn_.run("zlals0", n_, fdat_, rdat_, ff, rf, cf, cr);
-}
-
-fn case_zlalsa(rn_: &mut Runner) {
-    let n_: usize = 128;
-    let icompq: i32 = 0;
-    let smlsiz: i32 = 25;
-    let n: i32 = 128;
-    let nrhs: i32 = 8;
-    let ldb: i32 = 128;
-    let ldbx: i32 = 128;
-    let ldu: i32 = 128;
-    let ldgcol: i32 = 128;
-    let info: i32 = 0;
-    let b_init = random_vec::<Complex<f64>>(1024);
-    let bx_init = random_vec::<Complex<f64>>(1024);
-    let u_init = random_vec::<f64>(3200);
-    let vt_init = random_vec::<f64>(3328);
-    let k_init = vec![0i32; 128];
-    let difl_init = random_vec::<f64>(16384);
-    let difr_init = random_vec::<f64>(16384);
-    let z_init = dominant::<f64>(128);
-    let poles_init = random_vec::<f64>(16384);
-    let givptr_init = vec![0i32; 128];
-    let givcol_init = vec![0i32; 16384];
-    let perm_init = vec![0i32; 16384];
-    let givnum_init = random_vec::<f64>(16384);
-    let c_init = random_vec::<f64>(128);
-    let s_init = random_vec::<f64>(128);
-    let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
-    #[derive(Clone)]
-    struct F { b: Vec<Complex<f64>>, bx: Vec<Complex<f64>>, u: Vec<f64>, vt: Vec<f64>, k: Vec<i32>, difl: Vec<f64>, difr: Vec<f64>, z: Vec<f64>, poles: Vec<f64>, givptr: Vec<i32>, givcol: Vec<i32>, perm: Vec<i32>, givnum: Vec<f64>, c: Vec<f64>, s: Vec<f64>, rwork: Vec<f64>, iwork: Vec<i32> }
-    #[derive(Clone)]
-    struct R { b: Fa<Complex<f64>>, bx: Fa<Complex<f64>>, u: Fa<f64>, vt: Fa<f64>, k: Fa<i32>, difl: Fa<f64>, difr: Fa<f64>, z: Fa<f64>, poles: Fa<f64>, givptr: Fa<i32>, givcol: Fa<i32>, perm: Fa<i32>, givnum: Fa<f64>, c: Fa<f64>, s: Fa<f64>, rwork: Fa<f64>, iwork: Fa<i32> }
-    let fdat_ = F { b: pad(b_init.clone()), bx: pad(bx_init.clone()), u: pad(u_init.clone()), vt: pad(vt_init.clone()), k: padi(k_init.clone()), difl: pad(difl_init.clone()), difr: pad(difr_init.clone()), z: pad(z_init.clone()), poles: pad(poles_init.clone()), givptr: padi(givptr_init.clone()), givcol: padi(givcol_init.clone()), perm: padi(perm_init.clone()), givnum: pad(givnum_init.clone()), c: pad(c_init.clone()), s: pad(s_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { b: fa(&b_init, &[128, 8]), bx: fa(&bx_init, &[128, 8]), u: fa(&u_init, &[128, 25]), vt: fa(&vt_init, &[128, 26]), k: fa(&k_init, &[128]), difl: fa(&difl_init, &[128, 128]), difr: fa(&difr_init, &[128, 128]), z: fa(&z_init, &[128, 128]), poles: fa(&poles_init, &[128, 128]), givptr: fa(&givptr_init, &[128]), givcol: fa(&givcol_init, &[128, 128]), perm: fa(&perm_init, &[128, 128]), givnum: fa(&givnum_init, &[128, 128]), c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
-    let ff = |d: &mut F| -> i32 {
-        let mut info_o = info;
-        unsafe { ffi::zlalsa_(&icompq, &smlsiz, &n, &nrhs, d.b.as_mut_ptr(), &ldb, d.bx.as_mut_ptr(), &ldbx, d.u.as_mut_ptr(), &ldu, d.vt.as_mut_ptr(), d.k.as_mut_ptr(), d.difl.as_mut_ptr(), d.difr.as_mut_ptr(), d.z.as_mut_ptr(), d.poles.as_mut_ptr(), d.givptr.as_mut_ptr(), d.givcol.as_mut_ptr(), &ldgcol, d.perm.as_mut_ptr(), d.givnum.as_mut_ptr(), d.c.as_mut_ptr(), d.s.as_mut_ptr(), d.rwork.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
-        info_o
-    };
-    let rf = |d: &mut R| -> i32 {
-        match lapack_rs::lals::zlalsa(icompq, smlsiz, n, nrhs, &mut d.b, ldb, &mut d.bx, ldbx, &d.u, ldu, &d.vt, &d.k, &d.difl, &d.difr, &d.z, &d.poles, &d.givptr, &d.givcol, ldgcol, &d.perm, &d.givnum, &d.c, &d.s, &mut d.rwork, &mut d.iwork) { Ok(_) => 0, Err(_) => -1000 }
-    };
-    let cf = |d: &F| -> f64 { sum_abs(&d.b) + sum_abs(&d.bx) + sum_abs(&d.u) + sum_abs(&d.vt) + sum_abs(&d.difl) + sum_abs(&d.difr) + sum_abs(&d.z) + sum_abs(&d.poles) + sum_abs(&d.givnum) + sum_abs(&d.c) + sum_abs(&d.s) };
-    let cr = |d: &R| -> f64 { sum_abs(d.b.get_data()) + sum_abs(d.bx.get_data()) + sum_abs(d.u.get_data()) + sum_abs(d.vt.get_data()) + sum_abs(d.difl.get_data()) + sum_abs(d.difr.get_data()) + sum_abs(d.z.get_data()) + sum_abs(d.poles.get_data()) + sum_abs(d.givnum.get_data()) + sum_abs(d.c.get_data()) + sum_abs(d.s.get_data()) };
-    rn_.run("zlalsa", n_, fdat_, rdat_, ff, rf, cf, cr);
-}
-
 fn case_zlalsd(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
@@ -56460,13 +56000,13 @@ fn case_zlalsd(rn_: &mut Runner) {
     let b_init = random_vec::<Complex<f64>>(1024);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, b: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, b: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), e: fa(&e_init, &[127]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut rank_o = rank;
         let mut info_o = info;
@@ -57012,7 +56552,7 @@ fn case_zlapmr(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldx: i32 = 128;
     let x_init = dominant::<Complex<f64>>(128);
-    let k_init = vec![0i32; 128];
+    let k_init = (1..=128 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { x: Vec<Complex<f64>>, k: Vec<i32> }
     #[derive(Clone)]
@@ -57039,7 +56579,7 @@ fn case_zlapmt(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldx: i32 = 128;
     let x_init = dominant::<Complex<f64>>(128);
-    let k_init = vec![0i32; 128];
+    let k_init = (1..=128 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { x: Vec<Complex<f64>>, k: Vec<i32> }
     #[derive(Clone)]
@@ -57219,13 +56759,13 @@ fn case_zlaqp3rk(rn_: &mut Runner) {
     let vn2_init = random_vec::<f64>(128);
     let auxv_init = random_vec::<Complex<f64>>(32);
     let f_init = random_vec::<Complex<f64>>(4096);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, jpiv: Vec<i32>, tau: Vec<Complex<f64>>, vn1: Vec<f64>, vn2: Vec<f64>, auxv: Vec<Complex<f64>>, f: Vec<Complex<f64>>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, jpiv: Fa<i32>, tau: Fa<Complex<f64>>, vn1: Fa<f64>, vn2: Fa<f64>, auxv: Fa<Complex<f64>>, f: Fa<Complex<f64>>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), jpiv: padi(jpiv_init.clone()), tau: pad(tau_init.clone()), vn1: pad(vn1_init.clone()), vn2: pad(vn2_init.clone()), auxv: pad(auxv_init.clone()), f: pad(f_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[0]), vn1: fa(&vn1_init, &[128]), vn2: fa(&vn2_init, &[128]), auxv: fa(&auxv_init, &[32]), f: fa(&f_init, &[128, 32]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 136]), jpiv: fa(&jpiv_init, &[128]), tau: fa(&tau_init, &[0]), vn1: fa(&vn1_init, &[128]), vn2: fa(&vn2_init, &[128]), auxv: fa(&auxv_init, &[32]), f: fa(&f_init, &[128, 32]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut done_o = done;
         let mut kb_o = kb;
@@ -57252,7 +56792,7 @@ fn case_zlaqps(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let offset: i32 = 128;
+    let offset: i32 = 0;
     let nb: i32 = 32;
     let kb: i32 = 8;
     let lda: i32 = 128;
@@ -57825,13 +57365,13 @@ fn case_zlarfg(rn_: &mut Runner) {
     let alpha: Complex<f64> = Complex::new(0.75, 0.25);
     let incx: i32 = 1;
     let tau: Complex<f64> = Complex::new(0.75, 0.25);
-    let x_init = random_vec::<Complex<f64>>(128);
+    let x_init = random_vec::<Complex<f64>>(127);
     #[derive(Clone)]
     struct F { x: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { x: Fa<Complex<f64>> }
     let fdat_ = F { x: pad(x_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[128]) };
+    let rdat_ = R { x: fa(&x_init, &[127]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut tau_o = tau;
@@ -57855,13 +57395,13 @@ fn case_zlarfgp(rn_: &mut Runner) {
     let alpha: Complex<f64> = Complex::new(0.75, 0.25);
     let incx: i32 = 1;
     let tau: Complex<f64> = Complex::new(0.75, 0.25);
-    let x_init = random_vec::<Complex<f64>>(128);
+    let x_init = random_vec::<Complex<f64>>(127);
     #[derive(Clone)]
     struct F { x: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { x: Fa<Complex<f64>> }
     let fdat_ = F { x: pad(x_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[128]) };
+    let rdat_ = R { x: fa(&x_init, &[127]) };
     let ff = |d: &mut F| -> i32 {
         let mut alpha_o = alpha;
         let mut tau_o = tau;
@@ -58074,13 +57614,13 @@ fn case_zlarrv(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(128);
     let isuppz_init = vec![0i32; 256];
     let work_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { d: Vec<f64>, l: Vec<f64>, isplit: Vec<i32>, w: Vec<f64>, werr: Vec<f64>, wgap: Vec<f64>, iblock: Vec<i32>, indexw: Vec<i32>, gers: Vec<f64>, z: Vec<Complex<f64>>, isuppz: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, l: Fa<f64>, isplit: Fa<i32>, w: Fa<f64>, werr: Fa<f64>, wgap: Fa<f64>, iblock: Fa<i32>, indexw: Fa<i32>, gers: Fa<f64>, z: Fa<Complex<f64>>, isuppz: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), l: pad(l_init.clone()), isplit: padi(isplit_init.clone()), w: pad(w_init.clone()), werr: pad(werr_init.clone()), wgap: pad(wgap_init.clone()), iblock: padi(iblock_init.clone()), indexw: padi(indexw_init.clone()), gers: pad(gers_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { d: fa(&d_init, &[128]), l: fa(&l_init, &[128]), isplit: fa(&isplit_init, &[128]), w: fa(&w_init, &[128]), werr: fa(&werr_init, &[128]), wgap: fa(&wgap_init, &[128]), iblock: fa(&iblock_init, &[128]), indexw: fa(&indexw_init, &[128]), gers: fa(&gers_init, &[256]), z: fa(&z_init, &[128, 128]), isuppz: fa(&isuppz_init, &[256]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zlarrv_(&n, &vl, &vu, d.d.as_mut_ptr(), d.l.as_mut_ptr(), &pivmin, d.isplit.as_mut_ptr(), &m, &dol, &dou, &minrgp, &rtol1, &rtol2, d.w.as_mut_ptr(), d.werr.as_mut_ptr(), d.wgap.as_mut_ptr(), d.iblock.as_mut_ptr(), d.indexw.as_mut_ptr(), d.gers.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.isuppz.as_mut_ptr(), d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), &mut info_o) };
@@ -58185,8 +57725,8 @@ fn case_zlarzb(rn_: &mut Runner) {
     let n_: usize = 128;
     let side: c_char = b'L' as c_char;
     let trans: c_char = b'N' as c_char;
-    let direct: c_char = b'F' as c_char;
-    let storev: c_char = b'C' as c_char;
+    let direct: c_char = b'B' as c_char;
+    let storev: c_char = b'R' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
     let k: i32 = 128;
@@ -58219,8 +57759,8 @@ fn case_zlarzb(rn_: &mut Runner) {
 
 fn case_zlarzt(rn_: &mut Runner) {
     let n_: usize = 128;
-    let direct: c_char = b'F' as c_char;
-    let storev: c_char = b'C' as c_char;
+    let direct: c_char = b'B' as c_char;
+    let storev: c_char = b'R' as c_char;
     let n: i32 = 128;
     let k: i32 = 128;
     let ldv: i32 = 128;
@@ -58303,20 +57843,20 @@ fn case_zlaset(rn_: &mut Runner) {
 fn case_zlasr(rn_: &mut Runner) {
     let n_: usize = 128;
     let side: c_char = b'L' as c_char;
-    let pivot: c_char = b'N' as c_char;
+    let pivot: c_char = b'V' as c_char;
     let direct: c_char = b'F' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let c_init = random_vec::<f64>(128);
-    let s_init = random_vec::<f64>(128);
+    let c_init = random_vec::<f64>(127);
+    let s_init = random_vec::<f64>(127);
     let a_init = dominant::<Complex<f64>>(128);
     #[derive(Clone)]
     struct F { c: Vec<f64>, s: Vec<f64>, a: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { c: Fa<f64>, s: Fa<f64>, a: Fa<Complex<f64>> }
     let fdat_ = F { c: pad(c_init.clone()), s: pad(s_init.clone()), a: pad(a_init.clone()) };
-    let rdat_ = R { c: fa(&c_init, &[128]), s: fa(&s_init, &[128]), a: fa(&a_init, &[128, 128]) };
+    let rdat_ = R { c: fa(&c_init, &[127]), s: fa(&s_init, &[127]), a: fa(&a_init, &[128, 128]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::zlasr_(&side, &pivot, &direct, &m, &n, d.c.as_mut_ptr(), d.s.as_mut_ptr(), d.a.as_mut_ptr(), &lda, 1, 1, 1) };
         0
@@ -58425,7 +57965,7 @@ fn case_zlasyf(rn_: &mut Runner) {
 fn case_zlasyf_aa(rn_: &mut Runner) {
     let n_: usize = 128;
     let uplo: c_char = b'L' as c_char;
-    let j1: i32 = 128;
+    let j1: i32 = 1;
     let m: i32 = 128;
     let nb: i32 = 32;
     let lda: i32 = 128;
@@ -58557,20 +58097,20 @@ fn case_zlatbs(rn_: &mut Runner) {
 fn case_zlatdf(rn_: &mut Runner) {
     let n_: usize = 128;
     let ijob: i32 = 1;
-    let n: i32 = 128;
-    let ldz: i32 = 128;
+    let n: i32 = 8;
+    let ldz: i32 = 8;
     let rdsum: f64 = 0.5;
     let rdscal: f64 = 0.5;
-    let z_init = dominant::<Complex<f64>>(128);
-    let rhs_init = random_vec::<Complex<f64>>(128);
-    let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
-    let jpiv_init = (1..=128 as i32).collect::<Vec<i32>>();
+    let z_init = dominant::<Complex<f64>>(8);
+    let rhs_init = random_vec::<Complex<f64>>(8);
+    let ipiv_init = (1..=8 as i32).collect::<Vec<i32>>();
+    let jpiv_init = (1..=8 as i32).collect::<Vec<i32>>();
     #[derive(Clone)]
     struct F { z: Vec<Complex<f64>>, rhs: Vec<Complex<f64>>, ipiv: Vec<i32>, jpiv: Vec<i32> }
     #[derive(Clone)]
     struct R { z: Fa<Complex<f64>>, rhs: Fa<Complex<f64>>, ipiv: Fa<i32>, jpiv: Fa<i32> }
     let fdat_ = F { z: pad(z_init.clone()), rhs: pad(rhs_init.clone()), ipiv: padi(ipiv_init.clone()), jpiv: padi(jpiv_init.clone()) };
-    let rdat_ = R { z: fa(&z_init, &[128, 128]), rhs: fa(&rhs_init, &[128]), ipiv: fa(&ipiv_init, &[128]), jpiv: fa(&jpiv_init, &[128]) };
+    let rdat_ = R { z: fa(&z_init, &[8, 8]), rhs: fa(&rhs_init, &[8]), ipiv: fa(&ipiv_init, &[8]), jpiv: fa(&jpiv_init, &[8]) };
     let ff = |d: &mut F| -> i32 {
         let mut rdsum_o = rdsum;
         let mut rdscal_o = rdscal;
@@ -60226,7 +59766,7 @@ fn case_zspmv(rn_: &mut Runner) {
     let incx: i32 = 1;
     let beta: Complex<f64> = Complex::new(0.75, 0.25);
     let incy: i32 = 1;
-    let ap_init = packed_dominant::<Complex<f64>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f64>>(500500, 1000);
     let x_init = random_vec::<Complex<f64>>(1000);
     let y_init = random_vec::<Complex<f64>>(1000);
     #[derive(Clone)]
@@ -60234,7 +59774,7 @@ fn case_zspmv(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f64>>, x: Fa<Complex<f64>>, y: Fa<Complex<f64>> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()), y: pad(y_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::zspmv_(&uplo, &n, &alpha, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, &beta, d.y.as_mut_ptr(), &incy, 1) };
         0
@@ -60254,13 +59794,13 @@ fn case_zspr(rn_: &mut Runner) {
     let alpha: Complex<f64> = Complex::new(0.75, 0.25);
     let incx: i32 = 1;
     let x_init = random_vec::<Complex<f64>>(1000);
-    let ap_init = packed_dominant::<Complex<f64>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f64>>(500500, 1000);
     #[derive(Clone)]
     struct F { x: Vec<Complex<f64>>, ap: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { x: Fa<Complex<f64>>, ap: Fa<Complex<f64>> }
     let fdat_ = F { x: pad(x_init.clone()), ap: pad(ap_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[1000]) };
+    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[500500]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::zspr_(&uplo, &n, &alpha, d.x.as_mut_ptr(), &incx, d.ap.as_mut_ptr(), 1) };
         0
@@ -60467,20 +60007,20 @@ fn case_zstedc(rn_: &mut Runner) {
     let ldz: i32 = 64;
     let lwork: i32 = 36864;
     let lrwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(64, 64);
     let e_init = small_vec::<f64>(63);
     let z_init = dominant::<Complex<f64>>(64);
     let work_init = zeros::<Complex<f64>>(36864);
     let rwork_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, z: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, z: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), rwork: fa(&rwork_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zstedc_(&compz, &n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &liwork, &mut info_o, 1) };
@@ -60502,19 +60042,19 @@ fn case_zstein(rn_: &mut Runner) {
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(64, 64);
     let e_init = small_vec::<f64>(63);
-    let w_init = random_vec::<f64>(64);
-    let iblock_init = vec![0i32; 64];
-    let isplit_init = vec![0i32; 64];
+    let w_init = ascending_halves::<f64>(64, 64);
+    let iblock_init = vec![1i32; 64];
+    let isplit_init = split_one(64, 64);
     let z_init = dominant::<Complex<f64>>(64);
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     let ifail_init = vec![0i32; 64];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, w: Vec<f64>, iblock: Vec<i32>, isplit: Vec<i32>, z: Vec<Complex<f64>>, work: Vec<f64>, iwork: Vec<i32>, ifail: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, w: Fa<f64>, iblock: Fa<i32>, isplit: Fa<i32>, z: Fa<Complex<f64>>, work: Fa<f64>, iwork: Fa<i32>, ifail: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), iblock: padi(iblock_init.clone()), isplit: padi(isplit_init.clone()), z: pad(z_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()), ifail: padi(ifail_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), iblock: fa(&iblock_init, &[64]), isplit: fa(&isplit_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]), ifail: fa(&ifail_init, &[64]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[63]), w: fa(&w_init, &[64]), iblock: fa(&iblock_init, &[64]), isplit: fa(&isplit_init, &[64]), z: fa(&z_init, &[64, 64]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]), ifail: fa(&ifail_init, &[64]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zstein_(&n, d.d.as_mut_ptr(), d.e.as_mut_ptr(), &m, d.w.as_mut_ptr(), d.iblock.as_mut_ptr(), d.isplit.as_mut_ptr(), d.z.as_mut_ptr(), &ldz, d.work.as_mut_ptr(), d.iwork.as_mut_ptr(), d.ifail.as_mut_ptr(), &mut info_o) };
@@ -60542,7 +60082,7 @@ fn case_zstemr(rn_: &mut Runner) {
     let nzc: i32 = 64;
     let tryrac: i32 = 0;
     let lwork: i32 = 36864;
-    let liwork: i32 = 1480;
+    let liwork: i32 = 2760;
     let info: i32 = 0;
     let d_init = diag_vec::<f64>(64, 64);
     let e_init = small_vec::<f64>(64);
@@ -60550,13 +60090,13 @@ fn case_zstemr(rn_: &mut Runner) {
     let z_init = dominant::<Complex<f64>>(64);
     let isuppz_init = vec![0i32; 128];
     let work_init = zeros::<f64>(36864);
-    let iwork_init = vec![0i32; 1480];
+    let iwork_init = vec![0i32; 2760];
     #[derive(Clone)]
     struct F { d: Vec<f64>, e: Vec<f64>, w: Vec<f64>, z: Vec<Complex<f64>>, isuppz: Vec<i32>, work: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { d: Fa<f64>, e: Fa<f64>, w: Fa<f64>, z: Fa<Complex<f64>>, isuppz: Fa<i32>, work: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { d: pad(d_init.clone()), e: pad(e_init.clone()), w: pad(w_init.clone()), z: pad(z_init.clone()), isuppz: padi(isuppz_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[1480]) };
+    let rdat_ = R { d: fa(&d_init, &[64]), e: fa(&e_init, &[64]), w: fa(&w_init, &[64]), z: fa(&z_init, &[64, 64]), isuppz: fa(&isuppz_init, &[128]), work: fa(&work_init, &[36864]), iwork: fa(&iwork_init, &[2760]) };
     let ff = |d: &mut F| -> i32 {
         let mut m_o = m;
         let mut tryrac_o = tryrac;
@@ -60908,12 +60448,12 @@ fn case_zsysv_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let tb_init = random_vec::<Complex<f64>>(128);
+    let tb_init = random_vec::<Complex<f64>>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let b_init = random_vec::<Complex<f64>>(1024);
@@ -60923,7 +60463,7 @@ fn case_zsysv_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, tb: Fa<Complex<f64>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zsysv_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -61267,11 +60807,11 @@ fn case_zsytrf_aa_2stage(rn_: &mut Runner) {
     let uplo: c_char = b'L' as c_char;
     let n: i32 = 128;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let tb_init = random_vec::<Complex<f64>>(128);
+    let tb_init = random_vec::<Complex<f64>>(24704);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
     let ipiv2_init = vec![0i32; 128];
     let work_init = zeros::<Complex<f64>>(139264);
@@ -61280,7 +60820,7 @@ fn case_zsytrf_aa_2stage(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, tb: Fa<Complex<f64>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zsytrf_aa_2stage_(&uplo, &n, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1) };
@@ -61657,20 +61197,20 @@ fn case_zsytrs_aa_2stage(rn_: &mut Runner) {
     let n: i32 = 128;
     let nrhs: i32 = 8;
     let lda: i32 = 128;
-    let ltb: i32 = 128;
+    let ltb: i32 = 24704;
     let ldb: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let tb_init = random_vec::<Complex<f64>>(128);
+    let tb_init = qr_header::<Complex<f64>>(24704, 64, 0);
     let ipiv_init = (1..=128 as i32).collect::<Vec<i32>>();
-    let ipiv2_init = vec![0i32; 128];
+    let ipiv2_init = (1..=128 as i32).collect::<Vec<i32>>();
     let b_init = random_vec::<Complex<f64>>(1024);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, tb: Vec<Complex<f64>>, ipiv: Vec<i32>, ipiv2: Vec<i32>, b: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, tb: Fa<Complex<f64>>, ipiv: Fa<i32>, ipiv2: Fa<i32>, b: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), tb: pad(tb_init.clone()), ipiv: padi(ipiv_init.clone()), ipiv2: padi(ipiv2_init.clone()), b: pad(b_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[128]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tb: fa(&tb_init, &[24704]), ipiv: fa(&ipiv_init, &[128]), ipiv2: fa(&ipiv2_init, &[128]), b: fa(&b_init, &[128, 8]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zsytrs_aa_2stage_(&uplo, &n, &nrhs, d.a.as_mut_ptr(), &lda, d.tb.as_mut_ptr(), &ltb, d.ipiv.as_mut_ptr(), d.ipiv2.as_mut_ptr(), d.b.as_mut_ptr(), &ldb, &mut info_o, 1) };
@@ -61939,7 +61479,7 @@ fn case_ztgex2(rn_: &mut Runner) {
     let ldb: i32 = 128;
     let ldq: i32 = 128;
     let ldz: i32 = 128;
-    let j1: i32 = 128;
+    let j1: i32 = 1;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
     let b_init = dominant::<Complex<f64>>(128);
@@ -62071,13 +61611,13 @@ fn case_ztgsyl(rn_: &mut Runner) {
     let e_init = random_vec::<Complex<f64>>(16384);
     let f_init = random_vec::<Complex<f64>>(16384);
     let work_init = zeros::<Complex<f64>>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, b: Vec<Complex<f64>>, c: Vec<Complex<f64>>, d: Vec<Complex<f64>>, e: Vec<Complex<f64>>, f: Vec<Complex<f64>>, work: Vec<Complex<f64>>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, b: Fa<Complex<f64>>, c: Fa<Complex<f64>>, d: Fa<Complex<f64>>, e: Fa<Complex<f64>>, f: Fa<Complex<f64>>, work: Fa<Complex<f64>>, iwork: Fa<i32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), c: pad(c_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), f: pad(f_init.clone()), work: pad(work_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), c: fa(&c_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), f: fa(&f_init, &[128, 128]), work: fa(&work_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut scale_o = scale;
         let mut dif_o = dif;
@@ -62517,7 +62057,7 @@ fn case_ztrcon(rn_: &mut Runner) {
 
 fn case_ztrexc(rn_: &mut Runner) {
     let n_: usize = 128;
-    let compq: c_char = b'I' as c_char;
+    let compq: c_char = b'V' as c_char;
     let n: i32 = 128;
     let ldt: i32 = 128;
     let ldq: i32 = 128;
@@ -62829,31 +62369,31 @@ fn case_zunbdb(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let signs: c_char = b'O' as c_char;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldx11: i32 = 128;
     let ldx12: i32 = 128;
     let ldx21: i32 = 128;
     let ldx22: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<Complex<f64>>(16384);
-    let x12_init = random_vec::<Complex<f64>>(0);
-    let x21_init = random_vec::<Complex<f64>>(16384);
-    let x22_init = random_vec::<Complex<f64>>(0);
-    let theta_init = random_vec::<f64>(128);
-    let phi_init = random_vec::<f64>(127);
-    let taup1_init = random_vec::<Complex<f64>>(128);
-    let taup2_init = random_vec::<Complex<f64>>(0);
-    let tauq1_init = random_vec::<Complex<f64>>(128);
-    let tauq2_init = random_vec::<Complex<f64>>(0);
+    let x11_init = random_vec::<Complex<f64>>(4096);
+    let x12_init = random_vec::<Complex<f64>>(12288);
+    let x21_init = random_vec::<Complex<f64>>(4096);
+    let x22_init = random_vec::<Complex<f64>>(12288);
+    let theta_init = random_vec::<f64>(32);
+    let phi_init = random_vec::<f64>(31);
+    let taup1_init = random_vec::<Complex<f64>>(64);
+    let taup2_init = random_vec::<Complex<f64>>(64);
+    let tauq1_init = random_vec::<Complex<f64>>(32);
+    let tauq2_init = random_vec::<Complex<f64>>(96);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<Complex<f64>>, x12: Vec<Complex<f64>>, x21: Vec<Complex<f64>>, x22: Vec<Complex<f64>>, theta: Vec<f64>, phi: Vec<f64>, taup1: Vec<Complex<f64>>, taup2: Vec<Complex<f64>>, tauq1: Vec<Complex<f64>>, tauq2: Vec<Complex<f64>>, work: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { x11: Fa<Complex<f64>>, x12: Fa<Complex<f64>>, x21: Fa<Complex<f64>>, x22: Fa<Complex<f64>>, theta: Fa<f64>, phi: Fa<f64>, taup1: Fa<Complex<f64>>, taup2: Fa<Complex<f64>>, tauq1: Fa<Complex<f64>>, tauq2: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { x11: pad(x11_init.clone()), x12: pad(x12_init.clone()), x21: pad(x21_init.clone()), x22: pad(x22_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), tauq2: pad(tauq2_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[128]), taup2: fa(&taup2_init, &[0]), tauq1: fa(&tauq1_init, &[128]), tauq2: fa(&tauq2_init, &[0]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 32]), x12: fa(&x12_init, &[128, 96]), x21: fa(&x21_init, &[128, 32]), x22: fa(&x22_init, &[128, 96]), theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), taup1: fa(&taup1_init, &[64]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[32]), tauq2: fa(&tauq2_init, &[96]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zunbdb_(&trans, &signs, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x12.as_mut_ptr(), &ldx12, d.x21.as_mut_ptr(), &ldx21, d.x22.as_mut_ptr(), &ldx22, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.tauq2.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -62870,26 +62410,26 @@ fn case_zunbdb(rn_: &mut Runner) {
 fn case_zunbdb1(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 32;
     let ldx11: i32 = 128;
     let ldx21: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<Complex<f64>>(16384);
-    let x21_init = random_vec::<Complex<f64>>(16384);
-    let theta_init = random_vec::<f64>(128);
-    let phi_init = random_vec::<f64>(127);
-    let taup1_init = random_vec::<Complex<f64>>(128);
-    let taup2_init = random_vec::<Complex<f64>>(0);
-    let tauq1_init = random_vec::<Complex<f64>>(128);
+    let x11_init = random_vec::<Complex<f64>>(4096);
+    let x21_init = random_vec::<Complex<f64>>(4096);
+    let theta_init = random_vec::<f64>(32);
+    let phi_init = random_vec::<f64>(31);
+    let taup1_init = random_vec::<Complex<f64>>(64);
+    let taup2_init = random_vec::<Complex<f64>>(64);
+    let tauq1_init = random_vec::<Complex<f64>>(32);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<Complex<f64>>, x21: Vec<Complex<f64>>, theta: Vec<f64>, phi: Vec<f64>, taup1: Vec<Complex<f64>>, taup2: Vec<Complex<f64>>, tauq1: Vec<Complex<f64>>, work: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { x11: Fa<Complex<f64>>, x21: Fa<Complex<f64>>, theta: Fa<f64>, phi: Fa<f64>, taup1: Fa<Complex<f64>>, taup2: Fa<Complex<f64>>, tauq1: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[128]), taup2: fa(&taup2_init, &[0]), tauq1: fa(&tauq1_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 32]), x21: fa(&x21_init, &[128, 32]), theta: fa(&theta_init, &[32]), phi: fa(&phi_init, &[31]), taup1: fa(&taup1_init, &[64]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[32]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zunbdb1_(&m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -62906,26 +62446,26 @@ fn case_zunbdb1(rn_: &mut Runner) {
 fn case_zunbdb2(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
-    let p: i32 = 128;
-    let q: i32 = 128;
+    let p: i32 = 64;
+    let q: i32 = 64;
     let ldx11: i32 = 128;
     let ldx21: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
-    let x11_init = random_vec::<Complex<f64>>(16384);
-    let x21_init = random_vec::<Complex<f64>>(16384);
-    let theta_init = random_vec::<f64>(128);
-    let phi_init = random_vec::<f64>(127);
-    let taup1_init = random_vec::<Complex<f64>>(127);
-    let taup2_init = random_vec::<Complex<f64>>(128);
-    let tauq1_init = random_vec::<Complex<f64>>(128);
+    let x11_init = random_vec::<Complex<f64>>(8192);
+    let x21_init = random_vec::<Complex<f64>>(8192);
+    let theta_init = random_vec::<f64>(64);
+    let phi_init = random_vec::<f64>(63);
+    let taup1_init = random_vec::<Complex<f64>>(63);
+    let taup2_init = random_vec::<Complex<f64>>(64);
+    let tauq1_init = random_vec::<Complex<f64>>(64);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
     struct F { x11: Vec<Complex<f64>>, x21: Vec<Complex<f64>>, theta: Vec<f64>, phi: Vec<f64>, taup1: Vec<Complex<f64>>, taup2: Vec<Complex<f64>>, tauq1: Vec<Complex<f64>>, work: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { x11: Fa<Complex<f64>>, x21: Fa<Complex<f64>>, theta: Fa<f64>, phi: Fa<f64>, taup1: Fa<Complex<f64>>, taup2: Fa<Complex<f64>>, tauq1: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), phi: pad(phi_init.clone()), taup1: pad(taup1_init.clone()), taup2: pad(taup2_init.clone()), tauq1: pad(tauq1_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), phi: fa(&phi_init, &[127]), taup1: fa(&taup1_init, &[127]), taup2: fa(&taup2_init, &[128]), tauq1: fa(&tauq1_init, &[128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 64]), x21: fa(&x21_init, &[128, 64]), theta: fa(&theta_init, &[64]), phi: fa(&phi_init, &[63]), taup1: fa(&taup1_init, &[63]), taup2: fa(&taup2_init, &[64]), tauq1: fa(&tauq1_init, &[64]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zunbdb2_(&m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.phi.as_mut_ptr(), d.taup1.as_mut_ptr(), d.taup2.as_mut_ptr(), d.tauq1.as_mut_ptr(), d.work.as_mut_ptr(), &lwork, &mut info_o) };
@@ -63017,8 +62557,8 @@ fn case_zunbdb5(rn_: &mut Runner) {
     let m1: i32 = 128;
     let m2: i32 = 128;
     let n: i32 = 128;
-    let incx1: i32 = 128;
-    let incx2: i32 = 128;
+    let incx1: i32 = 1;
+    let incx2: i32 = 1;
     let ldq1: i32 = 128;
     let ldq2: i32 = 128;
     let lwork: i32 = 139264;
@@ -63052,8 +62592,8 @@ fn case_zunbdb6(rn_: &mut Runner) {
     let m1: i32 = 128;
     let m2: i32 = 128;
     let n: i32 = 128;
-    let incx1: i32 = 128;
-    let incx2: i32 = 128;
+    let incx1: i32 = 1;
+    let incx2: i32 = 1;
     let ldq1: i32 = 128;
     let ldq2: i32 = 128;
     let lwork: i32 = 139264;
@@ -63115,13 +62655,13 @@ fn case_zuncsd(rn_: &mut Runner) {
     let v2t_init = random_vec::<Complex<f64>>(0);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { x11: Vec<Complex<f64>>, x12: Vec<Complex<f64>>, x21: Vec<Complex<f64>>, x22: Vec<Complex<f64>>, theta: Vec<f64>, u1: Vec<Complex<f64>>, u2: Vec<Complex<f64>>, v1t: Vec<Complex<f64>>, v2t: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { x11: Fa<Complex<f64>>, x12: Fa<Complex<f64>>, x21: Fa<Complex<f64>>, x22: Fa<Complex<f64>>, theta: Fa<f64>, u1: Fa<Complex<f64>>, u2: Fa<Complex<f64>>, v1t: Fa<Complex<f64>>, v2t: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x12: pad(x12_init.clone()), x21: pad(x21_init.clone()), x22: pad(x22_init.clone()), theta: pad(theta_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), v2t: pad(v2t_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x12: fa(&x12_init, &[128, 0]), x21: fa(&x21_init, &[128, 128]), x22: fa(&x22_init, &[128, 0]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128, 128]), u2: fa(&u2_init, &[128, 0]), v1t: fa(&v1t_init, &[128, 128]), v2t: fa(&v2t_init, &[128, 0]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zuncsd_(&jobu1, &jobu2, &jobv1t, &jobv2t, &trans, &signs, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x12.as_mut_ptr(), &ldx12, d.x21.as_mut_ptr(), &ldx21, d.x22.as_mut_ptr(), &ldx22, d.theta.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.v2t.as_mut_ptr(), &ldv2t, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1, 1, 1, 1) };
@@ -63159,13 +62699,13 @@ fn case_zuncsd2by1(rn_: &mut Runner) {
     let v1t_init = random_vec::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     let rwork_init = zeros::<f64>(139264);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { x11: Vec<Complex<f64>>, x21: Vec<Complex<f64>>, theta: Vec<f64>, u1: Vec<Complex<f64>>, u2: Vec<Complex<f64>>, v1t: Vec<Complex<f64>>, work: Vec<Complex<f64>>, rwork: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { x11: Fa<Complex<f64>>, x21: Fa<Complex<f64>>, theta: Fa<f64>, u1: Fa<Complex<f64>>, u2: Fa<Complex<f64>>, v1t: Fa<Complex<f64>>, work: Fa<Complex<f64>>, rwork: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { x11: pad(x11_init.clone()), x21: pad(x21_init.clone()), theta: pad(theta_init.clone()), u1: pad(u1_init.clone()), u2: pad(u2_init.clone()), v1t: pad(v1t_init.clone()), work: pad(work_init.clone()), rwork: pad(rwork_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128]), u2: fa(&u2_init, &[0]), v1t: fa(&v1t_init, &[128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { x11: fa(&x11_init, &[128, 128]), x21: fa(&x21_init, &[128, 128]), theta: fa(&theta_init, &[128]), u1: fa(&u1_init, &[128]), u2: fa(&u2_init, &[0]), v1t: fa(&v1t_init, &[128]), work: fa(&work_init, &[139264]), rwork: fa(&rwork_init, &[139264]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zuncsd2by1_(&jobu1, &jobu2, &jobv1t, &m, &p, &q, d.x11.as_mut_ptr(), &ldx11, d.x21.as_mut_ptr(), &ldx21, d.theta.as_mut_ptr(), d.u1.as_mut_ptr(), &ldu1, d.u2.as_mut_ptr(), &ldu2, d.v1t.as_mut_ptr(), &ldv1t, d.work.as_mut_ptr(), &lwork, d.rwork.as_mut_ptr(), &lrwork, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -63509,7 +63049,7 @@ fn case_zungtsqr(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb: i32 = 128;
+    let mb: i32 = 256;
     let nb: i32 = 32;
     let lda: i32 = 128;
     let ldt: i32 = 128;
@@ -63541,7 +63081,7 @@ fn case_zungtsqr_row(rn_: &mut Runner) {
     let n_: usize = 128;
     let m: i32 = 128;
     let n: i32 = 128;
-    let mb: i32 = 128;
+    let mb: i32 = 256;
     let nb: i32 = 32;
     let lda: i32 = 128;
     let ldt: i32 = 128;
@@ -63747,7 +63287,7 @@ fn case_zunmhr(rn_: &mut Runner) {
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let tau_init = small_vec::<Complex<f64>>(128);
+    let tau_init = small_vec::<Complex<f64>>(127);
     let c_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
@@ -63755,7 +63295,7 @@ fn case_zunmhr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, tau: Fa<Complex<f64>>, c: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zunmhr_(&side, &trans, &m, &n, &ilo, &ihi, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -63943,13 +63483,13 @@ fn case_zunmr3(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
-    let k: i32 = 128;
-    let l: i32 = 128;
+    let k: i32 = 64;
+    let l: i32 = 64;
     let lda: i32 = 128;
     let ldc: i32 = 128;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let tau_init = small_vec::<Complex<f64>>(128);
+    let tau_init = small_vec::<Complex<f64>>(64);
     let c_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
@@ -63957,7 +63497,7 @@ fn case_zunmr3(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, tau: Fa<Complex<f64>>, c: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[64]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zunmr3_(&side, &trans, &m, &n, &k, &l, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &mut info_o, 1, 1) };
@@ -64011,14 +63551,14 @@ fn case_zunmrz(rn_: &mut Runner) {
     let trans: c_char = b'N' as c_char;
     let m: i32 = 128;
     let n: i32 = 128;
-    let k: i32 = 128;
-    let l: i32 = 128;
+    let k: i32 = 64;
+    let l: i32 = 64;
     let lda: i32 = 128;
     let ldc: i32 = 128;
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let tau_init = small_vec::<Complex<f64>>(128);
+    let tau_init = small_vec::<Complex<f64>>(64);
     let c_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
@@ -64026,7 +63566,7 @@ fn case_zunmrz(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, tau: Fa<Complex<f64>>, c: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[64]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zunmrz_(&side, &trans, &m, &n, &k, &l, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1) };
@@ -64052,7 +63592,7 @@ fn case_zunmtr(rn_: &mut Runner) {
     let lwork: i32 = 139264;
     let info: i32 = 0;
     let a_init = dominant::<Complex<f64>>(128);
-    let tau_init = small_vec::<Complex<f64>>(128);
+    let tau_init = small_vec::<Complex<f64>>(127);
     let c_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
     #[derive(Clone)]
@@ -64060,7 +63600,7 @@ fn case_zunmtr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, tau: Fa<Complex<f64>>, c: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[128]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[128, 128]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zunmtr_(&side, &uplo, &trans, &m, &n, d.a.as_mut_ptr(), &lda, d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &lwork, &mut info_o, 1, 1, 1) };
@@ -64112,7 +63652,7 @@ fn case_zupmtr(rn_: &mut Runner) {
     let n: i32 = 128;
     let ldc: i32 = 128;
     let info: i32 = 0;
-    let ap_init = packed_dominant::<Complex<f64>>(128, 128);
+    let ap_init = packed_dominant::<Complex<f64>>(8256, 128);
     let tau_init = small_vec::<Complex<f64>>(127);
     let c_init = dominant::<Complex<f64>>(128);
     let work_init = zeros::<Complex<f64>>(139264);
@@ -64121,7 +63661,7 @@ fn case_zupmtr(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f64>>, tau: Fa<Complex<f64>>, c: Fa<Complex<f64>>, work: Fa<Complex<f64>> }
     let fdat_ = F { ap: pad(ap_init.clone()), tau: pad(tau_init.clone()), c: pad(c_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[128]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { ap: fa(&ap_init, &[8256]), tau: fa(&tau_init, &[127]), c: fa(&c_init, &[128, 128]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zupmtr_(&side, &uplo, &trans, &m, &n, d.ap.as_mut_ptr(), d.tau.as_mut_ptr(), d.c.as_mut_ptr(), &ldc, d.work.as_mut_ptr(), &mut info_o, 1, 1, 1) };
@@ -64677,7 +64217,7 @@ fn case_chpmv(rn_: &mut Runner) {
     let incx: i32 = 1;
     let beta: Complex<f32> = Complex::new(0.75, 0.25);
     let incy: i32 = 1;
-    let ap_init = packed_dominant::<Complex<f32>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f32>>(500500, 1000);
     let x_init = random_vec::<Complex<f32>>(1000);
     let y_init = random_vec::<Complex<f32>>(1000);
     #[derive(Clone)]
@@ -64685,7 +64225,7 @@ fn case_chpmv(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f32>>, x: Fa<Complex<f32>>, y: Fa<Complex<f32>> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()), y: pad(y_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::chpmv_(&uplo, &n, &alpha, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, &beta, d.y.as_mut_ptr(), &incy, 1) };
         0
@@ -64705,13 +64245,13 @@ fn case_chpr(rn_: &mut Runner) {
     let alpha: f32 = 1.25;
     let incx: i32 = 1;
     let x_init = random_vec::<Complex<f32>>(1000);
-    let ap_init = packed_dominant::<Complex<f32>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f32>>(500500, 1000);
     #[derive(Clone)]
     struct F { x: Vec<Complex<f32>>, ap: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { x: Fa<Complex<f32>>, ap: Fa<Complex<f32>> }
     let fdat_ = F { x: pad(x_init.clone()), ap: pad(ap_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[1000]) };
+    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[500500]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::chpr_(&uplo, &n, &alpha, d.x.as_mut_ptr(), &incx, d.ap.as_mut_ptr(), 1) };
         0
@@ -64733,13 +64273,13 @@ fn case_chpr2(rn_: &mut Runner) {
     let incy: i32 = 1;
     let x_init = random_vec::<Complex<f32>>(1000);
     let y_init = random_vec::<Complex<f32>>(1000);
-    let ap_init = packed_dominant::<Complex<f32>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f32>>(500500, 1000);
     #[derive(Clone)]
     struct F { x: Vec<Complex<f32>>, y: Vec<Complex<f32>>, ap: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { x: Fa<Complex<f32>>, y: Fa<Complex<f32>>, ap: Fa<Complex<f32>> }
     let fdat_ = F { x: pad(x_init.clone()), y: pad(y_init.clone()), ap: pad(ap_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]), ap: fa(&ap_init, &[1000]) };
+    let rdat_ = R { x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]), ap: fa(&ap_init, &[500500]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::chpr2_(&uplo, &n, &alpha, d.x.as_mut_ptr(), &incx, d.y.as_mut_ptr(), &incy, d.ap.as_mut_ptr(), 1) };
         0
@@ -65015,14 +64555,14 @@ fn case_ctpmv(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 1000;
     let incx: i32 = 1;
-    let ap_init = packed_dominant::<Complex<f32>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f32>>(500500, 1000);
     let x_init = random_vec::<Complex<f32>>(1000);
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f32>>, x: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f32>>, x: Fa<Complex<f32>> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::ctpmv_(&uplo, &trans, &diag, &n, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, 1, 1, 1) };
         0
@@ -65042,14 +64582,14 @@ fn case_ctpsv(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 1000;
     let incx: i32 = 1;
-    let ap_init = packed_dominant::<Complex<f32>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f32>>(500500, 1000);
     let x_init = random_vec::<Complex<f32>>(1000);
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f32>>, x: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f32>>, x: Fa<Complex<f32>> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::ctpsv_(&uplo, &trans, &diag, &n, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, 1, 1, 1) };
         0
@@ -65710,7 +65250,7 @@ fn case_dspmv(rn_: &mut Runner) {
     let incx: i32 = 1;
     let beta: f64 = 0.5;
     let incy: i32 = 1;
-    let ap_init = packed_dominant::<f64>(1000, 1000);
+    let ap_init = packed_dominant::<f64>(500500, 1000);
     let x_init = random_vec::<f64>(1000);
     let y_init = random_vec::<f64>(1000);
     #[derive(Clone)]
@@ -65718,7 +65258,7 @@ fn case_dspmv(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { ap: Fa<f64>, x: Fa<f64>, y: Fa<f64> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()), y: pad(y_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::dspmv_(&uplo, &n, &alpha, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, &beta, d.y.as_mut_ptr(), &incy, 1) };
         0
@@ -65738,13 +65278,13 @@ fn case_dspr(rn_: &mut Runner) {
     let alpha: f64 = 1.25;
     let incx: i32 = 1;
     let x_init = random_vec::<f64>(1000);
-    let ap_init = packed_dominant::<f64>(1000, 1000);
+    let ap_init = packed_dominant::<f64>(500500, 1000);
     #[derive(Clone)]
     struct F { x: Vec<f64>, ap: Vec<f64> }
     #[derive(Clone)]
     struct R { x: Fa<f64>, ap: Fa<f64> }
     let fdat_ = F { x: pad(x_init.clone()), ap: pad(ap_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[1000]) };
+    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[500500]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::dspr_(&uplo, &n, &alpha, d.x.as_mut_ptr(), &incx, d.ap.as_mut_ptr(), 1) };
         0
@@ -65766,13 +65306,13 @@ fn case_dspr2(rn_: &mut Runner) {
     let incy: i32 = 1;
     let x_init = random_vec::<f64>(1000);
     let y_init = random_vec::<f64>(1000);
-    let ap_init = packed_dominant::<f64>(1000, 1000);
+    let ap_init = packed_dominant::<f64>(500500, 1000);
     #[derive(Clone)]
     struct F { x: Vec<f64>, y: Vec<f64>, ap: Vec<f64> }
     #[derive(Clone)]
     struct R { x: Fa<f64>, y: Fa<f64>, ap: Fa<f64> }
     let fdat_ = F { x: pad(x_init.clone()), y: pad(y_init.clone()), ap: pad(ap_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]), ap: fa(&ap_init, &[1000]) };
+    let rdat_ = R { x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]), ap: fa(&ap_init, &[500500]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::dspr2_(&uplo, &n, &alpha, d.x.as_mut_ptr(), &incx, d.y.as_mut_ptr(), &incy, d.ap.as_mut_ptr(), 1) };
         0
@@ -66056,14 +65596,14 @@ fn case_dtpmv(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 1000;
     let incx: i32 = 1;
-    let ap_init = packed_dominant::<f64>(1000, 1000);
+    let ap_init = packed_dominant::<f64>(500500, 1000);
     let x_init = random_vec::<f64>(1000);
     #[derive(Clone)]
     struct F { ap: Vec<f64>, x: Vec<f64> }
     #[derive(Clone)]
     struct R { ap: Fa<f64>, x: Fa<f64> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::dtpmv_(&uplo, &trans, &diag, &n, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, 1, 1, 1) };
         0
@@ -66083,14 +65623,14 @@ fn case_dtpsv(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 1000;
     let incx: i32 = 1;
-    let ap_init = packed_dominant::<f64>(1000, 1000);
+    let ap_init = packed_dominant::<f64>(500500, 1000);
     let x_init = random_vec::<f64>(1000);
     #[derive(Clone)]
     struct F { ap: Vec<f64>, x: Vec<f64> }
     #[derive(Clone)]
     struct R { ap: Fa<f64>, x: Fa<f64> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::dtpsv_(&uplo, &trans, &diag, &n, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, 1, 1, 1) };
         0
@@ -66853,7 +66393,7 @@ fn case_sspmv(rn_: &mut Runner) {
     let incx: i32 = 1;
     let beta: f32 = 0.5;
     let incy: i32 = 1;
-    let ap_init = packed_dominant::<f32>(1000, 1000);
+    let ap_init = packed_dominant::<f32>(500500, 1000);
     let x_init = random_vec::<f32>(1000);
     let y_init = random_vec::<f32>(1000);
     #[derive(Clone)]
@@ -66861,7 +66401,7 @@ fn case_sspmv(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { ap: Fa<f32>, x: Fa<f32>, y: Fa<f32> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()), y: pad(y_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::sspmv_(&uplo, &n, &alpha, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, &beta, d.y.as_mut_ptr(), &incy, 1) };
         0
@@ -66881,13 +66421,13 @@ fn case_sspr(rn_: &mut Runner) {
     let alpha: f32 = 1.25;
     let incx: i32 = 1;
     let x_init = random_vec::<f32>(1000);
-    let ap_init = packed_dominant::<f32>(1000, 1000);
+    let ap_init = packed_dominant::<f32>(500500, 1000);
     #[derive(Clone)]
     struct F { x: Vec<f32>, ap: Vec<f32> }
     #[derive(Clone)]
     struct R { x: Fa<f32>, ap: Fa<f32> }
     let fdat_ = F { x: pad(x_init.clone()), ap: pad(ap_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[1000]) };
+    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[500500]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::sspr_(&uplo, &n, &alpha, d.x.as_mut_ptr(), &incx, d.ap.as_mut_ptr(), 1) };
         0
@@ -66909,13 +66449,13 @@ fn case_sspr2(rn_: &mut Runner) {
     let incy: i32 = 1;
     let x_init = random_vec::<f32>(1000);
     let y_init = random_vec::<f32>(1000);
-    let ap_init = packed_dominant::<f32>(1000, 1000);
+    let ap_init = packed_dominant::<f32>(500500, 1000);
     #[derive(Clone)]
     struct F { x: Vec<f32>, y: Vec<f32>, ap: Vec<f32> }
     #[derive(Clone)]
     struct R { x: Fa<f32>, y: Fa<f32>, ap: Fa<f32> }
     let fdat_ = F { x: pad(x_init.clone()), y: pad(y_init.clone()), ap: pad(ap_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]), ap: fa(&ap_init, &[1000]) };
+    let rdat_ = R { x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]), ap: fa(&ap_init, &[500500]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::sspr2_(&uplo, &n, &alpha, d.x.as_mut_ptr(), &incx, d.y.as_mut_ptr(), &incy, d.ap.as_mut_ptr(), 1) };
         0
@@ -67199,14 +66739,14 @@ fn case_stpmv(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 1000;
     let incx: i32 = 1;
-    let ap_init = packed_dominant::<f32>(1000, 1000);
+    let ap_init = packed_dominant::<f32>(500500, 1000);
     let x_init = random_vec::<f32>(1000);
     #[derive(Clone)]
     struct F { ap: Vec<f32>, x: Vec<f32> }
     #[derive(Clone)]
     struct R { ap: Fa<f32>, x: Fa<f32> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::stpmv_(&uplo, &trans, &diag, &n, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, 1, 1, 1) };
         0
@@ -67226,14 +66766,14 @@ fn case_stpsv(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 1000;
     let incx: i32 = 1;
-    let ap_init = packed_dominant::<f32>(1000, 1000);
+    let ap_init = packed_dominant::<f32>(500500, 1000);
     let x_init = random_vec::<f32>(1000);
     #[derive(Clone)]
     struct F { ap: Vec<f32>, x: Vec<f32> }
     #[derive(Clone)]
     struct R { ap: Fa<f32>, x: Fa<f32> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::stpsv_(&uplo, &trans, &diag, &n, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, 1, 1, 1) };
         0
@@ -67959,7 +67499,7 @@ fn case_zhpmv(rn_: &mut Runner) {
     let incx: i32 = 1;
     let beta: Complex<f64> = Complex::new(0.75, 0.25);
     let incy: i32 = 1;
-    let ap_init = packed_dominant::<Complex<f64>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f64>>(500500, 1000);
     let x_init = random_vec::<Complex<f64>>(1000);
     let y_init = random_vec::<Complex<f64>>(1000);
     #[derive(Clone)]
@@ -67967,7 +67507,7 @@ fn case_zhpmv(rn_: &mut Runner) {
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f64>>, x: Fa<Complex<f64>>, y: Fa<Complex<f64>> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()), y: pad(y_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::zhpmv_(&uplo, &n, &alpha, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, &beta, d.y.as_mut_ptr(), &incy, 1) };
         0
@@ -67987,13 +67527,13 @@ fn case_zhpr(rn_: &mut Runner) {
     let alpha: f64 = 1.25;
     let incx: i32 = 1;
     let x_init = random_vec::<Complex<f64>>(1000);
-    let ap_init = packed_dominant::<Complex<f64>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f64>>(500500, 1000);
     #[derive(Clone)]
     struct F { x: Vec<Complex<f64>>, ap: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { x: Fa<Complex<f64>>, ap: Fa<Complex<f64>> }
     let fdat_ = F { x: pad(x_init.clone()), ap: pad(ap_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[1000]) };
+    let rdat_ = R { x: fa(&x_init, &[1000]), ap: fa(&ap_init, &[500500]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::zhpr_(&uplo, &n, &alpha, d.x.as_mut_ptr(), &incx, d.ap.as_mut_ptr(), 1) };
         0
@@ -68015,13 +67555,13 @@ fn case_zhpr2(rn_: &mut Runner) {
     let incy: i32 = 1;
     let x_init = random_vec::<Complex<f64>>(1000);
     let y_init = random_vec::<Complex<f64>>(1000);
-    let ap_init = packed_dominant::<Complex<f64>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f64>>(500500, 1000);
     #[derive(Clone)]
     struct F { x: Vec<Complex<f64>>, y: Vec<Complex<f64>>, ap: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { x: Fa<Complex<f64>>, y: Fa<Complex<f64>>, ap: Fa<Complex<f64>> }
     let fdat_ = F { x: pad(x_init.clone()), y: pad(y_init.clone()), ap: pad(ap_init.clone()) };
-    let rdat_ = R { x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]), ap: fa(&ap_init, &[1000]) };
+    let rdat_ = R { x: fa(&x_init, &[1000]), y: fa(&y_init, &[1000]), ap: fa(&ap_init, &[500500]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::zhpr2_(&uplo, &n, &alpha, d.x.as_mut_ptr(), &incx, d.y.as_mut_ptr(), &incy, d.ap.as_mut_ptr(), 1) };
         0
@@ -68244,14 +67784,14 @@ fn case_ztpmv(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 1000;
     let incx: i32 = 1;
-    let ap_init = packed_dominant::<Complex<f64>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f64>>(500500, 1000);
     let x_init = random_vec::<Complex<f64>>(1000);
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f64>>, x: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f64>>, x: Fa<Complex<f64>> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::ztpmv_(&uplo, &trans, &diag, &n, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, 1, 1, 1) };
         0
@@ -68271,14 +67811,14 @@ fn case_ztpsv(rn_: &mut Runner) {
     let diag: c_char = b'N' as c_char;
     let n: i32 = 1000;
     let incx: i32 = 1;
-    let ap_init = packed_dominant::<Complex<f64>>(1000, 1000);
+    let ap_init = packed_dominant::<Complex<f64>>(500500, 1000);
     let x_init = random_vec::<Complex<f64>>(1000);
     #[derive(Clone)]
     struct F { ap: Vec<Complex<f64>>, x: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { ap: Fa<Complex<f64>>, x: Fa<Complex<f64>> }
     let fdat_ = F { ap: pad(ap_init.clone()), x: pad(x_init.clone()) };
-    let rdat_ = R { ap: fa(&ap_init, &[1000]), x: fa(&x_init, &[1000]) };
+    let rdat_ = R { ap: fa(&ap_init, &[500500]), x: fa(&x_init, &[1000]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::ztpsv_(&uplo, &trans, &diag, &n, d.ap.as_mut_ptr(), d.x.as_mut_ptr(), &incx, 1, 1, 1) };
         0
@@ -68500,21 +68040,21 @@ fn case_clagsy(rn_: &mut Runner) {
 
 fn case_clakf2(rn_: &mut Runner) {
     let n_: usize = 128;
-    let m: i32 = 128;
-    let n: i32 = 128;
-    let lda: i32 = 128;
+    let m: i32 = 8;
+    let n: i32 = 8;
+    let lda: i32 = 8;
     let ldz: i32 = 128;
-    let a_init = dominant::<Complex<f32>>(128);
-    let b_init = dominant::<Complex<f32>>(128);
-    let d_init = random_vec::<Complex<f32>>(16384);
-    let e_init = random_vec::<Complex<f32>>(16384);
-    let z_init = random_vec::<Complex<f32>>(4194304);
+    let a_init = dominant::<Complex<f32>>(8);
+    let b_init = dominant::<Complex<f32>>(8);
+    let d_init = random_vec::<Complex<f32>>(64);
+    let e_init = random_vec::<Complex<f32>>(64);
+    let z_init = dominant::<Complex<f32>>(128);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>>, b: Vec<Complex<f32>>, d: Vec<Complex<f32>>, e: Vec<Complex<f32>>, z: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>>, b: Fa<Complex<f32>>, d: Fa<Complex<f32>>, e: Fa<Complex<f32>>, z: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), z: pad(z_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), z: fa(&z_init, &[128, 32768]) };
+    let rdat_ = R { a: fa(&a_init, &[8, 8]), b: fa(&b_init, &[8, 8]), d: fa(&d_init, &[8, 8]), e: fa(&e_init, &[8, 8]), z: fa(&z_init, &[128, 128]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::clakf2_(&m, &n, d.a.as_mut_ptr(), &lda, d.b.as_mut_ptr(), d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.z.as_mut_ptr(), &ldz) };
         0
@@ -68619,13 +68159,13 @@ fn case_clarot(rn_: &mut Runner) {
     let lda: i32 = 128;
     let xleft: Complex<f32> = Complex::new(0.75, 0.25);
     let xright: Complex<f32> = Complex::new(0.75, 0.25);
-    let a_init = random_vec::<Complex<f32>>(128);
+    let a_init = random_vec::<Complex<f32>>(32768);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f32>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f32>> }
     let fdat_ = F { a: pad(a_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[32768]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::clarot_(&lrows, &lleft, &lright, &nl, &c, &s, d.a.as_mut_ptr(), &lda, &xleft, &xright) };
         0
@@ -68644,7 +68184,7 @@ fn case_clatm1(rn_: &mut Runner) {
     let n_: usize = 128;
     let mode: i32 = 3;
     let cond: f32 = 10.0;
-    let irsign: i32 = 128;
+    let irsign: i32 = 1;
     let idist: i32 = 2;
     let n: i32 = 128;
     let info: i32 = 0;
@@ -68678,20 +68218,20 @@ fn case_clatm2(rn_: &mut Runner) {
     let kl: i32 = 8;
     let ku: i32 = 8;
     let idist: i32 = 2;
-    let igrade: i32 = 128;
-    let ipvtng: i32 = 128;
+    let igrade: i32 = 0;
+    let ipvtng: i32 = 0;
     let sparse: f32 = 0.0;
     let iseed_init = vec![1, 2, 3, 5];
     let d_init = diag_vec::<Complex<f32>>(1, 128);
     let dl_init = small_vec::<Complex<f32>>(128);
     let dr_init = random_vec::<Complex<f32>>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<Complex<f32>>, dl: Vec<Complex<f32>>, dr: Vec<Complex<f32>>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<Complex<f32>>, dl: Fa<Complex<f32>>, dr: Fa<Complex<f32>>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let v = unsafe { ffi::clatm2_(&m, &n, &i, &j, &kl, &ku, &idist, d.iseed.as_mut_ptr(), d.d.as_mut_ptr(), &igrade, d.dl.as_mut_ptr(), d.dr.as_mut_ptr(), &ipvtng, d.iwork.as_mut_ptr(), &sparse) };
         black_box(v);
@@ -68723,13 +68263,13 @@ fn case_clatm3(rn_: &mut Runner) {
     let d_init = diag_vec::<Complex<f32>>(1, 128);
     let dl_init = small_vec::<Complex<f32>>(128);
     let dr_init = random_vec::<Complex<f32>>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<Complex<f32>>, dl: Vec<Complex<f32>>, dr: Vec<Complex<f32>>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<Complex<f32>>, dl: Fa<Complex<f32>>, dr: Fa<Complex<f32>>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut isub_o = isub;
         let mut jsub_o = jsub;
@@ -68836,8 +68376,8 @@ fn case_clatme(rn_: &mut Runner) {
     let sim: c_char = b'F' as c_char;
     let modes: i32 = 128;
     let conds: f32 = 0.5;
-    let kl: i32 = 8;
-    let ku: i32 = 8;
+    let kl: i32 = 127;
+    let ku: i32 = 127;
     let anorm: f32 = 1.0;
     let lda: i32 = 128;
     let info: i32 = 0;
@@ -68894,13 +68434,13 @@ fn case_clatmr(rn_: &mut Runner) {
     let dr_init = random_vec::<Complex<f32>>(128);
     let ipivot_init = vec![0i32; 128];
     let a_init = dominant::<Complex<f32>>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<Complex<f32>>, dl: Vec<Complex<f32>>, dr: Vec<Complex<f32>>, ipivot: Vec<i32>, a: Vec<Complex<f32>>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<Complex<f32>>, dl: Fa<Complex<f32>>, dr: Fa<Complex<f32>>, ipivot: Fa<i32>, a: Fa<Complex<f32>>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), ipivot: padi(ipivot_init.clone()), a: pad(a_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[128]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), ipivot: fa(&ipivot_init, &[128]), a: fa(&a_init, &[128, 128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[128]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), ipivot: fa(&ipivot_init, &[128]), a: fa(&a_init, &[128, 128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::clatmr_(&m, &n, &dist, d.iseed.as_mut_ptr(), &sym, d.d.as_mut_ptr(), &mode, &cond, &dmax, &rsign, &grade, d.dl.as_mut_ptr(), &model, &condl, d.dr.as_mut_ptr(), &moder, &condr, &pivtng, d.ipivot.as_mut_ptr(), &kl, &ku, &sparse, &anorm, &pack, d.a.as_mut_ptr(), &lda, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1, 1, 1, 1) };
@@ -69051,22 +68591,22 @@ fn case_dlagsy(rn_: &mut Runner) {
 
 fn case_dlahilb(rn_: &mut Runner) {
     let n_: usize = 128;
-    let n: i32 = 128;
+    let n: i32 = 8;
     let nrhs: i32 = 8;
-    let lda: i32 = 128;
-    let ldx: i32 = 128;
-    let ldb: i32 = 128;
+    let lda: i32 = 8;
+    let ldx: i32 = 8;
+    let ldb: i32 = 8;
     let info: i32 = 0;
-    let a_init = dominant::<f64>(128);
-    let x_init = random_vec::<f64>(1024);
-    let b_init = random_vec::<f64>(1024);
+    let a_init = dominant::<f64>(8);
+    let x_init = dominant::<f64>(8);
+    let b_init = dominant::<f64>(8);
     let work_init = zeros::<f64>(139264);
     #[derive(Clone)]
     struct F { a: Vec<f64>, x: Vec<f64>, b: Vec<f64>, work: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, x: Fa<f64>, b: Fa<f64>, work: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), x: pad(x_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), x: fa(&x_init, &[128, 8]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[8, 8]), x: fa(&x_init, &[8, 8]), b: fa(&b_init, &[8, 8]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlahilb_(&n, &nrhs, d.a.as_mut_ptr(), &lda, d.x.as_mut_ptr(), &ldx, d.b.as_mut_ptr(), &ldb, d.work.as_mut_ptr(), &mut info_o) };
@@ -69082,21 +68622,21 @@ fn case_dlahilb(rn_: &mut Runner) {
 
 fn case_dlakf2(rn_: &mut Runner) {
     let n_: usize = 128;
-    let m: i32 = 128;
-    let n: i32 = 128;
-    let lda: i32 = 128;
+    let m: i32 = 8;
+    let n: i32 = 8;
+    let lda: i32 = 8;
     let ldz: i32 = 128;
-    let a_init = dominant::<f64>(128);
-    let b_init = dominant::<f64>(128);
-    let d_init = random_vec::<f64>(16384);
-    let e_init = random_vec::<f64>(16384);
-    let z_init = random_vec::<f64>(4194304);
+    let a_init = dominant::<f64>(8);
+    let b_init = dominant::<f64>(8);
+    let d_init = random_vec::<f64>(64);
+    let e_init = random_vec::<f64>(64);
+    let z_init = dominant::<f64>(128);
     #[derive(Clone)]
     struct F { a: Vec<f64>, b: Vec<f64>, d: Vec<f64>, e: Vec<f64>, z: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64>, b: Fa<f64>, d: Fa<f64>, e: Fa<f64>, z: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), z: pad(z_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), z: fa(&z_init, &[128, 32768]) };
+    let rdat_ = R { a: fa(&a_init, &[8, 8]), b: fa(&b_init, &[8, 8]), d: fa(&d_init, &[8, 8]), e: fa(&e_init, &[8, 8]), z: fa(&z_init, &[128, 128]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::dlakf2_(&m, &n, d.a.as_mut_ptr(), &lda, d.b.as_mut_ptr(), d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.z.as_mut_ptr(), &ldz) };
         0
@@ -69224,13 +68764,13 @@ fn case_dlarot(rn_: &mut Runner) {
     let lda: i32 = 128;
     let xleft: f64 = 0.5;
     let xright: f64 = 0.5;
-    let a_init = random_vec::<f64>(128);
+    let a_init = random_vec::<f64>(32768);
     #[derive(Clone)]
     struct F { a: Vec<f64> }
     #[derive(Clone)]
     struct R { a: Fa<f64> }
     let fdat_ = F { a: pad(a_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[32768]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::dlarot_(&lrows, &lleft, &lright, &nl, &c, &s, d.a.as_mut_ptr(), &lda, &xleft, &xright) };
         0
@@ -69249,7 +68789,7 @@ fn case_dlatm1(rn_: &mut Runner) {
     let n_: usize = 128;
     let mode: i32 = 3;
     let cond: f64 = 10.0;
-    let irsign: i32 = 128;
+    let irsign: i32 = 1;
     let idist: i32 = 2;
     let n: i32 = 128;
     let info: i32 = 0;
@@ -69283,20 +68823,20 @@ fn case_dlatm2(rn_: &mut Runner) {
     let kl: i32 = 8;
     let ku: i32 = 8;
     let idist: i32 = 2;
-    let igrade: i32 = 128;
-    let ipvtng: i32 = 128;
+    let igrade: i32 = 0;
+    let ipvtng: i32 = 0;
     let sparse: f64 = 0.0;
     let iseed_init = vec![1, 2, 3, 5];
     let d_init = diag_vec::<f64>(1, 128);
     let dl_init = small_vec::<f64>(128);
     let dr_init = random_vec::<f64>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<f64>, dl: Vec<f64>, dr: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<f64>, dl: Fa<f64>, dr: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let v = unsafe { ffi::dlatm2_(&m, &n, &i, &j, &kl, &ku, &idist, d.iseed.as_mut_ptr(), d.d.as_mut_ptr(), &igrade, d.dl.as_mut_ptr(), d.dr.as_mut_ptr(), &ipvtng, d.iwork.as_mut_ptr(), &sparse) };
         black_box(v);
@@ -69328,13 +68868,13 @@ fn case_dlatm3(rn_: &mut Runner) {
     let d_init = diag_vec::<f64>(1, 128);
     let dl_init = small_vec::<f64>(128);
     let dr_init = random_vec::<f64>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<f64>, dl: Vec<f64>, dr: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<f64>, dl: Fa<f64>, dr: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut isub_o = isub;
         let mut jsub_o = jsub;
@@ -69433,7 +68973,7 @@ fn case_dlatm7(rn_: &mut Runner) {
     let n_: usize = 128;
     let mode: i32 = 3;
     let cond: f64 = 10.0;
-    let irsign: i32 = 128;
+    let irsign: i32 = 1;
     let idist: i32 = 2;
     let n: i32 = 128;
     let rank: i32 = 128;
@@ -69488,13 +69028,13 @@ fn case_dlatmr(rn_: &mut Runner) {
     let dr_init = random_vec::<f64>(128);
     let ipivot_init = vec![0i32; 128];
     let a_init = dominant::<f64>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<f64>, dl: Vec<f64>, dr: Vec<f64>, ipivot: Vec<i32>, a: Vec<f64>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<f64>, dl: Fa<f64>, dr: Fa<f64>, ipivot: Fa<i32>, a: Fa<f64>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), ipivot: padi(ipivot_init.clone()), a: pad(a_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[128]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), ipivot: fa(&ipivot_init, &[128]), a: fa(&a_init, &[128, 128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[128]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), ipivot: fa(&ipivot_init, &[128]), a: fa(&a_init, &[128, 128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::dlatmr_(&m, &n, &dist, d.iseed.as_mut_ptr(), &sym, d.d.as_mut_ptr(), &mode, &cond, &dmax, &rsign, &grade, d.dl.as_mut_ptr(), &model, &condl, d.dr.as_mut_ptr(), &moder, &condr, &pivtng, d.ipivot.as_mut_ptr(), &kl, &ku, &sparse, &anorm, &pack, d.a.as_mut_ptr(), &lda, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1, 1, 1, 1) };
@@ -69645,22 +69185,22 @@ fn case_slagsy(rn_: &mut Runner) {
 
 fn case_slahilb(rn_: &mut Runner) {
     let n_: usize = 128;
-    let n: i32 = 128;
+    let n: i32 = 8;
     let nrhs: i32 = 8;
-    let lda: i32 = 128;
-    let ldx: i32 = 128;
-    let ldb: i32 = 128;
+    let lda: i32 = 8;
+    let ldx: i32 = 8;
+    let ldb: i32 = 8;
     let info: i32 = 0;
-    let a_init = dominant::<f32>(128);
-    let x_init = random_vec::<f32>(1024);
-    let b_init = random_vec::<f32>(1024);
+    let a_init = dominant::<f32>(8);
+    let x_init = dominant::<f32>(8);
+    let b_init = dominant::<f32>(8);
     let work_init = zeros::<f32>(139264);
     #[derive(Clone)]
     struct F { a: Vec<f32>, x: Vec<f32>, b: Vec<f32>, work: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, x: Fa<f32>, b: Fa<f32>, work: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), x: pad(x_init.clone()), b: pad(b_init.clone()), work: pad(work_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), x: fa(&x_init, &[128, 8]), b: fa(&b_init, &[128, 8]), work: fa(&work_init, &[139264]) };
+    let rdat_ = R { a: fa(&a_init, &[8, 8]), x: fa(&x_init, &[8, 8]), b: fa(&b_init, &[8, 8]), work: fa(&work_init, &[139264]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slahilb_(&n, &nrhs, d.a.as_mut_ptr(), &lda, d.x.as_mut_ptr(), &ldx, d.b.as_mut_ptr(), &ldb, d.work.as_mut_ptr(), &mut info_o) };
@@ -69676,21 +69216,21 @@ fn case_slahilb(rn_: &mut Runner) {
 
 fn case_slakf2(rn_: &mut Runner) {
     let n_: usize = 128;
-    let m: i32 = 128;
-    let n: i32 = 128;
-    let lda: i32 = 128;
+    let m: i32 = 8;
+    let n: i32 = 8;
+    let lda: i32 = 8;
     let ldz: i32 = 128;
-    let a_init = dominant::<f32>(128);
-    let b_init = dominant::<f32>(128);
-    let d_init = random_vec::<f32>(16384);
-    let e_init = random_vec::<f32>(16384);
-    let z_init = random_vec::<f32>(4194304);
+    let a_init = dominant::<f32>(8);
+    let b_init = dominant::<f32>(8);
+    let d_init = random_vec::<f32>(64);
+    let e_init = random_vec::<f32>(64);
+    let z_init = dominant::<f32>(128);
     #[derive(Clone)]
     struct F { a: Vec<f32>, b: Vec<f32>, d: Vec<f32>, e: Vec<f32>, z: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32>, b: Fa<f32>, d: Fa<f32>, e: Fa<f32>, z: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), z: pad(z_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), z: fa(&z_init, &[128, 32768]) };
+    let rdat_ = R { a: fa(&a_init, &[8, 8]), b: fa(&b_init, &[8, 8]), d: fa(&d_init, &[8, 8]), e: fa(&e_init, &[8, 8]), z: fa(&z_init, &[128, 128]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::slakf2_(&m, &n, d.a.as_mut_ptr(), &lda, d.b.as_mut_ptr(), d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.z.as_mut_ptr(), &ldz) };
         0
@@ -69818,13 +69358,13 @@ fn case_slarot(rn_: &mut Runner) {
     let lda: i32 = 128;
     let xleft: f32 = 0.5;
     let xright: f32 = 0.5;
-    let a_init = random_vec::<f32>(128);
+    let a_init = random_vec::<f32>(32768);
     #[derive(Clone)]
     struct F { a: Vec<f32> }
     #[derive(Clone)]
     struct R { a: Fa<f32> }
     let fdat_ = F { a: pad(a_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[32768]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::slarot_(&lrows, &lleft, &lright, &nl, &c, &s, d.a.as_mut_ptr(), &lda, &xleft, &xright) };
         0
@@ -69843,7 +69383,7 @@ fn case_slatm1(rn_: &mut Runner) {
     let n_: usize = 128;
     let mode: i32 = 3;
     let cond: f32 = 10.0;
-    let irsign: i32 = 128;
+    let irsign: i32 = 1;
     let idist: i32 = 2;
     let n: i32 = 128;
     let info: i32 = 0;
@@ -69877,20 +69417,20 @@ fn case_slatm2(rn_: &mut Runner) {
     let kl: i32 = 8;
     let ku: i32 = 8;
     let idist: i32 = 2;
-    let igrade: i32 = 128;
-    let ipvtng: i32 = 128;
+    let igrade: i32 = 0;
+    let ipvtng: i32 = 0;
     let sparse: f32 = 0.0;
     let iseed_init = vec![1, 2, 3, 5];
     let d_init = diag_vec::<f32>(1, 128);
     let dl_init = small_vec::<f32>(128);
     let dr_init = random_vec::<f32>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<f32>, dl: Vec<f32>, dr: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<f32>, dl: Fa<f32>, dr: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let v = unsafe { ffi::slatm2_(&m, &n, &i, &j, &kl, &ku, &idist, d.iseed.as_mut_ptr(), d.d.as_mut_ptr(), &igrade, d.dl.as_mut_ptr(), d.dr.as_mut_ptr(), &ipvtng, d.iwork.as_mut_ptr(), &sparse) };
         black_box(v);
@@ -69922,13 +69462,13 @@ fn case_slatm3(rn_: &mut Runner) {
     let d_init = diag_vec::<f32>(1, 128);
     let dl_init = small_vec::<f32>(128);
     let dr_init = random_vec::<f32>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<f32>, dl: Vec<f32>, dr: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<f32>, dl: Fa<f32>, dr: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut isub_o = isub;
         let mut jsub_o = jsub;
@@ -70027,7 +69567,7 @@ fn case_slatm7(rn_: &mut Runner) {
     let n_: usize = 128;
     let mode: i32 = 3;
     let cond: f32 = 10.0;
-    let irsign: i32 = 128;
+    let irsign: i32 = 1;
     let idist: i32 = 2;
     let n: i32 = 128;
     let rank: i32 = 128;
@@ -70082,13 +69622,13 @@ fn case_slatmr(rn_: &mut Runner) {
     let dr_init = random_vec::<f32>(128);
     let ipivot_init = vec![0i32; 128];
     let a_init = dominant::<f32>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<f32>, dl: Vec<f32>, dr: Vec<f32>, ipivot: Vec<i32>, a: Vec<f32>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<f32>, dl: Fa<f32>, dr: Fa<f32>, ipivot: Fa<i32>, a: Fa<f32>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), ipivot: padi(ipivot_init.clone()), a: pad(a_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[128]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), ipivot: fa(&ipivot_init, &[128]), a: fa(&a_init, &[128, 128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[128]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), ipivot: fa(&ipivot_init, &[128]), a: fa(&a_init, &[128, 128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::slatmr_(&m, &n, &dist, d.iseed.as_mut_ptr(), &sym, d.d.as_mut_ptr(), &mode, &cond, &dmax, &rsign, &grade, d.dl.as_mut_ptr(), &model, &condl, d.dr.as_mut_ptr(), &moder, &condr, &pivtng, d.ipivot.as_mut_ptr(), &kl, &ku, &sparse, &anorm, &pack, d.a.as_mut_ptr(), &lda, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1, 1, 1, 1) };
@@ -70268,21 +69808,21 @@ fn case_zlagsy(rn_: &mut Runner) {
 
 fn case_zlakf2(rn_: &mut Runner) {
     let n_: usize = 128;
-    let m: i32 = 128;
-    let n: i32 = 128;
-    let lda: i32 = 128;
+    let m: i32 = 8;
+    let n: i32 = 8;
+    let lda: i32 = 8;
     let ldz: i32 = 128;
-    let a_init = dominant::<Complex<f64>>(128);
-    let b_init = dominant::<Complex<f64>>(128);
-    let d_init = random_vec::<Complex<f64>>(16384);
-    let e_init = random_vec::<Complex<f64>>(16384);
-    let z_init = random_vec::<Complex<f64>>(4194304);
+    let a_init = dominant::<Complex<f64>>(8);
+    let b_init = dominant::<Complex<f64>>(8);
+    let d_init = random_vec::<Complex<f64>>(64);
+    let e_init = random_vec::<Complex<f64>>(64);
+    let z_init = dominant::<Complex<f64>>(128);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>>, b: Vec<Complex<f64>>, d: Vec<Complex<f64>>, e: Vec<Complex<f64>>, z: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>>, b: Fa<Complex<f64>>, d: Fa<Complex<f64>>, e: Fa<Complex<f64>>, z: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()), b: pad(b_init.clone()), d: pad(d_init.clone()), e: pad(e_init.clone()), z: pad(z_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128, 128]), b: fa(&b_init, &[128, 128]), d: fa(&d_init, &[128, 128]), e: fa(&e_init, &[128, 128]), z: fa(&z_init, &[128, 32768]) };
+    let rdat_ = R { a: fa(&a_init, &[8, 8]), b: fa(&b_init, &[8, 8]), d: fa(&d_init, &[8, 8]), e: fa(&e_init, &[8, 8]), z: fa(&z_init, &[128, 128]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::zlakf2_(&m, &n, d.a.as_mut_ptr(), &lda, d.b.as_mut_ptr(), d.d.as_mut_ptr(), d.e.as_mut_ptr(), d.z.as_mut_ptr(), &ldz) };
         0
@@ -70387,13 +69927,13 @@ fn case_zlarot(rn_: &mut Runner) {
     let lda: i32 = 128;
     let xleft: Complex<f64> = Complex::new(0.75, 0.25);
     let xright: Complex<f64> = Complex::new(0.75, 0.25);
-    let a_init = random_vec::<Complex<f64>>(128);
+    let a_init = random_vec::<Complex<f64>>(32768);
     #[derive(Clone)]
     struct F { a: Vec<Complex<f64>> }
     #[derive(Clone)]
     struct R { a: Fa<Complex<f64>> }
     let fdat_ = F { a: pad(a_init.clone()) };
-    let rdat_ = R { a: fa(&a_init, &[128]) };
+    let rdat_ = R { a: fa(&a_init, &[32768]) };
     let ff = |d: &mut F| -> i32 {
         unsafe { ffi::zlarot_(&lrows, &lleft, &lright, &nl, &c, &s, d.a.as_mut_ptr(), &lda, &xleft, &xright) };
         0
@@ -70412,7 +69952,7 @@ fn case_zlatm1(rn_: &mut Runner) {
     let n_: usize = 128;
     let mode: i32 = 3;
     let cond: f64 = 10.0;
-    let irsign: i32 = 128;
+    let irsign: i32 = 1;
     let idist: i32 = 2;
     let n: i32 = 128;
     let info: i32 = 0;
@@ -70446,20 +69986,20 @@ fn case_zlatm2(rn_: &mut Runner) {
     let kl: i32 = 8;
     let ku: i32 = 8;
     let idist: i32 = 2;
-    let igrade: i32 = 128;
-    let ipvtng: i32 = 128;
+    let igrade: i32 = 0;
+    let ipvtng: i32 = 0;
     let sparse: f64 = 0.0;
     let iseed_init = vec![1, 2, 3, 5];
     let d_init = diag_vec::<Complex<f64>>(1, 128);
     let dl_init = small_vec::<Complex<f64>>(128);
     let dr_init = random_vec::<Complex<f64>>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<Complex<f64>>, dl: Vec<Complex<f64>>, dr: Vec<Complex<f64>>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<Complex<f64>>, dl: Fa<Complex<f64>>, dr: Fa<Complex<f64>>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let v = unsafe { ffi::zlatm2_(&m, &n, &i, &j, &kl, &ku, &idist, d.iseed.as_mut_ptr(), d.d.as_mut_ptr(), &igrade, d.dl.as_mut_ptr(), d.dr.as_mut_ptr(), &ipvtng, d.iwork.as_mut_ptr(), &sparse) };
         black_box(v);
@@ -70491,13 +70031,13 @@ fn case_zlatm3(rn_: &mut Runner) {
     let d_init = diag_vec::<Complex<f64>>(1, 128);
     let dl_init = small_vec::<Complex<f64>>(128);
     let dr_init = random_vec::<Complex<f64>>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<Complex<f64>>, dl: Vec<Complex<f64>>, dr: Vec<Complex<f64>>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<Complex<f64>>, dl: Fa<Complex<f64>>, dr: Fa<Complex<f64>>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[1]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut isub_o = isub;
         let mut jsub_o = jsub;
@@ -70604,8 +70144,8 @@ fn case_zlatme(rn_: &mut Runner) {
     let sim: c_char = b'F' as c_char;
     let modes: i32 = 128;
     let conds: f64 = 0.5;
-    let kl: i32 = 8;
-    let ku: i32 = 8;
+    let kl: i32 = 127;
+    let ku: i32 = 127;
     let anorm: f64 = 1.0;
     let lda: i32 = 128;
     let info: i32 = 0;
@@ -70662,13 +70202,13 @@ fn case_zlatmr(rn_: &mut Runner) {
     let dr_init = random_vec::<Complex<f64>>(128);
     let ipivot_init = vec![0i32; 128];
     let a_init = dominant::<Complex<f64>>(128);
-    let iwork_init = vec![0i32; 2760];
+    let iwork_init = vec![0i32; 5320];
     #[derive(Clone)]
     struct F { iseed: Vec<i32>, d: Vec<Complex<f64>>, dl: Vec<Complex<f64>>, dr: Vec<Complex<f64>>, ipivot: Vec<i32>, a: Vec<Complex<f64>>, iwork: Vec<i32> }
     #[derive(Clone)]
     struct R { iseed: Fa<i32>, d: Fa<Complex<f64>>, dl: Fa<Complex<f64>>, dr: Fa<Complex<f64>>, ipivot: Fa<i32>, a: Fa<Complex<f64>>, iwork: Fa<i32> }
     let fdat_ = F { iseed: padi(iseed_init.clone()), d: pad(d_init.clone()), dl: pad(dl_init.clone()), dr: pad(dr_init.clone()), ipivot: padi(ipivot_init.clone()), a: pad(a_init.clone()), iwork: padi(iwork_init.clone()) };
-    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[128]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), ipivot: fa(&ipivot_init, &[128]), a: fa(&a_init, &[128, 128]), iwork: fa(&iwork_init, &[2760]) };
+    let rdat_ = R { iseed: fa(&iseed_init, &[4]), d: fa(&d_init, &[128]), dl: fa(&dl_init, &[128]), dr: fa(&dr_init, &[128]), ipivot: fa(&ipivot_init, &[128]), a: fa(&a_init, &[128, 128]), iwork: fa(&iwork_init, &[5320]) };
     let ff = |d: &mut F| -> i32 {
         let mut info_o = info;
         unsafe { ffi::zlatmr_(&m, &n, &dist, d.iseed.as_mut_ptr(), &sym, d.d.as_mut_ptr(), &mode, &cond, &dmax, &rsign, &grade, d.dl.as_mut_ptr(), &model, &condl, d.dr.as_mut_ptr(), &moder, &condr, &pivtng, d.ipivot.as_mut_ptr(), &kl, &ku, &sparse, &anorm, &pack, d.a.as_mut_ptr(), &lda, d.iwork.as_mut_ptr(), &mut info_o, 1, 1, 1, 1, 1, 1) };
@@ -70973,8 +70513,6 @@ pub const CASES: &[(&str, fn(&mut Runner))] = &[
     ("clallm", case_clallm),
     ("clallm_blocked", case_clallm_blocked),
     ("clallm_recursive", case_clallm_recursive),
-    ("clals0", case_clals0),
-    ("clalsa", case_clalsa),
     ("clalsd", case_clalsd),
     ("clamswlq", case_clamswlq),
     ("clamtsqr", case_clamtsqr),
@@ -71333,7 +70871,6 @@ pub const CASES: &[(&str, fn(&mut Runner))] = &[
     ("dlae2", case_dlae2),
     ("dlaed0", case_dlaed0),
     ("dlaed0_br", case_dlaed0_br),
-    ("dlaed0_merge_pair", case_dlaed0_merge_pair),
     ("dlaed1", case_dlaed1),
     ("dlaed2", case_dlaed2),
     ("dlaed3", case_dlaed3),
@@ -71362,8 +70899,6 @@ pub const CASES: &[(&str, fn(&mut Runner))] = &[
     ("dlallm_blocked", case_dlallm_blocked),
     ("dlallm_recursive", case_dlallm_recursive),
     ("dlaln2", case_dlaln2),
-    ("dlals0", case_dlals0),
-    ("dlalsa", case_dlalsa),
     ("dlalsd", case_dlalsd),
     ("dlamrg", case_dlamrg),
     ("dlamswlq", case_dlamswlq),
@@ -71806,7 +71341,6 @@ pub const CASES: &[(&str, fn(&mut Runner))] = &[
     ("slae2", case_slae2),
     ("slaed0", case_slaed0),
     ("slaed0_br", case_slaed0_br),
-    ("slaed0_merge_pair", case_slaed0_merge_pair),
     ("slaed1", case_slaed1),
     ("slaed2", case_slaed2),
     ("slaed3", case_slaed3),
@@ -71835,8 +71369,6 @@ pub const CASES: &[(&str, fn(&mut Runner))] = &[
     ("slallm_blocked", case_slallm_blocked),
     ("slallm_recursive", case_slallm_recursive),
     ("slaln2", case_slaln2),
-    ("slals0", case_slals0),
-    ("slalsa", case_slalsa),
     ("slalsd", case_slalsd),
     ("slamrg", case_slamrg),
     ("slamswlq", case_slamswlq),
@@ -72371,8 +71903,6 @@ pub const CASES: &[(&str, fn(&mut Runner))] = &[
     ("zlallm", case_zlallm),
     ("zlallm_blocked", case_zlallm_blocked),
     ("zlallm_recursive", case_zlallm_recursive),
-    ("zlals0", case_zlals0),
-    ("zlalsa", case_zlalsa),
     ("zlalsd", case_zlalsd),
     ("zlamswlq", case_zlamswlq),
     ("zlamtsqr", case_zlamtsqr),

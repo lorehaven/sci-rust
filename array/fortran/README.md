@@ -18,8 +18,9 @@ subscripts and storage rules.
 
 ## What it checks
 
-A subscript is checked against its dimension's *lower* bound and the resulting position against
-the storage. It is deliberately not checked against its own extent, because Fortran code addresses
+A subscript is checked against its dimension's *lower* bound (in debug builds; a release build
+lets it wrap to a position the storage check rejects, as a reference BLAS checks nothing) and the
+resulting position against the storage. It is deliberately not checked against its own extent, because Fortran code addresses
 `A(I, J)` through a leading dimension larger than the row count, and the rows between are valid
 storage. Reading past the end of the storage panics where Fortran would read whatever is in
 memory (undefined behaviour); a routine that does so has broken its documented array contract.

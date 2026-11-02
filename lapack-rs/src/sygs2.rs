@@ -47,7 +47,7 @@ use crate::blas::syr2::syr2;
 use crate::blas::trmv::trmv;
 use crate::blas::trsv::trsv;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block, vget, vput};
+use crate::helpers::blocks::{vget, vput};
 use crate::options::{Diag, Trans, Uplo};
 
 macro_rules! sygs2_wrapper {
@@ -163,7 +163,6 @@ pub(crate) fn sygs2_slices<T: Scalar + Number + core::ops::Neg<Output = T>>(
     let half = <T::Real as num_core::NumCast>::from(0.5).expect("0.5 is representable");
     let one = T::one();
     let uplo = if upper { Uplo::Upper } else { Uplo::Lower };
-    let ldi = |x: usize| x.max(1) as i32;
     for k in 0..n {
         let akk = a[aoff + k * lda + k].real_part();
         let bkk = b[boff + k * ldb + k].real_part();
@@ -189,12 +188,15 @@ pub(crate) fn sygs2_slices<T: Scalar + Number + core::ops::Neg<Output = T>>(
                 }
                 axpy_loop(ct, y.get_data(), x.get_data_mut());
                 let a22off = aoff + (k + 1) * lda + k + 1;
-                let mut a22 = block(a, a22off, lda, m, m);
-                syr2(herm, uplo, m as i32, -one, &x, 1, &y, 1, &mut a22, ldi(m))
+                {
+                    let mut a22 = MatMut::new(&mut a[a22off..], lda, m, m);
+                    syr2(
+                        herm, uplo, m as i32, -one, &x, 1, &y, 1, &mut a22, lda as i32,
+                    )
                     .expect("valid dimensions");
-                put_block(a, a22off, lda, m, m, &a22);
+                }
                 axpy_loop(ct, y.get_data(), x.get_data_mut());
-                let b22 = block(b, boff + (k + 1) * ldb + k + 1, ldb, m, m);
+                let b22 = MatRef::new(&b[boff + (k + 1) * ldb + k + 1..], ldb, m, m);
                 if upper {
                     conj_all(&mut y);
                     trsv(
@@ -203,7 +205,7 @@ pub(crate) fn sygs2_slices<T: Scalar + Number + core::ops::Neg<Output = T>>(
                         Diag::NonUnit,
                         m as i32,
                         &b22,
-                        ldi(m),
+                        ldb as i32,
                         &mut x,
                         1,
                     )
@@ -216,7 +218,7 @@ pub(crate) fn sygs2_slices<T: Scalar + Number + core::ops::Neg<Output = T>>(
                         Diag::NonUnit,
                         m as i32,
                         &b22,
-                        ldi(m),
+                        ldb as i32,
                         &mut x,
                         1,
                     )
@@ -231,24 +233,27 @@ pub(crate) fn sygs2_slices<T: Scalar + Number + core::ops::Neg<Output = T>>(
             if upper {
                 let xoff = aoff + k * lda;
                 let mut x = vget(a, xoff, 1, k);
-                let bt = block(b, boff, ldb, k, k);
+                let bt = MatRef::new(&b[boff..], ldb, k, k);
                 trmv(
                     uplo,
                     Trans::NoTranspose,
                     Diag::NonUnit,
                     k as i32,
                     &bt,
-                    ldi(k),
+                    ldb as i32,
                     &mut x,
                     1,
                 )
                 .expect("valid dimensions");
                 let y = vget(b, boff + k * ldb, 1, k);
                 axpy_loop(ct, y.get_data(), x.get_data_mut());
-                let mut a11 = block(a, aoff, lda, k, k);
-                syr2(herm, uplo, k as i32, one, &x, 1, &y, 1, &mut a11, ldi(k))
+                {
+                    let mut a11 = MatMut::new(&mut a[aoff..], lda, k, k);
+                    syr2(
+                        herm, uplo, k as i32, one, &x, 1, &y, 1, &mut a11, lda as i32,
+                    )
                     .expect("valid dimensions");
-                put_block(a, aoff, lda, k, k, &a11);
+                }
                 axpy_loop(ct, y.get_data(), x.get_data_mut());
                 for v in x.get_data_mut() {
                     *v = v.scale_real(bkk);
@@ -258,14 +263,14 @@ pub(crate) fn sygs2_slices<T: Scalar + Number + core::ops::Neg<Output = T>>(
                 let xoff = aoff + k;
                 let mut x = vget(a, xoff, lda, k);
                 conj_all(&mut x);
-                let bt = block(b, boff, ldb, k, k);
+                let bt = MatRef::new(&b[boff..], ldb, k, k);
                 trmv(
                     uplo,
                     Trans::ConjugateTranspose,
                     Diag::NonUnit,
                     k as i32,
                     &bt,
-                    ldi(k),
+                    ldb as i32,
                     &mut x,
                     1,
                 )
@@ -273,10 +278,13 @@ pub(crate) fn sygs2_slices<T: Scalar + Number + core::ops::Neg<Output = T>>(
                 let mut y = vget(b, boff + k, ldb, k);
                 conj_all(&mut y);
                 axpy_loop(ct, y.get_data(), x.get_data_mut());
-                let mut a11 = block(a, aoff, lda, k, k);
-                syr2(herm, uplo, k as i32, one, &x, 1, &y, 1, &mut a11, ldi(k))
+                {
+                    let mut a11 = MatMut::new(&mut a[aoff..], lda, k, k);
+                    syr2(
+                        herm, uplo, k as i32, one, &x, 1, &y, 1, &mut a11, lda as i32,
+                    )
                     .expect("valid dimensions");
-                put_block(a, aoff, lda, k, k, &a11);
+                }
                 axpy_loop(ct, y.get_data(), x.get_data_mut());
                 for v in x.get_data_mut() {
                     *v = v.scale_real(bkk);

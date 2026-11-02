@@ -185,7 +185,10 @@ pub(crate) fn tpmv<N: Number + Scalar>(
                     }
                     let ap_tail = &ap_data[kku - nu + ju..kku];
                     let (_, x_tail) = x_data.split_at_mut(jj + 1);
-                    for (xi, &aik) in x_tail.iter_mut().zip(ap_tail) {
+                    // Walk the column from its end, as the reference does: the whole matrix is then
+                    // read as one descending stream, which the prefetcher follows (columns read
+                    // upwards inside a descending sweep look like a random walk to it).
+                    for (xi, &aik) in x_tail.iter_mut().zip(ap_tail).rev() {
                         *xi += temp * aik;
                     }
                     kku -= (n - j + 1).unsigned_abs() as usize;

@@ -44,7 +44,6 @@ use num_core::complex::Complex;
 
 use crate::blas::ger::ger_s;
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{vector, vget};
 use crate::helpers::jacobi::Ops;
 use crate::helpers::jsv::Jsv;
 use crate::helpers::lu::scal_window;
@@ -123,22 +122,27 @@ pub(crate) fn ger_band<T: Scalar + Number>(
     ao: usize,
     s: usize,
 ) {
-    let x = vector(&ab[xo..xo + km]);
-    let y = vget(ab, yo, s, nc);
+    // `x` and `y` lie in the band between the entries `A` updates, so they are copied out first;
+    // they are short (at most `kl` and `kl + ku` entries), so that is done on the stack.
+    const LIM: usize = 64;
+    let alpha = T::one().scale_real(-<T::Real as num_core::One>::one());
+    let mut xs = [T::zero(); LIM];
+    let mut ys = [T::zero(); LIM];
+    let (xv, yv);
+    let (xh, yh);
+    if km <= LIM && nc <= LIM {
+        xs[..km].copy_from_slice(&ab[xo..xo + km]);
+        for (k, v) in ys[..nc].iter_mut().enumerate() {
+            *v = ab[yo + k * s];
+        }
+        (xv, yv) = (&xs[..km], &ys[..nc]);
+    } else {
+        xh = ab[xo..xo + km].to_vec();
+        yh = (0..nc).map(|k| ab[yo + k * s]).collect::<Vec<T>>();
+        (xv, yv) = (&xh[..], &yh[..]);
+    }
     let _ = ger_s(
-        false,
-        km as i32,
-        nc as i32,
-        T::one().scale_real(-<T::Real as num_core::One>::one()),
-        x.get_data(),
-        0,
-        1,
-        y.get_data(),
-        0,
-        1,
-        ab,
-        ao,
-        s as i32,
+        false, km as i32, nc as i32, alpha, xv, 0, 1, yv, 0, 1, ab, ao, s as i32,
     );
 }
 

@@ -88,11 +88,11 @@ pub(crate) fn symv_blk<T: Scalar + Number>(
     if n == 0 {
         return Ok(());
     }
-    let am = block(a, aoff, lda, n, n);
+    let am = MatRef::new(&a[aoff..], lda, n, n);
     let xv = vector(&x[..n]);
     let mut yv = vector(&y[..n]);
     symv(
-        herm, uplo, n as i32, alpha, &am, n as i32, &xv, 1, beta, &mut yv, 1,
+        herm, uplo, n as i32, alpha, &am, lda as i32, &xv, 1, beta, &mut yv, 1,
     )?;
     y[..n].copy_from_slice(&yv.get_data()[..n]);
     Ok(())
@@ -114,12 +114,11 @@ pub(crate) fn syr2_blk<T: Scalar + Number>(
     if n == 0 {
         return Ok(());
     }
-    let mut am = block(a, aoff, lda, n, n);
+    let mut am = MatMut::new(&mut a[aoff..], lda, n, n);
     let (xv, yv) = (vector(&x[..n]), vector(&y[..n]));
     syr2(
-        herm, uplo, n as i32, alpha, &xv, 1, &yv, 1, &mut am, n as i32,
+        herm, uplo, n as i32, alpha, &xv, 1, &yv, 1, &mut am, lda as i32,
     )?;
-    put_block(a, aoff, lda, n, n, &am);
     Ok(())
 }
 

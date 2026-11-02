@@ -34,7 +34,7 @@
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
-use crate::blas::gemm::{dgemm, sgemm};
+use crate::blas::gemm::gemm;
 use crate::options::Trans;
 
 /// Complex Single Precision implementation of `lacrm`
@@ -50,7 +50,7 @@ pub fn clacrm(
     _ldc: i32,
     rwork: &mut FortranArray<f32>,
 ) {
-    lacrm(m, n, a, b, ldb, c, rwork, sgemm);
+    lacrm(m, n, a, b, ldb, c, rwork);
 }
 
 /// Complex Double Precision implementation of `lacrm`
@@ -66,27 +66,11 @@ pub fn zlacrm(
     _ldc: i32,
     rwork: &mut FortranArray<f64>,
 ) {
-    lacrm(m, n, a, b, ldb, c, rwork, dgemm);
+    lacrm(m, n, a, b, ldb, c, rwork);
 }
 
-type GemmFn<R> = fn(
-    Trans,
-    Trans,
-    i32,
-    i32,
-    i32,
-    R,
-    &FortranArray<R>,
-    i32,
-    &FortranArray<R>,
-    i32,
-    R,
-    &mut FortranArray<R>,
-    i32,
-) -> crate::error::Result<()>;
-
 #[allow(clippy::too_many_arguments)]
-fn lacrm<R: num_core::traits::Float + Number>(
+fn lacrm<R: num_core::traits::Float + Number + Scalar>(
     m: i32,
     n: i32,
     a: &FortranArray<Complex<R>>,
@@ -94,7 +78,6 @@ fn lacrm<R: num_core::traits::Float + Number>(
     ldb: i32,
     c: &mut FortranArray<Complex<R>>,
     rwork: &mut FortranArray<R>,
-    gemm: GemmFn<R>,
 ) {
     if m == 0 || n == 0 {
         return;
@@ -105,15 +88,23 @@ fn lacrm<R: num_core::traits::Float + Number>(
     let mu = usize::try_from(m).unwrap_or(0);
     let nu = usize::try_from(n).unwrap_or(0);
 
+    let lda_a = a.get_shape()[0];
+    let ldc_c = c.get_shape()[0];
+    let a_data = a.get_data();
+    let c_data = c.get_data_mut();
     let mut multiply_part = |extract: fn(Complex<R>) -> R,
                              combine: fn(R, Complex<R>) -> Complex<R>| {
-        for j in 1..=n {
-            for i in 1..=m {
-                rwork[(j - 1) * m + i] = extract(a[(i, j)]);
+        // The reference builds the real operand in the first half of `rwork` and leaves the
+        // product in the second half.
+        let (lo, hi) = rwork.get_data_mut().split_at_mut(mu * nu);
+        for j in 0..nu {
+            for (dst, z) in lo[j * mu..(j + 1) * mu]
+                .iter_mut()
+                .zip(&a_data[j * lda_a..j * lda_a + mu])
+            {
+                *dst = extract(*z);
             }
         }
-        let part_a = FortranArray::new(&rwork.get_data()[..mu * nu], &[mu, nu]);
-        let mut out = FortranArray::new(&vec![zero; mu * nu], &[mu, nu]);
         gemm(
             Trans::NoTranspose,
             Trans::NoTranspose,
@@ -121,23 +112,21 @@ fn lacrm<R: num_core::traits::Float + Number>(
             n,
             n,
             one,
-            &part_a,
+            &MatRef::new(lo, mu, mu, nu),
             m,
             b,
             ldb,
             zero,
-            &mut out,
+            &mut MatMut::new(&mut hi[..mu * nu], mu, mu, nu),
             m,
         )
         .expect("m, n, ldb and the freshly built m-by-n operands are always consistent");
-
-        let out_data = out.get_data();
-        // The reference leaves each product in the second half of `rwork`.
-        rwork.get_data_mut()[mu * nu..mu * nu * 2].copy_from_slice(out_data);
-        for j in 1..=n {
-            for i in 1..=m {
-                let v = out_data[usize::try_from((j - 1) * m + (i - 1)).unwrap_or(0)];
-                c[(i, j)] = combine(v, c[(i, j)]);
+        for j in 0..nu {
+            for (dst, v) in c_data[j * ldc_c..j * ldc_c + mu]
+                .iter_mut()
+                .zip(&hi[j * mu..(j + 1) * mu])
+            {
+                *dst = combine(*v, *dst);
             }
         }
     };

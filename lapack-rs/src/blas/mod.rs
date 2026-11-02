@@ -1,7 +1,7 @@
 /// asum implementation
 pub mod asum;
 
-mod dots;
+pub(crate) mod dots;
 
 /// axpby implementation
 pub mod axpby;

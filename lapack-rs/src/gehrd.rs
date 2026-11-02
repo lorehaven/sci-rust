@@ -35,13 +35,12 @@
 use fortran_array::prelude::*;
 
 use crate::blas::axpy::{caxpy, daxpy, saxpy, zaxpy};
-use crate::blas::gemm::{cgemm, dgemm, sgemm, zgemm};
 use crate::blas::trmm::{ctrmm, dtrmm, strmm, ztrmm};
 use crate::error::{LapackError, Result};
 use crate::gehd2::{cgehd2, check_ilo_ihi, dgehd2, sgehd2, zgehd2};
 use crate::helpers::blocks::{blk, put_block, vget, vput};
 use crate::ilaenv::ilaenv;
-use crate::lahr2::{Axpy, Gemm, Trmm, clahr2, dlahr2, slahr2, zlahr2};
+use crate::lahr2::{Axpy, Trmm, clahr2, dlahr2, slahr2, zlahr2};
 use crate::larfb::{clarfb, dlarfb, slarfb, zlarfb};
 use crate::options::{Diag, Direct, Side, Storev, Trans, Uplo};
 
@@ -92,7 +91,6 @@ type Larfb<T> = fn(
 struct Kit<T: Number> {
     name: &'static str,
     trans: Trans,
-    gemm: Gemm<T>,
     trmm: Trmm<T>,
     axpy: Axpy<T>,
     lahr2: Lahr2<T>,
@@ -101,7 +99,7 @@ struct Kit<T: Number> {
 }
 
 macro_rules! gehrd_api {
-    ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $nm:literal, $ct:expr, $gemm:ident,
+    ($(#[$doc:meta])* $name:ident, $size:ident, $t:ty, $nm:literal, $ct:expr,
      $trmm:ident, $axpy:ident, $lahr2:ident, $gehd2:ident, $larfb:ident) => {
         $(#[$doc])*
         ///
@@ -120,7 +118,6 @@ macro_rules! gehrd_api {
             let kit = Kit {
                 name: $nm,
                 trans: $ct,
-                gemm: $gemm,
                 trmm: $trmm,
                 axpy: $axpy,
                 lahr2: $lahr2,
@@ -146,7 +143,6 @@ gehrd_api!(
     f32,
     "SGEHRD",
     Trans::Transpose,
-    sgemm,
     strmm,
     saxpy,
     slahr2,
@@ -160,7 +156,6 @@ gehrd_api!(
     f64,
     "DGEHRD",
     Trans::Transpose,
-    dgemm,
     dtrmm,
     daxpy,
     dlahr2,
@@ -174,7 +169,6 @@ gehrd_api!(
     num_core::complex::Complex<f32>,
     "CGEHRD",
     Trans::ConjugateTranspose,
-    cgemm,
     ctrmm,
     caxpy,
     clahr2,
@@ -188,7 +182,6 @@ gehrd_api!(
     num_core::complex::Complex<f64>,
     "ZGEHRD",
     Trans::ConjugateTranspose,
-    zgemm,
     ztrmm,
     zaxpy,
     zlahr2,
@@ -308,10 +301,12 @@ fn gehrd<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
             ad[ia(i + ib, i + ib - 1)] = one;
             {
                 let ncol = (ihi - i - ib + 1) as usize;
-                let (ym, ldym) = blk(wd, 0, ldwork_u, ihiu, ibu);
-                let (bm, ldbm) = blk(ad, ia(i + ib, i), lda_u, ncol, ibu);
-                let (mut cm, ldcm) = blk(ad, ia(1, i + ib), lda_u, ihiu, ncol);
-                (kit.gemm)(
+                // `B` lies in columns `i..i+ib` of `A`, the updated block in the columns after.
+                let (left, right) = ad.split_at_mut(ia(1, i + ib));
+                let ym = MatRef::new(&wd[..], ldwork_u, ihiu, ibu);
+                let bm = MatRef::new(&left[ia(i + ib, i)..], lda_u, ncol, ibu);
+                let mut cm = MatMut::new(right, lda_u, ihiu, ncol);
+                crate::blas::gemm::gemm(
                     Trans::NoTranspose,
                     ct,
                     ihi,
@@ -319,16 +314,13 @@ fn gehrd<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R: RealScalar
                     ib,
                     -one,
                     &ym,
-                    ldym,
+                    ldwork,
                     &bm,
-                    ldbm,
+                    lda,
                     one,
                     &mut cm,
-                    ldcm,
+                    lda,
                 )?;
-                if ncol > 0 {
-                    put_block(ad, ia(1, i + ib), lda_u, ihiu, ncol, &cm);
-                }
             }
             ad[ia(i + ib, i + ib - 1)] = ei;
 

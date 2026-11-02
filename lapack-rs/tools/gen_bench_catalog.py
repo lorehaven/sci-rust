@@ -55,6 +55,16 @@ from gen_fn import Routine, split_top  # noqa: E402
 SIGS = json.load(open(f"{WORK}/gen/sigs.json"))
 
 
+def _plain(decl):
+    """Kernels that take views (`&impl AsMat<T>`) accept a `FortranArray` too: the catalog calls them with one."""
+    decl = re.sub(r"&mut impl AsMatMut<([^<>]*(?:<[^<>]*>)?)>", r"&mut FortranArray<\1>", decl)
+    return re.sub(r"&impl AsMat<([^<>]*(?:<[^<>]*>)?)>", r"&FortranArray<\1>", decl)
+
+
+for _k, _v in SIGS.items():
+    SIGS[_k] = [_v[0], _plain(_v[1])] + list(_v[2:])
+
+
 def source_files():
     out = []
     for d in ("SRC", "BLAS/SRC", "TESTING/MATGEN"):
@@ -83,6 +93,12 @@ def parse_docs(path):
         elif cur and not line.startswith("*>"):
             if line.startswith("*  ====") or line.strip() == "*":
                 pass
+    # BLAS wording: "dimension at least ( ( n*( n + 1 ) )/2 )", possibly on the next line
+    for d in docs.values():
+        if d[1] is None:
+            m = re.search(r"dimension\s*(?:at\s+least)?\s*(\(.*)", re.sub(r"\s+", " ", d[2]), re.I)
+            if m:
+                d[1] = m.group(1)
     return docs
 
 
@@ -161,7 +177,7 @@ class Ctx:
         self.n = n
         self.bw = min(8, n - 1)
         self.lw = max(4096, 8 * n * n + 64 * n)  # workspace length
-        self.liw = 20 * n + 200
+        self.liw = 40 * n + 200
         self.env = {}
 
 
@@ -176,7 +192,7 @@ INT_VALUES = {
     "CURLVL": "1", "CURPBM": "1", "SMLSIZ": "25", "NL": "N/2", "NR": "N-N/2",
     "SQRE": "0", "ISIGN": "1", "IWANTZ": "1", "IPIV_": "1", "KNOTS": "0", "MM": "N",
     "NSPLIT": "0", "ISPLIT_": "0", "IFIRST": "1", "ILAST": "N", "IRANGE": "1",
-    "MSTEP": "1", "NN": "N", "NVAL": "N", "TYPE": "1", "PRTYPE": "1", "KOUNT": "0",
+    "IRSIGN": "1", "MSTEP": "1", "INCX1": "1", "INCX2": "1", "NN": "N", "NVAL": "N", "TYPE": "1", "PRTYPE": "1", "KOUNT": "0",
 }
 
 REAL_VALUES = {
@@ -185,7 +201,7 @@ REAL_VALUES = {
     "SIGMA": "0.5", "RHO": "0.5", "SCALE": "1.0", "EPS": "1.0e-15", "SFMIN": "1.0e-300",
     "THRESH": "0.1", "C": "0.6", "S": "0.8", "CS": "0.6", "SN": "0.8", "COND": "10.0",
     "DMAX": "1.0", "ANRM": "1.0", "BIGNUM": "1.0e30", "SMLNUM": "1.0e-30", "TOLR": "0.0",
-    "WX": "0.5", "WY": "0.5", "SPARSE": "0.0", "CUTOFF": "0.0", "PIVMIN": "1.0e-30",
+    "WX": "0.5", "WY": "0.5", "SPARSE": "0.0", "CUTOFF": "0.0", "PIVMIN": "1.0e-30", "SPDIAM": "10.0",
     "SAFMIN": "1.0e-300", "DLAMBDA": "1.0", "SSMIN": "0.0", "TAU": "1.5", "X": "0.5",
     "Y": "0.25", "Z": "0.125", "F": "0.5", "G": "0.25", "H": "0.75", "A": "0.5", "B": "0.25",
     "R": "1.0", "DELTA": "0.5", "P": "0.5", "Q": "0.25", "T": "0.5", "PHI": "0.5",
@@ -207,9 +223,143 @@ CHAR_VALUES = {
 }
 
 
+
+# ---------------------------------------------------- argument contracts
+#
+# The generic values above are right for most routines. The routines below document
+# a stricter contract (a valid `JOB`, a permutation, sorted data, dimensions that
+# only fit a smaller `N`, ...); calling them with the generic values makes the
+# reference stop in XERBLA or run off its arrays, which says nothing about speed.
+# Keys are routine names without the precision prefix.
+
+
+def _lg(n):
+    return max(1, (n - 1).bit_length())
+
+
+# Internal steps whose arguments describe a state only their driver can build.
+SKIP_ROUTINES = {
+    "lals0": "internal step of lalsa: needs the divide-and-conquer tree state",
+    "lalsa": "internal step of lalsd: needs the divide-and-conquer tree state",
+    "laed0_merge_pair": "one merge step of laed0_br: its arguments describe the merge tree",
+}
+
+SCALAR_OVERRIDES = {
+    "gebal": {"JOB": "B"}, "gebak": {"JOB": "B"}, "ggbal": {"JOB": "B"}, "ggbak": {"JOB": "B"},
+    "lagts": {"JOB": "1"},
+    "ormr3": {"K": lambda n: str(n // 2), "L": lambda n: str(n // 2)},
+    "ormrz": {"K": lambda n: str(n // 2), "L": lambda n: str(n // 2)},
+    "unmr3": {"K": lambda n: str(n // 2), "L": lambda n: str(n // 2)},
+    "unmrz": {"K": lambda n: str(n // 2), "L": lambda n: str(n // 2)},
+    "latm2": {"IGRADE": "0", "IPVTNG": "0"},
+    "tgex2": {"J1": "1", "N1": "2", "N2": "2"},
+    "lakf2": {"M": "8", "N": "8", "LDA": "8", "LDB": "8", "LDZ": "128"},
+    "larrb_tgk": {"OFFSET": "0"},
+    "lasq3": {"I0": "1", "N0": lambda n: str(n), "PP": "0", "TTYPE": "0", "NFAIL": "0", "NDIV": "0"},
+    "bbcsd": {"P": lambda n: str(n // 2), "Q": lambda n: str(n // 4)},
+    "orbdb": {"P": lambda n: str(n // 2), "Q": lambda n: str(n // 4)},
+    "unbdb": {"P": lambda n: str(n // 2), "Q": lambda n: str(n // 4)},
+    "orbdb1": {"P": lambda n: str(n // 2), "Q": lambda n: str(n // 4)},
+    "unbdb1": {"P": lambda n: str(n // 2), "Q": lambda n: str(n // 4)},
+    "orbdb2": {"P": lambda n: str(n // 2), "Q": lambda n: str(n // 2)},
+    "unbdb2": {"P": lambda n: str(n // 2), "Q": lambda n: str(n // 2)},
+    "gelq": {"TSIZE": lambda n: str(n * n + 64)},
+    "geqr": {"TSIZE": lambda n: str(n * n + 64)},
+    "gemlq": {"TSIZE": lambda n: str(n * n + 64)},
+    "gemqr": {"TSIZE": lambda n: str(n * n + 64)},
+    "getsqrhrt": {"MB1": lambda n: str(2 * n)},
+    "ungtsqr": {"MB": lambda n: str(2 * n)}, "orgtsqr": {"MB": lambda n: str(2 * n)},
+    "ungtsqr_row": {"MB": lambda n: str(2 * n)}, "orgtsqr_row": {"MB": lambda n: str(2 * n)},
+    "gesdd": {"JOBZ": "A"},
+    "gesvdx": {"JOBU": "V", "JOBVT": "V"},
+    "gesvdq": {"JOBR": "N"},
+    "gesvj": {"JOBA": "G", "JOBU": "U", "JOBV": "V"},
+    "sytrf_aa_2stage": {"LTB": lambda n: str((3 * 64 + 1) * n)},
+    "hetrf_aa_2stage": {"LTB": lambda n: str((3 * 64 + 1) * n)},
+    "sytrs_aa_2stage": {"LTB": lambda n: str((3 * 64 + 1) * n)},
+    "hetrs_aa_2stage": {"LTB": lambda n: str((3 * 64 + 1) * n)},
+    "sysv_aa_2stage": {"LTB": lambda n: str((3 * 64 + 1) * n)},
+    "hesv_aa_2stage": {"LTB": lambda n: str((3 * 64 + 1) * n)},
+    "la_gerfsx_extended": {"TRANS_TYPE": "111", "PREC_TYPE": "213"},
+    "la_gbrfsx_extended": {"TRANS_TYPE": "111", "PREC_TYPE": "213"},
+    "lasd1": {"NR": lambda n: str(n - n // 2 - 1)}, "lasd2": {"NR": lambda n: str(n - n // 2 - 1)},
+    "lasd3": {"NR": lambda n: str(n - n // 2 - 1)}, "lasd6": {"NR": lambda n: str(n - n // 2 - 1)},
+    "lasd7": {"NR": lambda n: str(n - n // 2 - 1)}, "lals0": {"NR": lambda n: str(n - n // 2 - 1)},
+    "laqps": {"OFFSET": "0"},
+    "larzb": {"DIRECT": "B", "STOREV": "R"}, "larzt": {"DIRECT": "B", "STOREV": "R"},
+    "lasr": {"PIVOT": "V"},
+    "lasrt": {"ID": "I"},
+    "trexc": {"COMPQ": "V"},
+    "lahilb": {"N": "8", "LDA": "8", "LDX": "8", "LDB": "8"},
+    "latme": {"KL": lambda n: str(n - 1), "KU": lambda n: str(n - 1)},
+    "gesvdmr3": {"JOBU": "V", "JOBV": "V", "JOBVT": "V"},
+    "latdf": {"N": "8", "LDZ": "8"},
+    "lasy2": {"N1": "2", "N2": "2"},
+    "lasyf_aa": {"J1": "1"}, "lahef_aa": {"J1": "1"},
+    "lamrg": {"DTRD1": "1", "DTRD2": "1", "STRD1": "1", "STRD2": "1"},
+    "larrb": {"OFFSET": "0"}, "larrj": {"OFFSET": "0"},
+    "bdsvdmr3": {"LDZ": lambda n: str(2 * n)}, "bdsvdmr3_work": {"LDZ": lambda n: str(2 * n)},
+    "bdsvdx": {"LDZ": lambda n: str(2 * n)},
+    "sytrd_2stage": {"VECT": "N", "LHOUS2": lambda n: str(8 * n * n)},
+    "hetrd_2stage": {"VECT": "N", "LHOUS2": lambda n: str(8 * n * n)},
+    "lasq4": {"I0": "1", "N0": lambda n: str(n), "N0IN": lambda n: str(n), "PP": "0", "TTYPE": "0"},
+}
+
+# Array dimensions the documentation gives in terms of arguments the generator cannot evaluate.
+DIM_OVERRIDES = {
+    "opmtr": {"AP": lambda n, sc: [n * (n + 1) // 2]},
+    "upmtr": {"AP": lambda n, sc: [n * (n + 1) // 2]},
+    "larot": {"A": lambda n, sc: [2 * n * n]},
+    "sfrk": {"C": lambda n, sc: [n * (n + 1) // 2]},
+    "hfrk": {"C": lambda n, sc: [n * (n + 1) // 2]},
+    "trttf": {"ARF": lambda n, sc: [n * (n + 1) // 2]},
+    "bdtgk": {"DTGK": lambda n, sc: [4 * n], "ETGK": lambda n, sc: [4 * n], "GERSCH": lambda n, sc: [4 * n]},
+    "bdsvdx": {"Z": lambda n, sc: [2 * n, n + 1]},
+    "larrb": {"WGAP": lambda n, sc: [n]},
+    "steqr_boundary_br": {"Q": lambda n, sc: [n, n]},
+    "laed0": {"IWORK": lambda n, sc: [6 + 6 * n + 5 * n * _lg(n)],
+              "WORK": lambda n, sc: [1 + 3 * n + 2 * n * _lg(n) + 3 * n * n]},
+}
+
+# Initial contents. `{ty}` is the element type, `{total}` the length, `{n}` the order.
+FILL_OVERRIDES = {
+    "laed1": {"D": "ascending_halves::<{ty}>({total}, {n} / 2)", "INDXQ": "perm_halves({total}, {n} / 2)"},
+    "laed7": {"D": "ascending_halves::<{ty}>({total}, {n} / 2)", "INDXQ": "perm_halves({total}, {n} / 2)"},
+    "laed8": {"D": "ascending_halves::<{ty}>({total}, {n} / 2)", "INDXQ": "perm_halves({total}, {n} / 2)"},
+    "laed0": {"D": "ascending_halves::<{ty}>({total}, {n} / 2)"},
+    "laed2": {"D": "ascending_halves::<{ty}>({total}, {n} / 2)", "INDXQ": "perm_halves({total}, {n} / 2)"},
+    "laed7_br": {"D": "ascending_halves::<{ty}>({total}, {n} / 2)", "INDXQ": "perm_halves({total}, {n} / 2)"},
+    "laed8_br": {"D": "ascending_halves::<{ty}>({total}, {n} / 2)", "INDXQ": "perm_halves({total}, {n} / 2)"},
+    "lapmt": {"K": "(1..={total} as i32).collect::<Vec<i32>>()"},
+    "lapmr": {"K": "(1..={total} as i32).collect::<Vec<i32>>()"},
+    "lamrg": {"A": "ascending_halves::<{ty}>({total}, {n} / 2)"},
+    "lasd1": {"D": "ascending_mid::<{ty}>({total}, {n} / 2)", "IDXQ": "perm_mid({total}, {n} / 2)"},
+    "lasd2": {"D": "ascending_mid::<{ty}>({total}, {n} / 2)", "IDXQ": "perm_mid({total}, {n} / 2)"},
+    "larrb": {"D": "ascending_range::<{ty}>({total}, 10.0, 20.0)", "LLD": "constant_vec::<{ty}>({total}, 1e-4)",
+              "W": "ascending_range::<{ty}>({total}, 10.0, 20.0)", "WGAP": "constant_vec::<{ty}>({total}, 0.05)",
+              "WERR": "constant_vec::<{ty}>({total}, 1e-3)"},
+    "larrj": {"D": "ascending_range::<{ty}>({total}, 10.0, 20.0)", "E2": "constant_vec::<{ty}>({total}, 1e-8)",
+              "W": "ascending_range::<{ty}>({total}, 10.0, 20.0)", "WERR": "constant_vec::<{ty}>({total}, 1e-3)"},
+    "lasq2": {"Z": "positive_vec::<{ty}>({total})"},
+    "stein": {"W": "ascending_halves::<{ty}>({total}, {total})", "IBLOCK": "vec![1i32; {total}]",
+              "ISPLIT": "split_one({total}, {n})"},
+    "disna": {"D": "ascending_halves::<{ty}>({total}, {total})"},
+    "gemlq": {"T": "qr_header::<{ty}>({total}, 32, 32)"},
+    "gemqr": {"T": "qr_header::<{ty}>({total}, 32, 32)"},
+    "sytrs_aa_2stage": {"TB": "qr_header::<{ty}>({total}, 64, 0)", "IPIV2": "(1..={total} as i32).collect::<Vec<i32>>()"},
+    "hetrs_aa_2stage": {"TB": "qr_header::<{ty}>({total}, 64, 0)", "IPIV2": "(1..={total} as i32).collect::<Vec<i32>>()"},
+    "lasq3": {"Z": "positive_vec::<{ty}>({total})"},
+    "lasq4": {"Z": "positive_vec::<{ty}>({total})"},
+}
+
+
 def scalar_value(ctx, name, typ):
     """Rust expression for the scalar argument `name` (uppercase)."""
     n = ctx.n
+    ov = SCALAR_OVERRIDES.get(root_of(ctx.rt.name), {})
+    if name in ov:
+        v = ov[name]
+        return v(n) if callable(v) else v
     if typ == "s" and name == "JOBZ" and "2stage" in ctx.rt.name.lower():
         return "N"
     if typ == "i":
@@ -224,7 +374,7 @@ def scalar_value(ctx, name, typ):
             if name in ("LDAB", "LDBB", "LDAFB", "LDBAND"):
                 return str(3 * ctx.bw + 1)
             return str(n)
-        if name in ("LWORK", "LZWORK", "LRWORK") or name == "LDWORK" or name == "LWKOPT":
+        if name in ("LWORK", "LZWORK", "LRWORK", "LCWORK") or name == "LDWORK" or name == "LWKOPT":
             return str(ctx.lw)
         if name in ("LIWORK", "LIWORKS"):
             return str(ctx.liw)
@@ -345,6 +495,8 @@ def gen_case(fname, out_skips):
     docs = parse_docs(fname)
     if name not in SIGS:
         raise Skip("no Rust function")
+    if root_of(name) in SKIP_ROUTINES:
+        raise Skip(SKIP_ROUTINES[root_of(name)])
     mod, decl = SIGS[name][0], SIGS[name][1]
     rname, generics, rparams, rret = parse_rust_sig(decl)
     if generics:
@@ -417,6 +569,9 @@ def gen_case(fname, out_skips):
             dims = [max(dims[0], ctx.liw)]
         if a in ("WORK", "RWORK", "ZWORK") and len(dims) == 1:
             dims = [max(dims[0], ctx.lw)]
+        dov = DIM_OVERRIDES.get(root_of(name), {}).get(a)
+        if dov:
+            dims = dov(n, {k: v[1] for k, v in scal.items()})
         if len(dims) > 2:
             raise Skip(f"array {a} rank")
         info["dims"] = dims
@@ -453,6 +608,9 @@ def fill_expr(case, a, info):
     n = case["n"]
     bw = case["ctx"].bw
     prec = case["prec"]
+    fov = FILL_OVERRIDES.get(root_of(case["name"]), {}).get(nm)
+    if fov:
+        return fov.format(ty=rust_ty("r" if t == "r" else t, prec), total=total, n=n)
     if t == "i":
         if nm == "IPIV" or nm.endswith("PIV") and nm != "JPVT":
             return f"(1..={total} as i32).collect::<Vec<i32>>()"
@@ -687,7 +845,13 @@ def emit_case(case):
     # ---- checksums
     def is_result(a):
         return "WORK" not in a and a not in ("ISUPPZ", "IBLOCK", "ISPLIT", "ISAVE")
-    fsum = " + ".join(f"sum_abs(&d.{rid(a)})" for a, i in arrays.items() if i["type"] in "rc" and is_result(a)) or "0.0"
+    # both sums cover the same arrays: those the Rust function also takes
+    def in_rust(a):
+        return any(up == a and "FortranArray" in pt for _, up, pt in case["rparams"])
+
+    fsum = " + ".join(
+        f"sum_abs(&d.{rid(a)})" for a, i in arrays.items() if i["type"] in "rc" and is_result(a) and in_rust(a)
+    ) or "0.0"
     rsum = " + ".join(
         f"sum_abs(d.{rid(a)}.get_data())" for a, i in arrays.items()
         if i["type"] in "rc" and is_result(a) and any(up == a and "FortranArray" in pt for _, up, pt in case["rparams"])
@@ -732,7 +896,7 @@ def main():
     os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(outdir, "generated.rs"), "w") as fh:
         fh.write("// @generated by tools/gen_bench_catalog.py -- do not edit.\n\n")
-        fh.write("mod ffi {\n    use std::os::raw::c_char;\n\n    use num::complex::Complex;\n\n")
+        fh.write("mod ffi {\n    use std::os::raw::c_char;\n\n    use num_core::complex::Complex;\n\n")
         fh.write("    #[allow(dead_code)]\n    unsafe extern \"C\" {\n")
         fh.write("\n".join(decls))
         fh.write("\n    }\n}\n\n")

@@ -43,8 +43,6 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
 use crate::blas::gemm::gemm;
-use crate::blas::gemv::gemv;
-use crate::blas::ger::ger;
 use crate::blas::trmm::trmm;
 use crate::blas::trmv::trmv;
 use crate::error::{LapackError, Result};
@@ -95,22 +93,11 @@ pub(crate) fn trmm_ab<T: Scalar + Number>(
         return;
     }
     let k = if side == Side::Left { m } else { n };
-    let am = block(a, ao, lda, k, k);
-    let mut bm = block(b, bo, ldb, m, n);
+    let am = MatRef::new(&a[ao..], lda, k, k);
+    let mut bm = MatMut::new(&mut b[bo..], ldb, m, n);
     let _ = trmm(
-        side,
-        uplo,
-        tr,
-        diag,
-        m as i32,
-        n as i32,
-        alpha,
-        &am,
-        k.max(1) as i32,
-        &mut bm,
-        m.max(1) as i32,
+        side, uplo, tr, diag, m as i32, n as i32, alpha, &am, lda as i32, &mut bm, ldb as i32,
     );
-    put_block(b, bo, ldb, m, n, &bm);
 }
 
 /// `C := alpha·op(A)·op(B) + C` on compact blocks.
@@ -135,7 +122,7 @@ pub(crate) fn gemm_into<T: Scalar + Number>(
         if ta == Trans::NoTranspose { m } else { k },
         if tb == Trans::NoTranspose { k } else { n },
     );
-    let mut cm = block(c, co, ldc, m, n);
+    let mut cm = MatMut::new(&mut c[co..], ldc, m, n);
     let _ = gemm(
         ta,
         tb,
@@ -149,9 +136,8 @@ pub(crate) fn gemm_into<T: Scalar + Number>(
         br.max(1) as i32,
         T::one(),
         &mut cm,
-        m.max(1) as i32,
+        ldc as i32,
     );
-    put_block(c, co, ldc, m, n, &cm);
 }
 
 pub(crate) fn conj_trans<T: Scalar>() -> Trans {
@@ -387,40 +373,46 @@ pub(crate) fn geqrt2<T: Scalar + Number>(
         if i < n {
             let aii = a[ia(i, i)];
             a[ia(i, i)] = one;
-            let am = block(a, ia(i, i + 1), lda, m - i + 1, n - i);
-            let xv = vget(a, ia(i, i), 1, m - i + 1);
-            let mut y = vector(&vec![zero; n - i]);
-            let _ = gemv(
+            // `x` is column `i`, the block it works on the columns after: two disjoint halves.
+            let mm = m - i + 1;
+            let (left, right) = a.split_at_mut(ia(1, i + 1));
+            let off = ia(i, i + 1) - ia(1, i + 1);
+            let mut y = vec![zero; n - i];
+            let _ = crate::blas::gemv::gemv_s(
                 ct,
-                (m - i + 1) as i32,
+                mm as i32,
                 (n - i) as i32,
                 one,
-                &am,
-                (m - i + 1) as i32,
-                &xv,
+                right,
+                off,
+                lda as i32,
+                left,
+                ia(i, i),
                 1,
                 zero,
                 &mut y,
+                0,
                 1,
             );
-            for (r, v) in y.get_data().iter().take(n - i).enumerate() {
+            for (r, v) in y.iter().enumerate() {
                 t[it(1 + r, n)] = *v;
             }
             let alpha = neg(t[it(i, 1)].conjugate());
-            let mut cm = block(a, ia(i, i + 1), lda, m - i + 1, n - i);
-            let _ = ger(
+            let _ = crate::blas::ger::ger_s(
                 true,
-                (m - i + 1) as i32,
+                mm as i32,
                 (n - i) as i32,
                 alpha,
-                &xv,
+                left,
+                ia(i, i),
                 1,
                 &y,
+                0,
                 1,
-                &mut cm,
-                (m - i + 1) as i32,
+                right,
+                off,
+                lda as i32,
             );
-            put_block(a, ia(i, i + 1), lda, m - i + 1, n - i, &cm);
             a[ia(i, i)] = aii;
         }
     }
@@ -428,35 +420,41 @@ pub(crate) fn geqrt2<T: Scalar + Number>(
         let aii = a[ia(i, i)];
         a[ia(i, i)] = one;
         let alpha = neg(t[it(i, 1)]);
-        let am = block(a, ia(i, 1), lda, m - i + 1, i - 1);
-        let xv = vget(a, ia(i, i), 1, m - i + 1);
-        let mut y = vector(&vec![zero; i - 1]);
-        let _ = gemv(
-            ct,
-            (m - i + 1) as i32,
-            (i - 1) as i32,
-            alpha,
-            &am,
-            (m - i + 1) as i32,
-            &xv,
-            1,
-            zero,
-            &mut y,
-            1,
-        );
+        let mut y = vec![zero; i - 1];
+        {
+            // columns `1..i` hold the block, column `i` the vector
+            let (left, right) = a.split_at(ia(1, i));
+            let _ = crate::blas::gemv::gemv_s(
+                ct,
+                (m - i + 1) as i32,
+                (i - 1) as i32,
+                alpha,
+                left,
+                ia(i, 1),
+                lda as i32,
+                right,
+                ia(i, i) - ia(1, i),
+                1,
+                zero,
+                &mut y,
+                0,
+                1,
+            );
+        }
         a[ia(i, i)] = aii;
-        let tm = block(t, 0, ldt, i - 1, i - 1);
+        let tm = MatRef::new(&t[..], ldt, i - 1, i - 1);
+        let mut yv = vector(&y);
         let _ = trmv(
             Uplo::Upper,
             Trans::NoTranspose,
             Diag::NonUnit,
             (i - 1) as i32,
             &tm,
-            (i - 1).max(1) as i32,
-            &mut y,
+            ldt as i32,
+            &mut yv,
             1,
         );
-        for (r, v) in y.get_data().iter().take(i - 1).enumerate() {
+        for (r, v) in yv.get_data().iter().take(i - 1).enumerate() {
             t[it(1 + r, i)] = *v;
         }
         t[it(i, i)] = t[it(i, 1)];

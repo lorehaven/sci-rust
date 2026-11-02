@@ -247,20 +247,22 @@ pub(crate) fn lahr2<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R:
             for c in 0..(i - 1) as usize {
                 ad[row + c * lda_u] = ad[row + c * lda_u].conjugate();
             }
-            let (ym, ldm) = blk(yd, iy(k + 1, 1), ldy_u, (n - k) as usize, (i - 1) as usize);
             let xv = vget(ad, row, lda_u, (i - 1) as usize);
             let mut yv = vget(ad, ia(k + 1, i), 1, (n - k) as usize);
-            (kit.gemv)(
+            crate::blas::gemv::gemv_s(
                 Trans::NoTranspose,
                 n - k,
                 i - 1,
                 -one,
-                &ym,
-                ldm,
-                &xv,
+                yd,
+                iy(k + 1, 1),
+                ldy,
+                xv.get_data(),
+                0,
                 1,
                 one,
-                &mut yv,
+                yv.get_data_mut(),
+                0,
                 1,
             )?;
             vput(ad, ia(k + 1, i), 1, (n - k) as usize, &yv);
@@ -279,25 +281,21 @@ pub(crate) fn lahr2<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R:
             vput(td, it(1, nb), 1, (i - 1) as usize, &w);
 
             // w := w + V2**H * b2
-            let (v2, ldv2) = blk(
-                ad,
-                ia(k + i, 1),
-                lda_u,
-                (n - k - i + 1) as usize,
-                (i - 1) as usize,
-            );
             let b2 = vget(ad, ia(k + i, i), 1, (n - k - i + 1) as usize);
-            (kit.gemv)(
+            crate::blas::gemv::gemv_s(
                 ct,
                 n - k - i + 1,
                 i - 1,
                 one,
-                &v2,
-                ldv2,
-                &b2,
+                ad,
+                ia(k + i, 1),
+                lda,
+                b2.get_data(),
+                0,
                 1,
                 one,
-                &mut w,
+                w.get_data_mut(),
+                0,
                 1,
             )?;
             vput(td, it(1, nb), 1, (i - 1) as usize, &w);
@@ -309,17 +307,20 @@ pub(crate) fn lahr2<T: Scalar<Real = R> + Number + std::ops::Neg<Output = T>, R:
 
             // b2 := b2 - V2 * w
             let mut b2 = vget(ad, ia(k + i, i), 1, (n - k - i + 1) as usize);
-            (kit.gemv)(
+            crate::blas::gemv::gemv_s(
                 Trans::NoTranspose,
                 n - k - i + 1,
                 i - 1,
                 -one,
-                &v2,
-                ldv2,
-                &w,
+                ad,
+                ia(k + i, 1),
+                lda,
+                w.get_data(),
+                0,
                 1,
                 one,
-                &mut b2,
+                b2.get_data_mut(),
+                0,
                 1,
             )?;
             vput(ad, ia(k + i, i), 1, (n - k - i + 1) as usize, &b2);

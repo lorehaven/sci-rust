@@ -15,7 +15,7 @@ use fortran_array::prelude::*;
 
 use crate::blas::gemm::gemm;
 use crate::blas::trsm::trsm;
-use crate::helpers::blocks::{block, put_block};
+use crate::helpers::blocks::block;
 use crate::options::{Diag, Side, Trans, Uplo};
 
 /// `xLASWP(n, A(off), lda, k1, k2, ipiv, incx)` with the rows exchanged in
@@ -65,7 +65,7 @@ pub(crate) fn trsm_buf<T: Scalar + Number>(
 ) {
     let k = if side == Side::Left { m } else { n };
     let am = block(buf, ao, lda, k, k);
-    let mut bm = block(buf, bo, ldb, m, n);
+    let mut bm = MatMut::new(&mut buf[bo..], ldb, m, n);
     let _ = trsm(
         side,
         uplo,
@@ -77,9 +77,8 @@ pub(crate) fn trsm_buf<T: Scalar + Number>(
         &am,
         k.max(1) as i32,
         &mut bm,
-        m.max(1) as i32,
+        ldb as i32,
     );
-    put_block(buf, bo, ldb, m, n, &bm);
 }
 
 /// `xTRSM` with `A` and `B` in different buffers.
@@ -100,7 +99,7 @@ pub(crate) fn trsm_two<T: Scalar + Number>(
 ) {
     let k = if side == Side::Left { m } else { n };
     let am = block(a, ao, lda, k, k);
-    let mut bm = block(b, bo, ldb, m, n);
+    let mut bm = MatMut::new(&mut b[bo..], ldb, m, n);
     let _ = trsm(
         side,
         uplo,
@@ -112,9 +111,8 @@ pub(crate) fn trsm_two<T: Scalar + Number>(
         &am,
         k.max(1) as i32,
         &mut bm,
-        m.max(1) as i32,
+        ldb as i32,
     );
-    put_block(b, bo, ldb, m, n, &bm);
 }
 
 /// `xGEMM` with `A`, `B`, `C` all in the same buffer.
@@ -146,7 +144,7 @@ pub(crate) fn gemm_buf<T: Scalar + Number>(
     };
     let am = block(buf, ao, lda, ar, ac);
     let bm = block(buf, bo, ldb, br, bc);
-    let mut cm = block(buf, co, ldc, m, n);
+    let mut cm = MatMut::new(&mut buf[co..], ldc, m, n);
     let _ = gemm(
         ta,
         tb,
@@ -160,9 +158,8 @@ pub(crate) fn gemm_buf<T: Scalar + Number>(
         br.max(1) as i32,
         beta,
         &mut cm,
-        m.max(1) as i32,
+        ldc as i32,
     );
-    put_block(buf, co, ldc, m, n, &cm);
 }
 /// `xSCAL(n, alpha, A(off), 1)` on a window of `buf` (a scalar of exactly
 /// one returns early, as in the reference).
@@ -205,18 +202,11 @@ pub(crate) fn trmv_buf<T: Scalar + Number>(
     if n == 0 {
         return;
     }
-    let am = block(buf, ao, lda, n, n);
     let mut xv = fa_vec(&gather(n, buf, xo, incx));
-    let _ = crate::blas::trmv::trmv(
-        uplo,
-        trans,
-        diag,
-        n as i32,
-        &am,
-        n.max(1) as i32,
-        &mut xv,
-        1,
-    );
+    {
+        let am = MatRef::new(&buf[ao..], lda, n, n);
+        let _ = crate::blas::trmv::trmv(uplo, trans, diag, n as i32, &am, lda as i32, &mut xv, 1);
+    }
     scatter(buf, xo, incx, &xv.get_data()[..n]);
 }
 
@@ -240,7 +230,7 @@ pub(crate) fn trmm_buf<T: Scalar + Number>(
     }
     let k = if side == Side::Left { m } else { n };
     let am = block(buf, ao, lda, k, k);
-    let mut bm = block(buf, bo, ldb, m, n);
+    let mut bm = MatMut::new(&mut buf[bo..], ldb, m, n);
     let _ = crate::blas::trmm::trmm(
         side,
         uplo,
@@ -252,9 +242,8 @@ pub(crate) fn trmm_buf<T: Scalar + Number>(
         &am,
         k.max(1) as i32,
         &mut bm,
-        m.max(1) as i32,
+        ldb as i32,
     );
-    put_block(buf, bo, ldb, m, n, &bm);
 }
 
 /// `xGEMV(trans, m, n, alpha, A(ao), lda, X(xo), incx, beta, Y(yo), incy)` all
@@ -278,23 +267,12 @@ pub(crate) fn gemv_buf<T: Scalar + Number>(
     } else {
         (m, n)
     };
-    let am = block(buf, ao, lda, m, n);
-    let xv = fa_vec(&gather(xl, buf, xo, incx));
-    let mut yv = fa_vec(&gather(yl, buf, yo, incy));
-    let _ = crate::blas::gemv::gemv(
-        trans,
-        m as i32,
-        n as i32,
-        alpha,
-        &am,
-        m.max(1) as i32,
-        &xv,
-        1,
-        beta,
-        &mut yv,
-        1,
+    let xv = gather(xl, buf, xo, incx);
+    let mut yv = gather(yl, buf, yo, incy);
+    let _ = crate::blas::gemv::gemv_s(
+        trans, m as i32, n as i32, alpha, buf, ao, lda as i32, &xv, 0, 1, beta, &mut yv, 0, 1,
     );
-    scatter(buf, yo, incy, &yv.get_data()[..yl]);
+    scatter(buf, yo, incy, &yv);
 }
 /// `xSYRK` / `xHERK` with `A` and `C` in one buffer (`herk` takes a real
 /// `alpha`/`beta`, passed here as elements).
@@ -317,7 +295,7 @@ pub(crate) fn rk_buf<T: Scalar + Number>(
     }
     let (ar, ac) = if nota { (n, k) } else { (k, n) };
     let am = block(buf, ao, lda, ar, ac);
-    let mut cm = block(buf, co, ldc, n, n);
+    let mut cm = MatMut::new(&mut buf[co..], ldc, n, n);
     if hermitian {
         let _ = crate::blas::herk::herk(
             nota,
@@ -329,7 +307,7 @@ pub(crate) fn rk_buf<T: Scalar + Number>(
             ar.max(1) as i32,
             beta.real_part(),
             &mut cm,
-            n.max(1) as i32,
+            ldc as i32,
         );
     } else {
         let _ = crate::blas::syrk::syrk(
@@ -342,10 +320,9 @@ pub(crate) fn rk_buf<T: Scalar + Number>(
             ar.max(1) as i32,
             beta,
             &mut cm,
-            n.max(1) as i32,
+            ldc as i32,
         );
     }
-    put_block(buf, co, ldc, n, n, &cm);
 }
 
 /// `xDOT` / `xDOTC` of two strided vectors in one buffer.

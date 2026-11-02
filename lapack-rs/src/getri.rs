@@ -33,7 +33,7 @@ use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
 use crate::error::{LapackError, Result};
-use crate::helpers::blocks::{block, put_block, vector};
+use crate::helpers::blocks::{block, vector};
 use crate::helpers::lu::trsm_two;
 use crate::ilaenv::ilaenv;
 use crate::options::{Diag, Side, Trans, Uplo};
@@ -173,27 +173,28 @@ pub(crate) fn getri<T: Scalar + Number>(
                 }
             }
             if ju + jb <= nu {
-                let am = block(a, ix(1, ju + jb), ld, nu, nu - ju - jb + 1);
-                let wm = block(work, ju + jb - 1, ldwork, nu - ju - jb + 1, jb);
-                let mut cm = block(a, ix(1, ju), ld, nu, jb);
+                let nc = nu - ju - jb + 1;
+                // `C` is columns `ju..ju+jb`, `A` the columns after: two disjoint halves.
+                let (left, right) = a.split_at_mut(ix(1, ju + jb));
+                let am = MatRef::new(right, ld, nu, nc);
+                let wm = MatRef::new(&work[ju + jb - 1..], ldwork, nc, jb);
+                let mut cm = MatMut::new(&mut left[ix(1, ju)..], ld, nu, jb);
                 let _ = crate::blas::gemm::gemm(
                     Trans::NoTranspose,
                     Trans::NoTranspose,
                     n,
                     jb as i32,
-                    (nu - ju - jb + 1) as i32,
+                    nc as i32,
                     mone,
                     &am,
-                    n.max(1),
+                    ld as i32,
                     &wm,
-                    (nu - ju - jb + 1).max(1) as i32,
+                    ldwork as i32,
                     one,
                     &mut cm,
-                    n.max(1),
+                    ld as i32,
                 );
-                put_block(a, ix(1, ju), ld, nu, jb, &cm);
             }
-            let wcopy: Vec<T> = work.to_vec();
             trsm_two(
                 Side::Right,
                 Uplo::Lower,
@@ -202,7 +203,7 @@ pub(crate) fn getri<T: Scalar + Number>(
                 nu,
                 jb,
                 one,
-                &wcopy,
+                &*work,
                 ju - 1,
                 ldwork,
                 a,

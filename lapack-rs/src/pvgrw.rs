@@ -158,6 +158,13 @@ fn syrpvgrw_kernel<T: Scalar + Number>(
     // 1-based helpers
     let wi = |i: usize| i - 1;
     let af1 = |i: usize, j: usize| af[(i - 1) + (j - 1) * ldaf].abs1();
+    // `max` of `start` and `|af(i, j)|` for `i` in `lo..=hi`, in order
+    let colmax = |start: T::Real, lo: usize, hi: usize, j: usize| {
+        let c = (j - 1) * ldaf;
+        af[c + lo - 1..c + hi]
+            .iter()
+            .fold(start, |m, v| m.max(v.abs1()))
+    };
     let w = &mut work[n..2 * n];
     if upper {
         for j in 1..=n {
@@ -187,17 +194,13 @@ fn syrpvgrw_kernel<T: Scalar + Number>(
                 if kp != k {
                     swap(work, n + k, n + kp);
                 }
-                for i in 1..=k {
-                    work[wi(k)] = work[wi(k)].max(af1(i, k));
-                }
+                work[wi(k)] = colmax(work[wi(k)], 1, k, k);
                 k -= 1;
             } else {
                 let kp = (-ipiv[k - 1]) as usize;
                 swap(work, n + k - 1, n + kp);
-                for i in 1..k {
-                    work[wi(k)] = work[wi(k)].max(af1(i, k));
-                    work[wi(k - 1)] = work[wi(k - 1)].max(af1(i, k - 1));
-                }
+                work[wi(k)] = colmax(work[wi(k)], 1, k - 1, k);
+                work[wi(k - 1)] = colmax(work[wi(k - 1)], 1, k - 1, k - 1);
                 work[wi(k)] = work[wi(k)].max(af1(k, k));
                 k -= 2;
             }
@@ -224,17 +227,13 @@ fn syrpvgrw_kernel<T: Scalar + Number>(
                 if kp != k {
                     swap(work, n + k, n + kp);
                 }
-                for i in k..=n {
-                    work[wi(k)] = work[wi(k)].max(af1(i, k));
-                }
+                work[wi(k)] = colmax(work[wi(k)], k, n, k);
                 k += 1;
             } else {
                 let kp = (-ipiv[k - 1]) as usize;
                 swap(work, n + k + 1, n + kp);
-                for i in (k + 1)..=n {
-                    work[wi(k)] = work[wi(k)].max(af1(i, k));
-                    work[wi(k + 1)] = work[wi(k + 1)].max(af1(i, k + 1));
-                }
+                work[wi(k)] = colmax(work[wi(k)], k + 1, n, k);
+                work[wi(k + 1)] = colmax(work[wi(k + 1)], k + 1, n, k + 1);
                 work[wi(k)] = work[wi(k)].max(af1(k, k));
                 k += 2;
             }

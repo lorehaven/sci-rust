@@ -214,9 +214,11 @@ pub(crate) fn tbsv<N: Number + Scalar>(
                     let cnt = (iend - j).unsigned_abs() as usize;
                     let a_off = jj * ldau + 1;
                     let (_, x_tail) = x_data.split_at_mut(jj + 1);
-                    for (xi, &ai) in x_tail[..cnt].iter_mut().zip(&a_data[a_off..a_off + cnt]) {
-                        *xi -= temp * ai;
-                    }
+                    crate::blas::dots::axpy_sub(
+                        &mut x_tail[..cnt],
+                        temp,
+                        &a_data[a_off..a_off + cnt],
+                    );
                 }
             } else {
                 let mut jx = kx;

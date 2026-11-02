@@ -82,8 +82,8 @@ operands were generated, so it cannot be reproduced by one rule. `lasq1` and
 
 `perf/report.html` (summary in `perf/report.md`, data in `perf/results.csv`
 and `perf/raw.tsv`) compares every routine a call could be generated for
-against the reference built with `gfortran -O3`: 1608 of 2073 cases timed on
-both sides with agreeing results (geometric mean Rust/Fortran 1.3x; the BLAS
+against the reference built with `gfortran -O3`: 1864 of 2063 cases timed on
+both sides with agreeing results (geometric mean Rust/Fortran 1.2x; the BLAS
 is within a few percent of the reference, most of LAPACK is within 2x, and the
 slowest routines are about 5x slower).
 
@@ -119,8 +119,9 @@ Together with inline array indexing and an allocation-free shape in
 `fortran_array`, `dgbbrd` went from about 17,000x to 2.4x the reference time
 (`zgbbrd` 1.3x), `dlalsd` from about 380x to 3.4x, and the 61 routines of the
 affected families from a geometric mean of 55x to 3.7x. `perf/` holds the full run after these
-changes: 1608 of 2073 cases compared, geometric mean 1.25x (was 2.5x), no routine
-above 10x (was 100), the slowest being `ztbsv` at about 4.0x.
+changes: 1864 of 2063 cases compared (the catalog's inputs were corrected, so 256 more routines are
+timed), geometric mean 1.20x (was 2.5x), no routine above 10x (was 100). The slowest are
+`?lapmr`/`?lapmt` (about 5x, but 65 ns calls) and `?latmr`, `bdsvdmr3`, `?larrv`, `?lalsd` (3-3.5x).
 
 Applying reflectors and the triangular solves in place (slice-level `gemv`, `ger`,
 `larf1f`/`larf1l`; column-slice `trsm`), running four dot products side by side in the
@@ -131,4 +132,11 @@ QR family to about 1.1x (`dgeqr2` 1.08x, `dorgqr` 1.08x), `dgemm`/`sgemm` to 0.9
 followed, then the packed routines (`?pptrf` 1.1x, `?tptri` 0.95x, `?tfttp`/`?tpttf` 0.8-1.8x,
 `dsycon` 1.3x, `dspcon` 1.5x) once they stopped copying the packed triangle at every step.
 `?gesc2` (0.8-1.0x for the real routines), `?gghrd` (about 1.1x) and `?lall2` (complex 0.9x, real 2-3x)
-stopped copying vectors and trailing blocks. Packed `?sptrd`/`?hptrd`, `?laror`/`?large` and `?pocon` (through `trsv` on views) followed. `?lagge`/`?lagsy`/`?laghe` (now 1.0-1.7x) and `?lalsd` (2.5-3.5x, down from 3-4.5x) followed. Four-column `gemv` and `gemm_w` on views, `lasr` on column slices, direct rotation kernels in the band reductions and `lar1v` on views followed (`?sbev` 1.2-1.5x, `?sbgv` 2-2.5x, `?lall2` about 1.1x). The median is now 1.22x and one routine remains between 4x and 10x: `ztbsv`.
+stopped copying vectors and trailing blocks. Packed `?sptrd`/`?hptrd`, `?laror`/`?large` and `?pocon` (through `trsv` on views) followed. `?lagge`/`?lagsy`/`?laghe` (now 1.0-1.7x) and `?lalsd` (2.5-3.5x, down from 3-4.5x) followed. Four-column `gemv` and `gemm_w` on views, `lasr` on column slices, direct rotation kernels in the band reductions and `lar1v` on views followed (`?sbev` 1.2-1.5x, `?sbgv` 2-2.5x, `?lall2` about 1.1x). Giving the catalog valid arguments (`tools/gen_bench_catalog.py` now carries each routine's documented
+contract) exposed routines that had never been timed: `?bdsvdmr3` was 57-136x (windows copied
+to the end of `work` on every call, now clamped) and is 3x; `?tgsyl`, `?larzt`, `?tplqt2`,
+`?tpqrt2` and `?sygs2` stopped copying whole arrays; `?gbtf2`, `?getf2`, `?geqrt2`, `?trti2`,
+`?lauu2`, `?getri`, `?sytrd` and `?gehrd` work in place; the packed and triangular BLAS-2
+kernels sweep memory in the reference's order (a cold sawtooth read cost `?tpmv` 3x); complex
+division no longer branches on data. The median is now 1.17x; 8 routines remain between 4x and
+10x, all `?lapmr`/`?lapmt`.

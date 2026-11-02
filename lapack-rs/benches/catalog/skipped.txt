@@ -25,6 +25,8 @@ clacon	Rust parameter isave has no Fortran counterpart
 claein	Rust parameter type usize (n)
 clag2z	compile: mismatched types
 clahilb	Rust parameter type &str (path)
+clals0	internal step of lalsa: needs the divide-and-conquer tree state
+clalsa	internal step of lalsd: needs the divide-and-conquer tree state
 claqgb	Rust parameter type <Complex<f32> as Scalar>::Real (rowcnd)
 claqge	Rust parameter type <Complex<f32> as Scalar>::Real (rowcnd)
 claqhe	Rust parameter type <Complex<f32> as Scalar>::Real (scond)
@@ -76,11 +78,14 @@ dlabad	unparsed Rust signature
 dlacon	Rust parameter isave has no Fortran counterpart
 dladiv	compile: mismatched types
 dlaebz	Rust parameter _e has no Fortran counterpart
+dlaed0_merge_pair	one merge step of laed0_br: its arguments describe the merge tree
 dlaed5	compile: arguments to this function are incorrect
 dlaed6	compile: arguments to this function are incorrect
 dlaein	Rust parameter type usize (n)
 dlag2s	compile: mismatched types
 dlaisnan	generator error: AssertionError: LOGICAL FUNCTION DLAISNAN( DIN1, DIN2 )
+dlals0	internal step of lalsa: needs the divide-and-conquer tree state
+dlalsa	internal step of lalsd: needs the divide-and-conquer tree state
 dlanv2	compile: mismatched types
 dlaqgb	Rust parameter type <f64 as Scalar>::Real (rowcnd)
 dlaqge	Rust parameter type <f64 as Scalar>::Real (rowcnd)
@@ -158,11 +163,14 @@ slabad	unparsed Rust signature
 slacon	Rust parameter isave has no Fortran counterpart
 sladiv	compile: mismatched types
 slaebz	Rust parameter _e has no Fortran counterpart
+slaed0_merge_pair	one merge step of laed0_br: its arguments describe the merge tree
 slaed5	compile: arguments to this function are incorrect
 slaed6	compile: arguments to this function are incorrect
 slaein	Rust parameter type usize (n)
 slag2d	compile: mismatched types
 slaisnan	generator error: AssertionError: LOGICAL FUNCTION SLAISNAN( SIN1, SIN2 )
+slals0	internal step of lalsa: needs the divide-and-conquer tree state
+slalsa	internal step of lalsd: needs the divide-and-conquer tree state
 slanv2	compile: mismatched types
 slaqgb	Rust parameter type <f32 as Scalar>::Real (rowcnd)
 slaqge	Rust parameter type <f32 as Scalar>::Real (rowcnd)
@@ -230,6 +238,8 @@ zlacon	Rust parameter isave has no Fortran counterpart
 zlaein	Rust parameter type usize (n)
 zlag2c	compile: mismatched types
 zlahilb	Rust parameter type &str (path)
+zlals0	internal step of lalsa: needs the divide-and-conquer tree state
+zlalsa	internal step of lalsd: needs the divide-and-conquer tree state
 zlaqgb	Rust parameter type <Complex<f64> as Scalar>::Real (rowcnd)
 zlaqge	Rust parameter type <Complex<f64> as Scalar>::Real (rowcnd)
 zlaqhe	Rust parameter type <Complex<f64> as Scalar>::Real (scond)

@@ -56,7 +56,7 @@ macro_rules! lasr_wrapper {
             n: i32,
             c: &FortranArray<$r>,
             s: &FortranArray<$r>,
-            a: &mut FortranArray<$t>,
+            a: &mut impl AsMatMut<$t>,
             lda: i32,
         ) -> Result<()> {
             lasr(side, pivot, direct, m, n, c, s, a, lda)
@@ -97,7 +97,7 @@ fn lasr<T, R>(
     n: i32,
     c: &FortranArray<R>,
     s: &FortranArray<R>,
-    a: &mut FortranArray<T>,
+    a: &mut impl AsMatMut<T>,
     lda: i32,
 ) -> Result<()>
 where

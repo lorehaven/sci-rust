@@ -320,39 +320,60 @@ macro_rules! skewsym_impl {
                 }
                 return Ok(());
             }
+            let (ldau, ldbu, ldcu) = (lda as usize, ldb as usize, ldc as usize);
+            let (ad, bd) = (a.get_data(), b.get_data());
+            let cd = c.get_data_mut();
+            // 0-based column range of the strictly triangular part of column `j`
+            let rows = |j: i32| {
+                let r = span(j);
+                (r.start as usize - 1)..(r.end as usize - 1)
+            };
             if nota {
                 for j in 1..=n {
+                    let r = rows(j);
+                    let ccol = &mut cd[(j as usize - 1) * ldcu..][r.clone()];
                     if beta == zero {
-                        for i in span(j) {
-                            c[(i, j)] = zero;
-                        }
+                        ccol.fill(zero);
                     } else if beta != one {
-                        for i in span(j) {
-                            c[(i, j)] = beta * c[(i, j)];
+                        for ci in ccol.iter_mut() {
+                            *ci = beta * *ci;
                         }
                     }
                     for l in 1..=k {
-                        if a[(j, l)] != zero || b[(j, l)] != zero {
-                            let temp1 = alpha * b[(j, l)];
-                            let temp2 = alpha * a[(j, l)];
-                            for i in span(j) {
-                                c[(i, j)] = c[(i, j)] - a[(i, l)] * temp1 + b[(i, l)] * temp2;
+                        let lu = l as usize - 1;
+                        let (ajl, bjl) = (
+                            ad[j as usize - 1 + lu * ldau],
+                            bd[j as usize - 1 + lu * ldbu],
+                        );
+                        if ajl != zero || bjl != zero {
+                            let temp1 = alpha * bjl;
+                            let temp2 = alpha * ajl;
+                            let (ac, bc) =
+                                (&ad[lu * ldau..][r.clone()], &bd[lu * ldbu..][r.clone()]);
+                            for ((ci, &ai), &bi) in ccol.iter_mut().zip(ac).zip(bc) {
+                                *ci = *ci - ai * temp1 + bi * temp2;
                             }
                         }
                     }
                 }
             } else {
+                let ku = k as usize;
                 for j in 1..=n {
+                    let bj = &bd[(j as usize - 1) * ldbu..][..ku];
+                    let aj = &ad[(j as usize - 1) * ldau..][..ku];
                     for i in span(j) {
+                        let iu = i as usize - 1;
+                        let (ai, bi) = (&ad[iu * ldau..][..ku], &bd[iu * ldbu..][..ku]);
                         let (mut temp1, mut temp2) = (zero, zero);
-                        for l in 1..=k {
-                            temp1 = temp1 + a[(l, i)] * b[(l, j)];
-                            temp2 = temp2 + b[(l, i)] * a[(l, j)];
+                        for l in 0..ku {
+                            temp1 = temp1 + ai[l] * bj[l];
+                            temp2 = temp2 + bi[l] * aj[l];
                         }
-                        c[(i, j)] = if beta == zero {
+                        let ci = &mut cd[iu + (j as usize - 1) * ldcu];
+                        *ci = if beta == zero {
                             -(alpha * temp1) + alpha * temp2
                         } else {
-                            beta * c[(i, j)] - alpha * temp1 + alpha * temp2
+                            beta * *ci - alpha * temp1 + alpha * temp2
                         };
                     }
                 }

@@ -51,6 +51,7 @@ use crate::blas::ger::ger_s;
 use crate::blas::trmv::trmv;
 use crate::error::{LapackError, Result};
 use crate::geqrt::Larfg;
+use crate::helpers::blocks::block;
 use crate::helpers::blocks::{vget, vput};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
 use crate::options::{Diag, Side, Trans, Uplo};
@@ -223,12 +224,12 @@ fn tpqrt2<T: Scalar + Number>(
             one,
             (t, it(1, i), 1),
         );
-        let tc = t.to_vec();
+        let tri = block(t, it(1, 1), ldt, i - 1, i - 1);
         trmv_w(
             Uplo::Upper,
             Trans::NoTranspose,
             i - 1,
-            (&tc, it(1, 1), ldt),
+            (tri.get_data(), 0, (i - 1).max(1)),
             (t, it(1, i), 1),
         );
         t[it(i, i)] = t[it(i, 1)];

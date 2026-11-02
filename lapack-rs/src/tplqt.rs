@@ -98,14 +98,13 @@ fn tplqt2<T: Scalar + Number>(
             for j in 1..=m - i {
                 t[it(m, j)] = a[ia(i + j, i)];
             }
-            let bc = b.to_vec();
             gemv_w(
                 nt,
                 m - i,
                 p,
                 one,
-                (&bc, ib(i + 1, 1), ldb),
-                (&bc, ib(i, 1), ldb),
+                (&*b, ib(i + 1, 1), ldb),
+                (&*b, ib(i, 1), ldb),
                 one,
                 (t, it(m, 1), ldt),
             );
@@ -151,14 +150,13 @@ fn tplqt2<T: Scalar + Number>(
             (&*b, ib(1, np), ldb),
             (t, it(i, 1), ldt),
         );
-        let bc = b.to_vec();
         gemv_w(
             nt,
             i - 1 - p,
             l,
             alpha,
-            (&bc, ib(mp, np), ldb),
-            (&bc, ib(i, np), ldb),
+            (&*b, ib(mp, np), ldb),
+            (&*b, ib(i, np), ldb),
             zero,
             (t, it(i, mp), ldt),
         );
@@ -167,8 +165,8 @@ fn tplqt2<T: Scalar + Number>(
             i - 1,
             n - l,
             alpha,
-            (&bc, ib(1, 1), ldb),
-            (&bc, ib(i, 1), ldb),
+            (&*b, ib(1, 1), ldb),
+            (&*b, ib(i, 1), ldb),
             one,
             (t, it(i, 1), ldt),
         );
@@ -176,12 +174,12 @@ fn tplqt2<T: Scalar + Number>(
             let q = it(i, j);
             t[q] = t[q].conjugate();
         }
-        let tc = t.to_vec();
+        let tri = block(t, it(1, 1), ldt, i - 1, i - 1);
         trmv_w(
             Uplo::Lower,
             ct,
             i - 1,
-            (&tc, it(1, 1), ldt),
+            (tri.get_data(), 0, (i - 1).max(1)),
             (t, it(i, 1), ldt),
         );
         for j in 1..i {

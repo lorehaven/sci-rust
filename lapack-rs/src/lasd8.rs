@@ -159,6 +159,10 @@ fn lasd8<R: RealScalar>(
         ));
     }
     let one = R::one();
+    // `DIFR(LDDIFR, *)` as the routine declares it: with `icompq = 0` the caller's array has
+    // `k` entries, with `icompq = 1` two columns of `lddifr`.
+    let ldd = lddifr.unsigned_abs() as usize;
+    let mut difr = MatMut::new(difr.get_data_mut(), ldd, ldd, 2);
 
     // Quick return if possible.
     if k == 1 {

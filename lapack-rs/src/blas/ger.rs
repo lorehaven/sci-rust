@@ -249,9 +249,8 @@ pub(crate) fn ger_s<N: Number + Scalar>(
                     alpha * yd[yo + (jy - 1) as usize]
                 };
                 let ja = (j - 1).unsigned_abs() as usize * ldau;
-                for (ai, &xi) in a_data[ja..ja + mu].iter_mut().zip(&x_data[..mu]) {
-                    *ai += xi * temp;
-                }
+                // `temp * xi` equals `xi * temp` bit for bit (both products and sums commute)
+                super::dots::axpy_add(&mut a_data[ja..ja + mu], temp, &x_data[..mu]);
             }
             jy += incy;
         }

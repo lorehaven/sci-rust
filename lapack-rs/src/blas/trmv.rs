@@ -202,7 +202,7 @@ pub(crate) fn trmv<N: Number + Scalar>(
                     }
                     let a_tail = &a_data[ja + jj + 1..ja + nu];
                     let (_, x_tail) = x_data.split_at_mut(jj + 1);
-                    for (xi, &aij) in x_tail.iter_mut().zip(a_tail) {
+                    for (xi, &aij) in x_tail.iter_mut().zip(a_tail).rev() {
                         *xi += temp * aij;
                     }
                 }

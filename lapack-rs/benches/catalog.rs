@@ -185,6 +185,99 @@ pub fn packed_dominant<T: El>(len: usize, n: usize) -> Vec<T> {
     a
 }
 
+/// Real data that rises within each half (`0..cut` and `cut..n`), as the merge steps of the
+/// divide and conquer eigensolvers expect their two sorted eigenvalue lists.
+pub fn ascending_halves<T: El>(n: usize, cut: usize) -> Vec<T> {
+    (0..n)
+        .map(|i| {
+            let k = if i < cut { i } else { i - cut };
+            T::mk(1.0 + k as f64 * 0.5 + (i < cut) as usize as f64 * 0.25, 0.0)
+        })
+        .collect()
+}
+
+/// The identity permutation within each half (`1..=cut` and `1..=n-cut`), the sorting
+/// permutations that go with [`ascending_halves`].
+pub fn perm_halves(n: usize, cut: usize) -> Vec<i32> {
+    (0..n)
+        .map(|i| {
+            if i < cut {
+                i as i32 + 1
+            } else {
+                (i - cut) as i32 + 1
+            }
+        })
+        .collect()
+}
+
+/// Positive entries of order one, for routines that take squares and square roots of their data.
+pub fn positive_vec<T: El>(n: usize) -> Vec<T> {
+    let mut r = Rng(0x2545_F491_4F6C_DD1D ^ n as u64);
+    (0..n)
+        .map(|_| T::mk(1.0 + 0.5 * (r.next() + 1.0), 0.0))
+        .collect()
+}
+
+/// An `n`-long split array with a single block ending at `n`, zeros after.
+pub fn split_one(total: usize, n: usize) -> Vec<i32> {
+    let mut v = vec![0i32; total];
+    v[0] = n as i32;
+    v
+}
+
+/// Workspace whose second and third entries carry the block sizes `mb` and `nb`, as the
+/// `GEQR`/`GELQ` family stores them in `T`.
+pub fn qr_header<T: El>(total: usize, mb: usize, nb: usize) -> Vec<T> {
+    let mut v = vec![T::default(); total];
+    v[1] = T::mk(mb as f64, 0.0);
+    v[2] = T::mk(nb as f64, 0.0);
+    v
+}
+
+/// `n` values rising from `lo` to `hi`.
+pub fn ascending_range<T: El>(n: usize, lo: f64, hi: f64) -> Vec<T> {
+    (0..n)
+        .map(|i| T::mk(lo + (hi - lo) * i as f64 / n.max(1) as f64, 0.0))
+        .collect()
+}
+
+/// `n` copies of `v`.
+pub fn constant_vec<T: El>(n: usize, v: f64) -> Vec<T> {
+    vec![T::mk(v, 0.0); n]
+}
+
+/// Real data rising within `0..cut` and within `cut + 1..n`, with the junction entry `cut`
+/// between them (the layout of the `lasd*` merge steps).
+pub fn ascending_mid<T: El>(n: usize, cut: usize) -> Vec<T> {
+    (0..n)
+        .map(|i| {
+            let k = if i < cut {
+                i
+            } else if i == cut {
+                0
+            } else {
+                i - cut - 1
+            };
+            T::mk(1.0 + k as f64 * 0.5 + (i < cut) as usize as f64 * 0.25, 0.0)
+        })
+        .collect()
+}
+
+/// The identity permutation within `0..cut` and within `cut + 1..n`, the junction entry 0.
+pub fn perm_mid(n: usize, cut: usize) -> Vec<i32> {
+    (0..n)
+        .map(|i| {
+            if i < cut {
+                i as i32 + 1
+            } else if i == cut {
+                0
+            } else {
+                (i - cut - 1) as i32 + 1
+            }
+        })
+        .collect()
+}
+
 pub fn pad<T: El>(mut v: Vec<T>) -> Vec<T> {
     v.extend(std::iter::repeat(T::default()).take(64));
     v

@@ -162,7 +162,7 @@ pub(crate) fn trsv<N: Number + Scalar>(
                     let temp = x_data[jj];
                     let a_head = &a_data[ja..ja + jj];
                     let (x_head, _) = x_data.split_at_mut(jj);
-                    for (xi, &aij) in x_head.iter_mut().zip(a_head) {
+                    for (xi, &aij) in x_head.iter_mut().zip(a_head).rev() {
                         *xi -= temp * aij;
                     }
                 }

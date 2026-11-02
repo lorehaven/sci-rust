@@ -28,13 +28,14 @@ import sys
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from inplace_blas import balanced, split_top  # noqa: E402
 
-CALL = re.compile(r"\b([sdcz])(laset|lacpy|lascl|gemm)\(")
+CALL = re.compile(r"\b([sdcz])(laset|lacpy|lascl|gemm|lasr)\(")
 # name -> (argument count, {index: writes})
 SHAPE = {
     "laset": (7, {5: True}),
     "lacpy": (7, {3: False, 5: True}),
     "lascl": (9, {7: True}),
     "gemm": (13, {6: False, 8: False, 11: True}),
+    "lasr": (9, {7: True}),
 }
 
 
@@ -126,7 +127,7 @@ def process(text):
         for k, info in enumerate(infos):
             dargs = info[4]
             binds.append(
-                f"let (o{k}_, l{k}_, c{k}_) = (({dargs[1]}).max(0) as usize, ({dargs[2]}) as usize, ({dargs[3]}) as usize); "
+                f"let (o{k}_, l{k}_, c{k}_) = ((({dargs[1]}).max(0) as usize).min({dargs[0]}.get_data().len()), ({dargs[2]}) as usize, ({dargs[3]}) as usize); "
             )
         for par, g in groups.items():
             if len(g) == 1:

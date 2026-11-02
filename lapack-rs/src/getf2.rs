@@ -227,14 +227,15 @@ fn getf2<T: Scalar<Real = R> + Number, R: RealScalar>(
             // Trailing-submatrix rank-1 update:
             // A(j+2:m, j+2:n) -= A(j+2:m, j+1) * A(j+1, j+2:n).
             let rows = mu - j - 1;
-            let a_data = a.get_data_mut();
+            // The multipliers are column `j`; the columns after it are updated: two disjoint halves.
+            let (left, right) = a.get_data_mut().split_at_mut((j + 1) * ldau);
+            let x = &left[j * ldau + j + 1..][..rows];
             for col in j + 1..nu {
-                let y = a_data[col * ldau + j];
+                let base = (col - j - 1) * ldau;
+                let y = right[base + j];
                 if y != T::zero() {
-                    for i in 0..rows {
-                        let x = a_data[j * ldau + j + 1 + i];
-                        a_data[col * ldau + j + 1 + i] -= x * y;
-                    }
+                    // `x * y` and `y * x` are the same bits
+                    crate::blas::dots::axpy_sub(&mut right[base + j + 1..][..rows], y, x);
                 }
             }
         }

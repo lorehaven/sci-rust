@@ -126,7 +126,14 @@ pub fn ztrmm(
 
 /// `B(:, dst) += temp * B(:, src)` over the first `m` rows (`dst != src`).
 #[allow(clippy::cast_sign_loss)]
-fn axpy_cols<N: Number>(b: &mut [N], ld: usize, m: usize, dst: usize, src: usize, temp: N) {
+fn axpy_cols<N: Number + Scalar>(
+    b: &mut [N],
+    ld: usize,
+    m: usize,
+    dst: usize,
+    src: usize,
+    temp: N,
+) {
     let (d, s): (&mut [N], &[N]) = if dst < src {
         let (lo, hi) = b.split_at_mut(src * ld);
         (&mut lo[dst * ld..dst * ld + m], &hi[..m])
@@ -134,9 +141,7 @@ fn axpy_cols<N: Number>(b: &mut [N], ld: usize, m: usize, dst: usize, src: usize
         let (lo, hi) = b.split_at_mut(dst * ld);
         (&mut hi[..m], &lo[src * ld..src * ld + m])
     };
-    for (x, &y) in d.iter_mut().zip(s) {
-        *x += temp * y;
-    }
+    super::dots::axpy_add(d, temp, s);
 }
 
 /// `B := alpha*op(A)*B` on `W` columns at once, `op` a transpose (conjugated

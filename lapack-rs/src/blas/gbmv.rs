@@ -228,12 +228,11 @@ pub(crate) fn gbmv<N: Number + Scalar>(
                 let cnt = (iend - istart + 1).unsigned_abs() as usize;
                 let a_off = jj * ldau + (k + istart - 1).unsigned_abs() as usize;
                 let y_off = (istart - 1).unsigned_abs() as usize;
-                for (yi, &ai) in y_data[y_off..y_off + cnt]
-                    .iter_mut()
-                    .zip(&a_data[a_off..a_off + cnt])
-                {
-                    *yi += temp * ai;
-                }
+                crate::blas::dots::axpy_add(
+                    &mut y_data[y_off..y_off + cnt],
+                    temp,
+                    &a_data[a_off..a_off + cnt],
+                );
             }
             return Ok(());
         }
@@ -256,6 +255,34 @@ pub(crate) fn gbmv<N: Number + Scalar>(
         // Form y := alpha*Aᵀ*x + y  or  y := alpha*Aᴴ*x + y.
         let noconj = trans == Trans::Transpose;
         let ca = |v: N| if noconj { v } else { v.conjugate() };
+        if incx == 1 {
+            // Unit-stride x: the band of column j and the matching part of x are contiguous.
+            let ldau = lda.unsigned_abs() as usize;
+            let a_data = a.get_data();
+            let x_data = x.get_data();
+            let mut jy = ky;
+            for j in 1..=n {
+                let k = kup1 - j;
+                let istart = 1.max(j - ku);
+                let iend = m.min(j + kl);
+                let mut temp = N::zero();
+                if istart <= iend {
+                    let cnt = (iend - istart + 1).unsigned_abs() as usize;
+                    let a_off = (j - 1).unsigned_abs() as usize * ldau
+                        + (k + istart - 1).unsigned_abs() as usize;
+                    let x_off = (istart - 1).unsigned_abs() as usize;
+                    for (&ai, &xi) in a_data[a_off..a_off + cnt]
+                        .iter()
+                        .zip(&x_data[x_off..x_off + cnt])
+                    {
+                        temp += ca(ai) * xi;
+                    }
+                }
+                y[jy] += alpha * temp;
+                jy += incy;
+            }
+            return Ok(());
+        }
         let mut jy = ky;
         let mut kx_col = kx;
         for j in 1..=n {

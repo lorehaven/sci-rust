@@ -331,7 +331,7 @@ tgsyl_wrapper!(
 /// `xGEMM` with `beta = 1` on windows of slices.
 #[allow(clippy::too_many_arguments)]
 fn gemm_w<T: Scalar + Number>(
-    gemm: Gemm<T>,
+    _gemm: Gemm<T>,
     ta: Trans,
     tb: Trans,
     m: usize,
@@ -361,10 +361,12 @@ fn gemm_w<T: Scalar + Number>(
     } else {
         (n, k)
     };
-    let am = block(a, ao, lda, ar, ac);
-    let bm = block(b, bo, ldb, br, bc);
-    let mut cm = block(c, co, ldc, m, n);
-    let _ = gemm(
+    let (am, bm) = (
+        MatRef::new(&a[ao..], lda, ar, ac),
+        MatRef::new(&b[bo..], ldb, br, bc),
+    );
+    let mut cm = MatMut::new(&mut c[co..], ldc, m, n);
+    let _ = crate::blas::gemm::gemm(
         ta,
         tb,
         m as i32,
@@ -372,14 +374,13 @@ fn gemm_w<T: Scalar + Number>(
         k as i32,
         alpha,
         &am,
-        ar.max(1) as i32,
+        lda as i32,
         &bm,
-        br.max(1) as i32,
+        ldb as i32,
         T::one(),
         &mut cm,
-        m.max(1) as i32,
+        ldc as i32,
     );
-    put_block(c, co, ldc, m, n, &cm);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -702,9 +703,9 @@ where
                             ad,
                             ia(1, is),
                             lda_u,
-                            &cd.to_vec(),
-                            ic(is, js),
-                            ldc_u,
+                            block(cd, ic(is, js), ldc_u, mb, nb).get_data(),
+                            0,
+                            mb.max(1),
                             cd,
                             ic(1, js),
                             ldc_u,
@@ -720,9 +721,9 @@ where
                             dd,
                             id(1, is),
                             ldd_u,
-                            &cd.to_vec(),
-                            ic(is, js),
-                            ldc_u,
+                            block(cd, ic(is, js), ldc_u, mb, nb).get_data(),
+                            0,
+                            mb.max(1),
                             fd,
                             iff(1, js),
                             ldf_u,
@@ -737,9 +738,9 @@ where
                             nu - je,
                             nb,
                             p1,
-                            &fd.to_vec(),
-                            iff(is, js),
-                            ldf_u,
+                            block(fd, iff(is, js), ldf_u, mb, nb).get_data(),
+                            0,
+                            mb.max(1),
                             bd,
                             ib(js, je + 1),
                             ldb_u,
@@ -755,9 +756,9 @@ where
                             nu - je,
                             nb,
                             p1,
-                            &fd.to_vec(),
-                            iff(is, js),
-                            ldf_u,
+                            block(fd, iff(is, js), ldf_u, mb, nb).get_data(),
+                            0,
+                            mb.max(1),
                             ed,
                             ie_(js, je + 1),
                             lde_u,
@@ -827,9 +828,9 @@ where
                         js - 1,
                         nb,
                         p1,
-                        &cd.to_vec(),
-                        ic(is, js),
-                        ldc_u,
+                        block(cd, ic(is, js), ldc_u, mb, nb).get_data(),
+                        0,
+                        mb.max(1),
                         bd,
                         ib(1, js),
                         ldb_u,
@@ -845,9 +846,9 @@ where
                         js - 1,
                         nb,
                         p1,
-                        &fd.to_vec(),
-                        iff(is, js),
-                        ldf_u,
+                        block(fd, iff(is, js), ldf_u, mb, nb).get_data(),
+                        0,
+                        mb.max(1),
                         ed,
                         ie_(1, js),
                         lde_u,
@@ -868,9 +869,9 @@ where
                         ad,
                         ia(is, ie + 1),
                         lda_u,
-                        &cd.to_vec(),
-                        ic(is, js),
-                        ldc_u,
+                        block(cd, ic(is, js), ldc_u, mb, nb).get_data(),
+                        0,
+                        mb.max(1),
                         cd,
                         ic(ie + 1, js),
                         ldc_u,
@@ -886,9 +887,9 @@ where
                         dd,
                         id(is, ie + 1),
                         ldd_u,
-                        &fd.to_vec(),
-                        iff(is, js),
-                        ldf_u,
+                        block(fd, iff(is, js), ldf_u, mb, nb).get_data(),
+                        0,
+                        mb.max(1),
                         cd,
                         ic(ie + 1, js),
                         ldc_u,

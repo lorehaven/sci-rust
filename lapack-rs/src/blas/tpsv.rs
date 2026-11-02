@@ -151,7 +151,8 @@ pub(crate) fn tpsv<N: Number + Scalar>(
                     let temp = x_data[jj];
                     let ap_head = &ap_data[kku - ju..kku - 1];
                     let (x_head, _) = x_data.split_at_mut(jj);
-                    for (xi, &aik) in x_head.iter_mut().zip(ap_head) {
+                    // descending, as the reference sweeps the column (see tpmv)
+                    for (xi, &aik) in x_head.iter_mut().zip(ap_head).rev() {
                         *xi -= temp * aik;
                     }
                     kku -= ju;

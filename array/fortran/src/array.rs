@@ -160,13 +160,17 @@ impl<N: Number> FortranArray<N> {
     }
 }
 
-/// `i - lower` as a position, panicking below the lower bound.
+/// `i - lower` as a position.
+///
+/// A subscript below its lower bound is reported in debug builds; in release builds it wraps to
+/// a huge position that the bounds check on the storage rejects (for one subscript and for the
+/// last dimension), as a reference BLAS has no such check at all.
 #[inline]
 fn checked(i: isize, lower: isize, dim: usize) -> usize {
-    if i < lower {
+    if cfg!(debug_assertions) && i < lower {
         below_lower_bound(i, lower, dim);
     }
-    (i - lower).unsigned_abs()
+    i.wrapping_sub(lower).cast_unsigned()
 }
 
 /// The failure path of [`checked`], kept out of line so the check inlines small.

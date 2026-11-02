@@ -156,18 +156,20 @@ macro_rules! impl_complex_scalar {
             // reason this method exists, so the FMA lint is suppressed here.
             #[allow(clippy::suboptimal_flops)]
             fn fortran_div(self, rhs: Self) -> Self {
-                // Smith's algorithm, as libgcc's complex divide.
+                // Smith's algorithm, as libgcc's complex divide. Both orders are written as one
+                // sequence of selects: which of `|c|`, `|d|` is larger is unpredictable in
+                // data, and a branch on it costs a misprediction about every other division.
                 let (a, b) = (self.re, self.im);
                 let (c, d) = (rhs.re, rhs.im);
-                if c.abs() < d.abs() {
-                    let ratio = c / d;
-                    let denom = (c * ratio) + d;
-                    Self::new(((a * ratio) + b) / denom, ((b * ratio) - a) / denom)
-                } else {
-                    let ratio = d / c;
-                    let denom = (d * ratio) + c;
-                    Self::new(((b * ratio) + a) / denom, (b - (a * ratio)) / denom)
-                }
+                let swap = c.abs() < d.abs();
+                let (p, q) = if swap { (d, c) } else { (c, d) };
+                let (s, t) = if swap { (a, b) } else { (b, a) };
+                let ratio = q / p;
+                let denom = (q * ratio) + p;
+                let re_num = (s * ratio) + t;
+                let (im_swap, im_plain) = ((t * ratio) - s, s - (t * ratio));
+                let im_num = if swap { im_swap } else { im_plain };
+                Self::new(re_num / denom, im_num / denom)
             }
         }
     };

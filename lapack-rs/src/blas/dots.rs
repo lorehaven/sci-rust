@@ -72,3 +72,57 @@ pub fn for_each_dot<N: Number + Scalar>(
         i += 1;
     }
 }
+
+/// `y[i] += t * a[i]` over the common length, eight lanes at a time.
+///
+/// Every element is independent, so the order of the lanes changes nothing; the explicit
+/// blocks of eight are what lets the compiler keep them in vector registers where the plain
+/// zipped loop stays scalar.
+#[inline]
+pub fn axpy_add<N: Number + Scalar>(y: &mut [N], t: N, a: &[N]) {
+    let n = y.len().min(a.len());
+    let (y, a) = (&mut y[..n], &a[..n]);
+    // Long runs of real data vectorise best as the plain zipped loop; short runs (a band) and
+    // complex data do better with the blocks of eight.
+    if n >= 64 && core::mem::size_of::<N>() == core::mem::size_of::<N::Real>() {
+        for (yi, &ai) in y.iter_mut().zip(a) {
+            *yi += t * ai;
+        }
+        return;
+    }
+    let (yc, yr) = y.as_chunks_mut::<8>();
+    let (ac, ar) = a.as_chunks::<8>();
+    for (y8, a8) in yc.iter_mut().zip(ac) {
+        for lane in 0..8 {
+            y8[lane] += t * a8[lane];
+        }
+    }
+    for (yi, &ai) in yr.iter_mut().zip(ar) {
+        *yi += t * ai;
+    }
+}
+
+/// `y[i] -= t * a[i]` over the common length, eight lanes at a time (see [`axpy_add`]).
+#[inline]
+pub fn axpy_sub<N: Number + Scalar>(y: &mut [N], t: N, a: &[N]) {
+    let n = y.len().min(a.len());
+    let (y, a) = (&mut y[..n], &a[..n]);
+    // Long runs of real data vectorise best as the plain zipped loop; short runs (a band) and
+    // complex data do better with the blocks of eight.
+    if n >= 64 && core::mem::size_of::<N>() == core::mem::size_of::<N::Real>() {
+        for (yi, &ai) in y.iter_mut().zip(a) {
+            *yi -= t * ai;
+        }
+        return;
+    }
+    let (yc, yr) = y.as_chunks_mut::<8>();
+    let (ac, ar) = a.as_chunks::<8>();
+    for (y8, a8) in yc.iter_mut().zip(ac) {
+        for lane in 0..8 {
+            y8[lane] -= t * a8[lane];
+        }
+    }
+    for (yi, &ai) in yr.iter_mut().zip(ar) {
+        *yi -= t * ai;
+    }
+}

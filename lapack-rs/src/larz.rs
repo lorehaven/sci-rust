@@ -270,14 +270,13 @@ pub(crate) fn larzt<T: Scalar + Number>(
                     v[p] = v[p].conjugate();
                 }
                 let mtau = tau[i - 1].scale_real(-<T::Real as num_core::One>::one());
-                let vc = v.to_vec();
                 crate::tpqrt::gemv_w(
                     Trans::NoTranspose,
                     k - i,
                     n,
                     mtau,
-                    (&vc, i, ldv),
-                    (&vc, i - 1, ldv),
+                    (&*v, i, ldv),
+                    (&*v, i - 1, ldv),
                     zero,
                     (t, it(i + 1, i), 1),
                 );
@@ -285,8 +284,7 @@ pub(crate) fn larzt<T: Scalar + Number>(
                     let p = (i - 1) + j * ldv;
                     v[p] = v[p].conjugate();
                 }
-                let tc = t.to_vec();
-                let am = block(&tc, it(i + 1, i + 1), ldt, k - i, k - i);
+                let am = block(t, it(i + 1, i + 1), ldt, k - i, k - i);
                 let mut y = vget(t, it(i + 1, i), 1, k - i);
                 let _ = trmv(
                     Uplo::Lower,

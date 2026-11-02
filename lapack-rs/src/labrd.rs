@@ -47,6 +47,7 @@
 //! overwritten by [`crate::gebrd`] anyway. This function is part of the
 //! LAPACK library.
 
+use crate::options::Trans;
 use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
@@ -132,6 +133,7 @@ labrd_wrapper!(
 /// are dense vectors; same loop order, and the same early exits, as the
 /// reference.
 #[allow(clippy::float_cmp)]
+#[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
 pub(crate) fn gemv<T: Scalar + Number>(
     trans: bool,
     m: usize,
@@ -144,37 +146,15 @@ pub(crate) fn gemv<T: Scalar + Number>(
     beta: T,
     y: &mut [T],
 ) {
-    let (zero, one) = (T::zero(), T::one());
-    if m == 0 || n == 0 || (alpha == zero && beta == one) {
-        return;
-    }
-    let leny = if trans { n } else { m };
-    if beta != one {
-        for v in &mut y[..leny] {
-            *v = if beta == zero { zero } else { beta * *v };
-        }
-    }
-    if alpha == zero {
-        return;
-    }
-    if trans {
-        for j in 0..n {
-            let col = &a[aoff + j * lda..aoff + j * lda + m];
-            let mut temp = zero;
-            for i in 0..m {
-                temp += col[i].conjugate() * x[i];
-            }
-            y[j] += alpha * temp;
-        }
+    // `trans` is the conjugate transpose, as in the reference calls this stands in for.
+    let tr = if trans {
+        Trans::ConjugateTranspose
     } else {
-        for j in 0..n {
-            let temp = alpha * x[j];
-            let col = &a[aoff + j * lda..aoff + j * lda + m];
-            for i in 0..m {
-                y[i] += temp * col[i];
-            }
-        }
-    }
+        Trans::NoTranspose
+    };
+    let _ = crate::blas::gemv::gemv_s(
+        tr, m as i32, n as i32, alpha, a, aoff, lda as i32, x, 0, 1, beta, y, 0, 1,
+    );
 }
 
 pub(crate) fn get<T: Copy>(data: &[T], off: usize, inc: usize, len: usize) -> Vec<T> {

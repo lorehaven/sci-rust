@@ -194,7 +194,8 @@ where
     }
     let ldab = kd + 1;
     let abn = (ldab * n) as usize;
-    let lwrk = (lwork - ldab * n) as usize;
+    // the stages need what `lwmin` says; a longer caller workspace is not zero-filled and copied
+    let lwrk = ((lwork - ldab * n) as usize).min((lwmin - ldab * n).max(1) as usize);
     let mut ab = FortranArray::new(&work.get_data()[..abn], &[ldab as usize, n as usize]);
     let mut wk = FortranArray::new(&vec![T::zero(); lwrk.max(1)], &[lwrk.max(1)]);
     sy2sb(uplo, n, kd, a, lda, &mut ab, ldab, tau, &mut wk)?;

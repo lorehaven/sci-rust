@@ -460,7 +460,9 @@ fn spevd_real<R: RealScalar + Number>(
     let info;
     if wantz {
         let indwrk = 2 * nu + 1;
-        let llwork = (lwork as usize + 1).saturating_sub(indwrk).max(1);
+        let llwork = (lwork.min(lwmin) as usize + 1)
+            .saturating_sub(indwrk)
+            .max(1);
         let mut wk = vector(&vec![R::zero(); llwork]);
         info = stedc(Compz::Identity, n, w, &mut e, z, ldz, &mut wk, iwork)?;
         let mut wo = vector(&vec![R::zero(); llwork.max(nu)]);
@@ -623,9 +625,13 @@ fn hpevd<R: RealScalar + Number, T: Scalar<Real = R> + Number>(
     let info;
     if wantz {
         let indwrk = nu + 1;
-        let llwrk = (lwork as usize + 1).saturating_sub(indwrk).max(1);
+        let llwrk = (lwork.min(lwmin) as usize + 1)
+            .saturating_sub(indwrk)
+            .max(1);
         let indrwk = nu + 1;
-        let llrwk = (lrwork as usize + 1).saturating_sub(indrwk).max(1);
+        let llrwk = (lrwork.min(lrwmin) as usize + 1)
+            .saturating_sub(indrwk)
+            .max(1);
         let mut wk = vector(&vec![T::zero(); llwrk]);
         let mut rk = vector(&vec![R::zero(); llrwk]);
         info = stedc(

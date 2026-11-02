@@ -527,7 +527,7 @@ fn driver<T: Scalar<Real = R> + Number, R: RealScalar>(
         return Err(LapackError::invalid_argument(9, "LDZ is too small"));
     }
     let (lwmin, lrwmin, liwmin) = sizes(which, kit, n, kd);
-    let (lhtrd, _) = if n > 1 { trd_sizes(kit, n, kd) } else { (0, 0) };
+    let (lhtrd, lwtrd) = if n > 1 { trd_sizes(kit, n, kd) } else { (0, 0) };
     let as_t = |x: i32| T::from_real((kit.roundup)(x));
     work.get_data_mut()[0] = as_t(lwmin);
     if which == Which::D {
@@ -641,7 +641,8 @@ fn driver<T: Scalar<Real = R> + Number, R: RealScalar>(
     let mut d = vector(&vec![zero; nu]);
     let mut e = vector(&vec![zero; nu]);
     let mut hous = vector(&vec![T::zero(); lhtrd.max(1) as usize]);
-    let mut wk = vector(&vec![T::zero(); llwork.max(1) as usize]);
+    // the band reduction needs `lwtrd` entries; the rest of a long caller workspace is left alone
+    let mut wk = vector(&vec![T::zero(); llwork.min(lwtrd).max(1) as usize]);
     // `d` is `W` itself for the non-selective drivers.
     if is_x {
         (kit.sb2st)(

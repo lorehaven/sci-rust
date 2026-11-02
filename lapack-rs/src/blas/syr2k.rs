@@ -510,9 +510,22 @@ pub(crate) fn her2k<N: Number + Scalar>(
                     let temp1 = alpha * b[(j, l)].conjugate();
                     let temp2 = (alpha * a[(j, l)]).conjugate();
                     let (lo, hi) = if upper { (1, j - 1) } else { (j + 1, n) };
-                    for i in lo..=hi {
-                        c[(i, j)] += a[(i, l)] * temp1;
-                        c[(i, j)] += b[(i, l)] * temp2;
+                    {
+                        // the rows lo..=hi of column j of C and of columns l of A and B lie side by side
+                        let (lo0, hi0) =
+                            ((lo - 1).unsigned_abs() as usize, hi.unsigned_abs() as usize);
+                        let (la, lb) = (
+                            (l - 1).unsigned_abs() as usize * lda.unsigned_abs() as usize,
+                            (l - 1).unsigned_abs() as usize * ldb.unsigned_abs() as usize,
+                        );
+                        let jc = (j - 1).unsigned_abs() as usize * ldc.unsigned_abs() as usize;
+                        let c_col = &mut c.get_data_mut()[jc + lo0..jc + hi0.max(lo0)];
+                        let a_col = &a.get_data()[la + lo0..la + hi0.max(lo0)];
+                        let b_col = &b.get_data()[lb + lo0..lb + hi0.max(lo0)];
+                        for ((ci, &ai), &bi) in c_col.iter_mut().zip(a_col).zip(b_col) {
+                            *ci += ai * temp1;
+                            *ci += bi * temp2;
+                        }
                     }
                     c[(j, j)] = N::from_real(
                         c[(j, j)].real_part() + (a[(j, l)] * temp1 + b[(j, l)] * temp2).real_part(),

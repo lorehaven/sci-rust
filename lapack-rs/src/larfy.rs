@@ -48,114 +48,105 @@ use crate::blas::symv::{chemv, dsymv, ssymv, zhemv};
 use crate::blas::syr2::{cher2, dsyr2, ssyr2, zher2};
 use crate::options::Uplo;
 
-/// Real Single Precision implementation of `larfy`
-#[allow(clippy::too_many_arguments)]
-pub fn slarfy(
-    uplo: Uplo,
-    n: i32,
-    v: &FortranArray<f32>,
-    incv: i32,
-    tau: f32,
-    c: &mut FortranArray<f32>,
-    ldc: i32,
-    work: &mut FortranArray<f32>,
-) {
-    larfy(
-        uplo, n, v, incv, tau, c, ldc, work, ssymv, sdot, saxpy, ssyr2,
-    );
+macro_rules! larfy_wrapper {
+    ($(#[$doc:meta])* $name:ident, $shim:ident, $t:ty, $symv:ident, $dot:ident, $axpy:ident, $syr2:ident) => {
+        $(#[$doc])*
+        #[allow(clippy::too_many_arguments)]
+        pub fn $name(
+            uplo: Uplo,
+            n: i32,
+            v: &impl AsMat<$t>,
+            incv: i32,
+            tau: $t,
+            c: &mut impl AsMatMut<$t>,
+            ldc: i32,
+            work: &mut impl AsMatMut<$t>,
+        ) {
+            $shim(uplo, n, &v.as_mat(), incv, tau, &mut c.as_mat_mut(), ldc, &mut work.as_mat_mut());
+        }
+
+        /// The same on views, as a plain function (for kits that hold function pointers).
+        #[allow(clippy::too_many_arguments)]
+        pub(crate) fn $shim(
+            uplo: Uplo,
+            n: i32,
+            v: &MatRef<'_, $t>,
+            incv: i32,
+            tau: $t,
+            c: &mut MatMut<'_, $t>,
+            ldc: i32,
+            work: &mut MatMut<'_, $t>,
+        ) {
+            larfy(
+                uplo,
+                n,
+                v,
+                incv,
+                tau,
+                c,
+                ldc,
+                work,
+                |u, n, al, a, lda, x, incx, be, y, incy| $symv(u, n, al, a, lda, x, incx, be, y, incy),
+                |n, x, incx, y, incy| $dot(n, x, incx, y, incy),
+                |n, al, x, incx, y, incy| $axpy(n, al, x, incx, y, incy),
+                |u, n, al, x, incx, y, incy, a, lda| $syr2(u, n, al, x, incx, y, incy, a, lda),
+            );
+        }
+    };
 }
 
-/// Real Double Precision implementation of `larfy`
-#[allow(clippy::too_many_arguments)]
-pub fn dlarfy(
-    uplo: Uplo,
-    n: i32,
-    v: &FortranArray<f64>,
-    incv: i32,
-    tau: f64,
-    c: &mut FortranArray<f64>,
-    ldc: i32,
-    work: &mut FortranArray<f64>,
-) {
-    larfy(
-        uplo, n, v, incv, tau, c, ldc, work, dsymv, ddot, daxpy, dsyr2,
-    );
-}
-
-/// Complex Single Precision implementation of `larfy`
-#[allow(clippy::too_many_arguments)]
-pub fn clarfy(
-    uplo: Uplo,
-    n: i32,
-    v: &FortranArray<num_core::complex::Complex<f32>>,
-    incv: i32,
-    tau: num_core::complex::Complex<f32>,
-    c: &mut FortranArray<num_core::complex::Complex<f32>>,
-    ldc: i32,
-    work: &mut FortranArray<num_core::complex::Complex<f32>>,
-) {
-    larfy(
-        uplo, n, v, incv, tau, c, ldc, work, chemv, cdotc, caxpy, cher2,
-    );
-}
-
-/// Complex Double Precision implementation of `larfy`
-#[allow(clippy::too_many_arguments)]
-pub fn zlarfy(
-    uplo: Uplo,
-    n: i32,
-    v: &FortranArray<num_core::complex::Complex<f64>>,
-    incv: i32,
-    tau: num_core::complex::Complex<f64>,
-    c: &mut FortranArray<num_core::complex::Complex<f64>>,
-    ldc: i32,
-    work: &mut FortranArray<num_core::complex::Complex<f64>>,
-) {
-    larfy(
-        uplo, n, v, incv, tau, c, ldc, work, zhemv, zdotc, zaxpy, zher2,
-    );
-}
-
-type SymvFn<N> = fn(
-    Uplo,
-    i32,
-    N,
-    &FortranArray<N>,
-    i32,
-    &FortranArray<N>,
-    i32,
-    N,
-    &mut FortranArray<N>,
-    i32,
-) -> crate::error::Result<()>;
-type Syr2Fn<N> = fn(
-    Uplo,
-    i32,
-    N,
-    &FortranArray<N>,
-    i32,
-    &FortranArray<N>,
-    i32,
-    &mut FortranArray<N>,
-    i32,
-) -> crate::error::Result<()>;
-type DotFn<N> = fn(i32, &FortranArray<N>, i32, &FortranArray<N>, i32) -> N;
-type AxpyFn<N> = fn(i32, N, &FortranArray<N>, i32, &mut FortranArray<N>, i32);
+larfy_wrapper!(
+    /// Real Single Precision implementation of `larfy`
+    slarfy, slarfy_m, f32, ssymv, sdot, saxpy, ssyr2
+);
+larfy_wrapper!(
+    /// Real Double Precision implementation of `larfy`
+    dlarfy, dlarfy_m, f64, dsymv, ddot, daxpy, dsyr2
+);
+larfy_wrapper!(
+    /// Complex Single Precision implementation of `larfy`
+    clarfy, clarfy_m, num_core::complex::Complex<f32>, chemv, cdotc, caxpy, cher2
+);
+larfy_wrapper!(
+    /// Complex Double Precision implementation of `larfy`
+    zlarfy, zlarfy_m, num_core::complex::Complex<f64>, zhemv, zdotc, zaxpy, zher2
+);
 
 #[allow(clippy::too_many_arguments)]
 fn larfy<N: Number + Scalar + std::ops::Neg<Output = N>>(
     uplo: Uplo,
     n: i32,
-    v: &FortranArray<N>,
+    v: &MatRef<'_, N>,
     incv: i32,
     tau: N,
-    c: &mut FortranArray<N>,
+    c: &mut MatMut<'_, N>,
     ldc: i32,
-    work: &mut FortranArray<N>,
-    symv: SymvFn<N>,
-    dot: DotFn<N>,
-    axpy: AxpyFn<N>,
-    syr2: Syr2Fn<N>,
+    work: &mut MatMut<'_, N>,
+    symv: impl Fn(
+        Uplo,
+        i32,
+        N,
+        &MatMut<'_, N>,
+        i32,
+        &MatRef<'_, N>,
+        i32,
+        N,
+        &mut MatMut<'_, N>,
+        i32,
+    ) -> crate::error::Result<()>,
+    dot: impl Fn(i32, &MatMut<'_, N>, i32, &MatRef<'_, N>, i32) -> N,
+    axpy: impl Fn(i32, N, &MatRef<'_, N>, i32, &mut MatMut<'_, N>, i32),
+    syr2: impl Fn(
+        Uplo,
+        i32,
+        N,
+        &MatRef<'_, N>,
+        i32,
+        &MatMut<'_, N>,
+        i32,
+        &mut MatMut<'_, N>,
+        i32,
+    ) -> crate::error::Result<()>,
 ) {
     if tau == N::zero() {
         return;
@@ -166,14 +157,14 @@ fn larfy<N: Number + Scalar + std::ops::Neg<Output = N>>(
     let half = N::from_real(real_one / (real_one + real_one));
 
     // w := C*v.
-    symv(uplo, n, one, c, ldc, v, incv, zero, work, 1)
+    symv(uplo, n, one, &*c, ldc, v, incv, zero, work, 1)
         .expect("n, ldc and the given increments are always consistent");
 
     // w := w - (tau/2)*(vᴴ*w)*v.
-    let alpha = -(half * tau * dot(n, work, 1, v, incv));
+    let alpha = -(half * tau * dot(n, &*work, 1, v, incv));
     axpy(n, alpha, v, incv, work, 1);
 
     // C := C - tau*v*wᴴ - conj(tau)*w*vᴴ.
-    syr2(uplo, n, -tau, v, incv, work, 1, c, ldc)
+    syr2(uplo, n, -tau, v, incv, &*work, 1, c, ldc)
         .expect("n, ldc and the given increments are always consistent");
 }

@@ -31,16 +31,17 @@
 use fortran_array::prelude::*;
 use num_core::complex::Complex;
 
+use crate::helpers::win::{mwview, rview};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
-use crate::larfx::{clarfx, dlarfx, slarfx, zlarfx};
-use crate::larfy::{clarfy, dlarfy, slarfy, zlarfy};
+use crate::larfx::{clarfx_m, dlarfx_m, slarfx_m, zlarfx_m};
+use crate::larfy::{clarfy_m, dlarfy_m, slarfy_m, zlarfy_m};
 use crate::larre::{put, sub};
 use crate::options::{Side, Uplo};
 
 type Fa<T> = FortranArray<T>;
 type Larfg<T> = fn(i32, &mut T, &mut Fa<T>, i32, &mut T);
-type Larfx<T> = fn(Side, i32, i32, &Fa<T>, T, &mut Fa<T>, i32, &mut Fa<T>);
-type Larfy<T> = fn(Uplo, i32, &Fa<T>, i32, T, &mut Fa<T>, i32, &mut Fa<T>);
+type Larfx<T> = fn(Side, i32, i32, &MatRef<'_, T>, T, &mut MatMut<'_, T>, i32, &mut MatMut<'_, T>);
+type Larfy<T> = fn(Uplo, i32, &MatRef<'_, T>, i32, T, &mut MatMut<'_, T>, i32, &mut MatMut<'_, T>);
 
 macro_rules! sb2st_wrapper {
     ($(#[$doc:meta])* $name:ident, $t:ty, $larfg:ident, $larfx:ident, $larfy:ident, $conj:expr) => {
@@ -82,8 +83,8 @@ sb2st_wrapper!(
     ssb2st_kernels,
     f32,
     slarfg,
-    slarfx,
-    slarfy,
+    slarfx_m,
+    slarfy_m,
     |x: f32| x
 );
 sb2st_wrapper!(
@@ -91,8 +92,8 @@ sb2st_wrapper!(
     dsb2st_kernels,
     f64,
     dlarfg,
-    dlarfx,
-    dlarfy,
+    dlarfx_m,
+    dlarfy_m,
     |x: f64| x
 );
 sb2st_wrapper!(
@@ -100,8 +101,8 @@ sb2st_wrapper!(
     chb2st_kernels,
     Complex<f32>,
     clarfg,
-    clarfx,
-    clarfy,
+    clarfx_m,
+    clarfy_m,
     |x: Complex<f32>| x.conj()
 );
 sb2st_wrapper!(
@@ -109,8 +110,8 @@ sb2st_wrapper!(
     zhb2st_kernels,
     Complex<f64>,
     zlarfg,
-    zlarfx,
-    zlarfy,
+    zlarfx_m,
+    zlarfy_m,
     |x: Complex<f64>| x.conj()
 );
 
@@ -141,19 +142,6 @@ pub(crate) fn sb2st_kernels<T: Number + Scalar>(
     let (dpos, ofdpos) = if upper { (2 * nb + 1, 2 * nb) } else { (1, 2) };
     let ldc = lda - 1;
     let ai = |i: i32, j: i32| ((i - 1) + (j - 1) * lda) as usize;
-    // The flat window of `a` holding a `rows` by `cols` matrix at `A(i, j)`
-    // with leading dimension `LDA - 1`.
-    let win = |a: &Fa<T>, i: i32, j: i32, rows: i32, cols: i32| -> (usize, usize, Fa<T>) {
-        let start = ai(i, j);
-        let len = (((cols - 1).max(0) * ldc + rows) as usize).min(a.get_data().len() - start);
-        let ncols = cols.max(1) as usize;
-        let mut buf = vec![zero; (ldc as usize) * ncols];
-        buf[..len].copy_from_slice(&a.get_data()[start..start + len]);
-        (start, len, FortranArray::new(&buf, &[ldc as usize, ncols]))
-    };
-    let unwin = |a: &mut Fa<T>, start: usize, len: usize, w: &Fa<T>| {
-        a.get_data_mut()[start..start + len].copy_from_slice(&w.get_data()[..len]);
-    };
     let base = ((sweep - 1) % 2) * n;
     let mut vpos = base + st + voff;
     let mut taupos = base + st + toff;
@@ -167,10 +155,17 @@ pub(crate) fn sb2st_kernels<T: Number + Scalar>(
     };
     let apply_larfy =
         |a: &mut Fa<T>, v: &Fa<T>, work: &mut Fa<T>, vpos: i32, taupos: i32, lm: i32| {
-            let vw = vwin(v, vpos, lm);
-            let (start, len, mut cw) = win(a, dpos, st, lm, lm);
-            larfy(uplo, lm, &vw, 1, conj(v[taupos]), &mut cw, ldc, work);
-            unwin(a, start, len, &cw);
+            let tau = conj(v[taupos]);
+            larfy(
+                uplo,
+                lm,
+                &rview(v.get_data(), vpos - 1),
+                1,
+                tau,
+                &mut mwview(a.get_data_mut(), ai(dpos, st) as i32, ldc, lm.max(1)),
+                ldc,
+                &mut work.as_mat_mut(),
+            );
         };
     if upper {
         if ttype == 1 {
@@ -203,19 +198,16 @@ pub(crate) fn sb2st_kernels<T: Number + Scalar>(
             let ln = ed - st + 1;
             let lm = j2 - j1 + 1;
             if lm > 0 {
-                let vw = vwin(vt, vpos, ln);
-                let (start, len, mut cw) = win(a, dpos - nb, j1, ln, lm);
                 larfx(
                     Side::Left,
                     ln,
                     lm,
-                    &vw,
+                    &rview(vt.get_data(), vpos - 1),
                     conj(vt[taupos]),
-                    &mut cw,
+                    &mut mwview(a.get_data_mut(), ai(dpos - nb, j1) as i32, ldc, (lm).max(1)),
                     ldc,
-                    work,
+                    &mut work.as_mat_mut(),
                 );
-                unwin(a, start, len, &cw);
                 vpos = base + j1 + voff;
                 taupos = base + j1 + toff;
                 vt[vpos] = one;
@@ -234,10 +226,21 @@ pub(crate) fn sb2st_kernels<T: Number + Scalar>(
                 }
                 vt[taupos] = tw;
                 a.get_data_mut()[ai(dpos - nb, j1)] = ctmp;
-                let vw = vwin(vt, vpos, lm);
-                let (start, len, mut cw) = win(a, dpos - nb + 1, j1, ln - 1, lm);
-                larfx(Side::Right, ln - 1, lm, &vw, vt[taupos], &mut cw, ldc, work);
-                unwin(a, start, len, &cw);
+                larfx(
+                    Side::Right,
+                    ln - 1,
+                    lm,
+                    &rview(vt.get_data(), vpos - 1),
+                    vt[taupos],
+                    &mut mwview(
+                        a.get_data_mut(),
+                        ai(dpos - nb + 1, j1) as i32,
+                        ldc,
+                        (lm).max(1),
+                    ),
+                    ldc,
+                    &mut work.as_mat_mut(),
+                );
             }
         }
     } else {
@@ -271,10 +274,16 @@ pub(crate) fn sb2st_kernels<T: Number + Scalar>(
             let ln = ed - st + 1;
             let lm = j2 - j1 + 1;
             if lm > 0 {
-                let vw = vwin(vt, vpos, ln);
-                let (start, len, mut cw) = win(a, dpos + nb, st, lm, ln);
-                larfx(Side::Right, lm, ln, &vw, vt[taupos], &mut cw, ldc, work);
-                unwin(a, start, len, &cw);
+                larfx(
+                    Side::Right,
+                    lm,
+                    ln,
+                    &rview(vt.get_data(), vpos - 1),
+                    vt[taupos],
+                    &mut mwview(a.get_data_mut(), ai(dpos + nb, st) as i32, ldc, (ln).max(1)),
+                    ldc,
+                    &mut work.as_mat_mut(),
+                );
                 vpos = base + j1 + voff;
                 taupos = base + j1 + toff;
                 vt[vpos] = one;
@@ -293,19 +302,21 @@ pub(crate) fn sb2st_kernels<T: Number + Scalar>(
                 }
                 vt[taupos] = tw;
                 a.get_data_mut()[ai(dpos + nb, st)] = alpha;
-                let vw = vwin(vt, vpos, lm);
-                let (start, len, mut cw) = win(a, dpos + nb - 1, st + 1, lm, ln - 1);
                 larfx(
                     Side::Left,
                     lm,
                     ln - 1,
-                    &vw,
+                    &rview(vt.get_data(), vpos - 1),
                     conj(vt[taupos]),
-                    &mut cw,
+                    &mut mwview(
+                        a.get_data_mut(),
+                        ai(dpos + nb - 1, st + 1) as i32,
+                        ldc,
+                        (ln - 1).max(1),
+                    ),
                     ldc,
-                    work,
+                    &mut work.as_mat_mut(),
                 );
-                unwin(a, start, len, &cw);
             }
         }
     }

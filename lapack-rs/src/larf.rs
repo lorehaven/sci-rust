@@ -57,201 +57,121 @@ use fortran_array::prelude::*;
 use crate::blas::gemv::{cgemv, dgemv, sgemv, zgemv};
 use crate::blas::ger::{cgerc, dger, sger, zgerc};
 use crate::error::Result;
-use crate::ilalc::{ilaclc, iladlc, ilaslc, ilazlc};
-use crate::ilalr::{ilaclr, iladlr, ilaslr, ilazlr};
+use crate::helpers::win::rview;
+use crate::ilalc::ilalc_s;
+use crate::ilalr::ilalr_s;
 use crate::options::{Side, Trans};
 
-/// Real Single Precision implementation of larf
-///
-/// # Errors
-///
-/// See the module docs.
-#[allow(clippy::too_many_arguments)]
-pub fn slarf(
-    side: Side,
-    m: i32,
-    n: i32,
-    v: &FortranArray<f32>,
-    incv: i32,
-    tau: f32,
-    c: &mut FortranArray<f32>,
-    ldc: i32,
-    work: &mut FortranArray<f32>,
-) -> Result<()> {
-    larf(
-        side,
-        m,
-        n,
-        v,
-        incv,
-        tau,
-        c,
-        ldc,
-        work,
-        ilaslc,
-        ilaslr,
-        Trans::Transpose,
-        sgemv,
-        sger,
-    )
+macro_rules! larf_wrapper {
+    ($(#[$doc:meta])* $name:ident, $shim:ident, $t:ty, $trans:expr, $gemv:ident, $ger:ident) => {
+        $(#[$doc])*
+        ///
+        /// # Errors
+        ///
+        /// See the module docs.
+        #[allow(clippy::too_many_arguments)]
+        pub fn $name(
+            side: Side,
+            m: i32,
+            n: i32,
+            v: &impl AsMat<$t>,
+            incv: i32,
+            tau: $t,
+            c: &mut impl AsMatMut<$t>,
+            ldc: i32,
+            work: &mut impl AsMatMut<$t>,
+        ) -> Result<()> {
+            $shim(side, m, n, &v.as_mat(), incv, tau, &mut c.as_mat_mut(), ldc, &mut work.as_mat_mut())
+        }
+
+        /// The same on views, as a plain function (for kits that hold function pointers).
+        ///
+        /// # Errors
+        ///
+        /// See the module docs.
+        #[allow(clippy::too_many_arguments)]
+        pub(crate) fn $shim(
+            side: Side,
+            m: i32,
+            n: i32,
+            v: &MatRef<'_, $t>,
+            incv: i32,
+            tau: $t,
+            c: &mut MatMut<'_, $t>,
+            ldc: i32,
+            work: &mut MatMut<'_, $t>,
+        ) -> Result<()> {
+            larf(
+                side,
+                m,
+                n,
+                v,
+                incv,
+                tau,
+                c,
+                ldc,
+                work,
+                $trans,
+                |t, m, n, al, a, lda, x, incx, be, y, incy| $gemv(t, m, n, al, a, lda, x, incx, be, y, incy),
+                |m, n, al, x, incx, y, incy, a, lda| $ger(m, n, al, x, incx, y, incy, a, lda),
+            )
+        }
+    };
 }
 
-/// Real Double Precision implementation of larf
-///
-/// # Errors
-///
-/// See the module docs.
-#[allow(clippy::too_many_arguments)]
-pub fn dlarf(
-    side: Side,
-    m: i32,
-    n: i32,
-    v: &FortranArray<f64>,
-    incv: i32,
-    tau: f64,
-    c: &mut FortranArray<f64>,
-    ldc: i32,
-    work: &mut FortranArray<f64>,
-) -> Result<()> {
-    larf(
-        side,
-        m,
-        n,
-        v,
-        incv,
-        tau,
-        c,
-        ldc,
-        work,
-        iladlc,
-        iladlr,
-        Trans::Transpose,
-        dgemv,
-        dger,
-    )
-}
+larf_wrapper!(
+    /// Real Single Precision implementation of larf
+    slarf, slarf_m, f32, Trans::Transpose, sgemv, sger
+);
+larf_wrapper!(
+    /// Real Double Precision implementation of larf
+    dlarf, dlarf_m, f64, Trans::Transpose, dgemv, dger
+);
+larf_wrapper!(
+    /// Complex Single Precision implementation of larf
+    clarf, clarf_m, num_core::complex::Complex<f32>, Trans::ConjugateTranspose, cgemv, cgerc
+);
+larf_wrapper!(
+    /// Complex Double Precision implementation of larf
+    zlarf, zlarf_m, num_core::complex::Complex<f64>, Trans::ConjugateTranspose, zgemv, zgerc
+);
 
-/// Complex Single Precision implementation of larf
-///
-/// # Errors
-///
-/// See the module docs.
-#[allow(clippy::too_many_arguments)]
-pub fn clarf(
-    side: Side,
-    m: i32,
-    n: i32,
-    v: &FortranArray<num_core::complex::Complex<f32>>,
-    incv: i32,
-    tau: num_core::complex::Complex<f32>,
-    c: &mut FortranArray<num_core::complex::Complex<f32>>,
-    ldc: i32,
-    work: &mut FortranArray<num_core::complex::Complex<f32>>,
-) -> Result<()> {
-    larf(
-        side,
-        m,
-        n,
-        v,
-        incv,
-        tau,
-        c,
-        ldc,
-        work,
-        ilaclc,
-        ilaclr,
-        Trans::ConjugateTranspose,
-        cgemv,
-        cgerc,
-    )
-}
-
-/// Complex Double Precision implementation of larf
-///
-/// # Errors
-///
-/// See the module docs.
-#[allow(clippy::too_many_arguments)]
-pub fn zlarf(
-    side: Side,
-    m: i32,
-    n: i32,
-    v: &FortranArray<num_core::complex::Complex<f64>>,
-    incv: i32,
-    tau: num_core::complex::Complex<f64>,
-    c: &mut FortranArray<num_core::complex::Complex<f64>>,
-    ldc: i32,
-    work: &mut FortranArray<num_core::complex::Complex<f64>>,
-) -> Result<()> {
-    larf(
-        side,
-        m,
-        n,
-        v,
-        incv,
-        tau,
-        c,
-        ldc,
-        work,
-        ilazlc,
-        ilazlr,
-        Trans::ConjugateTranspose,
-        zgemv,
-        zgerc,
-    )
-}
-
-/// A precision-specific `gemv`.
-type Gemv<T> = fn(
-    Trans,
-    i32,
-    i32,
-    T,
-    &FortranArray<T>,
-    i32,
-    &FortranArray<T>,
-    i32,
-    T,
-    &mut FortranArray<T>,
-    i32,
-) -> Result<()>;
-/// A precision-specific `ger`/`gerc`.
-type Ger<T> = fn(
-    i32,
-    i32,
-    T,
-    &FortranArray<T>,
-    i32,
-    &FortranArray<T>,
-    i32,
-    &mut FortranArray<T>,
-    i32,
-) -> Result<()>;
-
-/// Generic kernel, shared by all four precisions.
-///
-/// `ilalc`/`ilalr` are the precision-specific last-nonzero-column/row
-/// scanners; `trans` is `Transpose` for the real forms and
-/// `ConjugateTranspose` for the complex ones, matching the reference's own
-/// choice for the `side = Left` `*GEMV` call; `gemv`/`ger` are the
-/// precision-specific BLAS routines (`ger` conjugating its `y` operand for
-/// the complex forms, i.e. `*GERC`).
 #[allow(clippy::too_many_arguments, clippy::if_not_else)]
 fn larf<T: Number + PartialEq + std::ops::Neg<Output = T>>(
     side: Side,
     m: i32,
     n: i32,
-    v: &FortranArray<T>,
+    v: &MatRef<'_, T>,
     incv: i32,
     tau: T,
-    c: &mut FortranArray<T>,
+    c: &mut MatMut<'_, T>,
     ldc: i32,
-    work: &mut FortranArray<T>,
-    ilalc: fn(i32, i32, &FortranArray<T>, i32) -> i32,
-    ilalr: fn(i32, i32, &FortranArray<T>, i32) -> i32,
+    work: &mut MatMut<'_, T>,
     trans: Trans,
-    gemv: Gemv<T>,
-    ger: Ger<T>,
+    gemv: impl Fn(
+        Trans,
+        i32,
+        i32,
+        T,
+        &MatMut<'_, T>,
+        i32,
+        &MatRef<'_, T>,
+        i32,
+        T,
+        &mut MatMut<'_, T>,
+        i32,
+    ) -> Result<()>,
+    ger: impl Fn(
+        i32,
+        i32,
+        T,
+        &MatRef<'_, T>,
+        i32,
+        &MatRef<'_, T>,
+        i32,
+        &mut MatMut<'_, T>,
+        i32,
+    ) -> Result<()>,
 ) -> Result<()> {
     let zero = T::zero();
     let one = T::one();
@@ -259,18 +179,20 @@ fn larf<T: Number + PartialEq + std::ops::Neg<Output = T>>(
     let mut lastv;
     let mut lastc = 0;
     let mut i = 1;
+    // the array's own leading dimension, as the indexing it replaces used
+    let ld = i32::try_from(c.ld()).unwrap_or(i32::MAX);
 
     if tau != zero {
         lastv = if apply_left { m } else { n };
         i = if incv > 0 { 1 + (lastv - 1) * incv } else { 1 };
-        while lastv > 0 && v[i] == zero {
+        while lastv > 0 && v.get_data()[(i - 1).unsigned_abs() as usize] == zero {
             lastv -= 1;
             i -= incv;
         }
         lastc = if apply_left {
-            ilalc(lastv, n, c, ldc)
+            ilalc_s(lastv, n, c.get_data(), 0, ld)
         } else {
-            ilalr(m, lastv, c, ldc)
+            ilalr_s(m, lastv, c.get_data(), 0, ld)
         };
         if incv > 0 {
             i = 1;
@@ -283,18 +205,14 @@ fn larf<T: Number + PartialEq + std::ops::Neg<Output = T>>(
         return Ok(());
     }
 
-    // V(i), the sub-vector the reference's `V(I)` argument denotes: a
-    // read-only offset view, safe to copy since nothing writes back through
-    // it (see `crate::getf2`'s module docs for why a copy is the right tool
-    // here rather than a workaround).
-    let voff = (i - 1).unsigned_abs() as usize;
-    let v_i = FortranArray::new(&v.get_data()[voff..], &[v.get_data().len() - voff]);
+    // V(i), the sub-vector the reference's `V(I)` argument denotes: a read-only view.
+    let v_i = rview(v.get_data(), i - 1);
 
     if apply_left {
         // w(1:lastc) := C(1:lastv,1:lastc)^H * v(1:lastv)
         gemv(trans, lastv, lastc, one, c, ldc, &v_i, incv, zero, work, 1)?;
         // C(1:lastv,1:lastc) -= tau * v(1:lastv) * w(1:lastc)^H
-        ger(lastv, lastc, -tau, &v_i, incv, work, 1, c, ldc)?;
+        ger(lastv, lastc, -tau, &v_i, incv, &work.as_ref(), 1, c, ldc)?;
     } else {
         // w(1:lastc) := C(1:lastc,1:lastv) * v(1:lastv)
         gemv(
@@ -311,7 +229,7 @@ fn larf<T: Number + PartialEq + std::ops::Neg<Output = T>>(
             1,
         )?;
         // C(1:lastc,1:lastv) -= tau * w(1:lastc) * v(1:lastv)^H
-        ger(lastc, lastv, -tau, work, 1, &v_i, incv, c, ldc)?;
+        ger(lastc, lastv, -tau, &work.as_ref(), 1, &v_i, incv, c, ldc)?;
     }
     Ok(())
 }

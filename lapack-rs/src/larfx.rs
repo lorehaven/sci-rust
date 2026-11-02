@@ -41,79 +41,70 @@
 
 use fortran_array::prelude::*;
 
-use crate::larf::{clarf, dlarf, slarf, zlarf};
+use crate::larf::{clarf_m, dlarf_m, slarf_m, zlarf_m};
 use crate::options::Side;
 
-/// Real Single Precision implementation of `larfx`
-#[allow(clippy::too_many_arguments)]
-pub fn slarfx(
-    side: Side,
-    m: i32,
-    n: i32,
-    v: &FortranArray<f32>,
-    tau: f32,
-    c: &mut FortranArray<f32>,
-    ldc: i32,
-    work: &mut FortranArray<f32>,
-) {
-    larfx(side, m, n, v, tau, c, ldc, work, slarf);
+macro_rules! larfx_wrapper {
+    ($(#[$doc:meta])* $name:ident, $shim:ident, $t:ty, $larf:ident) => {
+        $(#[$doc])*
+        #[allow(clippy::too_many_arguments)]
+        pub fn $name(
+            side: Side,
+            m: i32,
+            n: i32,
+            v: &impl AsMat<$t>,
+            tau: $t,
+            c: &mut impl AsMatMut<$t>,
+            ldc: i32,
+            work: &mut impl AsMatMut<$t>,
+        ) {
+            larfx(side, m, n, &v.as_mat(), tau, &mut c.as_mat_mut(), ldc, &mut work.as_mat_mut(), $larf);
+        }
+
+        /// [`$name`] on views, as a plain function (for kits that hold function pointers).
+        #[allow(clippy::too_many_arguments)]
+        pub(crate) fn $shim(
+            side: Side,
+            m: i32,
+            n: i32,
+            v: &MatRef<'_, $t>,
+            tau: $t,
+            c: &mut MatMut<'_, $t>,
+            ldc: i32,
+            work: &mut MatMut<'_, $t>,
+        ) {
+            larfx(side, m, n, v, tau, c, ldc, work, $larf);
+        }
+    };
 }
 
-/// Real Double Precision implementation of `larfx`
-#[allow(clippy::too_many_arguments)]
-pub fn dlarfx(
-    side: Side,
-    m: i32,
-    n: i32,
-    v: &FortranArray<f64>,
-    tau: f64,
-    c: &mut FortranArray<f64>,
-    ldc: i32,
-    work: &mut FortranArray<f64>,
-) {
-    larfx(side, m, n, v, tau, c, ldc, work, dlarf);
-}
+larfx_wrapper!(
+    /// Real Single Precision implementation of `larfx`
+    slarfx, slarfx_m, f32, slarf_m
+);
+larfx_wrapper!(
+    /// Real Double Precision implementation of `larfx`
+    dlarfx, dlarfx_m, f64, dlarf_m
+);
+larfx_wrapper!(
+    /// Complex Single Precision implementation of `larfx`
+    clarfx, clarfx_m, num_core::complex::Complex<f32>, clarf_m
+);
+larfx_wrapper!(
+    /// Complex Double Precision implementation of `larfx`
+    zlarfx, zlarfx_m, num_core::complex::Complex<f64>, zlarf_m
+);
 
-/// Complex Single Precision implementation of `larfx`
-#[allow(clippy::too_many_arguments)]
-pub fn clarfx(
-    side: Side,
-    m: i32,
-    n: i32,
-    v: &FortranArray<num_core::complex::Complex<f32>>,
-    tau: num_core::complex::Complex<f32>,
-    c: &mut FortranArray<num_core::complex::Complex<f32>>,
-    ldc: i32,
-    work: &mut FortranArray<num_core::complex::Complex<f32>>,
-) {
-    larfx(side, m, n, v, tau, c, ldc, work, clarf);
-}
-
-/// Complex Double Precision implementation of `larfx`
-#[allow(clippy::too_many_arguments)]
-pub fn zlarfx(
-    side: Side,
-    m: i32,
-    n: i32,
-    v: &FortranArray<num_core::complex::Complex<f64>>,
-    tau: num_core::complex::Complex<f64>,
-    c: &mut FortranArray<num_core::complex::Complex<f64>>,
-    ldc: i32,
-    work: &mut FortranArray<num_core::complex::Complex<f64>>,
-) {
-    larfx(side, m, n, v, tau, c, ldc, work, zlarf);
-}
-
-type LarfFn<N> = fn(
+type LarfFn<N> = for<'a, 'b, 'c, 'd> fn(
     Side,
     i32,
     i32,
-    &FortranArray<N>,
+    &'a MatRef<'b, N>,
     i32,
     N,
-    &mut FortranArray<N>,
+    &'c mut MatMut<'d, N>,
     i32,
-    &mut FortranArray<N>,
+    &mut MatMut<'_, N>,
 ) -> crate::error::Result<()>;
 
 #[allow(clippy::too_many_arguments)]
@@ -121,11 +112,11 @@ fn larfx<N: Number + Scalar>(
     side: Side,
     m: i32,
     n: i32,
-    v: &FortranArray<N>,
+    v: &MatRef<'_, N>,
     tau: N,
-    c: &mut FortranArray<N>,
+    c: &mut MatMut<'_, N>,
     ldc: i32,
-    work: &mut FortranArray<N>,
+    work: &mut MatMut<'_, N>,
     larf: LarfFn<N>,
 ) {
     if tau == N::zero() {

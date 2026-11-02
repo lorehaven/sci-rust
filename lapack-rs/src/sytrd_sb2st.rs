@@ -38,8 +38,8 @@ use num_core::complex::Complex;
 use crate::error::{LapackError, Result};
 use crate::ilaenv2stage::ilaenv2stage;
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
-use crate::larfx::{clarfx, dlarfx, slarfx, zlarfx};
-use crate::larfy::{clarfy, dlarfy, slarfy, zlarfy};
+use crate::larfx::{clarfx_m, dlarfx_m, slarfx_m, zlarfx_m};
+use crate::larfy::{clarfy_m, dlarfy_m, slarfy_m, zlarfy_m};
 use crate::options::{EigJob, Side, Uplo};
 use crate::roundup_lwork::sroundup_lwork;
 use crate::sb2st_kernels::sb2st_kernels;
@@ -51,8 +51,8 @@ struct Kit<T: Number, R: RealScalar> {
     complex: bool,
     roundup: fn(i32) -> R,
     larfg: fn(i32, &mut T, &mut Fa<T>, i32, &mut T),
-    larfx: fn(Side, i32, i32, &Fa<T>, T, &mut Fa<T>, i32, &mut Fa<T>),
-    larfy: fn(Uplo, i32, &Fa<T>, i32, T, &mut Fa<T>, i32, &mut Fa<T>),
+    larfx: fn(Side, i32, i32, &MatRef<'_, T>, T, &mut MatMut<'_, T>, i32, &mut MatMut<'_, T>),
+    larfy: fn(Uplo, i32, &MatRef<'_, T>, i32, T, &mut MatMut<'_, T>, i32, &mut MatMut<'_, T>),
     conj: fn(T) -> T,
     /// `(ABS(TMP), TMP / ABS(TMP) or ONE)` for the complex `KD = 1` case.
     phase: fn(T) -> (R, T),
@@ -139,8 +139,8 @@ sb2st_wrapper!(
     false,
     single_roundup,
     slarfg,
-    slarfx,
-    slarfy,
+    slarfx_m,
+    slarfy_m,
     |x: f32| x,
     real_phase_f32
 );
@@ -154,8 +154,8 @@ sb2st_wrapper!(
     false,
     double_roundup,
     dlarfg,
-    dlarfx,
-    dlarfy,
+    dlarfx_m,
+    dlarfy_m,
     |x: f64| x,
     real_phase_f64
 );
@@ -169,8 +169,8 @@ sb2st_wrapper!(
     true,
     single_roundup,
     clarfg,
-    clarfx,
-    clarfy,
+    clarfx_m,
+    clarfy_m,
     |x: Complex<f32>| x.conj(),
     cphase32
 );
@@ -184,8 +184,8 @@ sb2st_wrapper!(
     true,
     double_roundup,
     zlarfg,
-    zlarfx,
-    zlarfy,
+    zlarfx_m,
+    zlarfy_m,
     |x: Complex<f64>| x.conj(),
     cphase64
 );

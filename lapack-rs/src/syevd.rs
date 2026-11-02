@@ -287,9 +287,11 @@ fn syevd_r<R: RealScalar + Number>(
     }
     let nu = n as usize;
     let indwrk = 2 * nu;
-    let llwork = (lwork as usize).saturating_sub(indwrk).max(1);
+    // a workspace longer than the optimal length changes nothing in the callees: they are not given it
+    let wlen = lwork.min(lopt) as usize;
+    let llwork = wlen.saturating_sub(indwrk).max(1);
     let indwk2 = indwrk + nu * nu;
-    let llwrk2 = (lwork as usize).saturating_sub(indwk2).max(1);
+    let llwrk2 = wlen.saturating_sub(indwk2).max(1);
     let mut e = vector(&vec![zero; nu]);
     let mut tau = vector(&vec![zero; nu]);
     let mut wrk = vector(&vec![zero; llwork]);
@@ -501,9 +503,11 @@ fn heevd<R: RealScalar + Number, T: Scalar<Real = R> + Number>(
     }
     let nu = n as usize;
     let indwrk = nu;
-    let llwork = (lwork as usize).saturating_sub(indwrk).max(1);
+    // a workspace longer than the optimal length changes nothing in the callees: they are not given it
+    let wlen = lwork.min(lopt) as usize;
+    let llwork = wlen.saturating_sub(indwrk).max(1);
     let indwk2 = indwrk + nu * nu;
-    let llwrk2 = (lwork as usize).saturating_sub(indwk2).max(1);
+    let llwrk2 = wlen.saturating_sub(indwk2).max(1);
     let indrwk = nu;
     let llrwk = (lrwork as usize).saturating_sub(indrwk).max(1);
     let mut e = vector(&vec![zero; nu]);

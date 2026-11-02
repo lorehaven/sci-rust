@@ -80,6 +80,33 @@ fn neg<T: Scalar<Real = R> + Number, R: RealScalar>(x: T) -> T {
     x.scale_real(-R::one())
 }
 
+/// One rotation applied to `len` pairs of `work`: pair `k` is `(work[p0 + k], work[p0 + d + k])`,
+/// `y := ctemp*y - sa*x`, `x := sb*y_old + ctemp*x`.
+fn rot_pairs<T: Scalar + Number>(
+    work: &mut [T],
+    p0: usize,
+    d: usize,
+    len: usize,
+    ctemp: T,
+    sa: T,
+    sb: T,
+) {
+    if len <= d {
+        let (lo, hi) = work.split_at_mut(p0 + d);
+        for (x, y) in lo[p0..p0 + len].iter_mut().zip(&mut hi[..len]) {
+            let temp = *y;
+            *y = ctemp * temp - sa * *x;
+            *x = sb * temp + ctemp * *x;
+        }
+    } else {
+        for p in p0..p0 + len {
+            let temp = work[p + d];
+            work[p + d] = ctemp * temp - sa * work[p];
+            work[p] = sb * temp + ctemp * work[p];
+        }
+    }
+}
+
 /// Rotates strided vectors of one slice (`DROT` / `ZROT`).
 pub(crate) fn rotate<T: Scalar<Real = R> + Number, R: RealScalar>(
     d: &mut [T],
@@ -97,6 +124,24 @@ pub(crate) fn rotate<T: Scalar<Real = R> + Number, R: RealScalar>(
     }
     let cc = T::from_real(c);
     let sconj = s.conjugate();
+    let count = len.unsigned_abs() as usize;
+    if incx == 1 && incy == 1 && (x + count <= y || y + count <= x) {
+        // two separate runs of one slice: plain zipped loops
+        let (lo, hi) = (x.min(y), x.max(y));
+        let (head, tail) = d.split_at_mut(hi);
+        let (first, second) = (&mut head[lo..lo + count], &mut tail[..count]);
+        let (xs, ys) = if x < y {
+            (first, second)
+        } else {
+            (second, first)
+        };
+        for (xi, yi) in xs.iter_mut().zip(ys.iter_mut()) {
+            let (x0, y0) = (*xi, *yi);
+            *yi = cc * y0 - sconj * x0;
+            *xi = cc * x0 + s * y0;
+        }
+        return;
+    }
     for k in 0..len as usize {
         let (ix, iy) = (x + k * incx, y + k * incy);
         let (xi, yi) = (d[ix], d[iy]);
@@ -379,12 +424,15 @@ where
                 while i >= jrow {
                     let ctemp = a[ia(i, j)];
                     let s = b[ib(i, j)];
-                    for jj in ppw..=ppw + len - 1 {
-                        let (p, p2) = ((jj - 1) as usize, (jj + nblst - 1) as usize);
-                        let temp = work[p2];
-                        work[p2] = ctemp * temp - s * work[p];
-                        work[p] = s.conjugate() * temp + ctemp * work[p];
-                    }
+                    rot_pairs(
+                        work,
+                        (ppw - 1) as usize,
+                        nblst as usize,
+                        len as usize,
+                        ctemp,
+                        s,
+                        s.conjugate(),
+                    );
                     len += 1;
                     ppw -= nblst + 1;
                     i -= 1;
@@ -399,12 +447,15 @@ where
                     while i >= jrow {
                         let ctemp = a[ia(i, j)];
                         let s = b[ib(i, j)];
-                        for jj in ppw..=ppw + len - 1 {
-                            let (p, p2) = ((jj - 1) as usize, (jj + 2 * nnb - 1) as usize);
-                            let temp = work[p2];
-                            work[p2] = ctemp * temp - s * work[p];
-                            work[p] = s.conjugate() * temp + ctemp * work[p];
-                        }
+                        rot_pairs(
+                            work,
+                            (ppw - 1) as usize,
+                            2 * nnb as usize,
+                            len as usize,
+                            ctemp,
+                            s,
+                            s.conjugate(),
+                        );
                         len += 1;
                         ppw -= 2 * nnb + 1;
                         i -= 1;
@@ -416,13 +467,20 @@ where
                 let mut jj = n;
                 while jj >= j + 1 {
                     let mut i = (jj + 1).min(ihi);
-                    while i >= j + 2 {
-                        let ctemp = a[ia(i, j)];
-                        let s = b[ib(i, j)];
-                        let temp = b[ib(i, jj)];
-                        b[ib(i, jj)] = ctemp * temp - s.conjugate() * b[ib(i - 1, jj)];
-                        b[ib(i - 1, jj)] = s * temp + ctemp * b[ib(i - 1, jj)];
-                        i -= 1;
+                    if i >= j + 2 {
+                        // column j of `a` and `b` is only read; column jj of `b` is rewritten in place
+                        let (bl, br) = b.split_at_mut(ib(1, jj));
+                        let acol = &a[ia(1, j)..];
+                        let bcol = &bl[ib(1, j)..];
+                        let tj = &mut br[..i as usize];
+                        while i >= j + 2 {
+                            let k = (i - 1) as usize;
+                            let (ctemp, s) = (acol[k], bcol[k]);
+                            let temp = tj[k];
+                            tj[k] = ctemp * temp - s.conjugate() * tj[k - 1];
+                            tj[k - 1] = s * temp + ctemp * tj[k - 1];
+                            i -= 1;
+                        }
                     }
                     if jj < ihi {
                         let temp = b[ib(jj + 1, jj + 1)];
@@ -455,17 +513,33 @@ where
                     let s1 = neg(b[ib(j + 2 + i, j)]);
                     let c2 = a[ia(j + 3 + i, j)];
                     let s2 = neg(b[ib(j + 3 + i, j)]);
-                    for k in top + 1..=ihi {
-                        let temp = a[ia(k, j + i)];
-                        let mut temp1 = a[ia(k, j + i + 1)];
-                        let mut temp2 = a[ia(k, j + i + 2)];
-                        let temp3 = a[ia(k, j + i + 3)];
-                        a[ia(k, j + i + 3)] = c2 * temp3 + s2.conjugate() * temp2;
-                        temp2 = neg(s2 * temp3) + c2 * temp2;
-                        a[ia(k, j + i + 2)] = c1 * temp2 + s1.conjugate() * temp1;
-                        temp1 = neg(s1 * temp2) + c1 * temp1;
-                        a[ia(k, j + i + 1)] = c * temp1 + s.conjugate() * temp;
-                        a[ia(k, j + i)] = neg(s * temp1) + c * temp;
+                    {
+                        // the rows top+1..=ihi of the four columns j+i .. j+i+3, side by side
+                        let (lo, hi) = ((top + 1 - 1) as usize, ihi as usize);
+                        let mut cols = a[ia(1, j + i)..].chunks_mut(lda);
+                        fn col<'a, T>(
+                            cols: &mut std::slice::ChunksMut<'a, T>,
+                            lo: usize,
+                            hi: usize,
+                        ) -> Option<&'a mut [T]> {
+                            cols.next().map(|c| &mut c[lo..hi])
+                        }
+                        let col0 = col(&mut cols, lo, hi).expect("column j+i");
+                        let col1 = col(&mut cols, lo, hi).expect("column j+i+1");
+                        let col2 = col(&mut cols, lo, hi).expect("column j+i+2");
+                        let col3 = col(&mut cols, lo, hi).expect("column j+i+3");
+                        for (((x0, x1), x2), x3) in col0.iter_mut().zip(col1).zip(col2).zip(col3) {
+                            let temp = *x0;
+                            let mut temp1 = *x1;
+                            let mut temp2 = *x2;
+                            let temp3 = *x3;
+                            *x3 = c2 * temp3 + s2.conjugate() * temp2;
+                            temp2 = neg(s2 * temp3) + c2 * temp2;
+                            *x2 = c1 * temp2 + s1.conjugate() * temp1;
+                            temp1 = neg(s1 * temp2) + c1 * temp1;
+                            *x1 = c * temp1 + s.conjugate() * temp;
+                            *x0 = neg(s * temp1) + c * temp;
+                        }
                     }
                     i -= 3;
                 }
@@ -795,12 +869,15 @@ where
                         a[ia(i, j)] = zero;
                         let s = b[ib(i, j)];
                         b[ib(i, j)] = zero;
-                        for jj in ppw..=ppw + len - 1 {
-                            let (p, p2) = ((jj - 1) as usize, (jj + nblst - 1) as usize);
-                            let temp = work[p2];
-                            work[p2] = ctemp * temp - s.conjugate() * work[p];
-                            work[p] = s * temp + ctemp * work[p];
-                        }
+                        rot_pairs(
+                            work,
+                            (ppw - 1) as usize,
+                            nblst as usize,
+                            len as usize,
+                            ctemp,
+                            s.conjugate(),
+                            s,
+                        );
                         len += 1;
                         ppw -= nblst + 1;
                         i -= 1;
@@ -817,12 +894,15 @@ where
                             a[ia(i, j)] = zero;
                             let s = b[ib(i, j)];
                             b[ib(i, j)] = zero;
-                            for jj in ppw..=ppw + len - 1 {
-                                let (p, p2) = ((jj - 1) as usize, (jj + 2 * nnb - 1) as usize);
-                                let temp = work[p2];
-                                work[p2] = ctemp * temp - s.conjugate() * work[p];
-                                work[p] = s * temp + ctemp * work[p];
-                            }
+                            rot_pairs(
+                                work,
+                                (ppw - 1) as usize,
+                                2 * nnb as usize,
+                                len as usize,
+                                ctemp,
+                                s.conjugate(),
+                                s,
+                            );
                             len += 1;
                             ppw -= 2 * nnb + 1;
                             i -= 1;

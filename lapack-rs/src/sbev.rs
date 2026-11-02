@@ -545,7 +545,9 @@ fn sbevd_real<R: RealScalar + Number>(
     let info;
     if wantz {
         // LLWRK2 = LWORK - INDWK2 + 1 with INDWK2 = (N + 1) + N*N
-        let llwrk2 = (lwork as usize).saturating_sub(nu + nu * nu).max(1);
+        let llwrk2 = (lwork.min(lwmin) as usize)
+            .saturating_sub(nu + nu * nu)
+            .max(1);
         let mut wmat = FortranArray::new(&vec![R::zero(); nu * nu], &[nu, nu]);
         let mut wk2 = vector(&vec![R::zero(); llwrk2]);
         info = stedc(Compz::Identity, n, w, &mut e, &mut wmat, n, &mut wk2, iwork)?;
@@ -696,8 +698,8 @@ fn hbevd<R: RealScalar + Number, T: Scalar<Real = R> + Number>(
     let info;
     if wantz {
         // LLWK2 = LWORK - INDWK2 + 1 with INDWK2 = 1 + N*N; LLRWK = LRWORK - INDWRK + 1
-        let llwk2 = (lwork as usize).saturating_sub(nu * nu).max(1);
-        let llrwk = (lrwork as usize).saturating_sub(nu).max(1);
+        let llwk2 = (lwork.min(lwmin) as usize).saturating_sub(nu * nu).max(1);
+        let llrwk = (lrwork.min(lrwmin) as usize).saturating_sub(nu).max(1);
         let mut wmat = FortranArray::new(&vec![T::zero(); nu * nu], &[nu, nu]);
         let mut wk2 = vector(&vec![T::zero(); llwk2.max(1)]);
         let mut rk = vector(&vec![R::zero(); llrwk]);

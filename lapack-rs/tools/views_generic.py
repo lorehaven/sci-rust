@@ -45,6 +45,7 @@ KERNELS = [
     (r"[sd]laln2", [(5, None), (9, None), (13, None)]),
     (r"[sdcz]gemv", [(4, None), (6, 7), (9, 10)]),
     (r"[sdcz]ger[cu]?", [(3, 4), (5, 6), (7, None)]),
+    (r"[sd]lasda", [(i, None) for i in (4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22)]),
     (r"[sdcz]lals0", [(5, None), (7, None), (9, None), (11, None), (13, None), (15, None), (16, None), (17, None), (18, None), (22, None)]),
     (r"[sdcz]lalsa", [(4, None), (6, None), (8, None), (10, None), (11, None), (12, None), (13, None), (14, None), (15, None), (16, None), (17, None), (19, None), (20, None), (21, None), (22, None), (23, None), (24, None)]),
 ]
@@ -119,7 +120,10 @@ def rebuild(text, call_at, name, spec):
                 return skip(8)
         muts = [w for w in ws if wins[w][0]]
         if len(ws) > 1 and muts:
-            if all(defs[w][0] == "vwin" for w in ws):
+            if all(defs[w][0] == "vwin" for w in ws) or (
+                arr in ("work", "iwork", "rwork") and all(defs[w][0] in ("vwin", "mwin") for w in ws)
+            ):
+                # contiguous runs of one workspace: cut out exactly (the parent is one-dimensional)
                 split[arr] = ws
             elif len(muts) == 1:
                 retain.update(w for w in ws if w != muts[0])
@@ -131,6 +135,10 @@ def rebuild(text, call_at, name, spec):
     drop = set()
     for w in conv:
         drop |= own[w]
+    # the length variables of the windows cut out by range stay (the cut reads them)
+    for ws in split.values():
+        for w in ws:
+            drop -= {i for i in own[w] if re.match(r"\s*let %sn = " % w, stmts[i])}
     pre, new_args = [], list(args)
     for w in conv:
         mut, idx, inc = wins[w]
@@ -140,7 +148,15 @@ def rebuild(text, call_at, name, spec):
             pre.append(f"let l{w} = {dargs[2]}; let c{w} = {dargs[3]};")
     for arr, ws in split.items():
         names = ", ".join(f"p{w}" for w in ws)
-        pre.append(f"let [{names}] = split_windows({arr}.get_data_mut(), [{', '.join('o' + w for w in ws)}]);")
+        rng = []
+        for w in ws:
+            kind, dargs = defs[w]
+            if w not in [c for c in conv]:
+                continue
+            ln = dargs[2] if kind == "vwin" else f"l{w} * c{w}"
+            pre.append(f"let n{w} = {ln};")
+            rng.append(f"(o{w}, n{w})")
+        pre.append(f"let [{names}] = split_ranges({arr}.get_data_mut(), [{', '.join(rng)}]);")
     for w in conv:
         mut, idx, inc = wins[w]
         kind, dargs = defs[w]

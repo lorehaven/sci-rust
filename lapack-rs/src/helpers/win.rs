@@ -248,6 +248,37 @@ pub(crate) fn split_windows<X, const K: usize>(d: &mut [X], offs: [i32; K]) -> [
     out.map(|o| o.expect("every window is placed"))
 }
 
+/// `K` disjoint mutable pieces of `d`: piece `i` is `d[off_i..off_i + len_i]`, clipped to `d` and to the
+/// start of the next piece (windows the generator left running to the end of the array). The pieces come back
+/// in the order given. For callees that get several arguments out of one workspace, each argument being a
+/// contiguous run (a vector, or a matrix block of a one-dimensional array).
+pub(crate) fn split_ranges<X, const K: usize>(
+    d: &mut [X],
+    ranges: [(i32, i32); K],
+) -> [&mut [X]; K] {
+    let n = d.len();
+    let clip = |(o, l): (i32, i32)| {
+        let a = (o.max(0) as usize).min(n);
+        (a, (a + l.max(0) as usize).min(n))
+    };
+    let mut order: [usize; K] = std::array::from_fn(|i| i);
+    order.sort_by_key(|&i| clip(ranges[i]).0);
+    let mut out: [Option<&mut [X]>; K] = std::array::from_fn(|_| None);
+    let (mut rest, mut base) = (d, 0usize);
+    for (pos, &i) in order.iter().enumerate() {
+        let (a, mut b) = clip(ranges[i]);
+        if let Some(&j) = order.get(pos + 1) {
+            b = b.min(clip(ranges[j]).0.max(a));
+        }
+        let (_, tail) = rest.split_at_mut(a - base);
+        let (mine, after) = tail.split_at_mut(b - a);
+        out[i] = Some(mine);
+        rest = after;
+        base = b;
+    }
+    out.map(|o| o.expect("every window is placed"))
+}
+
 /// Two disjoint tails of one slice, starting at `o1` and `o2`: each runs up to the start of the
 /// other (the last to the end), so callers that need two blocks of one array at once can hold
 /// both mutably. `o1` and `o2` must differ.

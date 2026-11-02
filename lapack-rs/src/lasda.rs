@@ -52,7 +52,7 @@ use fortran_array::prelude::*;
 
 use crate::error::{LapackError, Result};
 use crate::lasd6::{Lasd6Out, dlasd6, slasd6};
-use crate::lasdq::{dlasdq, slasdq};
+use crate::lasdq::{dlasdq_m, slasdq_m};
 use crate::lasdt::{dlasdt, slasdt};
 use crate::options::Uplo;
 
@@ -65,11 +65,11 @@ type LasdqFn<R> = fn(
     i32,
     &mut FortranArray<R>,
     &mut FortranArray<R>,
-    &mut FortranArray<R>,
+    &mut MatMut<'_, R>,
     i32,
-    &mut FortranArray<R>,
+    &mut MatMut<'_, R>,
     i32,
-    &mut FortranArray<R>,
+    &mut MatMut<'_, R>,
     i32,
     &mut FortranArray<R>,
 ) -> Result<i32>;
@@ -121,31 +121,47 @@ macro_rules! lasda_wrapper {
         /// # Errors
         ///
         /// See the module docs.
-        pub fn $name(
-            icompq: i32,
-            smlsiz: i32,
-            n: i32,
-            sqre: i32,
-            d: &mut FortranArray<$r>,
-            e: &mut FortranArray<$r>,
-            u: &mut FortranArray<$r>,
-            ldu: i32,
-            vt: &mut FortranArray<$r>,
-            k: &mut FortranArray<i32>,
-            difl: &mut FortranArray<$r>,
-            difr: &mut FortranArray<$r>,
-            z: &mut FortranArray<$r>,
-            poles: &mut FortranArray<$r>,
-            givptr: &mut FortranArray<i32>,
-            givcol: &mut FortranArray<i32>,
-            ldgcol: i32,
-            perm: &mut FortranArray<i32>,
-            givnum: &mut FortranArray<$r>,
-            c: &mut FortranArray<$r>,
-            s: &mut FortranArray<$r>,
-            work: &mut FortranArray<$r>,
-            iwork: &mut FortranArray<i32>,
-        ) -> Result<i32> {
+        pub fn $name(icompq: i32,
+    smlsiz: i32,
+    n: i32,
+    sqre: i32,
+    d: &mut impl AsMatMut<$r>,
+    e: &mut impl AsMatMut<$r>,
+    u: &mut impl AsMatMut<$r>,
+    ldu: i32,
+    vt: &mut impl AsMatMut<$r>,
+    k: &mut impl AsMatMut<i32>,
+    difl: &mut impl AsMatMut<$r>,
+    difr: &mut impl AsMatMut<$r>,
+    z: &mut impl AsMatMut<$r>,
+    poles: &mut impl AsMatMut<$r>,
+    givptr: &mut impl AsMatMut<i32>,
+    givcol: &mut impl AsMatMut<i32>,
+    ldgcol: i32,
+    perm: &mut impl AsMatMut<i32>,
+    givnum: &mut impl AsMatMut<$r>,
+    c: &mut impl AsMatMut<$r>,
+    s: &mut impl AsMatMut<$r>,
+    work: &mut impl AsMatMut<$r>,
+    iwork: &mut impl AsMatMut<i32>,
+) -> Result<i32> {
+    let d = &mut d.as_mat_mut();
+    let e = &mut e.as_mat_mut();
+    let u = &mut u.as_mat_mut();
+    let vt = &mut vt.as_mat_mut();
+    let k = &mut k.as_mat_mut();
+    let difl = &mut difl.as_mat_mut();
+    let difr = &mut difr.as_mat_mut();
+    let z = &mut z.as_mat_mut();
+    let poles = &mut poles.as_mat_mut();
+    let givptr = &mut givptr.as_mat_mut();
+    let givcol = &mut givcol.as_mat_mut();
+    let perm = &mut perm.as_mat_mut();
+    let givnum = &mut givnum.as_mat_mut();
+    let c = &mut c.as_mat_mut();
+    let s = &mut s.as_mat_mut();
+    let work = &mut work.as_mat_mut();
+    let iwork = &mut iwork.as_mat_mut();
             let kit = Kit {
                 lasdq: $lasdq,
                 lasd6: $lasd6,
@@ -163,7 +179,7 @@ lasda_wrapper!(
     /// Real Single Precision implementation of `lasda`
     slasda,
     f32,
-    slasdq,
+    slasdq_m,
     slasd6,
     slasdt
 );
@@ -171,7 +187,7 @@ lasda_wrapper!(
     /// Real Double Precision implementation of `lasda`
     dlasda,
     f64,
-    dlasdq,
+    dlasdq_m,
     dlasd6,
     dlasdt
 );
@@ -215,8 +231,9 @@ fn put_win2<T: Number>(
     ld: usize,
     rows: usize,
     cols: usize,
-    w: &FortranArray<T>,
+    w: &impl AsMat<T>,
 ) {
+    let w = &w.as_mat();
     let (rows, cols) = (rows.max(1), cols.max(1));
     let src = w.get_data();
     for j in 0..cols {
@@ -240,25 +257,25 @@ fn lasda<R: RealScalar>(
     smlsiz: i32,
     n: i32,
     sqre: i32,
-    d: &mut FortranArray<R>,
-    e: &mut FortranArray<R>,
-    u: &mut FortranArray<R>,
+    d: &mut MatMut<'_, R>,
+    e: &mut MatMut<'_, R>,
+    u: &mut MatMut<'_, R>,
     ldu: i32,
-    vt: &mut FortranArray<R>,
-    k: &mut FortranArray<i32>,
-    difl: &mut FortranArray<R>,
-    difr: &mut FortranArray<R>,
-    z: &mut FortranArray<R>,
-    poles: &mut FortranArray<R>,
-    givptr: &mut FortranArray<i32>,
-    givcol: &mut FortranArray<i32>,
+    vt: &mut MatMut<'_, R>,
+    k: &mut MatMut<'_, i32>,
+    difl: &mut MatMut<'_, R>,
+    difr: &mut MatMut<'_, R>,
+    z: &mut MatMut<'_, R>,
+    poles: &mut MatMut<'_, R>,
+    givptr: &mut MatMut<'_, i32>,
+    givcol: &mut MatMut<'_, i32>,
     ldgcol: i32,
-    perm: &mut FortranArray<i32>,
-    givnum: &mut FortranArray<R>,
-    c: &mut FortranArray<R>,
-    s: &mut FortranArray<R>,
-    work: &mut FortranArray<R>,
-    iwork: &mut FortranArray<i32>,
+    perm: &mut MatMut<'_, i32>,
+    givnum: &mut MatMut<'_, R>,
+    c: &mut MatMut<'_, R>,
+    s: &mut MatMut<'_, R>,
+    work: &mut MatMut<'_, R>,
+    iwork: &mut MatMut<'_, i32>,
     kit: &Kit<R>,
 ) -> Result<i32> {
     // Test the input parameters.
@@ -296,7 +313,12 @@ fn lasda<R: RealScalar>(
 
     // If the input matrix is too small, call DLASDQ to find the SVD.
     if n <= smlsiz {
-        return if icompq == 0 {
+        let (nu_, ncols) = (n.max(0) as usize, m.max(0) as usize);
+        let mut d_s = vwin(d.get_data(), 0, nu_);
+        let mut e_s = vwin(e.get_data(), 0, nu_);
+        let mut w_s = vwin(work.get_data(), 0, (4 * nu_).max(1));
+        let mut dm = dummy();
+        let info = if icompq == 0 {
             (kit.lasdq)(
                 Uplo::Upper,
                 sqre,
@@ -304,16 +326,16 @@ fn lasda<R: RealScalar>(
                 0,
                 0,
                 0,
-                d,
-                e,
+                &mut d_s,
+                &mut e_s,
                 vt,
                 ldu,
                 u,
                 ldu,
-                &mut dummy(),
+                &mut dm.as_mat_mut(),
                 1,
-                work,
-            )
+                &mut w_s,
+            )?
         } else {
             (kit.lasdq)(
                 Uplo::Upper,
@@ -322,17 +344,22 @@ fn lasda<R: RealScalar>(
                 m,
                 n,
                 0,
-                d,
-                e,
+                &mut d_s,
+                &mut e_s,
                 vt,
                 ldu,
                 u,
                 ldu,
-                &mut dummy(),
+                &mut dm.as_mat_mut(),
                 1,
-                work,
-            )
+                &mut w_s,
+            )?
         };
+        let _ = ncols;
+        put_vwin(d.get_data_mut(), 0, &d_s);
+        put_vwin(e.get_data_mut(), 0, &e_s);
+        put_vwin(work.get_data_mut(), 0, &w_s);
+        return Ok(info);
     }
 
     // Book-keeping (0-based offsets into WORK and IWORK).
@@ -415,11 +442,11 @@ fn lasda<R: RealScalar>(
                     0,
                     &mut d_w,
                     &mut e_w,
-                    &mut blk,
+                    &mut blk.as_mat_mut(),
                     np1 as i32,
-                    &mut dummy(),
+                    &mut dummy().as_mat_mut(),
                     1,
-                    &mut dummy(),
+                    &mut dummy().as_mat_mut(),
                     1,
                     &mut w2,
                 )?;
@@ -458,11 +485,11 @@ fn lasda<R: RealScalar>(
                     0,
                     &mut d_w,
                     &mut e_w,
-                    &mut vt_w,
+                    &mut vt_w.as_mat_mut(),
                     np1 as i32,
-                    &mut u_w,
+                    &mut u_w.as_mat_mut(),
                     nsub.max(1),
-                    &mut dummy(),
+                    &mut dummy().as_mat_mut(),
                     1,
                     &mut w1,
                 )?;

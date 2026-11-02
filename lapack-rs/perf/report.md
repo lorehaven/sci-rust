@@ -9,8 +9,8 @@
 |---|---:|
 | faster | 487 |
 | within 5% | 355 |
-| 1.05-2x | 1350 |
-| 2-4x | 92 |
+| 1.05-2x | 1353 |
+| 2-4x | 89 |
 | 4-10x | 0 |
 | >10x | 0 |
 
@@ -34,7 +34,7 @@
 | LAPACK SPD tridiagonal (pt) | 30 | 1.46x | 1.46x | 0.85x | 2.03x |
 | LAPACK SPD/HPD (po) | 52 | 1.25x | 1.33x | 0.51x | 2.94x |
 | LAPACK auxiliary | 730 | 1.06x | 1.11x | 0.07x | 3.79x |
-| LAPACK bidiagonal (bd) | 14 | 1.37x | 1.33x | 0.89x | 2.10x |
+| LAPACK bidiagonal (bd) | 14 | 1.31x | 1.20x | 0.89x | 2.16x |
 | LAPACK general (ge) | 248 | 1.20x | 1.20x | 0.51x | 2.90x |
 | LAPACK general band (gb) | 48 | 1.48x | 1.46x | 0.99x | 2.74x |
 | LAPACK general tridiagonal (gt) | 28 | 1.15x | 1.13x | 0.82x | 1.96x |
@@ -58,11 +58,11 @@
 | routine | n | Fortran | Rust | ratio |
 |---|---:|---:|---:|---:|
 | slapmt | 128 | 90 ns | 343 ns | 3.79x |
+| slasdt | 128 | 4 ns | 16 ns | 3.71x |
 | clapmr | 128 | 98 ns | 352 ns | 3.59x |
-| slasdt | 128 | 4 ns | 14 ns | 3.50x |
+| dlasdt | 128 | 5 ns | 16 ns | 3.49x |
 | slapmr | 128 | 100 ns | 346 ns | 3.46x |
 | sorcsd2by1 | 128 | 35 ns | 121 ns | 3.44x |
-| dlasdt | 128 | 5 ns | 16 ns | 3.44x |
 | slarrv | 128 | 717 ns | 2.19 µs | 3.06x |
 | zlapmr | 128 | 119 ns | 359 ns | 3.03x |
 | zuncsd2by1 | 128 | 110 ns | 330 ns | 2.99x |

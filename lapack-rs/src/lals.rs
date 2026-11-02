@@ -67,7 +67,8 @@ use crate::blas::symv::symv;
 use crate::blas::syr2::syr2;
 use crate::error::{LapackError, Result};
 use crate::helpers::win::{
-    mput_, mview, mwin, mwview, orm_query, rview, split_windows, sput_, swin, vput_, vwin, wview,
+    mput_, mview, mwin, mwview, orm_query, rview, split_ranges, split_windows, sput_, swin, vput_,
+    vwin, wview,
 };
 use crate::ilaenv::ilaenv;
 use crate::lacpy::{clacpy, dlacpy, slacpy, zlacpy};
@@ -7581,285 +7582,182 @@ pub fn slalsd(
                     }
                 } else {
                     {
-                        let w2_n = (nsize).max(1);
-                        let mut w2_ = vwin(d, (st - 1), i32::min(w2_n, i32::max(1, (nsize))));
-                        let w2_o = w2_.clone();
-                        let w4_n = (e.len() as i32 - (st - 1)).max(1);
-                        let mut w4_ = vwin(e, (st - 1), w4_n);
-                        let w4_o = w4_.clone();
                         let (w6_ld, w6_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((u + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w6_ = mwin(
-                            work,
-                            ((u + st1) - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (smlsiz))),
-                        );
-                        let w6_o = w6_.clone();
                         let (w8_ld, w8_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((vt + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w8_ = mwin(
-                            work,
-                            ((vt + st1) - 1),
-                            w8_ld,
-                            i32::min(w8_c, i32::max(1, (smlsiz) + 1)),
-                        );
-                        let w8_o = w8_.clone();
                         let w10_n = (nsize).max(1);
-                        let mut w10_ = vwin(
-                            iwork,
-                            ((k + st1) - 1),
-                            i32::min(w10_n, i32::max(1, (nsize))),
-                        );
-                        let w10_o = w10_.clone();
                         let (w12_ld, w12_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((difl + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w12_ = mwin(work, ((difl + st1) - 1), w12_ld, w12_c);
-                        let w12_o = w12_.clone();
                         let (w14_ld, w14_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((difr + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w14_ = mwin(
-                            work,
-                            ((difr + st1) - 1),
-                            w14_ld,
-                            i32::min(w14_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w14_o = w14_.clone();
                         let (w16_ld, w16_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((z + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w16_ = mwin(
-                            work,
-                            ((z + st1) - 1),
-                            w16_ld,
-                            i32::min(w16_c, i32::max(1, (nlvl))),
-                        );
-                        let w16_o = w16_.clone();
                         let (w18_ld, w18_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((poles + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w18_ = mwin(
-                            work,
-                            ((poles + st1) - 1),
-                            w18_ld,
-                            i32::min(w18_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w18_o = w18_.clone();
                         let w20_n = (nsize).max(1);
-                        let mut w20_ = vwin(
-                            iwork,
-                            ((givptr + st1) - 1),
-                            i32::min(w20_n, i32::max(1, (nsize))),
-                        );
-                        let w20_o = w20_.clone();
                         let (w22_ld, w22_c) = (
                             (n).max(1),
                             (((iwork.len() as i32 - ((givcol + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w22_ = mwin(
-                            iwork,
-                            ((givcol + st1) - 1),
-                            w22_ld,
-                            i32::min(w22_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w22_o = w22_.clone();
                         let (w24_ld, w24_c) = (
                             (n).max(1),
                             (((iwork.len() as i32 - ((perm + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w24_ = mwin(
-                            iwork,
-                            ((perm + st1) - 1),
-                            w24_ld,
-                            i32::min(w24_c, i32::max(1, (nlvl))),
-                        );
-                        let w24_o = w24_.clone();
                         let (w26_ld, w26_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((givnum + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w26_ = mwin(
-                            work,
-                            ((givnum + st1) - 1),
-                            w26_ld,
-                            i32::min(w26_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w26_o = w26_.clone();
                         let w28_n = (nsize).max(1);
-                        let mut w28_ =
-                            vwin(work, ((c + st1) - 1), i32::min(w28_n, i32::max(1, (nsize))));
-                        let w28_o = w28_.clone();
                         let w30_n = (nsize).max(1);
-                        let mut w30_ =
-                            vwin(work, ((s + st1) - 1), i32::min(w30_n, i32::max(1, (nsize))));
-                        let w30_o = w30_.clone();
                         let w32_n = ((6 * (nsize)) + (((smlsiz) + 1) * ((smlsiz) + 1))).max(1);
-                        let mut w32_ = vwin(
-                            work,
-                            (nwork - 1),
-                            i32::min(
-                                w32_n,
-                                i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
-                            ),
-                        );
-                        let w32_o = w32_.clone();
                         let w34_n = (7 * (nsize)).max(1);
-                        let mut w34_ =
-                            vwin(iwork, (iwk - 1), i32::min(w34_n, i32::max(1, 7 * (nsize))));
-                        let w34_o = w34_.clone();
+                        let ow2_ = (st - 1);
+                        let ow4_ = (st - 1);
+                        let ow6_ = ((u + st1) - 1);
+                        let lw6_ = w6_ld;
+                        let cw6_ = i32::min(w6_c, i32::max(1, (smlsiz)));
+                        let ow8_ = ((vt + st1) - 1);
+                        let lw8_ = w8_ld;
+                        let cw8_ = i32::min(w8_c, i32::max(1, (smlsiz) + 1));
+                        let ow10_ = ((k + st1) - 1);
+                        let ow12_ = ((difl + st1) - 1);
+                        let lw12_ = w12_ld;
+                        let cw12_ = w12_c;
+                        let ow14_ = ((difr + st1) - 1);
+                        let lw14_ = w14_ld;
+                        let cw14_ = i32::min(w14_c, i32::max(1, 2 * (nlvl)));
+                        let ow16_ = ((z + st1) - 1);
+                        let lw16_ = w16_ld;
+                        let cw16_ = i32::min(w16_c, i32::max(1, (nlvl)));
+                        let ow18_ = ((poles + st1) - 1);
+                        let lw18_ = w18_ld;
+                        let cw18_ = i32::min(w18_c, i32::max(1, 2 * (nlvl)));
+                        let ow20_ = ((givptr + st1) - 1);
+                        let ow22_ = ((givcol + st1) - 1);
+                        let lw22_ = w22_ld;
+                        let cw22_ = i32::min(w22_c, i32::max(1, 2 * (nlvl)));
+                        let ow24_ = ((perm + st1) - 1);
+                        let lw24_ = w24_ld;
+                        let cw24_ = i32::min(w24_c, i32::max(1, (nlvl)));
+                        let ow26_ = ((givnum + st1) - 1);
+                        let lw26_ = w26_ld;
+                        let cw26_ = i32::min(w26_c, i32::max(1, 2 * (nlvl)));
+                        let ow28_ = ((c + st1) - 1);
+                        let ow30_ = ((s + st1) - 1);
+                        let ow32_ = (nwork - 1);
+                        let ow34_ = (iwk - 1);
+                        let nw6_ = lw6_ * cw6_;
+                        let nw8_ = lw8_ * cw8_;
+                        let nw12_ = lw12_ * cw12_;
+                        let nw14_ = lw14_ * cw14_;
+                        let nw16_ = lw16_ * cw16_;
+                        let nw18_ = lw18_ * cw18_;
+                        let nw26_ = lw26_ * cw26_;
+                        let nw28_ = i32::min(w28_n, i32::max(1, (nsize)));
+                        let nw30_ = i32::min(w30_n, i32::max(1, (nsize)));
+                        let nw32_ = i32::min(
+                            w32_n,
+                            i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
+                        );
+                        let [
+                            pw6_,
+                            pw8_,
+                            pw12_,
+                            pw14_,
+                            pw16_,
+                            pw18_,
+                            pw26_,
+                            pw28_,
+                            pw30_,
+                            pw32_,
+                        ] = split_ranges(
+                            work.get_data_mut(),
+                            [
+                                (ow6_, nw6_),
+                                (ow8_, nw8_),
+                                (ow12_, nw12_),
+                                (ow14_, nw14_),
+                                (ow16_, nw16_),
+                                (ow18_, nw18_),
+                                (ow26_, nw26_),
+                                (ow28_, nw28_),
+                                (ow30_, nw30_),
+                                (ow32_, nw32_),
+                            ],
+                        );
+                        let nw10_ = i32::min(w10_n, i32::max(1, (nsize)));
+                        let nw20_ = i32::min(w20_n, i32::max(1, (nsize)));
+                        let nw22_ = lw22_ * cw22_;
+                        let nw24_ = lw24_ * cw24_;
+                        let nw34_ = i32::min(w34_n, i32::max(1, 7 * (nsize)));
+                        let [pw10_, pw20_, pw22_, pw24_, pw34_] = split_ranges(
+                            iwork.get_data_mut(),
+                            [
+                                (ow10_, nw10_),
+                                (ow20_, nw20_),
+                                (ow22_, nw22_),
+                                (ow24_, nw24_),
+                                (ow34_, nw34_),
+                            ],
+                        );
+
                         let r_ = slasda(
-                            icmpq1, smlsiz, nsize, sqre, &mut w2_, &mut w4_, &mut w6_, n, &mut w8_,
-                            &mut w10_, &mut w12_, &mut w14_, &mut w16_, &mut w18_, &mut w20_,
-                            &mut w22_, n, &mut w24_, &mut w26_, &mut w28_, &mut w30_, &mut w32_,
-                            &mut w34_,
+                            icmpq1,
+                            smlsiz,
+                            nsize,
+                            sqre,
+                            &mut wview(d.get_data_mut(), ow2_),
+                            &mut wview(e.get_data_mut(), ow4_),
+                            &mut mwview(pw6_, 0, lw6_, cw6_),
+                            n,
+                            &mut mwview(pw8_, 0, lw8_, cw8_),
+                            &mut wview(pw10_, 0),
+                            &mut mwview(pw12_, 0, lw12_, cw12_),
+                            &mut mwview(pw14_, 0, lw14_, cw14_),
+                            &mut mwview(pw16_, 0, lw16_, cw16_),
+                            &mut mwview(pw18_, 0, lw18_, cw18_),
+                            &mut wview(pw20_, 0),
+                            &mut mwview(pw22_, 0, lw22_, cw22_),
+                            n,
+                            &mut mwview(pw24_, 0, lw24_, cw24_),
+                            &mut mwview(pw26_, 0, lw26_, cw26_),
+                            &mut wview(pw28_, 0),
+                            &mut wview(pw30_, 0),
+                            &mut wview(pw32_, 0),
+                            &mut wview(pw34_, 0),
                         )?;
                         info = r_;
-                        vput_(
-                            d,
-                            (st - 1),
-                            i32::min(w2_n, i32::max(1, (nsize))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(e, (st - 1), w4_n, &w4_, &w4_o);
-                        mput_(
-                            work,
-                            ((u + st1) - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (smlsiz))),
-                            &w6_,
-                            &w6_o,
-                        );
-                        mput_(
-                            work,
-                            ((vt + st1) - 1),
-                            w8_ld,
-                            i32::min(w8_c, i32::max(1, (smlsiz) + 1)),
-                            &w8_,
-                            &w8_o,
-                        );
-                        vput_(
-                            iwork,
-                            ((k + st1) - 1),
-                            i32::min(w10_n, i32::max(1, (nsize))),
-                            &w10_,
-                            &w10_o,
-                        );
-                        mput_(work, ((difl + st1) - 1), w12_ld, w12_c, &w12_, &w12_o);
-                        mput_(
-                            work,
-                            ((difr + st1) - 1),
-                            w14_ld,
-                            i32::min(w14_c, i32::max(1, 2 * (nlvl))),
-                            &w14_,
-                            &w14_o,
-                        );
-                        mput_(
-                            work,
-                            ((z + st1) - 1),
-                            w16_ld,
-                            i32::min(w16_c, i32::max(1, (nlvl))),
-                            &w16_,
-                            &w16_o,
-                        );
-                        mput_(
-                            work,
-                            ((poles + st1) - 1),
-                            w18_ld,
-                            i32::min(w18_c, i32::max(1, 2 * (nlvl))),
-                            &w18_,
-                            &w18_o,
-                        );
-                        vput_(
-                            iwork,
-                            ((givptr + st1) - 1),
-                            i32::min(w20_n, i32::max(1, (nsize))),
-                            &w20_,
-                            &w20_o,
-                        );
-                        mput_(
-                            iwork,
-                            ((givcol + st1) - 1),
-                            w22_ld,
-                            i32::min(w22_c, i32::max(1, 2 * (nlvl))),
-                            &w22_,
-                            &w22_o,
-                        );
-                        mput_(
-                            iwork,
-                            ((perm + st1) - 1),
-                            w24_ld,
-                            i32::min(w24_c, i32::max(1, (nlvl))),
-                            &w24_,
-                            &w24_o,
-                        );
-                        mput_(
-                            work,
-                            ((givnum + st1) - 1),
-                            w26_ld,
-                            i32::min(w26_c, i32::max(1, 2 * (nlvl))),
-                            &w26_,
-                            &w26_o,
-                        );
-                        vput_(
-                            work,
-                            ((c + st1) - 1),
-                            i32::min(w28_n, i32::max(1, (nsize))),
-                            &w28_,
-                            &w28_o,
-                        );
-                        vput_(
-                            work,
-                            ((s + st1) - 1),
-                            i32::min(w30_n, i32::max(1, (nsize))),
-                            &w30_,
-                            &w30_o,
-                        );
-                        vput_(
-                            work,
-                            (nwork - 1),
-                            i32::min(
-                                w32_n,
-                                i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
-                            ),
-                            &w32_,
-                            &w32_o,
-                        );
-                        vput_(
-                            iwork,
-                            (iwk - 1),
-                            i32::min(w34_n, i32::max(1, 7 * (nsize))),
-                            &w34_,
-                            &w34_o,
-                        );
                     }
                     if (info != 0) {
                         {
@@ -9108,285 +9006,182 @@ pub fn dlalsd(
                     }
                 } else {
                     {
-                        let w2_n = (nsize).max(1);
-                        let mut w2_ = vwin(d, (st - 1), i32::min(w2_n, i32::max(1, (nsize))));
-                        let w2_o = w2_.clone();
-                        let w4_n = (e.len() as i32 - (st - 1)).max(1);
-                        let mut w4_ = vwin(e, (st - 1), w4_n);
-                        let w4_o = w4_.clone();
                         let (w6_ld, w6_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((u + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w6_ = mwin(
-                            work,
-                            ((u + st1) - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (smlsiz))),
-                        );
-                        let w6_o = w6_.clone();
                         let (w8_ld, w8_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((vt + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w8_ = mwin(
-                            work,
-                            ((vt + st1) - 1),
-                            w8_ld,
-                            i32::min(w8_c, i32::max(1, (smlsiz) + 1)),
-                        );
-                        let w8_o = w8_.clone();
                         let w10_n = (nsize).max(1);
-                        let mut w10_ = vwin(
-                            iwork,
-                            ((k + st1) - 1),
-                            i32::min(w10_n, i32::max(1, (nsize))),
-                        );
-                        let w10_o = w10_.clone();
                         let (w12_ld, w12_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((difl + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w12_ = mwin(work, ((difl + st1) - 1), w12_ld, w12_c);
-                        let w12_o = w12_.clone();
                         let (w14_ld, w14_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((difr + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w14_ = mwin(
-                            work,
-                            ((difr + st1) - 1),
-                            w14_ld,
-                            i32::min(w14_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w14_o = w14_.clone();
                         let (w16_ld, w16_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((z + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w16_ = mwin(
-                            work,
-                            ((z + st1) - 1),
-                            w16_ld,
-                            i32::min(w16_c, i32::max(1, (nlvl))),
-                        );
-                        let w16_o = w16_.clone();
                         let (w18_ld, w18_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((poles + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w18_ = mwin(
-                            work,
-                            ((poles + st1) - 1),
-                            w18_ld,
-                            i32::min(w18_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w18_o = w18_.clone();
                         let w20_n = (nsize).max(1);
-                        let mut w20_ = vwin(
-                            iwork,
-                            ((givptr + st1) - 1),
-                            i32::min(w20_n, i32::max(1, (nsize))),
-                        );
-                        let w20_o = w20_.clone();
                         let (w22_ld, w22_c) = (
                             (n).max(1),
                             (((iwork.len() as i32 - ((givcol + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w22_ = mwin(
-                            iwork,
-                            ((givcol + st1) - 1),
-                            w22_ld,
-                            i32::min(w22_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w22_o = w22_.clone();
                         let (w24_ld, w24_c) = (
                             (n).max(1),
                             (((iwork.len() as i32 - ((perm + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w24_ = mwin(
-                            iwork,
-                            ((perm + st1) - 1),
-                            w24_ld,
-                            i32::min(w24_c, i32::max(1, (nlvl))),
-                        );
-                        let w24_o = w24_.clone();
                         let (w26_ld, w26_c) = (
                             (n).max(1),
                             (((work.len() as i32 - ((givnum + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w26_ = mwin(
-                            work,
-                            ((givnum + st1) - 1),
-                            w26_ld,
-                            i32::min(w26_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w26_o = w26_.clone();
                         let w28_n = (nsize).max(1);
-                        let mut w28_ =
-                            vwin(work, ((c + st1) - 1), i32::min(w28_n, i32::max(1, (nsize))));
-                        let w28_o = w28_.clone();
                         let w30_n = (nsize).max(1);
-                        let mut w30_ =
-                            vwin(work, ((s + st1) - 1), i32::min(w30_n, i32::max(1, (nsize))));
-                        let w30_o = w30_.clone();
                         let w32_n = ((6 * (nsize)) + (((smlsiz) + 1) * ((smlsiz) + 1))).max(1);
-                        let mut w32_ = vwin(
-                            work,
-                            (nwork - 1),
-                            i32::min(
-                                w32_n,
-                                i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
-                            ),
-                        );
-                        let w32_o = w32_.clone();
                         let w34_n = (7 * (nsize)).max(1);
-                        let mut w34_ =
-                            vwin(iwork, (iwk - 1), i32::min(w34_n, i32::max(1, 7 * (nsize))));
-                        let w34_o = w34_.clone();
+                        let ow2_ = (st - 1);
+                        let ow4_ = (st - 1);
+                        let ow6_ = ((u + st1) - 1);
+                        let lw6_ = w6_ld;
+                        let cw6_ = i32::min(w6_c, i32::max(1, (smlsiz)));
+                        let ow8_ = ((vt + st1) - 1);
+                        let lw8_ = w8_ld;
+                        let cw8_ = i32::min(w8_c, i32::max(1, (smlsiz) + 1));
+                        let ow10_ = ((k + st1) - 1);
+                        let ow12_ = ((difl + st1) - 1);
+                        let lw12_ = w12_ld;
+                        let cw12_ = w12_c;
+                        let ow14_ = ((difr + st1) - 1);
+                        let lw14_ = w14_ld;
+                        let cw14_ = i32::min(w14_c, i32::max(1, 2 * (nlvl)));
+                        let ow16_ = ((z + st1) - 1);
+                        let lw16_ = w16_ld;
+                        let cw16_ = i32::min(w16_c, i32::max(1, (nlvl)));
+                        let ow18_ = ((poles + st1) - 1);
+                        let lw18_ = w18_ld;
+                        let cw18_ = i32::min(w18_c, i32::max(1, 2 * (nlvl)));
+                        let ow20_ = ((givptr + st1) - 1);
+                        let ow22_ = ((givcol + st1) - 1);
+                        let lw22_ = w22_ld;
+                        let cw22_ = i32::min(w22_c, i32::max(1, 2 * (nlvl)));
+                        let ow24_ = ((perm + st1) - 1);
+                        let lw24_ = w24_ld;
+                        let cw24_ = i32::min(w24_c, i32::max(1, (nlvl)));
+                        let ow26_ = ((givnum + st1) - 1);
+                        let lw26_ = w26_ld;
+                        let cw26_ = i32::min(w26_c, i32::max(1, 2 * (nlvl)));
+                        let ow28_ = ((c + st1) - 1);
+                        let ow30_ = ((s + st1) - 1);
+                        let ow32_ = (nwork - 1);
+                        let ow34_ = (iwk - 1);
+                        let nw6_ = lw6_ * cw6_;
+                        let nw8_ = lw8_ * cw8_;
+                        let nw12_ = lw12_ * cw12_;
+                        let nw14_ = lw14_ * cw14_;
+                        let nw16_ = lw16_ * cw16_;
+                        let nw18_ = lw18_ * cw18_;
+                        let nw26_ = lw26_ * cw26_;
+                        let nw28_ = i32::min(w28_n, i32::max(1, (nsize)));
+                        let nw30_ = i32::min(w30_n, i32::max(1, (nsize)));
+                        let nw32_ = i32::min(
+                            w32_n,
+                            i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
+                        );
+                        let [
+                            pw6_,
+                            pw8_,
+                            pw12_,
+                            pw14_,
+                            pw16_,
+                            pw18_,
+                            pw26_,
+                            pw28_,
+                            pw30_,
+                            pw32_,
+                        ] = split_ranges(
+                            work.get_data_mut(),
+                            [
+                                (ow6_, nw6_),
+                                (ow8_, nw8_),
+                                (ow12_, nw12_),
+                                (ow14_, nw14_),
+                                (ow16_, nw16_),
+                                (ow18_, nw18_),
+                                (ow26_, nw26_),
+                                (ow28_, nw28_),
+                                (ow30_, nw30_),
+                                (ow32_, nw32_),
+                            ],
+                        );
+                        let nw10_ = i32::min(w10_n, i32::max(1, (nsize)));
+                        let nw20_ = i32::min(w20_n, i32::max(1, (nsize)));
+                        let nw22_ = lw22_ * cw22_;
+                        let nw24_ = lw24_ * cw24_;
+                        let nw34_ = i32::min(w34_n, i32::max(1, 7 * (nsize)));
+                        let [pw10_, pw20_, pw22_, pw24_, pw34_] = split_ranges(
+                            iwork.get_data_mut(),
+                            [
+                                (ow10_, nw10_),
+                                (ow20_, nw20_),
+                                (ow22_, nw22_),
+                                (ow24_, nw24_),
+                                (ow34_, nw34_),
+                            ],
+                        );
+
                         let r_ = dlasda(
-                            icmpq1, smlsiz, nsize, sqre, &mut w2_, &mut w4_, &mut w6_, n, &mut w8_,
-                            &mut w10_, &mut w12_, &mut w14_, &mut w16_, &mut w18_, &mut w20_,
-                            &mut w22_, n, &mut w24_, &mut w26_, &mut w28_, &mut w30_, &mut w32_,
-                            &mut w34_,
+                            icmpq1,
+                            smlsiz,
+                            nsize,
+                            sqre,
+                            &mut wview(d.get_data_mut(), ow2_),
+                            &mut wview(e.get_data_mut(), ow4_),
+                            &mut mwview(pw6_, 0, lw6_, cw6_),
+                            n,
+                            &mut mwview(pw8_, 0, lw8_, cw8_),
+                            &mut wview(pw10_, 0),
+                            &mut mwview(pw12_, 0, lw12_, cw12_),
+                            &mut mwview(pw14_, 0, lw14_, cw14_),
+                            &mut mwview(pw16_, 0, lw16_, cw16_),
+                            &mut mwview(pw18_, 0, lw18_, cw18_),
+                            &mut wview(pw20_, 0),
+                            &mut mwview(pw22_, 0, lw22_, cw22_),
+                            n,
+                            &mut mwview(pw24_, 0, lw24_, cw24_),
+                            &mut mwview(pw26_, 0, lw26_, cw26_),
+                            &mut wview(pw28_, 0),
+                            &mut wview(pw30_, 0),
+                            &mut wview(pw32_, 0),
+                            &mut wview(pw34_, 0),
                         )?;
                         info = r_;
-                        vput_(
-                            d,
-                            (st - 1),
-                            i32::min(w2_n, i32::max(1, (nsize))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(e, (st - 1), w4_n, &w4_, &w4_o);
-                        mput_(
-                            work,
-                            ((u + st1) - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (smlsiz))),
-                            &w6_,
-                            &w6_o,
-                        );
-                        mput_(
-                            work,
-                            ((vt + st1) - 1),
-                            w8_ld,
-                            i32::min(w8_c, i32::max(1, (smlsiz) + 1)),
-                            &w8_,
-                            &w8_o,
-                        );
-                        vput_(
-                            iwork,
-                            ((k + st1) - 1),
-                            i32::min(w10_n, i32::max(1, (nsize))),
-                            &w10_,
-                            &w10_o,
-                        );
-                        mput_(work, ((difl + st1) - 1), w12_ld, w12_c, &w12_, &w12_o);
-                        mput_(
-                            work,
-                            ((difr + st1) - 1),
-                            w14_ld,
-                            i32::min(w14_c, i32::max(1, 2 * (nlvl))),
-                            &w14_,
-                            &w14_o,
-                        );
-                        mput_(
-                            work,
-                            ((z + st1) - 1),
-                            w16_ld,
-                            i32::min(w16_c, i32::max(1, (nlvl))),
-                            &w16_,
-                            &w16_o,
-                        );
-                        mput_(
-                            work,
-                            ((poles + st1) - 1),
-                            w18_ld,
-                            i32::min(w18_c, i32::max(1, 2 * (nlvl))),
-                            &w18_,
-                            &w18_o,
-                        );
-                        vput_(
-                            iwork,
-                            ((givptr + st1) - 1),
-                            i32::min(w20_n, i32::max(1, (nsize))),
-                            &w20_,
-                            &w20_o,
-                        );
-                        mput_(
-                            iwork,
-                            ((givcol + st1) - 1),
-                            w22_ld,
-                            i32::min(w22_c, i32::max(1, 2 * (nlvl))),
-                            &w22_,
-                            &w22_o,
-                        );
-                        mput_(
-                            iwork,
-                            ((perm + st1) - 1),
-                            w24_ld,
-                            i32::min(w24_c, i32::max(1, (nlvl))),
-                            &w24_,
-                            &w24_o,
-                        );
-                        mput_(
-                            work,
-                            ((givnum + st1) - 1),
-                            w26_ld,
-                            i32::min(w26_c, i32::max(1, 2 * (nlvl))),
-                            &w26_,
-                            &w26_o,
-                        );
-                        vput_(
-                            work,
-                            ((c + st1) - 1),
-                            i32::min(w28_n, i32::max(1, (nsize))),
-                            &w28_,
-                            &w28_o,
-                        );
-                        vput_(
-                            work,
-                            ((s + st1) - 1),
-                            i32::min(w30_n, i32::max(1, (nsize))),
-                            &w30_,
-                            &w30_o,
-                        );
-                        vput_(
-                            work,
-                            (nwork - 1),
-                            i32::min(
-                                w32_n,
-                                i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
-                            ),
-                            &w32_,
-                            &w32_o,
-                        );
-                        vput_(
-                            iwork,
-                            (iwk - 1),
-                            i32::min(w34_n, i32::max(1, 7 * (nsize))),
-                            &w34_,
-                            &w34_o,
-                        );
                     }
                     if (info != 0) {
                         {
@@ -11132,291 +10927,182 @@ pub fn clalsd(
                     }
                 } else {
                     {
-                        let w2_n = (nsize).max(1);
-                        let mut w2_ = vwin(d, (st - 1), i32::min(w2_n, i32::max(1, (nsize))));
-                        let w2_o = w2_.clone();
-                        let w4_n = (e.len() as i32 - (st - 1)).max(1);
-                        let mut w4_ = vwin(e, (st - 1), w4_n);
-                        let w4_o = w4_.clone();
                         let (w6_ld, w6_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((u + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w6_ = mwin(
-                            rwork,
-                            ((u + st1) - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (smlsiz))),
-                        );
-                        let w6_o = w6_.clone();
                         let (w8_ld, w8_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((vt + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w8_ = mwin(
-                            rwork,
-                            ((vt + st1) - 1),
-                            w8_ld,
-                            i32::min(w8_c, i32::max(1, (smlsiz) + 1)),
-                        );
-                        let w8_o = w8_.clone();
                         let w10_n = (nsize).max(1);
-                        let mut w10_ = vwin(
-                            iwork,
-                            ((k + st1) - 1),
-                            i32::min(w10_n, i32::max(1, (nsize))),
-                        );
-                        let w10_o = w10_.clone();
                         let (w12_ld, w12_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((difl + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w12_ = mwin(rwork, ((difl + st1) - 1), w12_ld, w12_c);
-                        let w12_o = w12_.clone();
                         let (w14_ld, w14_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((difr + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w14_ = mwin(
-                            rwork,
-                            ((difr + st1) - 1),
-                            w14_ld,
-                            i32::min(w14_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w14_o = w14_.clone();
                         let (w16_ld, w16_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((z + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w16_ = mwin(
-                            rwork,
-                            ((z + st1) - 1),
-                            w16_ld,
-                            i32::min(w16_c, i32::max(1, (nlvl))),
-                        );
-                        let w16_o = w16_.clone();
                         let (w18_ld, w18_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((poles + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w18_ = mwin(
-                            rwork,
-                            ((poles + st1) - 1),
-                            w18_ld,
-                            i32::min(w18_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w18_o = w18_.clone();
                         let w20_n = (nsize).max(1);
-                        let mut w20_ = vwin(
-                            iwork,
-                            ((givptr + st1) - 1),
-                            i32::min(w20_n, i32::max(1, (nsize))),
-                        );
-                        let w20_o = w20_.clone();
                         let (w22_ld, w22_c) = (
                             (n).max(1),
                             (((iwork.len() as i32 - ((givcol + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w22_ = mwin(
-                            iwork,
-                            ((givcol + st1) - 1),
-                            w22_ld,
-                            i32::min(w22_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w22_o = w22_.clone();
                         let (w24_ld, w24_c) = (
                             (n).max(1),
                             (((iwork.len() as i32 - ((perm + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w24_ = mwin(
-                            iwork,
-                            ((perm + st1) - 1),
-                            w24_ld,
-                            i32::min(w24_c, i32::max(1, (nlvl))),
-                        );
-                        let w24_o = w24_.clone();
                         let (w26_ld, w26_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((givnum + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w26_ = mwin(
-                            rwork,
-                            ((givnum + st1) - 1),
-                            w26_ld,
-                            i32::min(w26_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w26_o = w26_.clone();
                         let w28_n = (nsize).max(1);
-                        let mut w28_ = vwin(
-                            rwork,
-                            ((c + st1) - 1),
-                            i32::min(w28_n, i32::max(1, (nsize))),
-                        );
-                        let w28_o = w28_.clone();
                         let w30_n = (nsize).max(1);
-                        let mut w30_ = vwin(
-                            rwork,
-                            ((s + st1) - 1),
-                            i32::min(w30_n, i32::max(1, (nsize))),
-                        );
-                        let w30_o = w30_.clone();
                         let w32_n = ((6 * (nsize)) + (((smlsiz) + 1) * ((smlsiz) + 1))).max(1);
-                        let mut w32_ = vwin(
-                            rwork,
-                            (nrwork - 1),
-                            i32::min(
-                                w32_n,
-                                i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
-                            ),
-                        );
-                        let w32_o = w32_.clone();
                         let w34_n = (7 * (nsize)).max(1);
-                        let mut w34_ =
-                            vwin(iwork, (iwk - 1), i32::min(w34_n, i32::max(1, 7 * (nsize))));
-                        let w34_o = w34_.clone();
+                        let ow2_ = (st - 1);
+                        let ow4_ = (st - 1);
+                        let ow6_ = ((u + st1) - 1);
+                        let lw6_ = w6_ld;
+                        let cw6_ = i32::min(w6_c, i32::max(1, (smlsiz)));
+                        let ow8_ = ((vt + st1) - 1);
+                        let lw8_ = w8_ld;
+                        let cw8_ = i32::min(w8_c, i32::max(1, (smlsiz) + 1));
+                        let ow10_ = ((k + st1) - 1);
+                        let ow12_ = ((difl + st1) - 1);
+                        let lw12_ = w12_ld;
+                        let cw12_ = w12_c;
+                        let ow14_ = ((difr + st1) - 1);
+                        let lw14_ = w14_ld;
+                        let cw14_ = i32::min(w14_c, i32::max(1, 2 * (nlvl)));
+                        let ow16_ = ((z + st1) - 1);
+                        let lw16_ = w16_ld;
+                        let cw16_ = i32::min(w16_c, i32::max(1, (nlvl)));
+                        let ow18_ = ((poles + st1) - 1);
+                        let lw18_ = w18_ld;
+                        let cw18_ = i32::min(w18_c, i32::max(1, 2 * (nlvl)));
+                        let ow20_ = ((givptr + st1) - 1);
+                        let ow22_ = ((givcol + st1) - 1);
+                        let lw22_ = w22_ld;
+                        let cw22_ = i32::min(w22_c, i32::max(1, 2 * (nlvl)));
+                        let ow24_ = ((perm + st1) - 1);
+                        let lw24_ = w24_ld;
+                        let cw24_ = i32::min(w24_c, i32::max(1, (nlvl)));
+                        let ow26_ = ((givnum + st1) - 1);
+                        let lw26_ = w26_ld;
+                        let cw26_ = i32::min(w26_c, i32::max(1, 2 * (nlvl)));
+                        let ow28_ = ((c + st1) - 1);
+                        let ow30_ = ((s + st1) - 1);
+                        let ow32_ = (nrwork - 1);
+                        let ow34_ = (iwk - 1);
+                        let nw6_ = lw6_ * cw6_;
+                        let nw8_ = lw8_ * cw8_;
+                        let nw12_ = lw12_ * cw12_;
+                        let nw14_ = lw14_ * cw14_;
+                        let nw16_ = lw16_ * cw16_;
+                        let nw18_ = lw18_ * cw18_;
+                        let nw26_ = lw26_ * cw26_;
+                        let nw28_ = i32::min(w28_n, i32::max(1, (nsize)));
+                        let nw30_ = i32::min(w30_n, i32::max(1, (nsize)));
+                        let nw32_ = i32::min(
+                            w32_n,
+                            i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
+                        );
+                        let [
+                            pw6_,
+                            pw8_,
+                            pw12_,
+                            pw14_,
+                            pw16_,
+                            pw18_,
+                            pw26_,
+                            pw28_,
+                            pw30_,
+                            pw32_,
+                        ] = split_ranges(
+                            rwork.get_data_mut(),
+                            [
+                                (ow6_, nw6_),
+                                (ow8_, nw8_),
+                                (ow12_, nw12_),
+                                (ow14_, nw14_),
+                                (ow16_, nw16_),
+                                (ow18_, nw18_),
+                                (ow26_, nw26_),
+                                (ow28_, nw28_),
+                                (ow30_, nw30_),
+                                (ow32_, nw32_),
+                            ],
+                        );
+                        let nw10_ = i32::min(w10_n, i32::max(1, (nsize)));
+                        let nw20_ = i32::min(w20_n, i32::max(1, (nsize)));
+                        let nw22_ = lw22_ * cw22_;
+                        let nw24_ = lw24_ * cw24_;
+                        let nw34_ = i32::min(w34_n, i32::max(1, 7 * (nsize)));
+                        let [pw10_, pw20_, pw22_, pw24_, pw34_] = split_ranges(
+                            iwork.get_data_mut(),
+                            [
+                                (ow10_, nw10_),
+                                (ow20_, nw20_),
+                                (ow22_, nw22_),
+                                (ow24_, nw24_),
+                                (ow34_, nw34_),
+                            ],
+                        );
+
                         let r_ = slasda(
-                            icmpq1, smlsiz, nsize, sqre, &mut w2_, &mut w4_, &mut w6_, n, &mut w8_,
-                            &mut w10_, &mut w12_, &mut w14_, &mut w16_, &mut w18_, &mut w20_,
-                            &mut w22_, n, &mut w24_, &mut w26_, &mut w28_, &mut w30_, &mut w32_,
-                            &mut w34_,
+                            icmpq1,
+                            smlsiz,
+                            nsize,
+                            sqre,
+                            &mut wview(d.get_data_mut(), ow2_),
+                            &mut wview(e.get_data_mut(), ow4_),
+                            &mut mwview(pw6_, 0, lw6_, cw6_),
+                            n,
+                            &mut mwview(pw8_, 0, lw8_, cw8_),
+                            &mut wview(pw10_, 0),
+                            &mut mwview(pw12_, 0, lw12_, cw12_),
+                            &mut mwview(pw14_, 0, lw14_, cw14_),
+                            &mut mwview(pw16_, 0, lw16_, cw16_),
+                            &mut mwview(pw18_, 0, lw18_, cw18_),
+                            &mut wview(pw20_, 0),
+                            &mut mwview(pw22_, 0, lw22_, cw22_),
+                            n,
+                            &mut mwview(pw24_, 0, lw24_, cw24_),
+                            &mut mwview(pw26_, 0, lw26_, cw26_),
+                            &mut wview(pw28_, 0),
+                            &mut wview(pw30_, 0),
+                            &mut wview(pw32_, 0),
+                            &mut wview(pw34_, 0),
                         )?;
                         info = r_;
-                        vput_(
-                            d,
-                            (st - 1),
-                            i32::min(w2_n, i32::max(1, (nsize))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(e, (st - 1), w4_n, &w4_, &w4_o);
-                        mput_(
-                            rwork,
-                            ((u + st1) - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (smlsiz))),
-                            &w6_,
-                            &w6_o,
-                        );
-                        mput_(
-                            rwork,
-                            ((vt + st1) - 1),
-                            w8_ld,
-                            i32::min(w8_c, i32::max(1, (smlsiz) + 1)),
-                            &w8_,
-                            &w8_o,
-                        );
-                        vput_(
-                            iwork,
-                            ((k + st1) - 1),
-                            i32::min(w10_n, i32::max(1, (nsize))),
-                            &w10_,
-                            &w10_o,
-                        );
-                        mput_(rwork, ((difl + st1) - 1), w12_ld, w12_c, &w12_, &w12_o);
-                        mput_(
-                            rwork,
-                            ((difr + st1) - 1),
-                            w14_ld,
-                            i32::min(w14_c, i32::max(1, 2 * (nlvl))),
-                            &w14_,
-                            &w14_o,
-                        );
-                        mput_(
-                            rwork,
-                            ((z + st1) - 1),
-                            w16_ld,
-                            i32::min(w16_c, i32::max(1, (nlvl))),
-                            &w16_,
-                            &w16_o,
-                        );
-                        mput_(
-                            rwork,
-                            ((poles + st1) - 1),
-                            w18_ld,
-                            i32::min(w18_c, i32::max(1, 2 * (nlvl))),
-                            &w18_,
-                            &w18_o,
-                        );
-                        vput_(
-                            iwork,
-                            ((givptr + st1) - 1),
-                            i32::min(w20_n, i32::max(1, (nsize))),
-                            &w20_,
-                            &w20_o,
-                        );
-                        mput_(
-                            iwork,
-                            ((givcol + st1) - 1),
-                            w22_ld,
-                            i32::min(w22_c, i32::max(1, 2 * (nlvl))),
-                            &w22_,
-                            &w22_o,
-                        );
-                        mput_(
-                            iwork,
-                            ((perm + st1) - 1),
-                            w24_ld,
-                            i32::min(w24_c, i32::max(1, (nlvl))),
-                            &w24_,
-                            &w24_o,
-                        );
-                        mput_(
-                            rwork,
-                            ((givnum + st1) - 1),
-                            w26_ld,
-                            i32::min(w26_c, i32::max(1, 2 * (nlvl))),
-                            &w26_,
-                            &w26_o,
-                        );
-                        vput_(
-                            rwork,
-                            ((c + st1) - 1),
-                            i32::min(w28_n, i32::max(1, (nsize))),
-                            &w28_,
-                            &w28_o,
-                        );
-                        vput_(
-                            rwork,
-                            ((s + st1) - 1),
-                            i32::min(w30_n, i32::max(1, (nsize))),
-                            &w30_,
-                            &w30_o,
-                        );
-                        vput_(
-                            rwork,
-                            (nrwork - 1),
-                            i32::min(
-                                w32_n,
-                                i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
-                            ),
-                            &w32_,
-                            &w32_o,
-                        );
-                        vput_(
-                            iwork,
-                            (iwk - 1),
-                            i32::min(w34_n, i32::max(1, 7 * (nsize))),
-                            &w34_,
-                            &w34_o,
-                        );
                     }
                     if (info != 0) {
                         {
@@ -13255,291 +12941,182 @@ pub fn zlalsd(
                     }
                 } else {
                     {
-                        let w2_n = (nsize).max(1);
-                        let mut w2_ = vwin(d, (st - 1), i32::min(w2_n, i32::max(1, (nsize))));
-                        let w2_o = w2_.clone();
-                        let w4_n = (e.len() as i32 - (st - 1)).max(1);
-                        let mut w4_ = vwin(e, (st - 1), w4_n);
-                        let w4_o = w4_.clone();
                         let (w6_ld, w6_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((u + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w6_ = mwin(
-                            rwork,
-                            ((u + st1) - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (smlsiz))),
-                        );
-                        let w6_o = w6_.clone();
                         let (w8_ld, w8_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((vt + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w8_ = mwin(
-                            rwork,
-                            ((vt + st1) - 1),
-                            w8_ld,
-                            i32::min(w8_c, i32::max(1, (smlsiz) + 1)),
-                        );
-                        let w8_o = w8_.clone();
                         let w10_n = (nsize).max(1);
-                        let mut w10_ = vwin(
-                            iwork,
-                            ((k + st1) - 1),
-                            i32::min(w10_n, i32::max(1, (nsize))),
-                        );
-                        let w10_o = w10_.clone();
                         let (w12_ld, w12_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((difl + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w12_ = mwin(rwork, ((difl + st1) - 1), w12_ld, w12_c);
-                        let w12_o = w12_.clone();
                         let (w14_ld, w14_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((difr + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w14_ = mwin(
-                            rwork,
-                            ((difr + st1) - 1),
-                            w14_ld,
-                            i32::min(w14_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w14_o = w14_.clone();
                         let (w16_ld, w16_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((z + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w16_ = mwin(
-                            rwork,
-                            ((z + st1) - 1),
-                            w16_ld,
-                            i32::min(w16_c, i32::max(1, (nlvl))),
-                        );
-                        let w16_o = w16_.clone();
                         let (w18_ld, w18_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((poles + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w18_ = mwin(
-                            rwork,
-                            ((poles + st1) - 1),
-                            w18_ld,
-                            i32::min(w18_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w18_o = w18_.clone();
                         let w20_n = (nsize).max(1);
-                        let mut w20_ = vwin(
-                            iwork,
-                            ((givptr + st1) - 1),
-                            i32::min(w20_n, i32::max(1, (nsize))),
-                        );
-                        let w20_o = w20_.clone();
                         let (w22_ld, w22_c) = (
                             (n).max(1),
                             (((iwork.len() as i32 - ((givcol + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w22_ = mwin(
-                            iwork,
-                            ((givcol + st1) - 1),
-                            w22_ld,
-                            i32::min(w22_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w22_o = w22_.clone();
                         let (w24_ld, w24_c) = (
                             (n).max(1),
                             (((iwork.len() as i32 - ((perm + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w24_ = mwin(
-                            iwork,
-                            ((perm + st1) - 1),
-                            w24_ld,
-                            i32::min(w24_c, i32::max(1, (nlvl))),
-                        );
-                        let w24_o = w24_.clone();
                         let (w26_ld, w26_c) = (
                             (n).max(1),
                             (((rwork.len() as i32 - ((givnum + st1) - 1)).max(1) + (n).max(1) - 1)
                                 / (n).max(1))
                             .max(1),
                         );
-                        let mut w26_ = mwin(
-                            rwork,
-                            ((givnum + st1) - 1),
-                            w26_ld,
-                            i32::min(w26_c, i32::max(1, 2 * (nlvl))),
-                        );
-                        let w26_o = w26_.clone();
                         let w28_n = (nsize).max(1);
-                        let mut w28_ = vwin(
-                            rwork,
-                            ((c + st1) - 1),
-                            i32::min(w28_n, i32::max(1, (nsize))),
-                        );
-                        let w28_o = w28_.clone();
                         let w30_n = (nsize).max(1);
-                        let mut w30_ = vwin(
-                            rwork,
-                            ((s + st1) - 1),
-                            i32::min(w30_n, i32::max(1, (nsize))),
-                        );
-                        let w30_o = w30_.clone();
                         let w32_n = ((6 * (nsize)) + (((smlsiz) + 1) * ((smlsiz) + 1))).max(1);
-                        let mut w32_ = vwin(
-                            rwork,
-                            (nrwork - 1),
-                            i32::min(
-                                w32_n,
-                                i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
-                            ),
-                        );
-                        let w32_o = w32_.clone();
                         let w34_n = (7 * (nsize)).max(1);
-                        let mut w34_ =
-                            vwin(iwork, (iwk - 1), i32::min(w34_n, i32::max(1, 7 * (nsize))));
-                        let w34_o = w34_.clone();
+                        let ow2_ = (st - 1);
+                        let ow4_ = (st - 1);
+                        let ow6_ = ((u + st1) - 1);
+                        let lw6_ = w6_ld;
+                        let cw6_ = i32::min(w6_c, i32::max(1, (smlsiz)));
+                        let ow8_ = ((vt + st1) - 1);
+                        let lw8_ = w8_ld;
+                        let cw8_ = i32::min(w8_c, i32::max(1, (smlsiz) + 1));
+                        let ow10_ = ((k + st1) - 1);
+                        let ow12_ = ((difl + st1) - 1);
+                        let lw12_ = w12_ld;
+                        let cw12_ = w12_c;
+                        let ow14_ = ((difr + st1) - 1);
+                        let lw14_ = w14_ld;
+                        let cw14_ = i32::min(w14_c, i32::max(1, 2 * (nlvl)));
+                        let ow16_ = ((z + st1) - 1);
+                        let lw16_ = w16_ld;
+                        let cw16_ = i32::min(w16_c, i32::max(1, (nlvl)));
+                        let ow18_ = ((poles + st1) - 1);
+                        let lw18_ = w18_ld;
+                        let cw18_ = i32::min(w18_c, i32::max(1, 2 * (nlvl)));
+                        let ow20_ = ((givptr + st1) - 1);
+                        let ow22_ = ((givcol + st1) - 1);
+                        let lw22_ = w22_ld;
+                        let cw22_ = i32::min(w22_c, i32::max(1, 2 * (nlvl)));
+                        let ow24_ = ((perm + st1) - 1);
+                        let lw24_ = w24_ld;
+                        let cw24_ = i32::min(w24_c, i32::max(1, (nlvl)));
+                        let ow26_ = ((givnum + st1) - 1);
+                        let lw26_ = w26_ld;
+                        let cw26_ = i32::min(w26_c, i32::max(1, 2 * (nlvl)));
+                        let ow28_ = ((c + st1) - 1);
+                        let ow30_ = ((s + st1) - 1);
+                        let ow32_ = (nrwork - 1);
+                        let ow34_ = (iwk - 1);
+                        let nw6_ = lw6_ * cw6_;
+                        let nw8_ = lw8_ * cw8_;
+                        let nw12_ = lw12_ * cw12_;
+                        let nw14_ = lw14_ * cw14_;
+                        let nw16_ = lw16_ * cw16_;
+                        let nw18_ = lw18_ * cw18_;
+                        let nw26_ = lw26_ * cw26_;
+                        let nw28_ = i32::min(w28_n, i32::max(1, (nsize)));
+                        let nw30_ = i32::min(w30_n, i32::max(1, (nsize)));
+                        let nw32_ = i32::min(
+                            w32_n,
+                            i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
+                        );
+                        let [
+                            pw6_,
+                            pw8_,
+                            pw12_,
+                            pw14_,
+                            pw16_,
+                            pw18_,
+                            pw26_,
+                            pw28_,
+                            pw30_,
+                            pw32_,
+                        ] = split_ranges(
+                            rwork.get_data_mut(),
+                            [
+                                (ow6_, nw6_),
+                                (ow8_, nw8_),
+                                (ow12_, nw12_),
+                                (ow14_, nw14_),
+                                (ow16_, nw16_),
+                                (ow18_, nw18_),
+                                (ow26_, nw26_),
+                                (ow28_, nw28_),
+                                (ow30_, nw30_),
+                                (ow32_, nw32_),
+                            ],
+                        );
+                        let nw10_ = i32::min(w10_n, i32::max(1, (nsize)));
+                        let nw20_ = i32::min(w20_n, i32::max(1, (nsize)));
+                        let nw22_ = lw22_ * cw22_;
+                        let nw24_ = lw24_ * cw24_;
+                        let nw34_ = i32::min(w34_n, i32::max(1, 7 * (nsize)));
+                        let [pw10_, pw20_, pw22_, pw24_, pw34_] = split_ranges(
+                            iwork.get_data_mut(),
+                            [
+                                (ow10_, nw10_),
+                                (ow20_, nw20_),
+                                (ow22_, nw22_),
+                                (ow24_, nw24_),
+                                (ow34_, nw34_),
+                            ],
+                        );
+
                         let r_ = dlasda(
-                            icmpq1, smlsiz, nsize, sqre, &mut w2_, &mut w4_, &mut w6_, n, &mut w8_,
-                            &mut w10_, &mut w12_, &mut w14_, &mut w16_, &mut w18_, &mut w20_,
-                            &mut w22_, n, &mut w24_, &mut w26_, &mut w28_, &mut w30_, &mut w32_,
-                            &mut w34_,
+                            icmpq1,
+                            smlsiz,
+                            nsize,
+                            sqre,
+                            &mut wview(d.get_data_mut(), ow2_),
+                            &mut wview(e.get_data_mut(), ow4_),
+                            &mut mwview(pw6_, 0, lw6_, cw6_),
+                            n,
+                            &mut mwview(pw8_, 0, lw8_, cw8_),
+                            &mut wview(pw10_, 0),
+                            &mut mwview(pw12_, 0, lw12_, cw12_),
+                            &mut mwview(pw14_, 0, lw14_, cw14_),
+                            &mut mwview(pw16_, 0, lw16_, cw16_),
+                            &mut mwview(pw18_, 0, lw18_, cw18_),
+                            &mut wview(pw20_, 0),
+                            &mut mwview(pw22_, 0, lw22_, cw22_),
+                            n,
+                            &mut mwview(pw24_, 0, lw24_, cw24_),
+                            &mut mwview(pw26_, 0, lw26_, cw26_),
+                            &mut wview(pw28_, 0),
+                            &mut wview(pw30_, 0),
+                            &mut wview(pw32_, 0),
+                            &mut wview(pw34_, 0),
                         )?;
                         info = r_;
-                        vput_(
-                            d,
-                            (st - 1),
-                            i32::min(w2_n, i32::max(1, (nsize))),
-                            &w2_,
-                            &w2_o,
-                        );
-                        vput_(e, (st - 1), w4_n, &w4_, &w4_o);
-                        mput_(
-                            rwork,
-                            ((u + st1) - 1),
-                            w6_ld,
-                            i32::min(w6_c, i32::max(1, (smlsiz))),
-                            &w6_,
-                            &w6_o,
-                        );
-                        mput_(
-                            rwork,
-                            ((vt + st1) - 1),
-                            w8_ld,
-                            i32::min(w8_c, i32::max(1, (smlsiz) + 1)),
-                            &w8_,
-                            &w8_o,
-                        );
-                        vput_(
-                            iwork,
-                            ((k + st1) - 1),
-                            i32::min(w10_n, i32::max(1, (nsize))),
-                            &w10_,
-                            &w10_o,
-                        );
-                        mput_(rwork, ((difl + st1) - 1), w12_ld, w12_c, &w12_, &w12_o);
-                        mput_(
-                            rwork,
-                            ((difr + st1) - 1),
-                            w14_ld,
-                            i32::min(w14_c, i32::max(1, 2 * (nlvl))),
-                            &w14_,
-                            &w14_o,
-                        );
-                        mput_(
-                            rwork,
-                            ((z + st1) - 1),
-                            w16_ld,
-                            i32::min(w16_c, i32::max(1, (nlvl))),
-                            &w16_,
-                            &w16_o,
-                        );
-                        mput_(
-                            rwork,
-                            ((poles + st1) - 1),
-                            w18_ld,
-                            i32::min(w18_c, i32::max(1, 2 * (nlvl))),
-                            &w18_,
-                            &w18_o,
-                        );
-                        vput_(
-                            iwork,
-                            ((givptr + st1) - 1),
-                            i32::min(w20_n, i32::max(1, (nsize))),
-                            &w20_,
-                            &w20_o,
-                        );
-                        mput_(
-                            iwork,
-                            ((givcol + st1) - 1),
-                            w22_ld,
-                            i32::min(w22_c, i32::max(1, 2 * (nlvl))),
-                            &w22_,
-                            &w22_o,
-                        );
-                        mput_(
-                            iwork,
-                            ((perm + st1) - 1),
-                            w24_ld,
-                            i32::min(w24_c, i32::max(1, (nlvl))),
-                            &w24_,
-                            &w24_o,
-                        );
-                        mput_(
-                            rwork,
-                            ((givnum + st1) - 1),
-                            w26_ld,
-                            i32::min(w26_c, i32::max(1, 2 * (nlvl))),
-                            &w26_,
-                            &w26_o,
-                        );
-                        vput_(
-                            rwork,
-                            ((c + st1) - 1),
-                            i32::min(w28_n, i32::max(1, (nsize))),
-                            &w28_,
-                            &w28_o,
-                        );
-                        vput_(
-                            rwork,
-                            ((s + st1) - 1),
-                            i32::min(w30_n, i32::max(1, (nsize))),
-                            &w30_,
-                            &w30_o,
-                        );
-                        vput_(
-                            rwork,
-                            (nrwork - 1),
-                            i32::min(
-                                w32_n,
-                                i32::max(1, 6 * (nsize) + ((smlsiz) + 1) * ((smlsiz) + 1)),
-                            ),
-                            &w32_,
-                            &w32_o,
-                        );
-                        vput_(
-                            iwork,
-                            (iwk - 1),
-                            i32::min(w34_n, i32::max(1, 7 * (nsize))),
-                            &w34_,
-                            &w34_o,
-                        );
                     }
                     if (info != 0) {
                         {

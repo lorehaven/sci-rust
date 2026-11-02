@@ -365,3 +365,51 @@ fn lasdq<R: RealScalar>(
     }
     Ok(info)
 }
+
+/// [`slasdq`] on views of the singular-vector matrices.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn slasdq_m(
+    uplo: Uplo,
+    sqre: i32,
+    n: i32,
+    ncvt: i32,
+    nru: i32,
+    ncc: i32,
+    d: &mut FortranArray<f32>,
+    e: &mut FortranArray<f32>,
+    vt: &mut MatMut<'_, f32>,
+    ldvt: i32,
+    u: &mut MatMut<'_, f32>,
+    ldu: i32,
+    c: &mut MatMut<'_, f32>,
+    ldc: i32,
+    work: &mut FortranArray<f32>,
+) -> Result<i32> {
+    slasdq(
+        uplo, sqre, n, ncvt, nru, ncc, d, e, vt, ldvt, u, ldu, c, ldc, work,
+    )
+}
+
+/// [`dlasdq`] on views of the singular-vector matrices.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn dlasdq_m(
+    uplo: Uplo,
+    sqre: i32,
+    n: i32,
+    ncvt: i32,
+    nru: i32,
+    ncc: i32,
+    d: &mut FortranArray<f64>,
+    e: &mut FortranArray<f64>,
+    vt: &mut MatMut<'_, f64>,
+    ldvt: i32,
+    u: &mut MatMut<'_, f64>,
+    ldu: i32,
+    c: &mut MatMut<'_, f64>,
+    ldc: i32,
+    work: &mut FortranArray<f64>,
+) -> Result<i32> {
+    dlasdq(
+        uplo, sqre, n, ncvt, nru, ncc, d, e, vt, ldvt, u, ldu, c, ldc, work,
+    )
+}

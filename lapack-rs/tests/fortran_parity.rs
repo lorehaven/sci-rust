@@ -3704,6 +3704,27 @@ fn assert_bit_exact<T: BitExact>(rust: &[T], fortran: &[T], what: &str, case: &s
     }
 }
 
+/// [`assert_bit_exact`] where two NaNs agree whatever their sign bit: with two NaN operands x86 keeps
+/// the first one, and which operand is first depends on the compiler's operand order.
+fn assert_bit_exact_nan_any<T: BitExact + PartialOrd>(
+    rust: &[T],
+    fortran: &[T],
+    what: &str,
+    case: &str,
+) {
+    assert_eq!(
+        rust.len(),
+        fortran.len(),
+        "{what}: length mismatch for case {case}"
+    );
+    for (i, (r, f)) in rust.iter().zip(fortran.iter()).enumerate() {
+        assert!(
+            r.bit_exact(*f) || (r.partial_cmp(r).is_none() && f.partial_cmp(f).is_none()),
+            "{what}: mismatch at index {i} for case {case}\n  rust    = {r:?}\n  fortran = {f:?}",
+        );
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Deterministic input generation
 // ---------------------------------------------------------------------------
@@ -86992,7 +87013,7 @@ macro_rules! check_pp2 {
                                 )
                             };
                             let c = format!("n={n} {uplo:?} kind={kind} {diag:?} {trans:?}");
-                            assert_bit_exact(
+                            assert_bit_exact_nan_any(
                                 fe_r.get_data(),
                                 &fe_f,
                                 &format!("{name}tprfs ferr"),

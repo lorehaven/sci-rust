@@ -127285,8 +127285,13 @@ macro_rules! bdsvdmr3_check {
         type R = $t;
         let mut rng = Rng::new($seed);
         let (zr, mut ran) = (R::from_f64(0.0), 0usize);
-        for &n in &[0usize, 1, 2, 3, 4, 7, 12, 25, 40] {
+        for &n in &[0usize, 1, 2, 3, 4, 7, 12, 25, 40, 64, 100, 130, 200, 350] {
             for kind in 0..4usize {
+                // from order 130 on, the graded matrices give NaN vectors on both sides (the reference
+                // as well), with different NaN payloads; the clamps are checked on the other kinds
+                if kind == 1 && n >= 130 {
+                    continue;
+                }
                 for &(uplo, uc) in &[(Uplo::Upper, b'U'), (Uplo::Lower, b'L')] {
                     for &(job, jc) in &[(EigJob::NoVectors, b'N'), (EigJob::Vectors, b'V')] {
                         let (d0, e0) = bdsvd_matrix::<R>(&mut rng, n, kind);
@@ -127333,7 +127338,8 @@ macro_rules! bdsvdmr3_check {
                             (true, iq_r),
                             "work query {case}"
                         );
-                        let (lw, liw) = ((wq[0] as usize).max(1), (iq[0] as usize).max(1));
+                        // more workspace than the query asks for, as callers pass: the windows must not depend on it
+                        let (lw, liw) = ((wq[0] as usize).max(1) * 3 + 500, (iq[0] as usize).max(1) * 3 + 200);
                         let w0 = vec![R::from_f64(0.5); lw];
                         let iw0 = vec![-7i32; liw];
                         let mut d_r = FortranArray::new(&d0, &[d0.len()]);
@@ -127411,7 +127417,7 @@ macro_rules! bdsvdmr3_check {
                             };
                             let (dl, dq) =
                                 $drv_size(uplo, job, range, nn, vl, vu, il, iu, ldz).unwrap();
-                            let (lwd, liwd) = ((dl as usize).max(1), (dq as usize).max(1));
+                            let (lwd, liwd) = ((dl as usize).max(1) * 3 + 500, (dq as usize).max(1) * 3 + 200);
                             let w0 = vec![R::from_f64(0.5); lwd];
                             let iw0 = vec![-7i32; liwd];
                             let d_r = FortranArray::new(&d0, &[d0.len()]);
@@ -127713,6 +127719,10 @@ fn check_gesvdmr3_s(name: &str, seed: u64) {
         (40, 40),
         (90, 8),
         (8, 90),
+        (100, 100),
+        (150, 40),
+        (40, 150),
+        (130, 130),
     ] {
         for kind in 0..3usize {
             for &(ju, jv) in &[
@@ -127887,6 +127897,10 @@ fn check_gesvdmr3_d(name: &str, seed: u64) {
         (40, 40),
         (90, 8),
         (8, 90),
+        (100, 100),
+        (150, 40),
+        (40, 150),
+        (130, 130),
     ] {
         for kind in 0..3usize {
             for &(ju, jv) in &[
@@ -128061,6 +128075,10 @@ fn check_gesvdmr3_c(name: &str, seed: u64) {
         (40, 40),
         (90, 8),
         (8, 90),
+        (100, 100),
+        (150, 40),
+        (40, 150),
+        (130, 130),
     ] {
         for kind in 0..3usize {
             for &(ju, jv) in &[
@@ -128241,6 +128259,10 @@ fn check_gesvdmr3_z(name: &str, seed: u64) {
         (40, 40),
         (90, 8),
         (8, 90),
+        (100, 100),
+        (150, 40),
+        (40, 150),
+        (130, 130),
     ] {
         for kind in 0..3usize {
             for &(ju, jv) in &[

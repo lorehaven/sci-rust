@@ -7,6 +7,8 @@ usage: genericize_blas.py FILE...
 import re
 import sys
 
+ONLY = None
+
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from inplace_rot import call_args  # noqa: E402
 
@@ -28,12 +30,12 @@ def fn_body(text, i):
 def process(text):
     out, pos, n = [], 0, 0
     for m in re.finditer(r"(?:pub(?:\(crate\))? )?fn (\w+)(<[^()]*?>)?\s*\(", text):
-        if m.start() < pos:
+        if m.start() < pos or (ONLY and not re.fullmatch(ONLY, m.group(1))):
             continue
         args, aend = call_args(text, m.end() - 1)
         new_args, inject, changed = [], [], False
         for a in args:
-            am = re.fullmatch(r"(\w+):\s*&(mut )?FortranArray<(.+)>", a.strip(), re.S)
+            am = re.fullmatch(r"(?:mut )?(\w+):\s*&(mut )?(?:FortranArray|Fa)<(.+)>", a.strip(), re.S)
             if am:
                 nm, mut, ty = am.groups()
                 if mut:
@@ -58,6 +60,12 @@ def process(text):
     out.append(text[pos:])
     return "".join(out), n
 
+
+ONLY = None
+if "--only" in sys.argv:
+    i = sys.argv.index("--only")
+    ONLY = sys.argv[i + 1]
+    del sys.argv[i:i + 2]
 
 for path in sys.argv[1:]:
     t = open(path).read()

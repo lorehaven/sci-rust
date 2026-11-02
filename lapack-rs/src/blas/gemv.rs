@@ -55,12 +55,12 @@ pub fn sgemv(
     m: i32,
     n: i32,
     alpha: f32,
-    a: &FortranArray<f32>,
+    a: &impl AsMat<f32>,
     lda: i32,
-    x: &FortranArray<f32>,
+    x: &impl AsMat<f32>,
     incx: i32,
     beta: f32,
-    y: &mut FortranArray<f32>,
+    y: &mut impl AsMatMut<f32>,
     incy: i32,
 ) -> Result<()> {
     gemv(trans, m, n, alpha, a, lda, x, incx, beta, y, incy)
@@ -76,12 +76,12 @@ pub fn dgemv(
     m: i32,
     n: i32,
     alpha: f64,
-    a: &FortranArray<f64>,
+    a: &impl AsMat<f64>,
     lda: i32,
-    x: &FortranArray<f64>,
+    x: &impl AsMat<f64>,
     incx: i32,
     beta: f64,
-    y: &mut FortranArray<f64>,
+    y: &mut impl AsMatMut<f64>,
     incy: i32,
 ) -> Result<()> {
     gemv(trans, m, n, alpha, a, lda, x, incx, beta, y, incy)
@@ -97,12 +97,12 @@ pub fn cgemv(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f32>,
-    a: &FortranArray<num_core::complex::Complex<f32>>,
+    a: &impl AsMat<num_core::complex::Complex<f32>>,
     lda: i32,
-    x: &FortranArray<num_core::complex::Complex<f32>>,
+    x: &impl AsMat<num_core::complex::Complex<f32>>,
     incx: i32,
     beta: num_core::complex::Complex<f32>,
-    y: &mut FortranArray<num_core::complex::Complex<f32>>,
+    y: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     incy: i32,
 ) -> Result<()> {
     gemv(trans, m, n, alpha, a, lda, x, incx, beta, y, incy)
@@ -118,12 +118,12 @@ pub fn zgemv(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f64>,
-    a: &FortranArray<num_core::complex::Complex<f64>>,
+    a: &impl AsMat<num_core::complex::Complex<f64>>,
     lda: i32,
-    x: &FortranArray<num_core::complex::Complex<f64>>,
+    x: &impl AsMat<num_core::complex::Complex<f64>>,
     incx: i32,
     beta: num_core::complex::Complex<f64>,
-    y: &mut FortranArray<num_core::complex::Complex<f64>>,
+    y: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     incy: i32,
 ) -> Result<()> {
     gemv(trans, m, n, alpha, a, lda, x, incx, beta, y, incy)
@@ -134,14 +134,17 @@ pub(crate) fn gemv<N: Number + Scalar>(
     m: i32,
     n: i32,
     alpha: N,
-    a: &FortranArray<N>,
+    a: &impl AsMat<N>,
     lda: i32,
-    x: &FortranArray<N>,
+    x: &impl AsMat<N>,
     incx: i32,
     beta: N,
-    y: &mut FortranArray<N>,
+    y: &mut impl AsMatMut<N>,
     incy: i32,
 ) -> Result<()> {
+    let a = &a.as_mat();
+    let x = &x.as_mat();
+    let y = &mut y.as_mat_mut();
     gemv_s(
         trans,
         m,

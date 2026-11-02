@@ -53,6 +53,20 @@ impl<'a, N: Number> MatRef<'a, N> {
         self.data
     }
 
+    /// The number of elements from `A(1, 1)` to the end of the storage.
+    #[inline]
+    #[must_use]
+    pub const fn len(&self) -> usize {
+        self.data.len()
+    }
+
+    /// Whether the storage from `A(1, 1)` on is empty.
+    #[inline]
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.data.is_empty()
+    }
+
     /// The leading dimension.
     #[inline]
     #[must_use]
@@ -125,6 +139,20 @@ impl<'a, N: Number> MatMut<'a, N> {
     #[inline]
     pub const fn get_data_mut(&mut self) -> &mut [N] {
         self.data
+    }
+
+    /// The number of elements from `A(1, 1)` to the end of the storage.
+    #[inline]
+    #[must_use]
+    pub const fn len(&self) -> usize {
+        self.data.len()
+    }
+
+    /// Whether the storage from `A(1, 1)` on is empty.
+    #[inline]
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.data.is_empty()
     }
 
     /// The leading dimension.

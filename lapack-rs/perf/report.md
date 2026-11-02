@@ -8,9 +8,9 @@
 | band | routines |
 |---|---:|
 | faster | 459 |
-| within 5% | 325 |
-| 1.05-2x | 1368 |
-| 2-4x | 131 |
+| within 5% | 324 |
+| 1.05-2x | 1371 |
+| 2-4x | 129 |
 | 4-10x | 1 |
 | >10x | 0 |
 
@@ -67,10 +67,8 @@
 | zlaqz2 | 128 | 33.03 µs | 116.34 µs | 3.52x |
 | dlasdt | 128 | 5 ns | 16 ns | 3.49x |
 | stgevc | 64 | 35.33 µs | 118.97 µs | 3.37x |
-| zlalsd | 128 | 277.14 µs | 920.08 µs | 3.32x |
 | dtgevc | 64 | 36.20 µs | 118.78 µs | 3.28x |
 | dlapmt | 128 | 114 ns | 360 ns | 3.16x |
-| clalsd | 128 | 104.42 µs | 323.38 µs | 3.10x |
 | sggsvd3 | 64 | 576.53 µs | 1.75 ms | 3.04x |
 | dlapmr | 128 | 115 ns | 347 ns | 3.03x |
 | dlagtm | 128 | 4 ns | 11 ns | 3.03x |
@@ -82,6 +80,8 @@
 | cher2k | 200 | 2.07 ms | 6.04 ms | 2.91x |
 | clapmt | 128 | 119 ns | 343 ns | 2.89x |
 | dposvxx | 128 | 116.69 µs | 334.83 µs | 2.87x |
+| sgeev | 64 | 337.57 µs | 957.05 µs | 2.84x |
+| ssb2st_kernels | 128 | 769 ns | 2.18 µs | 2.83x |
 
 ## Fastest relative to Fortran
 

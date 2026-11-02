@@ -51,11 +51,11 @@ pub fn sger(
     m: i32,
     n: i32,
     alpha: f32,
-    x: &FortranArray<f32>,
+    x: &impl AsMat<f32>,
     incx: i32,
-    y: &FortranArray<f32>,
+    y: &impl AsMat<f32>,
     incy: i32,
-    a: &mut FortranArray<f32>,
+    a: &mut impl AsMatMut<f32>,
     lda: i32,
 ) -> Result<()> {
     ger(false, m, n, alpha, x, incx, y, incy, a, lda)
@@ -70,11 +70,11 @@ pub fn dger(
     m: i32,
     n: i32,
     alpha: f64,
-    x: &FortranArray<f64>,
+    x: &impl AsMat<f64>,
     incx: i32,
-    y: &FortranArray<f64>,
+    y: &impl AsMat<f64>,
     incy: i32,
-    a: &mut FortranArray<f64>,
+    a: &mut impl AsMatMut<f64>,
     lda: i32,
 ) -> Result<()> {
     ger(false, m, n, alpha, x, incx, y, incy, a, lda)
@@ -89,11 +89,11 @@ pub fn cgeru(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f32>,
-    x: &FortranArray<num_core::complex::Complex<f32>>,
+    x: &impl AsMat<num_core::complex::Complex<f32>>,
     incx: i32,
-    y: &FortranArray<num_core::complex::Complex<f32>>,
+    y: &impl AsMat<num_core::complex::Complex<f32>>,
     incy: i32,
-    a: &mut FortranArray<num_core::complex::Complex<f32>>,
+    a: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     lda: i32,
 ) -> Result<()> {
     ger(false, m, n, alpha, x, incx, y, incy, a, lda)
@@ -108,11 +108,11 @@ pub fn zgeru(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f64>,
-    x: &FortranArray<num_core::complex::Complex<f64>>,
+    x: &impl AsMat<num_core::complex::Complex<f64>>,
     incx: i32,
-    y: &FortranArray<num_core::complex::Complex<f64>>,
+    y: &impl AsMat<num_core::complex::Complex<f64>>,
     incy: i32,
-    a: &mut FortranArray<num_core::complex::Complex<f64>>,
+    a: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     lda: i32,
 ) -> Result<()> {
     ger(false, m, n, alpha, x, incx, y, incy, a, lda)
@@ -127,11 +127,11 @@ pub fn cgerc(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f32>,
-    x: &FortranArray<num_core::complex::Complex<f32>>,
+    x: &impl AsMat<num_core::complex::Complex<f32>>,
     incx: i32,
-    y: &FortranArray<num_core::complex::Complex<f32>>,
+    y: &impl AsMat<num_core::complex::Complex<f32>>,
     incy: i32,
-    a: &mut FortranArray<num_core::complex::Complex<f32>>,
+    a: &mut impl AsMatMut<num_core::complex::Complex<f32>>,
     lda: i32,
 ) -> Result<()> {
     ger(true, m, n, alpha, x, incx, y, incy, a, lda)
@@ -146,11 +146,11 @@ pub fn zgerc(
     m: i32,
     n: i32,
     alpha: num_core::complex::Complex<f64>,
-    x: &FortranArray<num_core::complex::Complex<f64>>,
+    x: &impl AsMat<num_core::complex::Complex<f64>>,
     incx: i32,
-    y: &FortranArray<num_core::complex::Complex<f64>>,
+    y: &impl AsMat<num_core::complex::Complex<f64>>,
     incy: i32,
-    a: &mut FortranArray<num_core::complex::Complex<f64>>,
+    a: &mut impl AsMatMut<num_core::complex::Complex<f64>>,
     lda: i32,
 ) -> Result<()> {
     ger(true, m, n, alpha, x, incx, y, incy, a, lda)
@@ -161,13 +161,16 @@ pub(crate) fn ger<N: Number + Scalar>(
     m: i32,
     n: i32,
     alpha: N,
-    x: &FortranArray<N>,
+    x: &impl AsMat<N>,
     incx: i32,
-    y: &FortranArray<N>,
+    y: &impl AsMat<N>,
     incy: i32,
-    a: &mut FortranArray<N>,
+    a: &mut impl AsMatMut<N>,
     lda: i32,
 ) -> Result<()> {
+    let x = &x.as_mat();
+    let y = &y.as_mat();
+    let a = &mut a.as_mat_mut();
     ger_s(
         conj_y,
         m,

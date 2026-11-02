@@ -46,9 +46,9 @@ impl SameBits for Complex<f64> {
 }
 
 /// `len` entries of `a` from the 0-based flat offset `off`.
-pub(crate) fn vwin<X: Number>(a: &FortranArray<X>, off: i32, len: i32) -> FortranArray<X> {
+pub(crate) fn vwin<X: Number>(a: &impl AsMat<X>, off: i32, len: i32) -> FortranArray<X> {
     let (off, len) = (off.max(0) as usize, len.max(1) as usize);
-    let d = a.get_data();
+    let d = a.as_mat().get_data();
     let n = d.len().saturating_sub(off).min(len);
     let mut v = Vec::with_capacity(len);
     v.extend_from_slice(&d[off.min(d.len())..off.min(d.len()) + n]);
@@ -59,14 +59,15 @@ pub(crate) fn vwin<X: Number>(a: &FortranArray<X>, off: i32, len: i32) -> Fortra
 /// Writes back the entries of the window that the call changed (`orig` is the window as copied out),
 /// so that two windows over one region cannot undo each other.
 pub(crate) fn vput_<X: Number + SameBits>(
-    a: &mut FortranArray<X>,
+    a: &mut impl AsMatMut<X>,
     off: i32,
     len: i32,
     w: &FortranArray<X>,
     orig: &FortranArray<X>,
 ) {
     let (off, len) = (off.max(0) as usize, len.max(1) as usize);
-    let d = a.get_data_mut();
+    let mut av = a.as_mat_mut();
+    let d = av.get_data_mut();
     let (wd, od) = (w.get_data(), orig.get_data());
     let dl = d.len();
     let m = len.min(dl.saturating_sub(off));
@@ -82,13 +83,13 @@ pub(crate) fn vput_<X: Number + SameBits>(
 /// array (zeros past the end of `a`). A vector routine given this window and
 /// the increment `signum(inc)` sees exactly the elements it would have
 /// visited through `inc`.
-pub(crate) fn swin<X: Number>(a: &FortranArray<X>, off: i32, n: i32, inc: i32) -> FortranArray<X> {
+pub(crate) fn swin<X: Number>(a: &impl AsMat<X>, off: i32, n: i32, inc: i32) -> FortranArray<X> {
     let (off, n, step) = (
         off.max(0) as usize,
         n.max(1) as usize,
         inc.unsigned_abs() as usize,
     );
-    let d = a.get_data();
+    let d = a.as_mat().get_data();
     let v: Vec<X> = (0..n)
         .map(|k| d.get(off + k * step).copied().unwrap_or_else(X::zero))
         .collect();
@@ -97,7 +98,7 @@ pub(crate) fn swin<X: Number>(a: &FortranArray<X>, off: i32, n: i32, inc: i32) -
 
 /// Scatters the entries of a [`swin`] window the call changed back to `a`.
 pub(crate) fn sput_<X: Number + SameBits>(
-    a: &mut FortranArray<X>,
+    a: &mut impl AsMatMut<X>,
     off: i32,
     n: i32,
     inc: i32,
@@ -109,7 +110,8 @@ pub(crate) fn sput_<X: Number + SameBits>(
         n.max(1) as usize,
         inc.unsigned_abs() as usize,
     );
-    let d = a.get_data_mut();
+    let mut av = a.as_mat_mut();
+    let d = av.get_data_mut();
     let (wd, od) = (w.get_data(), orig.get_data());
     for k in 0..n {
         let at = off + k * step;
@@ -120,14 +122,9 @@ pub(crate) fn sput_<X: Number + SameBits>(
 }
 
 /// A `ld`-by-`cols` window starting at the 0-based flat offset `off`.
-pub(crate) fn mwin<X: Number>(
-    a: &FortranArray<X>,
-    off: i32,
-    ld: i32,
-    cols: i32,
-) -> FortranArray<X> {
+pub(crate) fn mwin<X: Number>(a: &impl AsMat<X>, off: i32, ld: i32, cols: i32) -> FortranArray<X> {
     let (ld, cols) = (ld.max(1) as usize, cols.max(1) as usize);
-    let d = a.get_data();
+    let d = a.as_mat().get_data();
     let off = off.max(0) as usize;
     let n = d.len().saturating_sub(off).min(ld * cols);
     let mut v = Vec::with_capacity(ld * cols);
@@ -138,7 +135,7 @@ pub(crate) fn mwin<X: Number>(
 
 /// Writes back the entries of the matrix window that the call changed.
 pub(crate) fn mput_<X: Number + SameBits>(
-    a: &mut FortranArray<X>,
+    a: &mut impl AsMatMut<X>,
     off: i32,
     ld: i32,
     cols: i32,
@@ -146,7 +143,8 @@ pub(crate) fn mput_<X: Number + SameBits>(
     orig: &FortranArray<X>,
 ) {
     let (ld, cols) = (ld.max(1) as usize, cols.max(1) as usize);
-    let d = a.get_data_mut();
+    let mut av = a.as_mat_mut();
+    let d = av.get_data_mut();
     let off = off.max(0) as usize;
     let (wd, od) = (w.get_data(), orig.get_data());
     let dl = d.len();
@@ -221,6 +219,33 @@ pub(crate) fn mwview<X: Number>(d: &mut [X], off: i32, ld: i32, cols: i32) -> Ma
         ld.max(1) as usize,
         cols.max(1) as usize,
     )
+}
+
+/// `K` disjoint mutable pieces of `d`: piece `i` starts at `offs[i]` and ends where the next higher
+/// offset starts (the last one at the end of `d`). The offsets must differ; the pieces come back in the
+/// order of `offs`. For callees that get several arguments out of one workspace.
+pub(crate) fn split_windows<X, const K: usize>(d: &mut [X], offs: [i32; K]) -> [&mut [X]; K] {
+    let mut order: [usize; K] = std::array::from_fn(|i| i);
+    order.sort_by_key(|&i| offs[i]);
+    let mut out: [Option<&mut [X]>; K] = std::array::from_fn(|_| None);
+    let (mut rest, mut base) = (d, 0usize);
+    for (n, &i) in order.iter().enumerate() {
+        let at = (offs[i].max(0) as usize).min(base + rest.len()).max(base);
+        let (_, tail) = rest.split_at_mut(at - base);
+        base = at;
+        let cut = order.get(n + 1).map_or(tail.len(), |&j| {
+            ((offs[j].max(0) as usize).min(base + tail.len()).max(base)) - base
+        });
+        assert!(
+            n + 1 == K || cut > 0 || offs[order[n + 1]] != offs[i],
+            "windows start at the same place"
+        );
+        let (mine, after) = tail.split_at_mut(cut);
+        out[i] = Some(mine);
+        rest = after;
+        base += cut;
+    }
+    out.map(|o| o.expect("every window is placed"))
 }
 
 /// Two disjoint tails of one slice, starting at `o1` and `o2`: each runs up to the start of the

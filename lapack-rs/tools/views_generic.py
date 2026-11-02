@@ -31,6 +31,10 @@ KERNELS = [
     (r"i[sdcz]amax", [(1, 2)]),
     (r"[sdcz]lassq", [(1, 2)]),
     (r"[sdcz]lange", [(3, None), (5, None)]),
+    (r"[sdcz]gemv", [(4, None), (6, 7), (9, 10)]),
+    (r"[sdcz]ger[cu]?", [(3, 4), (5, 6), (7, None)]),
+    (r"[sdcz]lals0", [(5, None), (7, None), (9, None), (11, None), (13, None), (15, None), (16, None), (17, None), (18, None), (22, None)]),
+    (r"[sdcz]lalsa", [(4, None), (6, None), (8, None), (10, None), (11, None), (12, None), (13, None), (14, None), (15, None), (16, None), (17, None), (19, None), (20, None), (21, None), (22, None), (23, None), (24, None)]),
 ]
 
 
@@ -79,31 +83,47 @@ def rebuild(text, call_at, name, spec):
                     drop.add(i)
                 else:
                     return None
-    # borrow rules
+    # borrow rules: one write among several windows of a parent splits the parent into disjoint pieces
     parents = {}
     for w, (mut, _, _) in wins.items():
         arr = defs[w][1][0].strip()
-        parents.setdefault(arr, []).append(mut)
-    for arr, muts in parents.items():
-        if len(muts) > 1 and any(muts):
-            return None
+        parents.setdefault(arr, []).append(w)
+    split = {}
+    for arr, ws in parents.items():
         for a in args:
             if re.fullmatch(r"(&mut )?\*?%s" % re.escape(arr), a.strip()):
                 return None
+        if len(ws) > 1 and any(wins[w][0] for w in ws):
+            if any(defs[w][0] == "swin" for w in ws):
+                return None
+            split[arr] = ws
     pre, new_args = [], list(args)
     for w, (mut, idx, inc) in wins.items():
         kind, dargs = defs[w]
-        arr = dargs[0].strip()
         pre.append(f"let o{w} = {dargs[1]};")
-        get = f"{arr}.get_data_mut()" if mut else f"{arr}.get_data()"
-        if kind == "vwin":
-            expr = f"{'wview' if mut else 'rview'}({get}, o{w})"
-        elif kind == "swin":
-            expr = f"{'wview' if mut else 'rview'}({get}, o{w})"
-            if inc is not None:
+        if kind == "mwin":
+            pre.append(f"let l{w} = {dargs[2]}; let c{w} = {dargs[3]};")
+    for arr, ws in split.items():
+        names = ", ".join(f"p{w}" for w in ws)
+        pre.append(f"let [{names}] = split_windows({arr}.get_data_mut(), [{', '.join('o' + w for w in ws)}]);")
+    for w, (mut, idx, inc) in wins.items():
+        kind, dargs = defs[w]
+        arr = dargs[0].strip()
+        if arr in split:
+            src, off = (f"p{w}" if mut else f"&*p{w}"), "0"
+            fn_ = "wview" if mut else "rview"
+            mfn = "mwview" if mut else "mview"
+        else:
+            src = f"{arr}.get_data_mut()" if mut else f"{arr}.get_data()"
+            off = f"o{w}"
+            fn_ = "wview" if mut else "rview"
+            mfn = "mwview" if mut else "mview"
+        if kind in ("vwin", "swin"):
+            expr = f"{fn_}({src}, {off})"
+            if kind == "swin" and inc is not None:
                 new_args[inc] = dargs[3].strip()
-        else:  # mwin(a, off, ld, cols)
-            expr = f"{'mwview' if mut else 'mview'}({get}, o{w}, {dargs[2]}, {dargs[3]})"
+        else:
+            expr = f"{mfn}({src}, {off}, l{w}, c{w})"
         new_args[idx] = f"&mut {expr}" if mut else f"&{expr}"
     call = stmts[ci][:m.end()] + ", ".join(new_args) + stmts[ci][m.end() + len(", ".join(args)) + 0:]
     # rebuild the call text safely: replace the argument list

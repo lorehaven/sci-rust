@@ -1,6 +1,7 @@
 # Every push to master, every pull request, and - at two o'clock Warsaw time, through summer and winter time alike -
-# the nightly run. The scheduled run is the `coverage`, `parity` and `bench` stages alone: the stages of a push and a pull
-# request opt out with `event != 'schedule'`, so pushes and pull requests are what they were.
+# the nightly run. The scheduled run is the `coverage` stage and the parity and bench stages of each service (`lapack-parity`,
+# `lapack-bench`; `numpy-*` and `scipy-*` follow when num-rs and the SciPy port are there) alone: the stages of a push and a
+# pull request opt out with `event != 'schedule'`, so pushes and pull requests are what they were.
 #
 # The stages are the unit of "run with parameters" (the UI) and of `--stage` (the CLI): naming a stage runs it whatever
 # its `when` says, and drops the `needs` on stages that were not named. So any of them can be run by itself:
@@ -8,7 +9,9 @@
 #   conveyor run lorehaven/sci-rust --stage lint
 #   conveyor run lorehaven/sci-rust --stage format,lint,deps --wait
 #   conveyor run lorehaven/sci-rust --stage coverage --wait                 # coverage of a branch, now
-#   conveyor run lorehaven/sci-rust --stage coverage,parity,bench --wait    # the nightly run, now
+#   conveyor run lorehaven/sci-rust --stage lapack-parity --wait            # one service's parity, now
+#   conveyor run lorehaven/sci-rust --stage lapack-parity,lapack-bench --wait   # one service's nightly, now
+#   conveyor run lorehaven/sci-rust --stage coverage,lapack-parity,lapack-bench --wait   # the whole nightly run, now
 #
 # stage      on a push   on a pull request   nightly   artifacts
 # format     yes         yes                 -
@@ -17,8 +20,12 @@
 # build      yes         yes                 -
 # test       yes         yes                 -
 # coverage   by name     by name             yes       lcov.info, coverage.txt
-# parity     by name     by name             yes       target/ci/parity.log, parity-summary.txt
-# bench      by name     by name             yes       target/perf/ (timings, report, comparison, machine)
+# lapack-parity   by name  by name           yes       target/ci/lapack-parity.log, lapack-parity-summary.txt
+# lapack-bench    by name  by name           yes       target/perf/lapack/ (timings, report, comparison, machine)
+#
+# A service is a library with a Rust port checked against the original: its parity stage runs the port against the original's
+# results bit for bit, its bench stage times the two side by side. They are named `<service>-parity` and `<service>-bench`, so
+# that one service can be run alone; `numpy` and `scipy` get theirs when num-rs and the SciPy port have something to check.
 
 on = { push = ["master"], pull_request = ["*"], schedule = ["0 2 * * *"], timezone = "Europe/Warsaw" }
 
@@ -104,21 +111,21 @@ image     = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
 timeout   = 7200
 env       = { RUST_BACKTRACE = "1", REFERENCE_OPTIONAL = "1" }
 steps = [
-  { run = "sh scripts/ci-reference.sh" },
+  { run = "sh scripts/ci-lapack-reference.sh" },
   { run = "cargo llvm-cov --workspace --no-fail-fast --no-report" },
   { run = "cargo llvm-cov report --lcov --output-path lcov.info" },
   { run = "cargo llvm-cov report | tee coverage.txt" },
 ]
 artifacts = ["lcov.info", "coverage.txt"]
 
-# ---------------------------------------------------------------- parity (nightly)
+# ---------------------------------------------------------------- lapack-parity (nightly)
 # Every routine against the reference Fortran LAPACK, bit for bit: the 900-odd tests of lapack-rs/tests/fortran_parity.rs
-# and matgen_parity.rs, with the reference built unoptimised and without contraction by build.rs. scripts/ci-reference.sh
+# and matgen_parity.rs, with the reference built unoptimised and without contraction by build.rs. scripts/ci-lapack-reference.sh
 # fetches the reference at the commit lapack-rs/README.md names (and installs gfortran, which the image lacks); put
 # LAPACK_REFERENCE_URL (a mirror) in the job's `env` if the cluster cannot reach github. A run in which the parity
-# tests were left out fails (scripts/ci-parity.sh).
+# tests were left out fails (scripts/ci-lapack-parity.sh).
 [[stage]]
-name = "parity"
+name = "lapack-parity"
 when = "event == 'schedule'"
 
 [[stage.job]]
@@ -126,29 +133,34 @@ name      = "parity"
 image     = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
 timeout   = 7200
 env       = { RUST_BACKTRACE = "1" }
-steps     = [{ run = "sh scripts/ci-parity.sh" }]
-artifacts = ["target/ci/parity.log", "target/ci/parity-summary.txt"]
+steps     = [{ run = "sh scripts/ci-lapack-parity.sh" }]
+artifacts = ["target/ci/lapack-parity.log", "target/ci/lapack-parity-summary.txt"]
 
-# ---------------------------------------------------------------- bench (nightly)
-# The full performance run: the catalog of 2284 cases, Rust against the reference Fortran built with gfortran -O3, then its
-# report and a comparison with the baseline committed in lapack-rs/perf. After `parity` and `coverage` so that the numbers
-# are of code that is right, and so that the builds and test runs do not share a node's cores with the timing. The comparison reports; put PERF_FAIL_ABOVE (a
-# factor, e.g. 1.10) in the job's `env` to make a slower geometric mean fail the night. About 40 minutes with the build.
+# ---------------------------------------------------------------- lapack-bench (nightly)
+# The full performance run of lapack-rs: the catalog of 2284 cases, Rust against the reference Fortran built with gfortran -O3,
+# then its report and a comparison with the baseline committed in lapack-rs/perf. After `lapack-parity` and `coverage` so that
+# the numbers are of code that is right, and so that the builds and test runs do not share a node's cores with the timing.
+#
+# A few routines are not compared on the CI image (the checksums of the two sides differ in the last digits across gfortran
+# versions): they are listed in the log and in not-compared.txt, and the run fails only when more than PERF_MAX_NOT_COMPARED
+# (25) are. The comparison with the baseline reports; put PERF_FAIL_ABOVE (a factor, e.g. 1.10) in the job's `env` to make a
+# slower geometric mean fail the night. About 40 minutes with the build.
 [[stage]]
-name  = "bench"
+name  = "lapack-bench"
 when  = "event == 'schedule'"
-needs = ["parity", "coverage"]
+needs = ["lapack-parity", "coverage"]
 
 [[stage.job]]
 name      = "catalog"
 image     = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
 timeout   = 10800
-steps     = [{ run = "sh scripts/ci-bench.sh" }]
+steps     = [{ run = "sh scripts/ci-lapack-bench.sh" }]
 artifacts = [
-  "target/perf/catalog.tsv",
-  "target/perf/report/report.md",
-  "target/perf/report/report.html",
-  "target/perf/report/results.csv",
-  "target/perf/perf-diff.md",
-  "target/perf/machine.txt",
+  "target/perf/lapack/catalog.tsv",
+  "target/perf/lapack/report/report.md",
+  "target/perf/lapack/report/report.html",
+  "target/perf/lapack/report/results.csv",
+  "target/perf/lapack/perf-diff.md",
+  "target/perf/lapack/not-compared.txt",
+  "target/perf/lapack/machine.txt",
 ]

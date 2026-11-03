@@ -17,9 +17,9 @@ url="${LAPACK_REFERENCE_URL:-https://github.com/Reference-LAPACK/lapack}"
 optional="${REFERENCE_OPTIONAL:-}"
 
 give_up() {
-  echo "ci-reference: $1" >&2
+  echo "ci-lapack-reference: $1" >&2
   if [ "$optional" = 1 ]; then
-    echo "ci-reference: REFERENCE_OPTIONAL=1, going on without it" >&2
+    echo "ci-lapack-reference: REFERENCE_OPTIONAL=1, going on without it" >&2
     exit 0
   fi
   exit 1
@@ -33,7 +33,7 @@ commit=$(grep -o '`[0-9a-f]\{40\}`' lapack-rs/README.md | head -n1 | tr -d '`')
 need() {
   command -v "$1" >/dev/null 2>&1 && return 0
   command -v apt-get >/dev/null 2>&1 || give_up "$1 is not installed and there is no apt-get to install it"
-  echo "ci-reference: installing $2"
+  echo "ci-lapack-reference: installing $2"
   { apt-get update -qq && apt-get install -y -qq --no-install-recommends "$2"; } >/dev/null 2>&1 \
     || give_up "could not install $2 (is the job running as root?)"
   command -v "$1" >/dev/null 2>&1 || give_up "$1 is still missing after installing $2"
@@ -46,13 +46,13 @@ need python3 python3
 if [ -f "$dir/SRC/dlarfg.f" ]; then
   have=$(git -C "$dir" rev-parse HEAD 2>/dev/null || echo unknown)
   if [ "$have" = "$commit" ]; then
-    echo "ci-reference: $dir is at $commit"
+    echo "ci-lapack-reference: $dir is at $commit"
   else
-    echo "ci-reference: $dir is at $have, not at $commit (lapack-rs/README.md); using it as it is" >&2
+    echo "ci-lapack-reference: $dir is at $have, not at $commit (lapack-rs/README.md); using it as it is" >&2
   fi
 else
   [ -z "$(ls -A "$dir" 2>/dev/null)" ] || give_up "$dir exists and is not a LAPACK tree; not touching it"
-  echo "ci-reference: fetching $commit from $url into $dir"
+  echo "ci-lapack-reference: fetching $commit from $url into $dir"
   mkdir -p "$dir"
   git -C "$dir" init -q
   git -C "$dir" remote add origin "$url"
@@ -62,4 +62,4 @@ fi
 
 [ -f "$dir/SRC/dlarfg.f" ] || give_up "$dir is not a LAPACK tree"
 gfortran --version | head -n1
-echo "ci-reference: ready"
+echo "ci-lapack-reference: ready"

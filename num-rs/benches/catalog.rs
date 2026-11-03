@@ -75,21 +75,45 @@ fn main() {
     } else {
         Box::new(std::fs::File::create(&out_path).expect("cannot create the output file"))
     };
-    let selected = |name: &str, group: &str| wanted.is_empty() || wanted.iter().any(|w| name.contains(w) || *w == group);
+    let selected = |name: &str, group: &str| {
+        wanted.is_empty() || wanted.iter().any(|w| name.contains(w) || *w == group)
+    };
 
-    let (v3, v5, v6, v7) = (vector(1000), vector(100_000), vector(1_000_000), vector(1 << 20));
-    let (u3, u5, u6) = (v3.map(|v| v + 10.0), v5.map(|v| v + 10.0), v6.map(|v| v + 10.0));
-    let (s3, s5, s6) = (v3.map(|v| v / 10.0), v5.map(|v| v / 10.0), v6.map(|v| v / 10.0));
+    let (v3, v5, v6, v7) = (
+        vector(1000),
+        vector(100_000),
+        vector(1_000_000),
+        vector(1 << 20),
+    );
+    let (u3, u5, u6) = (
+        v3.map(|v| v + 10.0),
+        v5.map(|v| v + 10.0),
+        v6.map(|v| v + 10.0),
+    );
+    let (s3, s5, s6) = (
+        v3.map(|v| v / 10.0),
+        v5.map(|v| v / 10.0),
+        v6.map(|v| v / 10.0),
+    );
     let i5 = NdArray::from_fn(&[100_000], |ix| ((ix[0] * 7919) % 1000) as i64);
     let i6 = NdArray::from_fn(&[1_000_000], |ix| ((ix[0] * 7919) % 1000) as i64);
     let sorted6 = v6.sorted(0).unwrap();
     let (A64, A128, A256, A512) = (matrix(64), matrix(128), matrix(256), matrix(512));
     let (S128, S256) = (sym(128), sym(256));
     let (b128, b512) = (vector(128), vector(512));
-    let T200 = matrix(200).slice(&[Idx::all(), Idx::range(0, 50)]).unwrap().copy();
+    let T200 = matrix(200)
+        .slice(&[Idx::all(), Idx::range(0, 50)])
+        .unwrap()
+        .copy();
     let bT = vector(200);
     let M1k = matrix(1000);
-    let nan6 = NdArray::from_fn(&[1_000_000], |ix| if ix[0] % 10 == 0 { f64::NAN } else { ((ix[0] * 7) % 13) as f64 - 6.0 });
+    let nan6 = NdArray::from_fn(&[1_000_000], |ix| {
+        if ix[0] % 10 == 0 {
+            f64::NAN
+        } else {
+            ((ix[0] * 7) % 13) as f64 - 6.0
+        }
+    });
     let mk6: Vec<bool> = (0..1_000_000).map(|i| i % 7 == 0).collect();
     let q90 = NdArray::from_vec(vec![90.0], &[]).unwrap();
     let hundred = NdArray::from_vec(vec![100.0], &[]).unwrap();
@@ -100,13 +124,21 @@ fn main() {
         let base = ((i * 31 + (j % 100) * 17) % 23) as f64 / 23.0 - 0.5;
         (if i == j % 100 { base + 100.0 } else { base }) + (j % 5) as f64
     });
-    let idx5: Vec<isize> = (0..100_000).map(|i| ((i * 31) % 1_000_000) as isize).collect();
+    let idx5: Vec<isize> = (0..100_000)
+        .map(|i| ((i * 31) % 1_000_000) as isize)
+        .collect();
     let c5 = NdArray::from_values(vec![0.5, -1.0, 2.0, 0.25, -0.75, 1.0]);
     let x4 = NdArray::from_fn(&[10_000], |ix| -1.0 + 2.0 * ix[0] as f64 / 9_999.0);
     let y4 = x4.map(|&x| (3.0 * x).sin() + 0.1 * (17.0 * x).cos());
-    let words: Vec<String> = (0..100_000).map(|k| format!("{}{}", if k % 3 == 0 { "ab" } else { "Xy" }, k % 97)).collect();
+    let words: Vec<String> = (0..100_000)
+        .map(|k| format!("{}{}", if k % 3 == 0 { "ab" } else { "Xy" }, k % 97))
+        .collect();
     let words5 = strings::str_array(&words);
-    let ma6 = ma::MaskedArray::new(v6.copy(), Some(NdArray::from_vec(mk6.clone(), &[1_000_000]).unwrap())).unwrap();
+    let ma6 = ma::MaskedArray::new(
+        v6.copy(),
+        Some(NdArray::from_vec(mk6.clone(), &[1_000_000]).unwrap()),
+    )
+    .unwrap();
     let mut rng = default_rng(Some(1));
     let mut rs = RandomState::new(1).unwrap();
 
@@ -128,9 +160,19 @@ fn main() {
     run!("elementwise", "sqrt 1000", 1000, sqrt_f(&u3));
     run!("elementwise", "exp 1000", 1000, exp(&s3));
     run!("elementwise", "sin 1000", 1000, sin(&v3));
-    run!("elementwise", "power 1000", 1000, power(&u3, &half_pow).unwrap());
+    run!(
+        "elementwise",
+        "power 1000",
+        1000,
+        power(&u3, &half_pow).unwrap()
+    );
     run!("elementwise", "absolute 1000", 1000, absolute(&v3));
-    run!("elementwise", "maximum 1000", 1000, maximum(&v3, &u3).unwrap());
+    run!(
+        "elementwise",
+        "maximum 1000",
+        1000,
+        maximum(&v3, &u3).unwrap()
+    );
     run!("elementwise", "clip 1000", 1000, clip(&v3, &-3.0, &3.0));
     run!("elementwise", "add 100000", 100000, &v5 + &v5);
     run!("elementwise", "multiply 100000", 100000, &v5 * &v5);
@@ -138,9 +180,19 @@ fn main() {
     run!("elementwise", "sqrt 100000", 100000, sqrt_f(&u5));
     run!("elementwise", "exp 100000", 100000, exp(&s5));
     run!("elementwise", "sin 100000", 100000, sin(&v5));
-    run!("elementwise", "power 100000", 100000, power(&u5, &half_pow).unwrap());
+    run!(
+        "elementwise",
+        "power 100000",
+        100000,
+        power(&u5, &half_pow).unwrap()
+    );
     run!("elementwise", "absolute 100000", 100000, absolute(&v5));
-    run!("elementwise", "maximum 100000", 100000, maximum(&v5, &u5).unwrap());
+    run!(
+        "elementwise",
+        "maximum 100000",
+        100000,
+        maximum(&v5, &u5).unwrap()
+    );
     run!("elementwise", "clip 100000", 100000, clip(&v5, &-3.0, &3.0));
     run!("elementwise", "add 1000000", 1000000, &v6 + &v6);
     run!("elementwise", "multiply 1000000", 1000000, &v6 * &v6);
@@ -148,103 +200,475 @@ fn main() {
     run!("elementwise", "sqrt 1000000", 1000000, sqrt_f(&u6));
     run!("elementwise", "exp 1000000", 1000000, exp(&s6));
     run!("elementwise", "sin 1000000", 1000000, sin(&v6));
-    run!("elementwise", "power 1000000", 1000000, power(&u6, &half_pow).unwrap());
+    run!(
+        "elementwise",
+        "power 1000000",
+        1000000,
+        power(&u6, &half_pow).unwrap()
+    );
     run!("elementwise", "absolute 1000000", 1000000, absolute(&v6));
-    run!("elementwise", "maximum 1000000", 1000000, maximum(&v6, &u6).unwrap());
-    run!("elementwise", "clip 1000000", 1000000, clip(&v6, &-3.0, &3.0));
-    run!("elementwise", "add astype f32 1000000", 1000000, v6.astype::<f32>().unwrap());
+    run!(
+        "elementwise",
+        "maximum 1000000",
+        1000000,
+        maximum(&v6, &u6).unwrap()
+    );
+    run!(
+        "elementwise",
+        "clip 1000000",
+        1000000,
+        clip(&v6, &-3.0, &3.0)
+    );
+    run!(
+        "elementwise",
+        "add astype f32 1000000",
+        1000000,
+        v6.astype::<f32>().unwrap()
+    );
     run!("elementwise", "isnan 1000000", 1000000, isnan(&nan6));
     run!("broadcast", "add (1000,1000)+(1000,) ", 1000000, &M1k + &v3);
-    run!("broadcast", "multiply (1000,1)*(1,1000)", 1000000, &v3.reshape(&[1000, 1]).unwrap() * &v3.reshape(&[1, 1000]).unwrap());
+    run!(
+        "broadcast",
+        "multiply (1000,1)*(1,1000)",
+        1000000,
+        &v3.reshape(&[1000, 1]).unwrap() * &v3.reshape(&[1, 1000]).unwrap()
+    );
     run!("reductions", "sum 100000", 100000, v5.sum(None).unwrap());
     run!("reductions", "mean 100000", 100000, v5.mean(None).unwrap());
     run!("reductions", "var 100000", 100000, v5.var(None).unwrap());
-    run!("reductions", "std 100000", 100000, std(&v5, None, 0).unwrap());
+    run!(
+        "reductions",
+        "std 100000",
+        100000,
+        std(&v5, None, 0).unwrap()
+    );
     run!("reductions", "min 100000", 100000, v5.min(None).unwrap());
     run!("reductions", "max 100000", 100000, v5.max(None).unwrap());
-    run!("reductions", "argmax 100000", 100000, v5.argmax(None).unwrap());
-    run!("reductions", "cumsum 100000", 100000, v5.cumsum(None).unwrap());
-    run!("reductions", "any 100000", 100000, greater(&v5, &hundred).unwrap().any(None).unwrap());
+    run!(
+        "reductions",
+        "argmax 100000",
+        100000,
+        v5.argmax(None).unwrap()
+    );
+    run!(
+        "reductions",
+        "cumsum 100000",
+        100000,
+        v5.cumsum(None).unwrap()
+    );
+    run!(
+        "reductions",
+        "any 100000",
+        100000,
+        greater(&v5, &hundred).unwrap().any(None).unwrap()
+    );
     run!("reductions", "sum 1000000", 1000000, v6.sum(None).unwrap());
-    run!("reductions", "mean 1000000", 1000000, v6.mean(None).unwrap());
+    run!(
+        "reductions",
+        "mean 1000000",
+        1000000,
+        v6.mean(None).unwrap()
+    );
     run!("reductions", "var 1000000", 1000000, v6.var(None).unwrap());
-    run!("reductions", "std 1000000", 1000000, std(&v6, None, 0).unwrap());
+    run!(
+        "reductions",
+        "std 1000000",
+        1000000,
+        std(&v6, None, 0).unwrap()
+    );
     run!("reductions", "min 1000000", 1000000, v6.min(None).unwrap());
     run!("reductions", "max 1000000", 1000000, v6.max(None).unwrap());
-    run!("reductions", "argmax 1000000", 1000000, v6.argmax(None).unwrap());
-    run!("reductions", "cumsum 1000000", 1000000, v6.cumsum(None).unwrap());
-    run!("reductions", "any 1000000", 1000000, greater(&v6, &hundred).unwrap().any(None).unwrap());
-    run!("reductions", "sum axis0 1000x1000", 1000000, M1k.sum(Some(0)).unwrap());
-    run!("reductions", "sum axis1 1000x1000", 1000000, M1k.sum(Some(1)).unwrap());
-    run!("reductions", "mean axis0 1000x1000", 1000000, M1k.mean(Some(0)).unwrap());
-    run!("reductions", "max axis1 1000x1000", 1000000, M1k.max(Some(1)).unwrap());
+    run!(
+        "reductions",
+        "argmax 1000000",
+        1000000,
+        v6.argmax(None).unwrap()
+    );
+    run!(
+        "reductions",
+        "cumsum 1000000",
+        1000000,
+        v6.cumsum(None).unwrap()
+    );
+    run!(
+        "reductions",
+        "any 1000000",
+        1000000,
+        greater(&v6, &hundred).unwrap().any(None).unwrap()
+    );
+    run!(
+        "reductions",
+        "sum axis0 1000x1000",
+        1000000,
+        M1k.sum(Some(0)).unwrap()
+    );
+    run!(
+        "reductions",
+        "sum axis1 1000x1000",
+        1000000,
+        M1k.sum(Some(1)).unwrap()
+    );
+    run!(
+        "reductions",
+        "mean axis0 1000x1000",
+        1000000,
+        M1k.mean(Some(0)).unwrap()
+    );
+    run!(
+        "reductions",
+        "max axis1 1000x1000",
+        1000000,
+        M1k.max(Some(1)).unwrap()
+    );
     run!("sorting", "sort 100000", 100000, v5.sorted(0).unwrap());
     run!("sorting", "argsort 100000", 100000, v5.argsort(0).unwrap());
     run!("sorting", "sort 1000000", 1000000, v6.sorted(0).unwrap());
-    run!("sorting", "argsort 1000000", 1000000, v6.argsort(0).unwrap());
+    run!(
+        "sorting",
+        "argsort 1000000",
+        1000000,
+        v6.argsort(0).unwrap()
+    );
     run!("sorting", "unique 100000 ints", 100000, unique(&i5));
-    run!("sorting", "searchsorted 100000 in 1000000", 100000, sorted6.searchsorted(&v5, false).unwrap());
-    run!("sorting", "partition 1000000", 1000000, v6.partition(500_000, 0).unwrap());
+    run!(
+        "sorting",
+        "searchsorted 100000 in 1000000",
+        100000,
+        sorted6.searchsorted(&v5, false).unwrap()
+    );
+    run!(
+        "sorting",
+        "partition 1000000",
+        1000000,
+        v6.partition(500_000, 0).unwrap()
+    );
     run!("linalg", "matmul 64", 64, matmul(&A64, &A64).unwrap());
     run!("linalg", "matmul 256", 256, matmul(&A256, &A256).unwrap());
     run!("linalg", "matmul 512", 512, matmul(&A512, &A512).unwrap());
-    run!("linalg", "dot vectors 1000000", 1000000, dot(&v6, &v6).unwrap());
-    run!("linalg", "solve 128", 128, linalg::solve(&A128, &b128).unwrap());
-    run!("linalg", "solve 512", 512, linalg::solve(&A512, &b512).unwrap());
+    run!(
+        "linalg",
+        "dot vectors 1000000",
+        1000000,
+        dot(&v6, &v6).unwrap()
+    );
+    run!(
+        "linalg",
+        "solve 128",
+        128,
+        linalg::solve(&A128, &b128).unwrap()
+    );
+    run!(
+        "linalg",
+        "solve 512",
+        512,
+        linalg::solve(&A512, &b512).unwrap()
+    );
     run!("linalg", "inv 128", 128, linalg::inv(&A128).unwrap());
     run!("linalg", "inv 256", 256, linalg::inv(&A256).unwrap());
     run!("linalg", "det 256", 256, linalg::det(&A256).unwrap());
-    run!("linalg", "svd 128", 128, linalg::svd(&A128, false, true, false).unwrap());
+    run!(
+        "linalg",
+        "svd 128",
+        128,
+        linalg::svd(&A128, false, true, false).unwrap()
+    );
     run!("linalg", "eig 128", 128, linalg::eig(&A128).unwrap());
-    run!("linalg", "qr 256", 256, linalg::qr(&A256, linalg::QrMode::Reduced).unwrap());
+    run!(
+        "linalg",
+        "qr 256",
+        256,
+        linalg::qr(&A256, linalg::QrMode::Reduced).unwrap()
+    );
     run!("linalg", "eigh 256", 256, linalg::eigh(&S256, 'L').unwrap());
-    run!("linalg", "cholesky 256", 256, linalg::cholesky(&S256, false).unwrap());
-    run!("linalg", "lstsq 200x50", 200, linalg::lstsq(&T200, &bT, None).unwrap());
-    run!("linalg", "pinv 128", 128, linalg::pinv(&A128, None, false).unwrap());
-    run!("linalg", "norm 1000000", 1000000, linalg::norm(&v6, None, None, false).unwrap());
-    run!("linalg", "einsum ij,jk->ik 128", 128, einsum("ij,jk->ik", &[&A128, &A128]).unwrap());
-    run!("linalg", "einsum trace ii 1000", 1000, einsum("ii", &[&M1k]).unwrap());
-    run!("fft", "fft 1024", 1024, fft::fft(&v5.slice(&[Idx::range(0, 1024)]).unwrap().copy(), None, -1, fft::Norm::Backward).unwrap());
-    run!("fft", "fft 65536", 65536, fft::fft(&v5.slice(&[Idx::range(0, 65_536)]).unwrap().copy(), None, -1, fft::Norm::Backward).unwrap());
-    run!("fft", "fft 1048576", 1048576, fft::fft(&v7, None, -1, fft::Norm::Backward).unwrap());
-    run!("fft", "rfft 1048576", 1048576, fft::rfft(&v7, None, -1, fft::Norm::Backward).unwrap());
-    run!("fft", "fft2 256x256", 65536, fft::fft2(&A256, None, None, fft::Norm::Backward).unwrap());
-    run!("fft", "fft 1000 (not a power of two)", 1000, fft::fft(&v3, None, -1, fft::Norm::Backward).unwrap());
-    run!("manipulation", "transpose copy 1000x1000", 1000000, M1k.t().copy());
-    run!("manipulation", "concatenate 2x1000000", 2000000, concatenate(&[&v6, &v6], 0).unwrap());
-    run!("manipulation", "stack 2x1000000", 2000000, stack(&[&v6, &v6], 0).unwrap());
+    run!(
+        "linalg",
+        "cholesky 256",
+        256,
+        linalg::cholesky(&S256, false).unwrap()
+    );
+    run!(
+        "linalg",
+        "lstsq 200x50",
+        200,
+        linalg::lstsq(&T200, &bT, None).unwrap()
+    );
+    run!(
+        "linalg",
+        "pinv 128",
+        128,
+        linalg::pinv(&A128, None, false).unwrap()
+    );
+    run!(
+        "linalg",
+        "norm 1000000",
+        1000000,
+        linalg::norm(&v6, None, None, false).unwrap()
+    );
+    run!(
+        "linalg",
+        "einsum ij,jk->ik 128",
+        128,
+        einsum("ij,jk->ik", &[&A128, &A128]).unwrap()
+    );
+    run!(
+        "linalg",
+        "einsum trace ii 1000",
+        1000,
+        einsum("ii", &[&M1k]).unwrap()
+    );
+    run!(
+        "fft",
+        "fft 1024",
+        1024,
+        fft::fft(
+            &v5.slice(&[Idx::range(0, 1024)]).unwrap().copy(),
+            None,
+            -1,
+            fft::Norm::Backward
+        )
+        .unwrap()
+    );
+    run!(
+        "fft",
+        "fft 65536",
+        65536,
+        fft::fft(
+            &v5.slice(&[Idx::range(0, 65_536)]).unwrap().copy(),
+            None,
+            -1,
+            fft::Norm::Backward
+        )
+        .unwrap()
+    );
+    run!(
+        "fft",
+        "fft 1048576",
+        1048576,
+        fft::fft(&v7, None, -1, fft::Norm::Backward).unwrap()
+    );
+    run!(
+        "fft",
+        "rfft 1048576",
+        1048576,
+        fft::rfft(&v7, None, -1, fft::Norm::Backward).unwrap()
+    );
+    run!(
+        "fft",
+        "fft2 256x256",
+        65536,
+        fft::fft2(&A256, None, None, fft::Norm::Backward).unwrap()
+    );
+    run!(
+        "fft",
+        "fft 1000 (not a power of two)",
+        1000,
+        fft::fft(&v3, None, -1, fft::Norm::Backward).unwrap()
+    );
+    run!(
+        "manipulation",
+        "transpose copy 1000x1000",
+        1000000,
+        M1k.t().copy()
+    );
+    run!(
+        "manipulation",
+        "concatenate 2x1000000",
+        2000000,
+        concatenate(&[&v6, &v6], 0).unwrap()
+    );
+    run!(
+        "manipulation",
+        "stack 2x1000000",
+        2000000,
+        stack(&[&v6, &v6], 0).unwrap()
+    );
     run!("manipulation", "tile 1000 x 100", 100000, tile(&v3, &[100]));
-    run!("manipulation", "repeat 100000 x 5", 500000, repeat(&v5, 5, None).unwrap());
-    run!("manipulation", "flip 1000000", 1000000, flip(&v6, None).unwrap().copy());
-    run!("manipulation", "roll 1000000", 1000000, roll(&v6, 1234, None).unwrap());
-    run!("manipulation", "take 100000 of 1000000", 100000, v6.take(&idx5, None).unwrap());
-    run!("manipulation", "boolean mask 1000000", 1000000, v6.compress(&mk6, None).unwrap());
-    run!("manipulation", "where 1000000", 1000000, r#where(&greater(&v6, &zero).unwrap(), &v6, &zero).unwrap());
-    run!("manipulation", "reshape copy 1000x1000 -> 500x2000", 1000000, M1k.t().reshape(&[500, 2000]).unwrap());
-    run!("statistics", "median 1000000", 1000000, median(&v6, None).unwrap());
-    run!("statistics", "percentile 1000000", 1000000, percentile(&v6, &q90, None, QuantileMethod::Linear).unwrap());
-    run!("statistics", "cov 100x10000", 1000000, cov(&R100, None, true, false, None, None, None).unwrap());
-    run!("statistics", "corrcoef 100x10000", 1000000, corrcoef(&R100, None, true).unwrap());
-    run!("statistics", "histogram 1000000 100 bins", 1000000, histogram(&v6, &Bins::Count(100), None).unwrap());
-    run!("statistics", "bincount 1000000", 1000000, bincount(&i6, 0).unwrap());
-    run!("random", "default_rng random 1000000", 1000000, rng.random(&[1_000_000]));
-    run!("random", "default_rng standard_normal 1000000", 1000000, rng.standard_normal(&[1_000_000]));
-    run!("random", "default_rng integers 1000000", 1000000, rng.integers::<i64>(0, 1000, &[1_000_000], false).unwrap());
-    run!("random", "RandomState rand 1000000", 1000000, rs.random_sample(&[1_000_000]));
-    run!("random", "RandomState randn 1000000", 1000000, rs.standard_normal(&[1_000_000]));
-    run!("random", "default_rng permutation 100000", 100000, rng.permutation(100_000));
-    run!("polynomial", "polyval deg 5, 1000000", 1000000, polyval(&c5, &v6));
-    run!("polynomial", "polyfit deg 5, 10000", 10000, polyfit(&x4, &y4, 5, None, None, None).unwrap());
-    run!("nanfuncs", "nansum 1000000", 1000000, nansum(&nan6, None).unwrap());
-    run!("nanfuncs", "nanmean 1000000", 1000000, nanmean(&nan6, None).unwrap());
-    run!("nanfuncs", "nanmax 1000000", 1000000, nanmax(&nan6, None).unwrap());
+    run!(
+        "manipulation",
+        "repeat 100000 x 5",
+        500000,
+        repeat(&v5, 5, None).unwrap()
+    );
+    run!(
+        "manipulation",
+        "flip 1000000",
+        1000000,
+        flip(&v6, None).unwrap().copy()
+    );
+    run!(
+        "manipulation",
+        "roll 1000000",
+        1000000,
+        roll(&v6, 1234, None).unwrap()
+    );
+    run!(
+        "manipulation",
+        "take 100000 of 1000000",
+        100000,
+        v6.take(&idx5, None).unwrap()
+    );
+    run!(
+        "manipulation",
+        "boolean mask 1000000",
+        1000000,
+        v6.compress(&mk6, None).unwrap()
+    );
+    run!(
+        "manipulation",
+        "where 1000000",
+        1000000,
+        r#where(&greater(&v6, &zero).unwrap(), &v6, &zero).unwrap()
+    );
+    run!(
+        "manipulation",
+        "reshape copy 1000x1000 -> 500x2000",
+        1000000,
+        M1k.t().reshape(&[500, 2000]).unwrap()
+    );
+    run!(
+        "statistics",
+        "median 1000000",
+        1000000,
+        median(&v6, None).unwrap()
+    );
+    run!(
+        "statistics",
+        "percentile 1000000",
+        1000000,
+        percentile(&v6, &q90, None, QuantileMethod::Linear).unwrap()
+    );
+    run!(
+        "statistics",
+        "cov 100x10000",
+        1000000,
+        cov(&R100, None, true, false, None, None, None).unwrap()
+    );
+    run!(
+        "statistics",
+        "corrcoef 100x10000",
+        1000000,
+        corrcoef(&R100, None, true).unwrap()
+    );
+    run!(
+        "statistics",
+        "histogram 1000000 100 bins",
+        1000000,
+        histogram(&v6, &Bins::Count(100), None).unwrap()
+    );
+    run!(
+        "statistics",
+        "bincount 1000000",
+        1000000,
+        bincount(&i6, 0).unwrap()
+    );
+    run!(
+        "random",
+        "default_rng random 1000000",
+        1000000,
+        rng.random(&[1_000_000])
+    );
+    run!(
+        "random",
+        "default_rng standard_normal 1000000",
+        1000000,
+        rng.standard_normal(&[1_000_000])
+    );
+    run!(
+        "random",
+        "default_rng integers 1000000",
+        1000000,
+        rng.integers::<i64>(0, 1000, &[1_000_000], false).unwrap()
+    );
+    run!(
+        "random",
+        "RandomState rand 1000000",
+        1000000,
+        rs.random_sample(&[1_000_000])
+    );
+    run!(
+        "random",
+        "RandomState randn 1000000",
+        1000000,
+        rs.standard_normal(&[1_000_000])
+    );
+    run!(
+        "random",
+        "default_rng permutation 100000",
+        100000,
+        rng.permutation(100_000)
+    );
+    run!(
+        "polynomial",
+        "polyval deg 5, 1000000",
+        1000000,
+        polyval(&c5, &v6)
+    );
+    run!(
+        "polynomial",
+        "polyfit deg 5, 10000",
+        10000,
+        polyfit(&x4, &y4, 5, None, None, None).unwrap()
+    );
+    run!(
+        "nanfuncs",
+        "nansum 1000000",
+        1000000,
+        nansum(&nan6, None).unwrap()
+    );
+    run!(
+        "nanfuncs",
+        "nanmean 1000000",
+        1000000,
+        nanmean(&nan6, None).unwrap()
+    );
+    run!(
+        "nanfuncs",
+        "nanmax 1000000",
+        1000000,
+        nanmax(&nan6, None).unwrap()
+    );
     run!("ma", "sum 1000000 masked", 1000000, ma6.sum(None).unwrap());
-    run!("ma", "mean 1000000 masked", 1000000, ma6.mean(None).unwrap());
+    run!(
+        "ma",
+        "mean 1000000 masked",
+        1000000,
+        ma6.mean(None).unwrap()
+    );
     run!("ma", "add 1000000 masked", 1000000, (&ma6 + &ma6).unwrap());
-    run!("ma", "sqrt 1000000 masked", 1000000, ma::sqrt(&ma6).unwrap());
-    run!("ma", "divide 1000000 masked", 1000000, (&ma6 / &ma6).unwrap());
-    run!("ma", "filled 1000000 masked", 1000000, ma6.filled(Some(0.0)));
-    run!("strings", "strings.upper 100000", 100000, strings::upper(&words5));
-    run!("strings", "strings.find 100000", 100000, strings::find(&words5, "ab", 0, None).unwrap());
-    run!("strings", "strings.add 100000", 100000, strings::add(&words5, &words5).unwrap());
+    run!(
+        "ma",
+        "sqrt 1000000 masked",
+        1000000,
+        ma::sqrt(&ma6).unwrap()
+    );
+    run!(
+        "ma",
+        "divide 1000000 masked",
+        1000000,
+        (&ma6 / &ma6).unwrap()
+    );
+    run!(
+        "ma",
+        "filled 1000000 masked",
+        1000000,
+        ma6.filled(Some(0.0))
+    );
+    run!(
+        "strings",
+        "strings.upper 100000",
+        100000,
+        strings::upper(&words5)
+    );
+    run!(
+        "strings",
+        "strings.find 100000",
+        100000,
+        strings::find(&words5, "ab", 0, None).unwrap()
+    );
+    run!(
+        "strings",
+        "strings.add 100000",
+        100000,
+        strings::add(&words5, &words5).unwrap()
+    );
 }

@@ -52,6 +52,11 @@ fn lane_mean<F: Float>(lane: &[F], pairwise: bool) -> F {
 /// # Errors
 /// `AxisError` if the axis is out of range.
 pub fn mean<T: Promote>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T::Float>> {
+    if axis.is_none() {
+        let floats = a.promote_all();
+        let lane = floats.c_data();
+        return NdArray::from_vec(vec![lane_mean(&lane, true)], &[]);
+    }
     let (shape, rows, pairwise) = a.promote_all().sum_lanes(axis)?;
     NdArray::from_vec(
         rows.iter().map(|r| lane_mean(r, pairwise)).collect(),
@@ -68,6 +73,15 @@ pub fn var<T: Promote>(
     axis: Option<isize>,
     ddof: usize,
 ) -> Result<NdArray<T::Float>> {
+    if axis.is_none() {
+        // one lane, added pairwise: the deviations squared are added without making an array of them
+        let floats = a.promote_all();
+        let lane = floats.c_data();
+        let m = lane_mean(&lane, true);
+        let total =
+            crate::ndarray::pairwise_by_public(lane.len(), &|i| (lane[i] - m) * (lane[i] - m));
+        return NdArray::from_vec(vec![total / count_as(lane.len().saturating_sub(ddof))], &[]);
+    }
     let (shape, rows, pairwise) = a.promote_all().sum_lanes(axis)?;
     let data = rows
         .iter()
@@ -675,6 +689,20 @@ pub fn histogram2d(
     Ok((h, ex, ey))
 }
 
+/// The dot product of two rows with eight running sums, so that the loop vectorises.
+fn dot8(a: &[f64], b: &[f64]) -> f64 {
+    let (ab, at) = a.as_chunks::<8>();
+    let (bb, bt) = b.as_chunks::<8>();
+    let mut acc = [0.0_f64; 8];
+    for (x, y) in ab.iter().zip(bb) {
+        for ((s, p), q) in acc.iter_mut().zip(x).zip(y) {
+            *s += p * q;
+        }
+    }
+    let head = ((acc[0] + acc[1]) + (acc[2] + acc[3])) + ((acc[4] + acc[5]) + (acc[6] + acc[7]));
+    at.iter().zip(bt).fold(head, |s, (p, q)| s + p * q)
+}
+
 /// `numpy.cov(m, y, rowvar, bias, ddof, fweights, aweights)`: the covariance matrix of variables in the rows of `m`
 /// (the columns if `rowvar` is false), plus those of `y`.
 ///
@@ -761,18 +789,30 @@ pub fn cov(
         .collect();
     let v = centred.len();
     let scale = 1.0 / fact;
-    let data: Vec<f64> = (0..v)
-        .flat_map(|i| {
-            let centred = &centred;
-            let w = &w;
-            (0..v).map(move |j| {
-                let total: f64 = (0..obs)
-                    .map(|k| centred[i][k] * (centred[j][k] * w.as_ref().map_or(1.0, |w| w[k])))
-                    .sum();
-                total * scale
+    let data: Vec<f64> = if let Some(w) = &w {
+        (0..v)
+            .flat_map(|i| {
+                let centred = &centred;
+                (0..v).map(move |j| {
+                    let total: f64 = (0..obs)
+                        .map(|k| centred[i][k] * (centred[j][k] * w[k]))
+                        .sum();
+                    total * scale
+                })
             })
-        })
-        .collect();
+            .collect()
+    } else {
+        // the matrix is symmetric: each product of two rows once, with eight running sums
+        let mut data = vec![0.0; v * v];
+        for i in 0..v {
+            for j in i..v {
+                let total = dot8(&centred[i], &centred[j]) * scale;
+                data[i * v + j] = total;
+                data[j * v + i] = total;
+            }
+        }
+        data
+    };
     let c = NdArray::from_vec(data, &[v, v])?;
     if v == 1 { c.reshape(&[]) } else { Ok(c) }
 }

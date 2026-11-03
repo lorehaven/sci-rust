@@ -314,3 +314,90 @@ fn sin_cos_of_arrays_agree_with_the_library() {
     let f = NdArray::from_values(vec![0.5_f32, 1.0, 2.0]);
     assert!((sin(&f).to_vec()[2] - 2.0_f32.sin()).abs() < 1e-6);
 }
+
+#[test]
+fn searchsorted_matches_a_plain_binary_search_for_any_order_of_keys() {
+    let sorted: Vec<f64> = (0..500).map(|i| f64::from(i / 3)).collect();
+    let a = vec1(sorted.clone());
+    let keys: Vec<f64> = (0..400)
+        .map(|i| f64::from((i * 37) % 180) - 5.0 + if i % 5 == 0 { 0.5 } else { 0.0 })
+        .collect();
+    for right in [false, true] {
+        for ks in [keys.clone(), {
+            let mut s = keys.clone();
+            s.sort_by(|x, y| x.partial_cmp(y).unwrap());
+            s
+        }] {
+            let got = a.searchsorted(&vec1(ks.clone()), right).unwrap().to_vec();
+            let want: Vec<usize> = ks
+                .iter()
+                .map(|k| sorted.partition_point(|x| if right { x <= k } else { x < k }))
+                .collect();
+            assert_eq!(got, want, "right={right}");
+        }
+    }
+}
+
+#[test]
+fn astype_between_floats_and_integers() {
+    let v = data(1000);
+    let a = vec1(v.clone());
+    assert_eq!(
+        a.astype::<f32>().unwrap().to_vec(),
+        v.iter().map(|&x| x as f32).collect::<Vec<_>>()
+    );
+    let back = a.astype::<f32>().unwrap().astype::<f64>().unwrap().to_vec();
+    assert_eq!(
+        back,
+        v.iter().map(|&x| f64::from(x as f32)).collect::<Vec<_>>()
+    );
+    let ints = NdArray::from_values((0..100_i64).collect());
+    assert_eq!(
+        ints.astype::<f64>().unwrap().to_vec(),
+        (0..100).map(f64::from).collect::<Vec<_>>()
+    );
+    assert_eq!(
+        a.astype::<i64>().unwrap().to_vec(),
+        v.iter().map(|&x| x as i64).collect::<Vec<_>>()
+    );
+    assert!(vec1(vec![f64::NAN]).astype::<i64>().is_err());
+}
+
+#[test]
+fn cov_is_symmetric_and_matches_a_plain_computation() {
+    let (r, c) = (7, 300);
+    let m = NdArray::from_vec(data(r * c), &[r, c]).unwrap();
+    let got = cov(&m, None, true, false, None, None, None).unwrap();
+    let rows: Vec<Vec<f64>> = (0..r)
+        .map(|i| {
+            let row: Vec<f64> = (0..c)
+                .map(|j| m.get(&[i as isize, j as isize]).unwrap())
+                .collect();
+            let mean = row.iter().sum::<f64>() / c as f64;
+            row.iter().map(|x| x - mean).collect()
+        })
+        .collect();
+    for i in 0..r {
+        for j in 0..r {
+            let want: f64 = (0..c).map(|k| rows[i][k] * rows[j][k]).sum::<f64>() / (c - 1) as f64;
+            let g = got.get(&[i as isize, j as isize]).unwrap();
+            assert!((g - want).abs() < 1e-9 * want.abs().max(1.0));
+            assert_eq!(g, got.get(&[j as isize, i as isize]).unwrap());
+        }
+    }
+}
+
+#[test]
+fn var_and_std_of_everything() {
+    for n in [1, 2, 7, 129, 1000, 10_001] {
+        let v = data(n);
+        let a = vec1(v.clone());
+        let mean = v.iter().sum::<f64>() / n as f64;
+        let want = v.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / n as f64;
+        let got = a.var(None).unwrap().to_vec()[0];
+        assert!((got - want).abs() <= 1e-12 * want.max(1.0), "var {n}");
+        assert!(
+            (a.std(None).unwrap().to_vec()[0] - want.sqrt()).abs() <= 1e-12 * want.sqrt().max(1.0)
+        );
+    }
+}

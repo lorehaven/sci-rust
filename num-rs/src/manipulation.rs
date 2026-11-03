@@ -421,7 +421,7 @@ fn shape_of_repeat(shape: &[usize], repeats: usize) -> Vec<usize> {
 /// `AxisError` if the axis is out of range.
 pub fn repeat<T: Clone>(a: &NdArray<T>, repeats: usize, axis: Option<isize>) -> Result<NdArray<T>> {
     let (source, ax) = match axis {
-        None => (a.flatten(), 0),
+        None => (a.ravel(), 0),
         Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
     };
     if source.ndim() == 1 {
@@ -486,12 +486,16 @@ pub fn roll<T: Clone>(a: &NdArray<T>, shift: isize, axis: Option<isize>) -> Resu
         .unwrap_or(1)
         .max(1);
     if source.ndim() == 1 {
-        let mut values = source.to_vec();
+        let values = source.c_data();
+        let mut rolled = Vec::with_capacity(values.len());
         if !values.is_empty() {
+            // the last `by` elements come first
             let by = usize::try_from(shift.rem_euclid(n)).unwrap_or(0);
-            values.rotate_right(by);
+            let cut = values.len() - by;
+            rolled.extend_from_slice(&values[cut..]);
+            rolled.extend_from_slice(&values[..cut]);
         }
-        let rolled = NdArray::from_vec(values, source.shape())?;
+        let rolled = NdArray::from_vec(rolled, source.shape())?;
         return if axis.is_none() {
             rolled.reshape(
                 &a.shape()
@@ -547,7 +551,7 @@ pub fn take<T: Clone>(
     axis: Option<isize>,
 ) -> Result<NdArray<T>> {
     let (source, ax) = match axis {
-        None => (a.flatten(), 0),
+        None => (a.ravel(), 0),
         Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
     };
     let n = isize::try_from(source.shape()[ax]).unwrap_or(0);
@@ -577,7 +581,7 @@ pub fn delete<T: Clone>(
     axis: Option<isize>,
 ) -> Result<NdArray<T>> {
     let (source, ax) = match axis {
-        None => (a.flatten(), 0),
+        None => (a.ravel(), 0),
         Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
     };
     let n = isize::try_from(source.shape()[ax]).unwrap_or(0);
@@ -606,7 +610,7 @@ pub fn insert<T: Clone>(
     axis: Option<isize>,
 ) -> Result<NdArray<T>> {
     let (source, ax) = match axis {
-        None => (a.flatten(), 0),
+        None => (a.ravel(), 0),
         Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
     };
     let nd = source.ndim();

@@ -47,6 +47,14 @@ pub(crate) fn pairwise_sum_public<T: Clone + num_core::Zero + std::ops::Add<Outp
 }
 
 /// `axis` (negative from the end) as a position in `0..ndim`.
+/// [`reduce::pairwise_by`] for the other modules.
+pub(crate) fn pairwise_by_public<T: Clone + num_core::Zero + std::ops::Add<Output = T>>(
+    n: usize,
+    get: &impl Fn(usize) -> T,
+) -> T {
+    reduce::pairwise_by(n, get)
+}
+
 pub(crate) fn normalize_axis_public(axis: isize, ndim: usize) -> Result<usize> {
     shape::normalize_axis(axis, ndim)
 }
@@ -521,14 +529,49 @@ impl<T: Clone> NdArray<T> {
         }
     }
 
+    /// The elements converted by a plain `as` for the pairs of types where the conversion cannot fail.
+    fn cast_fast<U: 'static>(&self) -> Option<Vec<U>>
+    where
+        T: 'static,
+    {
+        use std::any::Any;
+        macro_rules! pair {
+            ($from:ty, $to:ty) => {
+                if std::any::TypeId::of::<T>() == std::any::TypeId::of::<$from>()
+                    && std::any::TypeId::of::<U>() == std::any::TypeId::of::<$to>()
+                {
+                    let src: Box<dyn Any> = Box::new(self.to_vec());
+                    let src = src.downcast::<Vec<$from>>().ok()?;
+                    let out: Vec<$to> = src.iter().map(|&x| x as $to).collect();
+                    let out: Box<dyn Any> = Box::new(out);
+                    return out.downcast::<Vec<U>>().ok().map(|b| *b);
+                }
+            };
+        }
+        pair!(f64, f32);
+        pair!(f32, f64);
+        pair!(i64, f64);
+        pair!(i32, f64);
+        pair!(i64, f32);
+        pair!(i32, f32);
+        pair!(u8, f64);
+        pair!(f64, f64);
+        pair!(f32, f32);
+        None
+    }
+
     /// `ndarray.astype(...)`: the elements converted to another type.
     ///
     /// # Errors
     /// `ValueError` if an element does not fit the new type (NumPy would wrap or give `nan`).
-    pub fn astype<U: num_core::NumCast>(&self) -> Result<NdArray<U>>
+    pub fn astype<U: num_core::NumCast + 'static>(&self) -> Result<NdArray<U>>
     where
-        T: num_core::NumCast,
+        T: num_core::NumCast + 'static,
     {
+        // the common conversions between floats and from integers to floats always succeed: plain `as` loops
+        if let Some(data) = self.cast_fast::<U>() {
+            return NdArray::from_vec(data, &self.shape);
+        }
         let data = self
             .to_vec()
             .into_iter()

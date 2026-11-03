@@ -415,7 +415,10 @@ impl StringArray {
         let v = self
             .iter()
             .map(|s| {
-                if s.is_ascii() && sub.is_ascii() {
+                if !sub.is_empty() && start == 0 && end.is_none() {
+                    // the whole string: the standard library counts non-overlapping matches, in bytes or characters alike
+                    s.matches(sub).count()
+                } else if s.is_ascii() && sub.is_ascii() {
                     count_in(s.as_bytes(), sub.as_bytes(), start, end)
                 } else {
                     count_in(&s.chars().collect::<Vec<_>>(), &needle, start, end)

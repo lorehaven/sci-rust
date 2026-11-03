@@ -324,7 +324,9 @@ pub fn asanyarray<T>(a: &NdArray<T>) -> NdArray<T> {
 ///
 /// # Errors
 /// `ValueError` if an element does not fit the new type.
-pub fn astype<T: Clone + NumCast, U: NumCast>(x: &NdArray<T>) -> Result<NdArray<U>> {
+pub fn astype<T: Clone + NumCast + 'static, U: NumCast + 'static>(
+    x: &NdArray<T>,
+) -> Result<NdArray<U>> {
     x.astype::<U>()
 }
 

@@ -627,6 +627,16 @@ impl<T: Clone> NdArray<T> {
         T: num_core::ToPrimitive,
     {
         let floats = self.map(|x| x.to_f64().unwrap_or(f64::NAN));
+        if axis.is_none()
+            && let Some(done) = floats.with_contiguous(|v| {
+                // the same sums as below (pairwise, over the deviations squared), with no array of squares made
+                let n = v.len() as f64;
+                let mean = pairwise_sum(v) / n;
+                pairwise_by(v.len(), &|i| (v[i] - mean) * (v[i] - mean)) / n
+            })
+        {
+            return NdArray::from_vec(vec![done], &[]);
+        }
         let (count, ax) = match axis {
             None => (self.size(), None),
             Some(a) => {

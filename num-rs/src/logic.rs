@@ -44,6 +44,8 @@ pub trait FloatClass: Copy {
     fn is_pos_inf_(self) -> bool;
     /// Negative infinity.
     fn is_neg_inf_(self) -> bool;
+    /// Zero.
+    fn is_zero_(self) -> bool;
 }
 
 macro_rules! class_int {
@@ -52,6 +54,8 @@ macro_rules! class_int {
         fn is_inf_(self) -> bool { false }
         fn is_pos_inf_(self) -> bool { false }
         fn is_neg_inf_(self) -> bool { false }
+        #[allow(clippy::float_cmp)]
+        fn is_zero_(self) -> bool { self == <$t>::default() }
     })*};
 }
 macro_rules! class_float {
@@ -60,6 +64,8 @@ macro_rules! class_float {
         fn is_inf_(self) -> bool { self.is_infinite() }
         fn is_pos_inf_(self) -> bool { self == <$t>::INFINITY }
         fn is_neg_inf_(self) -> bool { self == <$t>::NEG_INFINITY }
+        #[allow(clippy::float_cmp)]
+        fn is_zero_(self) -> bool { self == 0.0 }
     })*};
 }
 class_int!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize, bool);
@@ -77,6 +83,9 @@ impl<T: Float> FloatClass for Complex<T> {
     }
     fn is_neg_inf_(self) -> bool {
         false
+    }
+    fn is_zero_(self) -> bool {
+        self.re == T::zero() && self.im == T::zero()
     }
 }
 

@@ -27,20 +27,29 @@ mod bitwise;
 mod creation;
 pub mod dtype;
 mod einsum;
+pub mod emath;
 pub mod error;
+mod errstate;
+pub mod fft;
+mod functional;
 mod indexing;
 mod io;
 pub mod linalg;
 mod logic;
 mod manipulation;
 mod math;
+pub mod matlib;
 pub mod ndarray;
+mod npyio;
+mod poly;
+pub mod printing;
 mod products;
 pub mod promotion;
 mod sets;
 mod sorting;
 mod statistics;
 pub mod ufunc;
+mod windows;
 
 // NumPy's functions live at the top level: `numpy.zeros` is `num_rs::zeros`.
 #[doc(inline)]
@@ -48,7 +57,16 @@ pub use bitwise::*;
 #[doc(inline)]
 pub use creation::*;
 #[doc(inline)]
+pub use dtype::{
+    can_cast, common_type, finfo, iinfo, isdtype, issubdtype, min_scalar_type, mintypecode,
+    promote_types, result_type, typename,
+};
+#[doc(inline)]
 pub use einsum::*;
+#[doc(inline)]
+pub use errstate::*;
+#[doc(inline)]
+pub use functional::*;
 #[doc(inline)]
 pub use indexing::*;
 #[doc(inline)]
@@ -62,6 +80,12 @@ pub use math::*;
 #[doc(inline)]
 pub use ndarray::broadcast_shapes;
 #[doc(inline)]
+pub use npyio::*;
+#[doc(inline)]
+pub use poly::*;
+#[doc(inline)]
+pub use printing::*;
+#[doc(inline)]
 pub use products::*;
 #[doc(inline)]
 pub use sets::*;
@@ -69,14 +93,22 @@ pub use sets::*;
 pub use sorting::*;
 #[doc(inline)]
 pub use statistics::*;
+#[doc(inline)]
+pub use windows::*;
 
 /// The names most programs want.
 pub mod prelude {
     pub use crate::bitwise::*;
     pub use crate::creation::*;
-    pub use crate::dtype::{Bytes, DType, Promote};
+    pub use crate::dtype::{
+        Bytes, DType, Promote, can_cast, common_type, finfo, iinfo, isdtype, issubdtype,
+        min_scalar_type, min_scalar_type_bool, min_scalar_type_complex, min_scalar_type_float,
+        min_scalar_type_int, mintypecode, promote_types, result_type, typename,
+    };
     pub use crate::einsum::*;
     pub use crate::error::{ErrorKind, NumError, Result};
+    pub use crate::errstate::*;
+    pub use crate::functional::*;
     pub use crate::indexing::*;
     pub use crate::io::*;
     pub use crate::logic::*;
@@ -84,10 +116,14 @@ pub mod prelude {
     pub use crate::math::*;
     pub use crate::ndarray::broadcast_shapes;
     pub use crate::ndarray::{Flags, Idx, NdArray, Nested};
+    pub use crate::npyio::*;
+    pub use crate::poly::*;
+    pub use crate::printing::*;
     pub use crate::products::*;
     pub use crate::promotion::{Cast, Number, ResultType};
     pub use crate::sets::*;
     pub use crate::sorting::*;
     pub use crate::statistics::*;
     pub use crate::ufunc::Ufunc;
+    pub use crate::windows::*;
 }

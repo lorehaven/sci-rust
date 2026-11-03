@@ -511,3 +511,30 @@ pub fn put_along_axis<T: Clone>(
     }
     Ok(())
 }
+
+/// `numpy.shares_memory(a, b)`: whether the two arrays have an element of the buffer in common (exact).
+#[must_use]
+pub fn shares_memory<T, U>(a: &NdArray<T>, b: &NdArray<U>) -> bool {
+    if !a.same_buffer(b) {
+        return false;
+    }
+    let mut mine = a.offsets();
+    mine.sort_unstable();
+    b.offsets().iter().any(|o| mine.binary_search(o).is_ok())
+}
+
+/// `numpy.may_share_memory(a, b)`: whether the stretches of the buffer the two arrays span overlap (a quick bounds test).
+#[must_use]
+pub fn may_share_memory<T, U>(a: &NdArray<T>, b: &NdArray<U>) -> bool {
+    if !a.same_buffer(b) {
+        return false;
+    }
+    let (x, y) = (a.offsets(), b.offsets());
+    match (
+        x.iter().min().zip(x.iter().max()),
+        y.iter().min().zip(y.iter().max()),
+    ) {
+        (Some((alo, ahi)), Some((blo, bhi))) => alo <= bhi && blo <= ahi,
+        _ => false,
+    }
+}

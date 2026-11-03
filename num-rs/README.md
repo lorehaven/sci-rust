@@ -22,7 +22,8 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 
 | area | routines |
 |---|---|
-| input and output | `frombuffer`, `fromstring`, `fromfile`, `loadtxt` (path or text), `tobytes`, `tofile`, `byteswap`, `getfield`, `base`, `data`, `setflags` (read-only arrays) |
+| input and output | `frombuffer`, `fromstring`, `fromfile`, `loadtxt` (path or text), `tobytes`, `tofile`, `byteswap`, `getfield`, `base`, `data`, `setflags` (read-only arrays); `save`, `load`, `Npz` / `NpzFile` (`savez`, stored `.npz`), `save_bytes`, `load_bytes` |
+| printing | `array2string`, `array_str`, `array_repr`, `a.repr()`, `a.to_str()`, `set_printoptions` / `get_printoptions` / `printoptions` (precision, threshold, edgeitems, linewidth, suppress, nanstr, infstr, sign, floatmode), `format_float_positional`, `format_float_scientific`, `base_repr` |
 | attributes | `shape`, `ndim`, `size`, `strides` (bytes), `itemsize`, `nbytes`, `dtype`, `T`, `len`, `flags`, `real`, `imag`, `tolist` |
 | creation | `array`, `zeros`, `ones`, `full`, `empty`, `*_like`, `eye`, `identity`, `arange`, `linspace`, `logspace`, `geomspace`, `diag`, `diagflat`, `tri`, `tril`, `triu`, `vander`, `meshgrid`, `fromfunction`, `fromiter`, `asfortranarray`, `asarray_chkfinite`, `require` |
 | shape | `reshape`, `ravel`, `flatten`, `transpose`, `swapaxes`, `moveaxis`, `squeeze`, `expand_dims`, `broadcast_to`, `broadcast_arrays`, `broadcast_shapes`, `atleast_1d/2d/3d` |
@@ -40,6 +41,14 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 | ufuncs | `Ufunc<T>` with `reduce`, `accumulate`, `outer`, `at`, `reduceat`, `identity`, `nin`/`nout`/`nargs`: `Ufunc::<f64>::add()`, `multiply`, `subtract`, `maximum`, `minimum`, `logical_and/or/xor` |
 | products | `dot`, `matmul`, `inner`, `outer`, `vdot`, `vecdot`, `matvec`, `vecmat`, `kron`, `tensordot`, `trace`, `einsum` (implicit and explicit output, `...`), `einsum_path` |
 | `linalg` | `solve`, `inv`, `det`, `slogdet`, `cholesky`, `qr` (all modes), `eig`, `eigvals`, `eigh`, `eigvalsh`, `svd`, `svdvals`, `lstsq`, `pinv`, `matrix_rank`, `cond`, `norm`, `vector_norm`, `matrix_norm`, `matrix_power`, `multi_dot`, `tensorinv`, `tensorsolve`, plus `trace`, `diagonal`, `cross`, `matmul`, `outer`, `tensordot`, `vecdot`, `matrix_transpose` |
+| `fft` | `fft ifft rfft irfft hfft ihfft`, `fft2 ifft2 fftn ifftn rfft2 irfft2 rfftn irfftn`, `fftfreq rfftfreq fftshift ifftshift`, with `n`/`s`, `axis`/`axes` and `norm` |
+| windows | `bartlett blackman hamming hanning kaiser` |
+| `emath` | `sqrt log log2 log10 logn power arccos arcsin arctanh` (results turn complex where the real function would give NaN) |
+| polynomials | `poly1d`, `polyval polyadd polysub polymul polydiv polyder polyint polyfit polyroots roots poly` |
+| functional | `apply_along_axis`, `apply_over_axes`, `piecewise`, `vectorize`, `frompyfunc` |
+| `matlib` | `empty zeros ones eye identity repmat` returning matrices |
+| dtypes | `DType` (`name kind itemsize char num byteorder str alignment ...`), `promote_types`, `can_cast`, `result_type` (with NEP 50 weak scalars), `min_scalar_type`, `issubdtype`, `isdtype`, `common_type`, `mintypecode`, `typename`, `finfo`, `iinfo` |
+| error handling | `seterr geterr errstate seterrcall geterrcall setbufsize getbufsize` (per thread; `divide` consults them), `shares_memory`, `may_share_memory` |
 | elementwise | `+ - * / %` and unary `-` with broadcasting (arrays and scalars), `equal`, `not_equal`, `less`, `less_equal`, `greater`, `greater_equal`, `map`, `zip_with`, `astype` |
 
 ## How it differs from NumPy
@@ -88,7 +97,7 @@ for large sizes. Sorting is the one place NumPy is clearly ahead (it sorts float
 
 ## Tests
 
-`tests/golden/generate.py` runs 1,452 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
+`tests/golden/generate.py` runs about 1,900 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
 `tests/test_suite/numpy_parity.rs` runs the same cases, by name, through `num-rs` and fails on any difference in a result,
 in its type, or in the name of the exception. To add a case, add it to both and run `python3 tests/golden/generate.py` from
 this directory. The pipeline's `numpy-parity` stage (nightly or by name) regenerates the file with the image's NumPy and

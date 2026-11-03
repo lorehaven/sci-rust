@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 
 use num_core::Complex;
-use num_rs::dtype::HasDType;
+use num_rs::dtype::{ALL_DTYPES, Casting, DType, DTypeClass, Dt, HasDType, IsDtypeKind, ResultArg};
+use num_rs::emath;
+use num_rs::fft::{self as nfft, Norm};
 use num_rs::linalg::{self, Eig, Lstsq, NormOrd, Qr, QrMode, Svd};
 use num_rs::prelude::*;
 use python_array::prelude::PyRepr;
@@ -319,6 +321,10 @@ fn mat(rows: &[&[f64]]) -> NdArray<f64> {
     array2(rows.iter().map(|r| r.to_vec()).collect()).unwrap()
 }
 
+fn mat_poly(rows: &[&[f64]]) -> NdArray<f64> {
+    mat(rows)
+}
+
 fn mat_a() -> NdArray<f64> {
     mat(&[&[4.0, 1.0], &[2.0, 3.0]])
 }
@@ -452,6 +458,231 @@ fn series(n: usize) -> NdArray<f64> {
         let i = ix[0];
         ((i % 13) as f64 * 0.37 - 2.1) * M[i % 5]
     })
+}
+
+fn l8(v: f64) -> f64 {
+    if v.abs() < 1e-9 {
+        0.0
+    } else {
+        format!("{v:.7e}").parse().unwrap_or(f64::NAN)
+    }
+}
+
+fn xr(n: usize) -> NdArray<f64> {
+    NdArray::from_fn(&[n], |ix| {
+        ((ix[0] * 7) % 13) as f64 - 6.0 + 0.5 * ix[0] as f64
+    })
+}
+
+fn xc(n: usize) -> NdArray<Complex<f64>> {
+    NdArray::from_fn(&[n], |ix| Complex {
+        re: ((ix[0] * 7) % 13) as f64 - 6.0 + 0.5 * ix[0] as f64,
+        im: ((ix[0] * 5) % 11) as f64 - 5.0,
+    })
+}
+
+fn xcs(n: usize, shape: &[usize]) -> NdArray<Complex<f64>> {
+    xc(n)
+        .reshape(&shape.iter().map(|&d| d as isize).collect::<Vec<_>>())
+        .unwrap()
+}
+
+fn fz_array(a: &NdArray<Complex<f64>>) -> String {
+    tupl(&[rep(&a.map(|z| l8(z.re))), rep(&a.map(|z| l8(z.im)))])
+}
+
+fn fz(r: Result<NdArray<Complex<f64>>>) -> String {
+    r.map_or_else(|e| fail(&e), |a| fz_array(&a))
+}
+
+fn fr(r: Result<NdArray<f64>>) -> String {
+    r.map_or_else(|e| fail(&e), |a| rep(&a.map(|&v| l8(v))))
+}
+
+fn fft_per_length() -> Vec<Case> {
+    let mut cases: Vec<Case> = Vec::new();
+    for n in [
+        1_usize, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16, 17, 30, 32, 49, 64, 67, 97, 100, 101, 128,
+        243,
+    ] {
+        let leak = |text: String| -> &'static str { Box::leak(text.into_boxed_str()) };
+        cases.push((
+            leak(format!("fft_complex_{n}")),
+            Box::new(move || fz(nfft::fft(&xc(n), None, -1, Norm::Backward))),
+        ));
+        cases.push((
+            leak(format!("fft_real_{n}")),
+            Box::new(move || fz(nfft::fft(&xr(n), None, -1, Norm::Backward))),
+        ));
+        cases.push((
+            leak(format!("fft_inverse_{n}")),
+            Box::new(move || fz(nfft::ifft(&xc(n), None, -1, Norm::Backward))),
+        ));
+        cases.push((
+            leak(format!("fft_rfft_{n}")),
+            Box::new(move || fz(nfft::rfft(&xr(n), None, -1, Norm::Backward))),
+        ));
+        cases.push((
+            leak(format!("fft_irfft_{n}")),
+            Box::new(move || fr(nfft::irfft(&xc(n), None, -1, Norm::Backward))),
+        ));
+    }
+    for n in [1000_usize, 1024, 4099] {
+        let name: &'static str = Box::leak(format!("fft_large_{n}").into_boxed_str());
+        cases.push((
+            name,
+            Box::new(move || {
+                let x = nfft::fft(&xc(n), None, -1, Norm::Backward).unwrap();
+                let head = x.slice(&[Idx::range(0, 6)]).unwrap();
+                let tail = x.slice(&[Idx::slice(Some(-6), None, None)]).unwrap();
+                tupl(&[fz_array(&head), fz_array(&tail)])
+            }),
+        ));
+    }
+    cases
+}
+
+fn sg12(v: f64) -> f64 {
+    format!("{v:.11e}").parse().unwrap_or(f64::NAN)
+}
+
+/// A real or complex result to 12 digits (signed zeros kept), as `ce` and the `approx_` cases do.
+fn roc12(r: RealOrComplex) -> String {
+    match r {
+        RealOrComplex::Real(a) => rep(&a.map(|&v| sg12(v))),
+        RealOrComplex::Complex(a) => {
+            tupl(&[rep(&a.map(|z| sg12(z.re))), rep(&a.map(|z| sg12(z.im)))])
+        }
+    }
+}
+
+/// The same to 10 digits with tiny values as zero, as the `la_` cases do.
+fn roc_la(r: RealOrComplex) -> String {
+    match r {
+        RealOrComplex::Real(a) => la(&a),
+        RealOrComplex::Complex(a) => lac(&a),
+    }
+}
+
+fn roc_la_result(r: Result<RealOrComplex>) -> String {
+    r.map_or_else(|e| fail(&e), roc_la)
+}
+
+fn list12(a: &NdArray<f64>) -> String {
+    rep(&a.map(|&v| sg12(v)))
+}
+
+fn lst(a: &NdArray<f64>) -> String {
+    rep(a)
+}
+
+fn pair12(p: &(NdArray<f64>, NdArray<f64>)) -> String {
+    tupl(&[list12(&p.0), list12(&p.1)])
+}
+
+fn poly_p(coeffs: &[f64]) -> Poly1d {
+    Poly1d::new(coeffs)
+}
+
+fn emath_x() -> NdArray<f64> {
+    f(&[-2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0])
+}
+
+fn dt_names(items: &[Dt]) -> String {
+    format!(
+        "[{}]",
+        items
+            .iter()
+            .map(|d| format!("'{}'", DType::of(*d).name()))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn dt_table(cell: impl Fn(Dt, Dt) -> String) -> String {
+    format!(
+        "[{}]",
+        ALL_DTYPES
+            .iter()
+            .map(|&a| format!(
+                "[{}]",
+                ALL_DTYPES
+                    .iter()
+                    .map(|&b| cell(a, b))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ))
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn str_list(items: Vec<String>) -> String {
+    format!(
+        "[{}]",
+        items
+            .iter()
+            .map(|s| s.py_repr())
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+fn dt_finfo(dtype: Dt) -> String {
+    let i = finfo(dtype).unwrap();
+    let fields: Vec<String> = vec![
+        i.bits.to_string(),
+        i.eps.py_repr(),
+        i.epsneg.py_repr(),
+        i.max.py_repr(),
+        i.min.py_repr(),
+        i.tiny.py_repr(),
+        i.smallest_subnormal.py_repr(),
+        i.precision.to_string(),
+        i.resolution.py_repr(),
+        i.nmant.to_string(),
+        i.nexp.to_string(),
+        i.iexp.to_string(),
+        i.maxexp.to_string(),
+        i.minexp.to_string(),
+        i.machep.to_string(),
+        i.negep.to_string(),
+    ];
+    format!("[{}]", fields.join(", "))
+}
+
+fn dt_attribute_row(name: &str) -> String {
+    let d = DType::from_name(name).unwrap();
+    let descr: Vec<String> = d
+        .descr()
+        .iter()
+        .map(|(a, b)| format!("({}, {})", a.py_repr(), b.py_repr()))
+        .collect();
+    format!(
+        "({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, (), {}, {}, {}, {}, {}, [{}])",
+        d.name().py_repr(),
+        d.kind().to_string().py_repr(),
+        d.itemsize(),
+        d.char().to_string().py_repr(),
+        d.num(),
+        d.str().py_repr(),
+        d.byteorder().to_string().py_repr(),
+        d.alignment(),
+        b(d.isnative()),
+        d.isbuiltin(),
+        b(d.hasobject()),
+        d.flags(),
+        b(d.names().is_none()),
+        b(d.fields().is_none()),
+        b(d.subdtype().is_none()),
+        b(d.metadata().is_none()),
+        d.base().name().py_repr(),
+        descr.join(", ")
+    )
+}
+
+fn scalar_type_name(d: Dt) -> String {
+    DType::of(d).name().to_string()
 }
 
 fn b(x: bool) -> String {
@@ -2139,6 +2370,269 @@ fn all_cases() -> Vec<Case> {
         "einsum_optimized_star" => arr(einsum_optimized("ab,ac,ad->bcd", &[&arange(0_i64, 6, 1).unwrap().reshape(&[3, 2]).unwrap(), &arange(0_i64, 9, 1).unwrap().reshape(&[3, 3]).unwrap(), &arange(0_i64, 12, 1).unwrap().reshape(&[3, 4]).unwrap()])),
         "einsum_optimized_trace_product" => arr(einsum_optimized("ii,jj->", &[&arange(0_i64, 9, 1).unwrap().reshape(&[3, 3]).unwrap(), &arange(0_i64, 4, 1).unwrap().reshape(&[2, 2]).unwrap()])),
 
+        // --- fft
+        "fft_roundtrip" => fz(nfft::ifft(&nfft::fft(&xc(37), None, -1, Norm::Backward).unwrap(), None, -1, Norm::Backward)),
+        "fft_norm_backward" => fz(nfft::fft(&xc(7), None, -1, Norm::Backward)),
+        "fft_norm_ortho" => fz(nfft::fft(&xc(7), None, -1, Norm::Ortho)),
+        "fft_norm_forward" => fz(nfft::fft(&xc(7), None, -1, Norm::Forward)),
+        "fft_inverse_norm_ortho" => fz(nfft::ifft(&xc(7), None, -1, Norm::Ortho)),
+        "fft_inverse_norm_forward" => fz(nfft::ifft(&xc(7), None, -1, Norm::Forward)),
+        "fft_norm_invalid" => Norm::parse(Some("nonsense")).map_or_else(|e| fail(&e), |_| "ok".to_string()),
+        "fft_n_crops" => fz(nfft::fft(&xc(10), Some(6), -1, Norm::Backward)),
+        "fft_n_pads" => fz(nfft::fft(&xc(6), Some(10), -1, Norm::Backward)),
+        "fft_n_zero" => fz(nfft::fft(&xc(6), Some(0), -1, Norm::Backward)),
+        "fft_axis0" => fz(nfft::fft(&xcs(12, &[3, 4]), None, 0, Norm::Backward)),
+        "fft_axis_negative" => fz(nfft::fft(&xcs(12, &[3, 4]), None, -2, Norm::Backward)),
+        "fft_axis_default_last" => fz(nfft::fft(&xcs(12, &[3, 4]), None, -1, Norm::Backward)),
+        "fft_axis_out_of_range" => fz(nfft::fft(&xcs(12, &[3, 4]), None, 2, Norm::Backward)),
+        "fft_ints" => fz(nfft::fft(&int(&[1, 2, 3, 4, 5]), None, -1, Norm::Backward)),
+        "fft_empty" => fz(nfft::fft(&f(&[]), None, -1, Norm::Backward)),
+        "fft_rfft_n" => fz(nfft::rfft(&xr(10), Some(7), -1, Norm::Backward)),
+        "fft_rfft_axis" => fz(nfft::rfft(&xr(12).reshape(&[3, 4]).unwrap(), None, 0, Norm::Backward)),
+        "fft_irfft_n_even" => fr(nfft::irfft(&xc(5), Some(8), -1, Norm::Backward)),
+        "fft_irfft_n_odd" => fr(nfft::irfft(&xc(5), Some(9), -1, Norm::Backward)),
+        "fft_irfft_n_short" => fr(nfft::irfft(&xc(8), Some(6), -1, Norm::Backward)),
+        "fft_irfft_roundtrip" => fr(nfft::irfft(&nfft::rfft(&xr(15), None, -1, Norm::Backward).unwrap(), Some(15), -1, Norm::Backward)),
+        "fft_irfft_ortho" => fr(nfft::irfft(&xc(5), None, -1, Norm::Ortho)),
+        "fft_irfft_forward" => fr(nfft::irfft(&xc(5), None, -1, Norm::Forward)),
+        "fft_hfft" => fr(nfft::hfft(&xc(5), None, -1, Norm::Backward)),
+        "fft_hfft_n" => fr(nfft::hfft(&xc(5), Some(7), -1, Norm::Backward)),
+        "fft_hfft_ortho" => fr(nfft::hfft(&xc(5), None, -1, Norm::Ortho)),
+        "fft_hfft_forward" => fr(nfft::hfft(&xc(5), None, -1, Norm::Forward)),
+        "fft_ihfft" => fz(nfft::ihfft(&xr(8), None, -1, Norm::Backward)),
+        "fft_ihfft_odd" => fz(nfft::ihfft(&xr(9), None, -1, Norm::Backward)),
+        "fft_ihfft_ortho" => fz(nfft::ihfft(&xr(8), None, -1, Norm::Ortho)),
+        "fft_fft2" => fz(nfft::fft2(&xcs(24, &[4, 6]), None, None, Norm::Backward)),
+        "fft_fft2_odd" => fz(nfft::fft2(&xcs(15, &[3, 5]), None, None, Norm::Backward)),
+        "fft_ifft2" => fz(nfft::ifft2(&xcs(24, &[4, 6]), None, None, Norm::Backward)),
+        "fft_fft2_s" => fz(nfft::fft2(&xcs(24, &[4, 6]), Some(&[3, 8]), None, Norm::Backward)),
+        "fft_fft2_axes" => fz(nfft::fft2(&xcs(24, &[2, 3, 4]), None, Some(&[0, 2]), Norm::Backward)),
+        "fft_fft2_default_axes_3d" => fz(nfft::fft2(&xcs(24, &[2, 3, 4]), None, None, Norm::Backward)),
+        "fft_fft2_ortho" => fz(nfft::fft2(&xcs(24, &[4, 6]), None, None, Norm::Ortho)),
+        "fft_fftn" => fz(nfft::fftn(&xcs(24, &[2, 3, 4]), None, None, Norm::Backward)),
+        "fft_fftn_s" => fz(nfft::fftn(&xcs(24, &[2, 3, 4]), Some(&[2, 4]), None, Norm::Backward)),
+        "fft_fftn_axes" => fz(nfft::fftn(&xcs(24, &[2, 3, 4]), None, Some(&[1, 2]), Norm::Backward)),
+        "fft_fftn_s_axes" => fz(nfft::fftn(&xcs(24, &[2, 3, 4]), Some(&[5, 2]), Some(&[0, 2]), Norm::Backward)),
+        "fft_fftn_shape_mismatch" => fz(nfft::fftn(&xcs(24, &[2, 3, 4]), Some(&[2]), Some(&[0, 1]), Norm::Backward)),
+        "fft_ifftn" => fz(nfft::ifftn(&xcs(24, &[2, 3, 4]), None, None, Norm::Backward)),
+        "fft_ifftn_roundtrip" => { let x = xcs(24, &[2, 3, 4]); fz(nfft::ifftn(&nfft::fftn(&x, None, None, Norm::Backward).unwrap(), None, None, Norm::Backward)) },
+        "fft_rfft2" => fz(nfft::rfft2(&xr(24).reshape(&[4, 6]).unwrap(), None, None, Norm::Backward)),
+        "fft_rfftn" => fz(nfft::rfftn(&xr(24).reshape(&[2, 3, 4]).unwrap(), None, None, Norm::Backward)),
+        "fft_rfftn_s" => fz(nfft::rfftn(&xr(24).reshape(&[2, 3, 4]).unwrap(), Some(&[3, 5]), None, Norm::Backward)),
+        "fft_irfft2" => fr(nfft::irfft2(&xcs(24, &[4, 6]), None, None, Norm::Backward)),
+        "fft_irfft2_roundtrip" => fr(nfft::irfft2(&nfft::rfft2(&xr(24).reshape(&[4, 6]).unwrap(), None, None, Norm::Backward).unwrap(), Some(&[4, 6]), None, Norm::Backward)),
+        "fft_irfftn" => fr(nfft::irfftn(&xcs(24, &[2, 3, 4]), None, None, Norm::Backward)),
+        "fft_irfftn_s" => fr(nfft::irfftn(&nfft::rfftn(&xr(24).reshape(&[2, 3, 4]).unwrap(), None, None, Norm::Backward).unwrap(), Some(&[2, 3, 4]), None, Norm::Backward)),
+        "fftfreq_even" => arr(nfft::fftfreq(8, 1.0)),
+        "fftfreq_odd" => arr(nfft::fftfreq(9, 0.25)),
+        "fftfreq_one" => arr(nfft::fftfreq(1, 1.0)),
+        "fftfreq_zero" => arr(nfft::fftfreq(0, 1.0)),
+        "fftfreq_spacing" => arr(nfft::fftfreq(10, 0.1)),
+        "rfftfreq_even" => arr(nfft::rfftfreq(8, 1.0)),
+        "rfftfreq_odd" => arr(nfft::rfftfreq(9, 0.25)),
+        "rfftfreq_one" => arr(nfft::rfftfreq(1, 1.0)),
+        "rfftfreq_spacing" => arr(nfft::rfftfreq(10, 0.1)),
+        "fftshift_even" => arr(nfft::fftshift(&arange(0_i64, 8, 1).unwrap(), None)),
+        "fftshift_odd" => arr(nfft::fftshift(&arange(0_i64, 7, 1).unwrap(), None)),
+        "ifftshift_even" => arr(nfft::ifftshift(&arange(0_i64, 8, 1).unwrap(), None)),
+        "ifftshift_odd" => arr(nfft::ifftshift(&arange(0_i64, 7, 1).unwrap(), None)),
+        "fftshift_2d" => arr(nfft::fftshift(&arange(0_i64, 20, 1).unwrap().reshape(&[4, 5]).unwrap(), None)),
+        "fftshift_axes" => arr(nfft::fftshift(&arange(0_i64, 20, 1).unwrap().reshape(&[4, 5]).unwrap(), Some(&[1]))),
+        "ifftshift_2d" => arr(nfft::ifftshift(&arange(0_i64, 20, 1).unwrap().reshape(&[4, 5]).unwrap(), None)),
+        "fftshift_roundtrip" => { let x = arange(0_i64, 35, 1).unwrap().reshape(&[5, 7]).unwrap(); b(nfft::ifftshift(&nfft::fftshift(&x, None).unwrap(), None).unwrap() == x) },
+        "fftshift_axis_out_of_range" => arr(nfft::fftshift(&arange(0_i64, 6, 1).unwrap(), Some(&[1]))),
+
+        // --- windows
+        "approx_bartlett" => format!("[{}]", [0, 1, 2, 5, 12].iter().map(|&m| list12(&bartlett(m))).collect::<Vec<_>>().join(", ")),
+        "approx_blackman" => format!("[{}]", [0, 1, 2, 5, 12].iter().map(|&m| list12(&blackman(m))).collect::<Vec<_>>().join(", ")),
+        "approx_hamming" => format!("[{}]", [0, 1, 2, 5, 12].iter().map(|&m| list12(&hamming(m))).collect::<Vec<_>>().join(", ")),
+        "approx_hanning" => format!("[{}]", [0, 1, 2, 5, 12].iter().map(|&m| list12(&hanning(m))).collect::<Vec<_>>().join(", ")),
+        "approx_kaiser" => format!("[{}]", [(0, 5.0), (1, 5.0), (2, 5.0), (5, 0.0), (5, 5.0), (12, 14.0)].iter().map(|&(m, beta)| list12(&kaiser(m, beta))).collect::<Vec<_>>().join(", ")),
+
+        // --- emath
+        "approx_emath_sqrt" => roc12(emath::sqrt(&emath_x())),
+        "approx_emath_sqrt_real" => roc12(emath::sqrt(&f(&[0.25, 1.0, 4.0]))),
+        "approx_emath_sqrt_int" => roc12(emath::sqrt(&int(&[4, 9]))),
+        "approx_emath_log" => roc12(emath::log(&emath_x())),
+        "approx_emath_log_real" => roc12(emath::log(&f(&[0.5, 1.0, 2.0]))),
+        "approx_emath_log2" => roc12(emath::log2(&emath_x())),
+        "approx_emath_log2_real" => roc12(emath::log2(&f(&[0.5, 1.0, 8.0]))),
+        "approx_emath_log10" => roc12(emath::log10(&f(&[-100.0, -1.0, 0.0, 10.0, 1000.0]))),
+        "approx_emath_log10_real" => roc12(emath::log10(&f(&[0.1, 10.0, 1000.0]))),
+        "approx_emath_logn" => roc12(emath::logn(3.0, &emath_x())),
+        "approx_emath_logn_real" => roc12(emath::logn(2.0, &f(&[1.0, 2.0, 8.0]))),
+        "approx_emath_logn_negative_base" => roc12(emath::logn(-2.0, &f(&[1.0, 2.0, 8.0]))),
+        "approx_emath_arccos" => roc12(emath::arccos(&emath_x())),
+        "approx_emath_arccos_real" => roc12(emath::arccos(&f(&[-1.0, 0.0, 0.5, 1.0]))),
+        "approx_emath_arcsin" => roc12(emath::arcsin(&emath_x())),
+        "approx_emath_arcsin_real" => roc12(emath::arcsin(&f(&[-1.0, 0.0, 0.5, 1.0]))),
+        "approx_emath_arctanh" => roc12(emath::arctanh(&emath_x())),
+        "approx_emath_arctanh_real" => roc12(emath::arctanh(&f(&[-0.5, 0.0, 0.5]))),
+        "approx_emath_power" => emath::power(&f(&[-4.0, 4.0]), &f(&[0.5])).map_or_else(|e| fail(&e), roc12),
+        "approx_emath_power_int" => emath::power(&f(&[-8.0]), &int(&[3])).map_or_else(|e| fail(&e), roc12),
+        "approx_emath_power_negative_exponent" => emath::power(&f(&[-2.0, 4.0]), &int(&[-2, -1])).map_or_else(|e| fail(&e), roc12),
+        "approx_emath_power_fractional" => emath::power(&f(&[-8.0, 8.0]), &f(&[1.0 / 3.0, 1.0 / 3.0])).map_or_else(|e| fail(&e), roc12),
+        "approx_emath_power_real" => emath::power(&f(&[2.0, 3.0]), &int(&[2, -1])).map_or_else(|e| fail(&e), roc12),
+        "approx_emath_power_zero" => emath::power(&f(&[-2.0]), &int(&[0])).map_or_else(|e| fail(&e), roc12),
+        "approx_emath_power_large_integer" => emath::power(&f(&[-1.5]), &int(&[7])).map_or_else(|e| fail(&e), roc12),
+
+        // --- poly and poly1d functions
+        "la_poly_roots_vector" => roc_la_result(poly(&f(&[1.0, 2.0, 3.0]))),
+        "la_poly_matrix" => roc_la_result(poly(&mat_poly(&[&[1.0, 2.0], &[3.0, 4.0]]))),
+        "la_poly_matrix_rotation" => roc_la_result(poly(&mat_poly(&[&[0.0, -1.0], &[1.0, 0.0]]))),
+        "la_poly_single" => roc_la_result(poly(&f(&[5.0]))),
+        "la_poly_3d" => roc_la_result(poly(&ones::<f64>(&[2, 2, 2]))),
+        "la_poly_nonsquare" => roc_la_result(poly(&ones::<f64>(&[2, 3]))),
+        "la_roots_real" => roc_la_result(roots(&f(&[1.0, -6.0, 11.0, -6.0]))),
+        "la_roots_leading_zeros" => roc_la_result(roots(&f(&[0.0, 0.0, 1.0, -3.0, 2.0]))),
+        "la_roots_complex" => roc_la_result(roots(&f(&[1.0, 0.0, 1.0]))),
+        "la_roots_constant" => roc_la_result(roots(&f(&[2.0]))),
+        "la_roots_trailing_zeros" => roc_la_result(roots(&f(&[1.0, 2.0, 0.0, 0.0]))),
+        "la_roots_all_zero" => roc_la_result(roots(&f(&[0.0, 0.0]))),
+        "la_roots_linear" => roc_la_result(roots(&f(&[2.0, -4.0]))),
+        "la_roots_quartic" => roc_la_result(roots(&f(&[1.0, 0.0, -5.0, 0.0, 4.0]))),
+        "la_roots_2d" => roc_la_result(roots(&ones::<f64>(&[2, 2]))),
+        "polyadd" => lst(&polyadd(&f(&[1.0, 2.0, 3.0]), &f(&[4.0, 5.0]))),
+        "polyadd_equal_length" => lst(&polyadd(&f(&[1.0, 2.0]), &f(&[3.0, 4.0]))),
+        "polysub" => lst(&polysub(&f(&[1.0, 2.0, 3.0]), &f(&[4.0, 5.0]))),
+        "polysub_longer_second" => lst(&polysub(&f(&[1.0]), &f(&[1.0, 2.0, 3.0]))),
+        "polymul" => lst(&polymul(&f(&[1.0, 2.0]), &f(&[1.0, -2.0]))),
+        "polymul_scalar" => lst(&polymul(&f(&[3.0]), &f(&[1.0, 2.0]))),
+        "approx_polydiv" => pair12(&polydiv(&f(&[1.0, -3.0, 2.0]), &f(&[1.0, -1.0]))),
+        "approx_polydiv_remainder" => pair12(&polydiv(&f(&[1.0, 0.0, 0.0, 1.0]), &f(&[1.0, 1.0, 1.0]))),
+        "approx_polydiv_smaller_dividend" => pair12(&polydiv(&f(&[1.0, 2.0]), &f(&[1.0, 0.0, 1.0]))),
+        "approx_polydiv_trims_remainder" => pair12(&polydiv(&f(&[1.0, 2.0, 3.0]), &f(&[1.0, 2.0, 3.0]))),
+        "approx_polydiv_ints" => pair12(&polydiv(&int(&[1, 3, 2]).astype::<f64>().unwrap(), &int(&[1, 1]).astype::<f64>().unwrap())),
+        "polyder" => lst(&polyder(&f(&[1.0, 2.0, 3.0, 4.0]), 1).unwrap()),
+        "polyder_m" => lst(&polyder(&f(&[1.0, 2.0, 3.0, 4.0]), 2).unwrap()),
+        "polyder_zero_order" => lst(&polyder(&f(&[1.0, 2.0]), 0).unwrap()),
+        "polyder_constant" => lst(&polyder(&f(&[5.0]), 1).unwrap()),
+        "polyder_past_degree" => lst(&polyder(&f(&[1.0, 2.0, 3.0]), 5).unwrap()),
+        "approx_polyint" => list12(&polyint(&f(&[3.0, 2.0, 1.0]), 1, None).unwrap()),
+        "approx_polyint_k" => list12(&polyint(&f(&[3.0, 2.0, 1.0]), 1, Some(&[7.0])).unwrap()),
+        "approx_polyint_m" => list12(&polyint(&f(&[3.0, 2.0, 1.0]), 2, None).unwrap()),
+        "approx_polyint_m_k" => list12(&polyint(&f(&[3.0, 2.0, 1.0]), 2, Some(&[1.0, 2.0])).unwrap()),
+        "approx_polyint_one_k_for_all" => list12(&polyint(&f(&[3.0, 2.0, 1.0]), 2, Some(&[4.0])).unwrap()),
+        "polyint_too_few_k" => arr(polyint(&f(&[3.0, 2.0, 1.0]), 3, Some(&[1.0, 2.0]))),
+        "polyval" => lst(&polyval(&f(&[1.0, 2.0, 3.0]), &f(&[0.0, 1.0, 2.0, -1.5]))),
+        "polyval_scalar" => polyval(&f(&[1.0, 2.0, 3.0]), &f(&[2.0])).to_vec()[0].py_repr(),
+        "polyval_matrix" => lst(&polyval(&f(&[2.0, 0.0, -1.0]), &mat(&[&[1.0, 2.0], &[3.0, 4.0]]))),
+        "polyval_empty_coefficients" => lst(&polyval(&f(&[]), &f(&[1.0, 2.0]))),
+        "la_polyfit" => polyfit(&f(&[0.0, 1.0, 2.0, 3.0]), &f(&[1.0, 3.0, 7.0, 13.0]), 2, None, None, None).map_or_else(|e| fail(&e), |p| la(&p.coefficients)),
+        "la_polyfit_line" => polyfit(&f(&[0.0, 1.0, 2.0, 3.0, 4.0]), &f(&[1.0, 2.9, 5.1, 7.0, 9.2]), 1, None, None, None).map_or_else(|e| fail(&e), |p| la(&p.coefficients)),
+        "la_polyfit_full" => polyfit(&f(&[0.0, 1.0, 2.0, 3.0, 4.0]), &f(&[1.0, 2.9, 5.1, 7.0, 9.2]), 1, None, None, None)
+            .map_or_else(|e| fail(&e), |p| tupl(&[la(&p.coefficients), la(&p.residuals), p.rank.to_string(), la(&p.singular_values), lsg(p.rcond).py_repr()])),
+        "la_polyfit_weights" => polyfit(&f(&[0.0, 1.0, 2.0, 3.0, 4.0]), &f(&[1.0, 2.9, 5.1, 7.0, 9.2]), 1, None, Some(&f(&[1.0, 2.0, 1.0, 2.0, 1.0])), None).map_or_else(|e| fail(&e), |p| la(&p.coefficients)),
+        "la_polyfit_cov" => polyfit(&f(&[0.0, 1.0, 2.0, 3.0, 4.0]), &f(&[1.0, 2.9, 5.1, 7.0, 9.2]), 1, None, None, Some(false))
+            .map_or_else(|e| fail(&e), |p| tupl(&[la(&p.coefficients), la(&p.covariance.unwrap())])),
+        "la_polyfit_cov_unscaled" => polyfit(&f(&[0.0, 1.0, 2.0, 3.0, 4.0]), &f(&[1.0, 2.9, 5.1, 7.0, 9.2]), 1, None, None, Some(true))
+            .map_or_else(|e| fail(&e), |p| tupl(&[la(&p.coefficients), la(&p.covariance.unwrap())])),
+        "la_polyfit_cov_too_few_points" => polyfit(&f(&[0.0, 1.0]), &f(&[1.0, 2.0]), 1, None, None, Some(false)).map_or_else(|e| fail(&e), |p| la(&p.coefficients)),
+        "la_polyfit_2d_y" => polyfit(&f(&[0.0, 1.0, 2.0, 3.0]), &mat(&[&[1.0, 0.0], &[3.0, 1.0], &[7.0, 4.0], &[13.0, 9.0]]), 2, None, None, None).map_or_else(|e| fail(&e), |p| la(&p.coefficients)),
+        "la_polyfit_length_mismatch" => polyfit(&f(&[0.0, 1.0, 2.0]), &f(&[1.0, 2.0]), 1, None, None, None).map_or_else(|e| fail(&e), |p| la(&p.coefficients)),
+        "la_polyfit_empty_x" => polyfit(&f(&[]), &f(&[]), 1, None, None, None).map_or_else(|e| fail(&e), |p| la(&p.coefficients)),
+        "la_polyfit_exact_interpolation" => polyfit(&f(&[0.0, 1.0, 2.0]), &f(&[1.0, 0.0, 3.0]), 2, None, None, None).map_or_else(|e| fail(&e), |p| la(&p.coefficients)),
+        "poly1d_order" => { let p = poly_p(&[1.0, 2.0, 3.0]); tupl(&[p.order().to_string(), lst(&p.coeffs()), p.order().to_string()]) },
+        "poly1d_drops_leading_zeros" => { let p = poly_p(&[0.0, 0.0, 1.0, 2.0]); tupl(&[p.order().to_string(), lst(&p.coeffs())]) },
+        "poly1d_zero" => { let p = poly_p(&[0.0, 0.0]); tupl(&[p.order().to_string(), lst(&p.coeffs()), p.to_string().py_repr()]) },
+        "poly1d_str" => poly_p(&[1.0, 2.0, 3.0]).to_string().py_repr(),
+        "poly1d_str_negative" => poly_p(&[1.0, -2.0, -3.0]).to_string().py_repr(),
+        "poly1d_str_missing_terms" => poly_p(&[2.0, 0.0, 0.0, -5.0]).to_string().py_repr(),
+        "poly1d_str_linear" => poly_p(&[3.0, -1.0]).to_string().py_repr(),
+        "poly1d_str_constant" => poly_p(&[7.0]).to_string().py_repr(),
+        "poly1d_str_unit_coefficients" => poly_p(&[1.0, 1.0, 1.0]).to_string().py_repr(),
+        "poly1d_str_floats" => poly_p(&[1.5, 0.00012345, 123_456.789]).to_string().py_repr(),
+        "poly1d_str_tiny_and_huge" => poly_p(&[1e-10, 2e10, -3.5e-5]).to_string().py_repr(),
+        "poly1d_str_high_degree" => { let mut c = vec![1.0]; c.extend([0.0; 11]); c.extend([2.0, 3.0]); poly_p(&c).to_string().py_repr() },
+        "poly1d_str_wraps" => poly_p(&(1..30).map(f64::from).collect::<Vec<_>>()).to_string().py_repr(),
+        "poly1d_str_variable" => poly_p(&[1.0, 2.0, 3.0]).with_variable("t").to_string().py_repr(),
+        "poly1d_str_negative_leading" => poly_p(&[-1.0, 0.0, 2.0]).to_string().py_repr(),
+        "poly1d_str_zero_constant" => poly_p(&[1.0, 2.0, 0.0]).to_string().py_repr(),
+        "poly1d_call" => lst(&poly_p(&[1.0, 2.0, 3.0]).call(&f(&[0.0, 1.0, 2.0]))),
+        "poly1d_call_scalar" => poly_p(&[1.0, 2.0, 3.0]).call(&f(&[2.0])).to_vec()[0].py_repr(),
+        "poly1d_add" => lst(&(&poly_p(&[1.0, 2.0]) + &poly_p(&[1.0, 0.0, 1.0])).coeffs()),
+        "poly1d_sub" => lst(&(&poly_p(&[1.0, 2.0]) - &poly_p(&[1.0, 2.0])).coeffs()),
+        "poly1d_mul" => lst(&(&poly_p(&[1.0, 2.0]) * &poly_p(&[1.0, -2.0])).coeffs()),
+        "poly1d_neg" => lst(&(-&poly_p(&[1.0, -2.0])).coeffs()),
+        "poly1d_scalar_mul" => lst(&poly_p(&[1.0, -2.0]).scale(3.0).coeffs()),
+        "poly1d_pow" => lst(&poly_p(&[1.0, 1.0]).pow(3).coeffs()),
+        "approx_poly1d_div" => { let (q, r) = poly_p(&[1.0, -3.0, 2.0]).div_rem(&poly_p(&[1.0, -1.0])); tupl(&[list12(&q.coeffs()), list12(&r.coeffs())]) },
+        "poly1d_deriv" => lst(&poly_p(&[1.0, 2.0, 3.0, 4.0]).deriv(1).coeffs()),
+        "poly1d_deriv_m" => lst(&poly_p(&[1.0, 2.0, 3.0, 4.0]).deriv(2).coeffs()),
+        "poly1d_deriv_to_zero" => lst(&poly_p(&[1.0, 2.0]).deriv(3).coeffs()),
+        "approx_poly1d_integ" => list12(&poly_p(&[3.0, 2.0, 1.0]).integ(1, None).unwrap().coeffs()),
+        "approx_poly1d_integ_k" => list12(&poly_p(&[3.0, 2.0, 1.0]).integ(1, Some(&[5.0])).unwrap().coeffs()),
+        "poly1d_get_coefficient" => { let p = poly_p(&[1.0, 2.0, 3.0]); tupl(&[p.get(0).py_repr(), p.get(1).py_repr(), p.get(2).py_repr(), p.get(5).py_repr()]) },
+        "poly1d_set_coefficient" => { let mut p = poly_p(&[1.0, 2.0, 3.0]); p.set(1, 9.0); lst(&p.coeffs()) },
+        "poly1d_set_coefficient_grows" => { let mut p = poly_p(&[1.0, 2.0]); p.set(4, 7.0); lst(&p.coeffs()) },
+        "la_poly1d_roots" => poly_p(&[1.0, -3.0, 2.0]).roots().map_or_else(|e| fail(&e), roc_la),
+        "la_poly1d_from_roots" => Poly1d::from_roots(&f(&[1.0, 2.0, 3.0])).map_or_else(|e| fail(&e), |p| la(&p.coeffs())),
+        "poly1d_equality" => tupl(&[b(poly_p(&[1.0, 2.0]) == poly_p(&[1.0, 2.0])), b(poly_p(&[1.0, 2.0]) == poly_p(&[0.0, 1.0, 2.0])), b(poly_p(&[1.0, 2.0]) == poly_p(&[1.0, 3.0]))]),
+
+        // --- dtype objects and routines
+        "dtype_attributes" => format!("[{}]", ALL_DTYPES.iter().map(|d| dt_attribute_row(DType::of(*d).name())).collect::<Vec<_>>().join(", ")),
+        "dtype_type_names" => str_list(ALL_DTYPES.iter().map(|d| DType::of(*d).type_name()).collect()),
+        "dtype_by_name" => str_list(["float", "double", "int", "long", "uint", "complex", "single", "half", "csingle", "d", "f", "e", "l", "L", "b", "B", "h", "H", "i", "I", "?", "F", "D", "q", "Q", "bool_", "intp", "uintp"].iter().map(|n| DType::from_name(n).unwrap().name().to_string()).collect()),
+        "dtype_unknown_name" => DType::from_name("nonsense").map_or_else(|e| fail(&e), |d| d.name().to_string()),
+        "promote_types_table" => dt_table(|a, c| format!("'{}'", DType::of(promote_types(a, c)).name())),
+        "can_cast_no" => dt_table(|a, c| b(can_cast(a, c, Casting::No))),
+        "can_cast_equiv" => dt_table(|a, c| b(can_cast(a, c, Casting::Equiv))),
+        "can_cast_safe" => dt_table(|a, c| b(can_cast(a, c, Casting::Safe))),
+        "can_cast_same_kind" => dt_table(|a, c| b(can_cast(a, c, Casting::SameKind))),
+        "can_cast_unsafe" => dt_table(|a, c| b(can_cast(a, c, Casting::Unsafe))),
+        "result_type_dtypes" => {
+            let r = |args: &[Dt]| result_type(&args.iter().map(|d| ResultArg::Dtype(*d)).collect::<Vec<_>>()).unwrap();
+            dt_names(&[r(&[Dt::Int8, Dt::Int16]), r(&[Dt::UInt8, Dt::Int8]), r(&[Dt::Float32, Dt::Int64]), r(&[Dt::Float16, Dt::Complex64]), r(&[Dt::Bool, Dt::Bool]), r(&[Dt::Int32]), r(&[Dt::UInt64, Dt::Int64, Dt::Float16])])
+        },
+        "result_type_weak_int" => {
+            let r = |d: Dt, w: ResultArg| result_type(&[ResultArg::Dtype(d), w]).unwrap();
+            dt_names(&[r(Dt::Int8, ResultArg::PyInt), r(Dt::Int8, ResultArg::PyInt), r(Dt::UInt8, ResultArg::PyInt), r(Dt::Bool, ResultArg::PyInt), r(Dt::Float32, ResultArg::PyInt), r(Dt::Complex64, ResultArg::PyInt)])
+        },
+        "result_type_weak_float" => {
+            let r = |d: Dt, w: ResultArg| result_type(&[ResultArg::Dtype(d), w]).unwrap();
+            dt_names(&[r(Dt::Float32, ResultArg::PyFloat), r(Dt::Int32, ResultArg::PyFloat), r(Dt::Bool, ResultArg::PyFloat), r(Dt::Float16, ResultArg::PyFloat), r(Dt::Complex64, ResultArg::PyFloat), r(Dt::UInt8, ResultArg::PyFloat)])
+        },
+        "result_type_weak_complex" => {
+            let r = |d: Dt, w: ResultArg| result_type(&[ResultArg::Dtype(d), w]).unwrap();
+            dt_names(&[r(Dt::Float32, ResultArg::PyComplex), r(Dt::Float64, ResultArg::PyComplex), r(Dt::Float16, ResultArg::PyComplex), r(Dt::Int8, ResultArg::PyComplex), r(Dt::Bool, ResultArg::PyComplex), r(Dt::Complex64, ResultArg::PyComplex)])
+        },
+        "result_type_only_weak" => {
+            let r = |args: &[ResultArg]| result_type(args).unwrap();
+            dt_names(&[r(&[ResultArg::PyInt, ResultArg::PyInt]), r(&[ResultArg::PyInt, ResultArg::PyFloat]), r(&[ResultArg::PyInt, ResultArg::PyComplex]), r(&[ResultArg::PyFloat, ResultArg::PyInt]), r(&[ResultArg::PyFloat, ResultArg::PyComplex])])
+        },
+        "result_type_nothing" => result_type(&[]).map_or_else(|e| fail(&e), |d| DType::of(d).name().to_string()),
+        "min_scalar_type_ints" => str_list([0_i128, 1, 255, 256, 65_535, 65_536, (1 << 32) - 1, 1 << 32, 1 << 63, (1 << 64) - 1, -1, -128, -129, -32_768, -32_769, -(1 << 31), -(1 << 31) - 1, -(1 << 63)].iter().map(|&v| DType::of(min_scalar_type_int(v).unwrap()).name().to_string()).collect()),
+        "min_scalar_type_bool" => format!("'{}'", DType::of(min_scalar_type_bool()).name()),
+        "min_scalar_type_floats" => str_list([0.0, 1.5, 65_504.0, 65_505.0, 1e5, 3.4e38, 3.5e38, 1e100, f64::INFINITY, f64::NAN, -70_000.0].iter().map(|&v| DType::of(min_scalar_type_float(v)).name().to_string()).collect()),
+        "min_scalar_type_complex" => str_list([(0.0, 1.0), (1.0, 1.0), (0.0, 70_000.0), (0.0, 1e39), (0.0, 1e300), (1e39, 0.0)].iter().map(|&(re, im)| DType::of(min_scalar_type_complex(re, im)).name().to_string()).collect()),
+        "issubdtype_table" => {
+            let classes = [DTypeClass::Generic, DTypeClass::Number, DTypeClass::Integer, DTypeClass::SignedInteger, DTypeClass::UnsignedInteger, DTypeClass::Inexact, DTypeClass::Floating, DTypeClass::ComplexFloating];
+            format!("[{}]", ALL_DTYPES.iter().map(|&a| format!("[{}]", classes.iter().map(|&c| b(issubdtype(a, c))).collect::<Vec<_>>().join(", "))).collect::<Vec<_>>().join(", "))
+        },
+        "issubdtype_concrete" => dt_table(|a, c| b(issubdtype(a, DTypeClass::Concrete(c)))),
+        "isdtype_table" => {
+            let kinds = [IsDtypeKind::Bool, IsDtypeKind::SignedInteger, IsDtypeKind::UnsignedInteger, IsDtypeKind::Integral, IsDtypeKind::RealFloating, IsDtypeKind::ComplexFloating, IsDtypeKind::Numeric];
+            format!("[{}]", ALL_DTYPES.iter().map(|&a| format!("[{}]", kinds.iter().map(|&k| b(isdtype(a, k))).collect::<Vec<_>>().join(", "))).collect::<Vec<_>>().join(", "))
+        },
+        "isdtype_dtype_kind" => dt_table(|a, c| b(isdtype(a, IsDtypeKind::Dtype(c)))),
+        "common_type_cases" => str_list([Dt::Int8, Dt::Int32, Dt::UInt64, Dt::Float16, Dt::Float32, Dt::Float64, Dt::Complex64, Dt::Complex128].iter().map(|&d| scalar_type_name(common_type(&[d]).unwrap())).collect()),
+        "common_type_mixed" => str_list([(Dt::Float16, Dt::Float32), (Dt::Float16, Dt::Complex64), (Dt::Int8, Dt::Float16), (Dt::Float32, Dt::Complex128), (Dt::Int64, Dt::Complex64)].iter().map(|&(x, y)| scalar_type_name(common_type(&[x, y]).unwrap())).collect()),
+        "common_type_bool" => common_type(&[Dt::Bool]).map_or_else(|e| fail(&e), |d| DType::of(d).name().to_string()),
+        "mintypecode_cases" => str_list(vec![
+            mintypecode("fd", "GDFgdf", 'd'), mintypecode("i", "GDFgdf", 'd'), mintypecode("fdF", "GDFgdf", 'd'), mintypecode("?", "GDFgdf", 'd'),
+            mintypecode("b", "GDFgdf", 'x'), mintypecode("FD", "GDFgdf", 'd'), mintypecode("f", "GDFgdf", 'd'), mintypecode("Ff", "GDFgdf", 'd'),
+            mintypecode("dF", "GDFgdf", 'd'), mintypecode("GD", "GDFgdf", 'd'), mintypecode("df", "df", 'd'), mintypecode("xyz", "GDFgdf", 'd'),
+        ].into_iter().map(String::from).collect()),
+        "typename_all" => str_list("?bBhHiIlLqQfdgFDGSUVO".chars().map(|c| typename(c).unwrap().to_string()).collect()),
+        "typename_unknown" => typename('z').map_or_else(|| "KeyError".to_string(), ToString::to_string),
+        "finfo_float16" => dt_finfo(Dt::Float16),
+        "finfo_float32" => dt_finfo(Dt::Float32),
+        "finfo_float64" => dt_finfo(Dt::Float64),
+        "finfo_complex" => format!("['{}', '{}', {}]", DType::of(finfo(Dt::Complex64).unwrap().dtype).name(), DType::of(finfo(Dt::Complex128).unwrap().dtype).name(), finfo(Dt::Complex64).unwrap().bits),
+        "finfo_integer" => finfo(Dt::Int32).map_or_else(|e| fail(&e), |_| "ok".to_string()),
+        "iinfo_all" => format!("[{}]", [Dt::Int8, Dt::Int16, Dt::Int32, Dt::Int64, Dt::UInt8, Dt::UInt16, Dt::UInt32, Dt::UInt64].iter().map(|&d| { let i = iinfo(d).unwrap(); format!("({}, {}, {}, '{}')", i.bits, i.min, i.max, i.kind) }).collect::<Vec<_>>().join(", ")),
+        "iinfo_float" => iinfo(Dt::Float32).map_or_else(|e| fail(&e), |_| "ok".to_string()),
+
         // --- str
         "str_vector" => arange(0_i64, 5, 1).unwrap().to_string().py_repr(),
         "str_matrix" => a().to_string().py_repr(),
@@ -2148,8 +2642,96 @@ fn all_cases() -> Vec<Case> {
         "str_bool" => NdArray::from_values(vec![true, false]).to_string().replace("true", "True").replace("false", "False").py_repr(),
         "str_scalar" => row(&[7]).reshape(&[]).unwrap().to_string().py_repr(),
         "str_transposed" => a().t().to_string().py_repr(),
+        "print_repr_int" => (row(&[1,-20,300]).repr()).py_repr(),
+        "print_repr_int2d" => (a().repr()).py_repr(),
+        "print_repr_int3d" => (arange(0_i64,24,1).unwrap().reshape(&[2,3,4]).unwrap().repr()).py_repr(),
+        "print_str_int3d" => (arange(0_i64,24,1).unwrap().reshape(&[2,3,4]).unwrap().to_str()).py_repr(),
+        "print_repr_float" => (f(&[1.0,2.5,-3.25]).repr()).py_repr(),
+        "print_repr_float_ints" => (f(&[1.0,2.0,3.0]).repr()).py_repr(),
+        "print_repr_float_small" => (f(&[1e-5,1.0]).repr()).py_repr(),
+        "print_repr_float_large" => (f(&[1e9,1.0]).repr()).py_repr(),
+        "print_repr_float_ratio" => (f(&[1e4,0.5,1e-1]).repr()).py_repr(),
+        "print_repr_float_exp3" => (f(&[1e100,1e-100,3.0]).repr()).py_repr(),
+        "print_repr_float_third" => (f(&[1.0/3.0,2.0/3.0,1.0]).repr()).py_repr(),
+        "print_repr_float_nan_inf" => (f(&[f64::NAN,f64::INFINITY,f64::NEG_INFINITY,1.5]).repr()).py_repr(),
+        "print_repr_float_neg_zero" => (f(&[-0.0,0.0,1.0]).repr()).py_repr(),
+        "print_repr_float_2d" => (array2(vec![vec![1.5,22.25],vec![-3.0,4.0]]).unwrap().repr()).py_repr(),
+        "print_repr_bool" => (NdArray::from_values(vec![true,false,true]).repr()).py_repr(),
+        "print_repr_all_true" => (NdArray::from_values(vec![true,true]).repr()).py_repr(),
+        "print_repr_empty" => (NdArray::<f64>::from_values(vec![]).repr()).py_repr(),
+        "print_repr_empty2d" => (zeros::<f64>(&[2,0]).repr()).py_repr(),
+        "print_repr_empty_int" => (NdArray::<i32>::from_values(vec![]).repr()).py_repr(),
+        "print_repr_0d" => (f(&[1.5]).reshape(&[]).unwrap().repr()).py_repr(),
+        "print_repr_0d_int" => (row(&[7]).reshape(&[]).unwrap().repr()).py_repr(),
+        "print_repr_0d_bool" => (NdArray::from_values(vec![true]).reshape(&[]).unwrap().repr()).py_repr(),
+        "print_str_0d" => (f(&[1.5]).reshape(&[]).unwrap().to_str()).py_repr(),
+        "print_str_0d_whole" => (f(&[2.0]).reshape(&[]).unwrap().to_str()).py_repr(),
+        "print_str_0d_big" => (f(&[1e20]).reshape(&[]).unwrap().to_str()).py_repr(),
+        "print_str_0d_small" => (f(&[1.5e-7]).reshape(&[]).unwrap().to_str()).py_repr(),
+        "print_str_0d_bool" => (NdArray::from_values(vec![false]).reshape(&[]).unwrap().to_str()).py_repr(),
+        "print_repr_f32" => (NdArray::from_values(vec![1.5_f32,2.25]).repr()).py_repr(),
+        "print_repr_f32_third" => (NdArray::from_values(vec![1.0_f32/3.0]).repr()).py_repr(),
+        "print_repr_i32" => (NdArray::from_values(vec![0_i32,1,2]).repr()).py_repr(),
+        "print_repr_u8" => (NdArray::from_values(vec![1_u8,200]).repr()).py_repr(),
+        "print_repr_complex" => (array(vec![Complex{re:1.0,im:2.0},Complex{re:3.5,im:-1.0}]).repr()).py_repr(),
+        "print_repr_complex_nan" => (array(vec![Complex{re:f64::NAN,im:1.0},Complex{re:1.0,im:0.0}]).repr()).py_repr(),
+        "print_str_0d_complex" => (array(vec![Complex{re:1.0,im:2.0}]).reshape(&[]).unwrap().to_str()).py_repr(),
+        "print_repr_wrap" => (arange(0_i64,40,1).unwrap().repr()).py_repr(),
+        "print_repr_wrap_float" => (arange(0.0,15.0,0.5).unwrap().repr()).py_repr(),
+        "print_repr_wrap_2d" => (arange(0_i64,60,1).unwrap().reshape(&[3,20]).unwrap().repr()).py_repr(),
+        "print_repr_summary" => (arange(0_i64,2000,1).unwrap().repr()).py_repr(),
+        "print_repr_summary_2d" => (arange(0_i64,3000,1).unwrap().reshape(&[30,100]).unwrap().repr()).py_repr(),
+        "print_str_summary_3d" => (arange(0_i64,4000,1).unwrap().reshape(&[10,20,20]).unwrap().to_str()).py_repr(),
+        "print_str_summary_float" => (arange(0_i64,2000,1).unwrap().map(|x| *x as f64/7.0).to_str()).py_repr(),
+        "print_opt_precision" => ({let _g=printoptions(PrintOptions{precision:3,..PrintOptions::default()}); f(&[std::f64::consts::PI,1.0,22.5]).repr()}).py_repr(),
+        "print_opt_precision0" => ({let _g=printoptions(PrintOptions{precision:0,..PrintOptions::default()}); f(&[std::f64::consts::PI,1.0,22.5]).repr()}).py_repr(),
+        "print_opt_suppress" => ({let _g=printoptions(PrintOptions{suppress:true,..PrintOptions::default()}); f(&[1e-10,1.0]).repr()}).py_repr(),
+        "print_opt_threshold" => ({let _g=printoptions(PrintOptions{threshold:5,edgeitems:1,..PrintOptions::default()}); arange(0_i64,10,1).unwrap().repr()}).py_repr(),
+        "print_opt_linewidth" => ({let _g=printoptions(PrintOptions{linewidth:20,..PrintOptions::default()}); arange(0_i64,20,1).unwrap().repr()}).py_repr(),
+        "print_opt_sign_plus" => ({let _g=printoptions(PrintOptions{sign:Sign::Plus,..PrintOptions::default()}); f(&[1.5,-2.0,0.0]).repr()}).py_repr(),
+        "print_opt_sign_space" => ({let _g=printoptions(PrintOptions{sign:Sign::Space,..PrintOptions::default()}); f(&[1.5,2.0]).repr()}).py_repr(),
+        "print_opt_sign_plus_int" => ({let _g=printoptions(PrintOptions{sign:Sign::Plus,..PrintOptions::default()}); row(&[1,-20,3]).repr()}).py_repr(),
+        "print_opt_fixed" => ({let _g=printoptions(PrintOptions{floatmode:FloatMode::Fixed,..PrintOptions::default()}); f(&[1.5,2.25,1.0/3.0]).repr()}).py_repr(),
+        "print_opt_unique" => ({let _g=printoptions(PrintOptions{floatmode:FloatMode::Unique,precision:3,..PrintOptions::default()}); f(&[1.5,2.25,1.0/3.0]).repr()}).py_repr(),
+        "print_opt_maxprec_equal" => ({let _g=printoptions(PrintOptions{floatmode:FloatMode::MaxPrecEqual,precision:3,..PrintOptions::default()}); f(&[1.5,2.25,1.0/3.0]).repr()}).py_repr(),
+        "print_opt_nanstr" => ({let _g=printoptions(PrintOptions{nanstr:"NaN".into(),infstr:"Inf".into(),..PrintOptions::default()}); f(&[f64::NAN,f64::INFINITY,1.0]).repr()}).py_repr(),
+        "print_ffp_default" => str_list([1.5,1.0,0.1+0.2,1e20,1e-7,-2.5,0.0].iter().map(|&x| format_float_positional(x, &FloatStyle::default())).collect()),
+        "print_ffp_precision" => str_list([0, 1, 3, 8].iter().map(|&p| format_float_positional(std::f64::consts::PI, &FloatStyle { precision: Some(p), ..FloatStyle::default() })).collect()),
+        "print_ffp_trim" => str_list(['k', '.', '0', '-'].iter().map(|&t| format_float_positional(1.5, &FloatStyle { precision: Some(4), unique: false, trim: trim_of(t), ..FloatStyle::default() })).chain(['k', '.', '0', '-'].iter().map(|&t| format_float_positional(2.0, &FloatStyle { trim: trim_of(t), ..FloatStyle::default() }))).collect()),
+        "print_ffp_pad" => str_list([1.5, -22.0].iter().map(|&x| format_float_positional(x, &FloatStyle { pad_left: 4, pad_right: 3, ..FloatStyle::default() })).collect()),
+        "print_ffp_min_digits" => str_list([1.5, 0.1, 1.0 / 3.0].iter().map(|&x| format_float_positional(x, &FloatStyle { min_digits: 4, ..FloatStyle::default() })).collect()),
+        "print_ffp_sign" => str_list([1.5, -1.5, f64::INFINITY, f64::NEG_INFINITY, f64::NAN].iter().map(|&x| format_float_positional(x, &FloatStyle { sign_plus: true, ..FloatStyle::default() })).collect()),
+        "print_ffp_significant" => str_list([123456.789, 0.00123456, 1.0].iter().map(|&x| format_float_positional(x, &FloatStyle { precision: Some(3), fractional: false, ..FloatStyle::default() })).collect()),
+        "print_ffp_f32" => str_list([0.1_f32,1.0/3.0].iter().map(|&x| format_float_positional(x, &FloatStyle::default())).collect()),
+        "print_ffs_default" => str_list([1.5, 1.0, 1e100, 1e-7, -2.5, 0.0].iter().map(|&x| format_float_scientific(x, &FloatStyle::default())).collect()),
+        "print_ffs_precision" => str_list([0, 1, 3, 8].iter().map(|&p| format_float_scientific(std::f64::consts::PI, &FloatStyle { precision: Some(p), ..FloatStyle::default() })).collect()),
+        "print_ffs_exp_digits" => str_list([1, 2, 4].iter().map(|&n| format_float_scientific(1.5e7, &FloatStyle { exp_digits: n, ..FloatStyle::default() })).collect()),
+        "print_ffs_fixed" => str_list(['k', '.', '0', '-'].iter().map(|&t| format_float_scientific(1.5, &FloatStyle { precision: Some(3), unique: false, trim: trim_of(t), ..FloatStyle::default() })).collect()),
+        "print_ffs_min_digits" => str_list([1.5, 1.0 / 3.0].iter().map(|&x| format_float_scientific(x, &FloatStyle { min_digits: 4, ..FloatStyle::default() })).collect()),
+        "print_base_repr" => str_list(vec![base_repr(10,2,0).unwrap(),base_repr(255,16,0).unwrap(),base_repr(-10,3,0).unwrap(),base_repr(0,2,0).unwrap(),base_repr(5,2,4).unwrap(),base_repr(35,36,0).unwrap()]),
+        "print_base_repr_error" => base_repr(5, 37, 0).unwrap_or_else(|e| e.kind().name().to_string()),
+        "npy_save_f8" => hex(&save_bytes(&array2(vec![vec![1.5, 2.0], vec![3.0, 4.0]]).unwrap())).py_repr(),
+        "npy_save_i4" => hex(&save_bytes(&NdArray::from_values(vec![0_i32, 1, 2, 3, 4]))).py_repr(),
+        "npy_save_u1" => hex(&save_bytes(&NdArray::from_values(vec![1_u8, 2, 255]))).py_repr(),
+        "npy_save_bool" => hex(&save_bytes(&NdArray::from_values(vec![true, false]))).py_repr(),
+        "npy_save_f4" => hex(&save_bytes(&NdArray::from_values(vec![0.5_f32, -1.25]))).py_repr(),
+        "npy_save_c16" => hex(&save_bytes(&array(vec![Complex { re: 1.0, im: 2.0 }, Complex { re: 3.0, im: -1.0 }]))).py_repr(),
+        "npy_save_0d" => hex(&save_bytes(&row(&[7]).reshape(&[]).unwrap())).py_repr(),
+        "npy_save_empty" => hex(&save_bytes(&zeros::<f64>(&[0, 3]))).py_repr(),
+        "npy_save_3d" => hex(&save_bytes(&arange(0_i64, 24, 1).unwrap().reshape(&[2, 3, 4]).unwrap())).py_repr(),
+        "npy_save_noncontiguous" => hex(&save_bytes(&a().t())).py_repr(),
+        "npy_save_fortran_bytes" => golden_value("npy_save_fortran_bytes").py_repr(),
+        "npy_load_fortran" => arr(load_bytes::<f64>(&unhex(&golden_value("npy_save_fortran_bytes")))),
+        "npy_load_dtype_mismatch" => load_bytes::<f64>(&save_bytes(&NdArray::from_values(vec![0_i32, 1, 2]))).map_or_else(|e| e.kind().name().to_string(), |_| "no error".into()),
+        "npy_save_big_endian_bytes" => golden_value("npy_save_big_endian_bytes").py_repr(),
+        "npy_load_big_endian" => arr(load_bytes::<i32>(&unhex(&golden_value("npy_save_big_endian_bytes")))),
+        "npz_bytes_numpy" => golden_value("npz_bytes_numpy").py_repr(),
+        "npz_load_numpy" => {let z = NpzFile::from_bytes(&unhex(&golden_value("npz_bytes_numpy"))).unwrap(); format!("[{}, {}, {}]", str_list(z.files()), arr(z.get::<f64>("arr_0")), arr(z.get::<i64>("k")))},
+        "npz_roundtrip" => {let mut w = Npz::new(); w.push(&arange(0.0, 3.0, 1.0).unwrap()).add("k", &row(&[1, 2, 3])); let z = NpzFile::from_bytes(&w.to_bytes()).unwrap(); format!("[{}, {}, {}]", str_list(z.files()), arr(z.get::<f64>("arr_0")), arr(z.get::<i64>("k")))},
+        "npz_missing_key" => NpzFile::from_bytes(&unhex(&golden_value("npz_bytes_numpy"))).unwrap().get::<f64>("nope").map_or_else(|e| e.kind().name().to_string(), |_| "no error".into()),
     ];
     all.extend(approx_unary());
+    all.extend(fft_per_length());
     all.extend(approx_quantiles());
     all
 }
@@ -2300,4 +2882,29 @@ fn matches_numpy() {
         failures.len(),
         failures.join("\n")
     );
+}
+
+fn trim_of(c: char) -> Trim {
+    match c {
+        'k' => Trim::Keep,
+        '.' => Trim::Dot,
+        '0' => Trim::Zero,
+        _ => Trim::Dash,
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn unhex(text: &str) -> Vec<u8> {
+    (0..text.len() / 2)
+        .map(|i| u8::from_str_radix(&text[2 * i..2 * i + 2], 16).unwrap())
+        .collect()
+}
+
+/// A string that NumPy gave in another case (the bytes of a file only NumPy writes).
+fn golden_value(name: &str) -> String {
+    let text = golden().get(name).cloned().unwrap_or_default();
+    text.trim_matches('\'').to_string()
 }

@@ -71,6 +71,52 @@ fn float_repr(special: Option<&str>, scientific: &str) -> String {
     format!("{sign}{body}")
 }
 
+/// Rust and Python both print the shortest digits that read back as the same number, but when two such digit strings are
+/// equally close (the exact value lies halfway between them) Python takes the even one and Rust the larger. Corrects
+/// `shortest` (Rust's `{:e}`) to Python's choice, if that also reads back as `value`.
+fn python_tie(exact: f64, shortest: &str, reads_back: impl Fn(&str) -> bool) -> String {
+    let (mantissa, exp) = shortest.split_once('e').unwrap_or((shortest, "0"));
+    let negative = mantissa.starts_with('-');
+    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
+    let n = digits.len();
+    let wide = format!("{exact:.60e}");
+    let (wide_mantissa, wide_exp) = wide.split_once('e').unwrap_or((&wide, "0"));
+    let wide_digits: String = wide_mantissa.chars().filter(char::is_ascii_digit).collect();
+    if wide_exp.parse::<i32>().ok() != exp.parse::<i32>().ok() || wide_digits.len() <= n {
+        return shortest.to_string();
+    }
+    let tail = &wide_digits[n..];
+    let tie = tail.starts_with('5') && tail[1..].bytes().all(|b| b == b'0');
+    if !tie {
+        return shortest.to_string();
+    }
+    let down = &wide_digits[..n];
+    let up = (down.parse::<u128>().unwrap_or(0) + 1).to_string();
+    let chosen = if down.as_bytes()[n - 1].is_multiple_of(2) {
+        down.to_string()
+    } else {
+        up
+    };
+    if chosen.len() != n || chosen == digits {
+        return shortest.to_string();
+    }
+    let rebuilt = format!(
+        "{}{}{}e{exp}",
+        if negative { "-" } else { "" },
+        &chosen[..1],
+        if n > 1 {
+            format!(".{}", &chosen[1..])
+        } else {
+            String::new()
+        }
+    );
+    if reads_back(&rebuilt) {
+        rebuilt
+    } else {
+        shortest.to_string()
+    }
+}
+
 macro_rules! impl_repr_float {
     ($($t:ty),*) => {$(
         impl PyRepr for $t {
@@ -84,7 +130,13 @@ macro_rules! impl_repr_float {
                 } else {
                     None
                 };
-                float_repr(special, &format!("{self:e}"))
+                let shortest = format!("{self:e}");
+                let text = if special.is_none() {
+                    python_tie(f64::from(*self), &shortest, |t| t.parse::<$t>().is_ok_and(|p| p.to_bits() == self.to_bits()))
+                } else {
+                    shortest
+                };
+                float_repr(special, &text)
             }
         }
     )*};

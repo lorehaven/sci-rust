@@ -21,6 +21,10 @@ pub enum ErrorKind {
     LinAlg,
     /// `RuntimeError`: an invalid explicit `einsum_path`.
     Runtime,
+    /// `FloatingPointError`: a floating-point error with the handling set to `raise`.
+    FloatingPoint,
+    /// `KeyError`: a name that is not in a `.npz` archive.
+    Key,
 }
 
 impl ErrorKind {
@@ -36,6 +40,8 @@ impl ErrorKind {
             Self::ZeroDivision => "ZeroDivisionError",
             Self::LinAlg => "LinAlgError",
             Self::Runtime => "RuntimeError",
+            Self::FloatingPoint => "FloatingPointError",
+            Self::Key => "KeyError",
         }
     }
 }

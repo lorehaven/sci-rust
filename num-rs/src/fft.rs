@@ -1,0 +1,717 @@
+//! `numpy.fft`: discrete Fourier transforms in pure Rust.
+//!
+//! Lengths that are powers of two use an iterative radix-2 transform; other lengths split off their smallest prime factor
+//! recursively, and primes above 64 go through Bluestein's algorithm, so every length costs `O(n log n)`. Twiddle factors
+//! are taken from an eighth of the circle to keep them accurate. Results agree with NumPy's pocketfft to rounding error.
+
+use std::f64::consts::PI;
+
+use num_core::Complex;
+
+use crate::dtype::Promote;
+use crate::error::{NumError, Result};
+use crate::ndarray::NdArray;
+
+type C = Complex<f64>;
+
+fn c(re: f64, im: f64) -> C {
+    Complex { re, im }
+}
+
+fn mul(a: C, b: C) -> C {
+    c(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re)
+}
+
+fn conj(a: C) -> C {
+    c(a.re, -a.im)
+}
+
+/// How a transform is scaled (`norm=` in NumPy).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Norm {
+    /// No scaling forward, `1/n` backward (the default).
+    #[default]
+    Backward,
+    /// `1/sqrt(n)` both ways: unitary.
+    Ortho,
+    /// `1/n` forward, none backward.
+    Forward,
+}
+
+impl Norm {
+    /// `norm="backward" | "ortho" | "forward"` (or `None` for the default).
+    ///
+    /// # Errors
+    /// `ValueError` for any other text.
+    pub fn parse(text: Option<&str>) -> Result<Self> {
+        match text {
+            None | Some("backward") => Ok(Self::Backward),
+            Some("ortho") => Ok(Self::Ortho),
+            Some("forward") => Ok(Self::Forward),
+            Some(other) => Err(NumError::value(format!(
+                "Invalid norm value {other}; should be \"backward\", \"ortho\" or \"forward\"."
+            ))),
+        }
+    }
+
+    fn factor(self, n: usize, inverse: bool) -> f64 {
+        let n = n as f64;
+        match (self, inverse) {
+            (Self::Backward, false) | (Self::Forward, true) => 1.0,
+            (Self::Backward, true) | (Self::Forward, false) => 1.0 / n,
+            (Self::Ortho, _) => 1.0 / n.sqrt(),
+        }
+    }
+}
+
+/// Element types a transform accepts: real numbers and complex numbers.
+pub trait FftInput: Copy {
+    /// The value as a complex number.
+    fn to_complex(self) -> Complex<f64>;
+}
+
+impl FftInput for Complex<f64> {
+    fn to_complex(self) -> Complex<f64> {
+        self
+    }
+}
+
+impl<T: Promote<Float = f64>> FftInput for T {
+    fn to_complex(self) -> Complex<f64> {
+        c(self.promote(), 0.0)
+    }
+}
+
+/// `exp(-2 pi i j / n)`, from an eighth of the circle.
+fn twiddle(j: usize, n: usize) -> C {
+    let j = j % n;
+    // reduce to the angle 2 pi j / n in [0, 2 pi) and fold by symmetry into [0, pi / 4]
+    let (num, den) = (8 * j, n); // angle in eighths of a turn is num / den ... (j / n) * 8 = num / den
+    let octant = num / den;
+    let rem = num % den; // fraction of an octant is rem / den
+    let (sin_t, cos_t);
+    let frac = |r: usize| PI / 4.0 * (r as f64 / den as f64);
+    match octant {
+        0 => {
+            (sin_t, cos_t) = frac(rem).sin_cos();
+        }
+        1 => {
+            let (s, co) = frac(den - rem).sin_cos();
+            sin_t = co;
+            cos_t = s;
+        }
+        2 => {
+            let (s, co) = frac(rem).sin_cos();
+            sin_t = co;
+            cos_t = -s;
+        }
+        3 => {
+            let (s, co) = frac(den - rem).sin_cos();
+            sin_t = s;
+            cos_t = -co;
+        }
+        4 => {
+            let (s, co) = frac(rem).sin_cos();
+            sin_t = -s;
+            cos_t = -co;
+        }
+        5 => {
+            let (s, co) = frac(den - rem).sin_cos();
+            sin_t = -co;
+            cos_t = -s;
+        }
+        6 => {
+            let (s, co) = frac(rem).sin_cos();
+            sin_t = -co;
+            cos_t = s;
+        }
+        _ => {
+            let (s, co) = frac(den - rem).sin_cos();
+            sin_t = -s;
+            cos_t = co;
+        }
+    }
+    c(cos_t, -sin_t)
+}
+
+fn smallest_factor(n: usize) -> usize {
+    if n.is_multiple_of(2) {
+        return 2;
+    }
+    let mut p = 3;
+    while p * p <= n {
+        if n.is_multiple_of(p) {
+            return p;
+        }
+        p += 2;
+    }
+    n
+}
+
+/// The forward transform of a power-of-two length, in place.
+fn radix2(x: &mut [C]) {
+    let n = x.len();
+    if n <= 1 {
+        return;
+    }
+    let bits = n.trailing_zeros();
+    for i in 0..n {
+        let j = i.reverse_bits() >> (usize::BITS - bits);
+        if j > i {
+            x.swap(i, j);
+        }
+    }
+    let table: Vec<C> = (0..n / 2).map(|k| twiddle(k, n)).collect();
+    let mut len = 2;
+    while len <= n {
+        let step = n / len;
+        for start in (0..n).step_by(len) {
+            for k in 0..len / 2 {
+                let w = table[k * step];
+                let (a, b) = (x[start + k], mul(x[start + k + len / 2], w));
+                x[start + k] = c(a.re + b.re, a.im + b.im);
+                x[start + k + len / 2] = c(a.re - b.re, a.im - b.im);
+            }
+        }
+        len *= 2;
+    }
+}
+
+/// The forward transform of any length.
+fn dft(input: &[C]) -> Vec<C> {
+    let n = input.len();
+    if n <= 1 {
+        return input.to_vec();
+    }
+    if n.is_power_of_two() {
+        let mut v = input.to_vec();
+        radix2(&mut v);
+        return v;
+    }
+    let p = smallest_factor(n);
+    if p == n {
+        return if n <= 64 {
+            naive(input)
+        } else {
+            bluestein(input)
+        };
+    }
+    let m = n / p;
+    let subs: Vec<Vec<C>> = (0..p)
+        .map(|r| dft(&(0..m).map(|j| input[j * p + r]).collect::<Vec<_>>()))
+        .collect();
+    let w: Vec<C> = (0..n).map(|j| twiddle(j, n)).collect();
+    let mut out = vec![c(0.0, 0.0); n];
+    for k in 0..m {
+        let t: Vec<C> = (0..p).map(|r| mul(subs[r][k], w[(r * k) % n])).collect();
+        for q in 0..p {
+            let mut acc = c(0.0, 0.0);
+            for (r, &tr) in t.iter().enumerate() {
+                let z = mul(tr, w[(r * q * m) % n]);
+                acc = c(acc.re + z.re, acc.im + z.im);
+            }
+            out[k + q * m] = acc;
+        }
+    }
+    out
+}
+
+fn naive(input: &[C]) -> Vec<C> {
+    let n = input.len();
+    let w: Vec<C> = (0..n).map(|j| twiddle(j, n)).collect();
+    (0..n)
+        .map(|k| {
+            input.iter().enumerate().fold(c(0.0, 0.0), |acc, (j, &x)| {
+                let z = mul(x, w[(j * k) % n]);
+                c(acc.re + z.re, acc.im + z.im)
+            })
+        })
+        .collect()
+}
+
+/// Bluestein's algorithm: a transform of any length from a power-of-two convolution.
+fn bluestein(input: &[C]) -> Vec<C> {
+    let n = input.len();
+    let m = (2 * n - 1).next_power_of_two();
+    let chirp: Vec<C> = (0..n).map(|k| twiddle_half((k * k) % (2 * n), n)).collect();
+    let mut a = vec![c(0.0, 0.0); m];
+    for k in 0..n {
+        a[k] = mul(input[k], chirp[k]);
+    }
+    let mut b = vec![c(0.0, 0.0); m];
+    b[0] = conj(chirp[0]);
+    for k in 1..n {
+        b[k] = conj(chirp[k]);
+        b[m - k] = conj(chirp[k]);
+    }
+    radix2(&mut a);
+    radix2(&mut b);
+    let mut product: Vec<C> = a.iter().zip(&b).map(|(&x, &y)| mul(x, y)).collect();
+    // inverse transform via conjugation
+    for z in &mut product {
+        *z = conj(*z);
+    }
+    radix2(&mut product);
+    (0..n)
+        .map(|k| mul(conj(product[k]), chirp[k]))
+        .map(|z| c(z.re / m as f64, z.im / m as f64))
+        .collect()
+}
+
+/// `exp(-i pi j / n)` for `j` in `0..2n`.
+fn twiddle_half(j: usize, n: usize) -> C {
+    twiddle(j, 2 * n)
+}
+
+/// A transform of `x` (forward, or inverse without the scaling).
+fn transform(x: &[C], inverse: bool) -> Vec<C> {
+    if inverse {
+        let conjugated: Vec<C> = x.iter().map(|&z| conj(z)).collect();
+        dft(&conjugated).into_iter().map(conj).collect()
+    } else {
+        dft(x)
+    }
+}
+
+/// NumPy's FFT functions raise `IndexError` for an axis out of range.
+fn fft_axis(axis: isize, ndim: usize) -> Result<usize> {
+    crate::ndarray::normalize_axis_public(axis, ndim).map_err(|_| {
+        NumError::index(format!(
+            "axis {axis} is out of bounds for array of dimension {ndim}"
+        ))
+    })
+}
+
+fn check_points(n: usize) -> Result<()> {
+    if n < 1 {
+        return Err(NumError::value(format!(
+            "Invalid number of FFT data points ({n}) specified."
+        )));
+    }
+    Ok(())
+}
+
+/// Applies `f` to every lane of `a` along `axis` after cutting or zero-padding the lane to `n` entries.
+fn along<F>(
+    a: &NdArray<C>,
+    n: Option<usize>,
+    axis: isize,
+    out_len: impl Fn(usize) -> usize,
+    f: F,
+) -> Result<NdArray<C>>
+where
+    F: Fn(&[C]) -> Vec<C>,
+{
+    let ax = fft_axis(axis, a.ndim())?;
+    let wanted = n.unwrap_or(a.shape()[ax]);
+    check_points(wanted)?;
+    let produced = out_len(wanted);
+    a.along_axis(ax, produced, |lane| {
+        let mut padded = lane.to_vec();
+        padded.resize(wanted, c(0.0, 0.0));
+        f(&padded)
+    })
+}
+
+fn scaled(v: Vec<C>, factor: f64) -> Vec<C> {
+    if (factor - 1.0).abs() < f64::EPSILON {
+        v
+    } else {
+        v.into_iter()
+            .map(|z| c(z.re * factor, z.im * factor))
+            .collect()
+    }
+}
+
+fn complex_input<T: FftInput>(a: &NdArray<T>) -> NdArray<C> {
+    a.map(|&v| v.to_complex())
+}
+
+/// `numpy.fft.fft(a, n, axis, norm)`: the one-dimensional discrete Fourier transform.
+///
+/// # Errors
+/// `ValueError` for `n < 1`; `AxisError`.
+pub fn fft<T: FftInput>(
+    a: &NdArray<T>,
+    n: Option<usize>,
+    axis: isize,
+    norm: Norm,
+) -> Result<NdArray<C>> {
+    along(
+        &complex_input(a),
+        n,
+        axis,
+        |m| m,
+        |lane| scaled(transform(lane, false), norm.factor(lane.len(), false)),
+    )
+}
+
+/// `numpy.fft.ifft(a, n, axis, norm)`: the inverse of [`fft`].
+///
+/// # Errors
+/// `ValueError` for `n < 1`; `AxisError`.
+pub fn ifft<T: FftInput>(
+    a: &NdArray<T>,
+    n: Option<usize>,
+    axis: isize,
+    norm: Norm,
+) -> Result<NdArray<C>> {
+    along(
+        &complex_input(a),
+        n,
+        axis,
+        |m| m,
+        |lane| scaled(transform(lane, true), norm.factor(lane.len(), true)),
+    )
+}
+
+/// `numpy.fft.rfft(a, n, axis, norm)`: the transform of real input, only the `n / 2 + 1` non-negative frequencies.
+///
+/// # Errors
+/// `ValueError` for `n < 1`; `AxisError`.
+pub fn rfft(a: &NdArray<f64>, n: Option<usize>, axis: isize, norm: Norm) -> Result<NdArray<C>> {
+    along(
+        &complex_input(a),
+        n,
+        axis,
+        |m| m / 2 + 1,
+        |lane| {
+            let full = transform(lane, false);
+            scaled(
+                full[..lane.len() / 2 + 1].to_vec(),
+                norm.factor(lane.len(), false),
+            )
+        },
+    )
+}
+
+/// The Hermitian-symmetric full spectrum of length `n` from its first `n / 2 + 1` entries.
+fn hermitian_extend(half: &[C], n: usize) -> Vec<C> {
+    let mut full = vec![c(0.0, 0.0); n];
+    for (k, slot) in full.iter_mut().enumerate() {
+        *slot = if k <= n / 2 {
+            half.get(k).copied().unwrap_or(c(0.0, 0.0))
+        } else {
+            conj(half.get(n - k).copied().unwrap_or(c(0.0, 0.0)))
+        };
+    }
+    // the imaginary parts of the zero-frequency and Nyquist terms do not count
+    full[0].im = 0.0;
+    if n.is_multiple_of(2) {
+        full[n / 2].im = 0.0;
+    }
+    full
+}
+
+/// `numpy.fft.irfft(a, n, axis, norm)`: the inverse of [`rfft`], real output of length `n` (default `2 (m - 1)`).
+///
+/// # Errors
+/// `ValueError` for `n < 1`; `AxisError`.
+pub fn irfft(a: &NdArray<C>, n: Option<usize>, axis: isize, norm: Norm) -> Result<NdArray<f64>> {
+    let ax = fft_axis(axis, a.ndim())?;
+    let out_n = n.unwrap_or_else(|| 2 * (a.shape()[ax].max(1) - 1));
+    check_points(out_n)?;
+    let spectrum = along(
+        a,
+        Some(out_n / 2 + 1),
+        axis,
+        |_| out_n,
+        |lane| {
+            let full = hermitian_extend(lane, out_n);
+            scaled(transform(&full, true), norm.factor(out_n, true))
+        },
+    )?;
+    Ok(spectrum.map(|z| z.re))
+}
+
+/// `numpy.fft.hfft(a, n, axis, norm)`: the transform of a Hermitian-symmetric signal (real spectrum).
+///
+/// # Errors
+/// `ValueError` for `n < 1`; `AxisError`.
+pub fn hfft(a: &NdArray<C>, n: Option<usize>, axis: isize, norm: Norm) -> Result<NdArray<f64>> {
+    let ax = fft_axis(axis, a.ndim())?;
+    let out_n = n.unwrap_or_else(|| 2 * (a.shape()[ax].max(1) - 1));
+    check_points(out_n)?;
+    let flipped = match norm {
+        Norm::Backward => Norm::Forward,
+        Norm::Forward => Norm::Backward,
+        Norm::Ortho => Norm::Ortho,
+    };
+    irfft(&a.map(|&z| conj(z)), Some(out_n), axis, flipped)
+}
+
+/// `numpy.fft.ihfft(a, n, axis, norm)`: the inverse of [`hfft`].
+///
+/// # Errors
+/// `ValueError` for `n < 1`; `AxisError`.
+pub fn ihfft(a: &NdArray<f64>, n: Option<usize>, axis: isize, norm: Norm) -> Result<NdArray<C>> {
+    let flipped = match norm {
+        Norm::Backward => Norm::Forward,
+        Norm::Forward => Norm::Backward,
+        Norm::Ortho => Norm::Ortho,
+    };
+    Ok(rfft(a, n, axis, flipped)?.map(|&z| conj(z)))
+}
+
+fn axes_or_default(ndim: usize, axes: Option<&[isize]>, default: &[isize]) -> Result<Vec<isize>> {
+    let list: Vec<isize> = match axes {
+        Some(a) => a.to_vec(),
+        None if default.is_empty() => (0..ndim).map(|d| isize::try_from(d).unwrap_or(0)).collect(),
+        None => default.to_vec(),
+    };
+    for &a in &list {
+        fft_axis(a, ndim)?;
+    }
+    Ok(list)
+}
+
+fn sizes_for(s: Option<&[usize]>, axes: &[isize]) -> Result<Vec<Option<usize>>> {
+    match s {
+        None => Ok(vec![None; axes.len()]),
+        Some(s) if s.len() == axes.len() => Ok(s.iter().map(|&n| Some(n)).collect()),
+        Some(_) => Err(NumError::value("Shape and axes have different lengths.")),
+    }
+}
+
+/// `numpy.fft.fftn(a, s, axes, norm)`: the transform over several axes (all by default), the last one first.
+///
+/// # Errors
+/// `ValueError` for a bad `s` or `n < 1`; `AxisError`.
+pub fn fftn<T: FftInput>(
+    a: &NdArray<T>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<C>> {
+    nd(complex_input(a), s, axes, &[], norm, false)
+}
+
+/// `numpy.fft.ifftn(a, s, axes, norm)`.
+///
+/// # Errors
+/// `ValueError` for a bad `s` or `n < 1`; `AxisError`.
+pub fn ifftn<T: FftInput>(
+    a: &NdArray<T>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<C>> {
+    nd(complex_input(a), s, axes, &[], norm, true)
+}
+
+/// `numpy.fft.fft2(a, s, axes, norm)`: the transform over the last two axes.
+///
+/// # Errors
+/// `ValueError` for a bad `s` or `n < 1`; `AxisError`.
+pub fn fft2<T: FftInput>(
+    a: &NdArray<T>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<C>> {
+    nd(complex_input(a), s, axes, &[-2, -1], norm, false)
+}
+
+/// `numpy.fft.ifft2(a, s, axes, norm)`.
+///
+/// # Errors
+/// `ValueError` for a bad `s` or `n < 1`; `AxisError`.
+pub fn ifft2<T: FftInput>(
+    a: &NdArray<T>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<C>> {
+    nd(complex_input(a), s, axes, &[-2, -1], norm, true)
+}
+
+fn nd(
+    a: NdArray<C>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    default: &[isize],
+    norm: Norm,
+    inverse: bool,
+) -> Result<NdArray<C>> {
+    let axes = match (s, axes) {
+        (Some(s), None) if default.is_empty() => (0..s.len())
+            .map(|d| a.ndim() as isize - s.len() as isize + d as isize)
+            .collect(),
+        _ => axes_or_default(a.ndim(), axes, default)?,
+    };
+    let sizes = sizes_for(s, &axes)?;
+    let mut out = a;
+    for (&axis, &n) in axes.iter().zip(&sizes).rev() {
+        out = if inverse {
+            ifft(&out, n, axis, norm)?
+        } else {
+            fft(&out, n, axis, norm)?
+        };
+    }
+    Ok(out)
+}
+
+/// `numpy.fft.rfftn(a, s, axes, norm)`: real input; the last axis keeps only its non-negative frequencies.
+///
+/// # Errors
+/// `ValueError` for a bad `s` or `n < 1`; `AxisError`.
+pub fn rfftn(
+    a: &NdArray<f64>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<C>> {
+    rnd(a, s, axes, &[], norm)
+}
+
+/// `numpy.fft.rfft2(a, s, axes, norm)`.
+///
+/// # Errors
+/// `ValueError` for a bad `s` or `n < 1`; `AxisError`.
+pub fn rfft2(
+    a: &NdArray<f64>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<C>> {
+    rnd(a, s, axes, &[-2, -1], norm)
+}
+
+fn rnd(
+    a: &NdArray<f64>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    default: &[isize],
+    norm: Norm,
+) -> Result<NdArray<C>> {
+    let axes = match (s, axes) {
+        (Some(s), None) if default.is_empty() => (0..s.len())
+            .map(|d| a.ndim() as isize - s.len() as isize + d as isize)
+            .collect(),
+        _ => axes_or_default(a.ndim(), axes, default)?,
+    };
+    let sizes = sizes_for(s, &axes)?;
+    let last = axes.len() - 1;
+    let mut out = rfft(a, sizes[last], axes[last], norm)?;
+    for (&axis, &n) in axes[..last].iter().zip(&sizes[..last]).rev() {
+        out = fft(&out, n, axis, norm)?;
+    }
+    Ok(out)
+}
+
+/// `numpy.fft.irfftn(a, s, axes, norm)`: the inverse of [`rfftn`]; real output.
+///
+/// # Errors
+/// `ValueError` for a bad `s` or `n < 1`; `AxisError`.
+pub fn irfftn(
+    a: &NdArray<C>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<f64>> {
+    irnd(a, s, axes, &[], norm)
+}
+
+/// `numpy.fft.irfft2(a, s, axes, norm)`.
+///
+/// # Errors
+/// `ValueError` for a bad `s` or `n < 1`; `AxisError`.
+pub fn irfft2(
+    a: &NdArray<C>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    norm: Norm,
+) -> Result<NdArray<f64>> {
+    irnd(a, s, axes, &[-2, -1], norm)
+}
+
+fn irnd(
+    a: &NdArray<C>,
+    s: Option<&[usize]>,
+    axes: Option<&[isize]>,
+    default: &[isize],
+    norm: Norm,
+) -> Result<NdArray<f64>> {
+    let axes = match (s, axes) {
+        (Some(s), None) if default.is_empty() => (0..s.len())
+            .map(|d| a.ndim() as isize - s.len() as isize + d as isize)
+            .collect(),
+        _ => axes_or_default(a.ndim(), axes, default)?,
+    };
+    let sizes = sizes_for(s, &axes)?;
+    let last = axes.len() - 1;
+    let mut out = a.copy();
+    for (&axis, &n) in axes[..last].iter().zip(&sizes[..last]) {
+        out = ifft(&out, n, axis, norm)?;
+    }
+    irfft(&out, sizes[last], axes[last], norm)
+}
+
+/// `numpy.fft.fftfreq(n, d)`: the sample frequencies `[0, 1, ..., -n/2, ..., -1] / (d n)`.
+///
+/// # Errors
+/// `ZeroDivisionError` for `n = 0`.
+pub fn fftfreq(n: usize, d: f64) -> Result<NdArray<f64>> {
+    if n == 0 {
+        return Err(NumError::new(
+            crate::error::ErrorKind::ZeroDivision,
+            "float division by zero",
+        ));
+    }
+    let val = 1.0 / (n as f64 * d);
+    let half = n.div_ceil(2);
+    let ints: Vec<f64> = (0..half)
+        .map(|k| k as f64)
+        .chain((0..n / 2).map(|k| -((n / 2) as f64) + k as f64))
+        .collect();
+    Ok(NdArray::from_values(
+        ints.into_iter().map(|k| k * val).collect(),
+    ))
+}
+
+/// `numpy.fft.rfftfreq(n, d)`: the non-negative sample frequencies for [`rfft`].
+///
+/// # Errors
+/// `ZeroDivisionError` for `n = 0`.
+pub fn rfftfreq(n: usize, d: f64) -> Result<NdArray<f64>> {
+    if n == 0 {
+        return Err(NumError::new(
+            crate::error::ErrorKind::ZeroDivision,
+            "float division by zero",
+        ));
+    }
+    let val = 1.0 / (n as f64 * d);
+    Ok(NdArray::from_values(
+        (0..=n / 2).map(|k| k as f64 * val).collect(),
+    ))
+}
+
+/// `numpy.fft.fftshift(x, axes)`: moves the zero frequency to the middle (all axes by default).
+///
+/// # Errors
+/// `AxisError` for an axis out of range.
+pub fn fftshift<T: Clone>(x: &NdArray<T>, axes: Option<&[isize]>) -> Result<NdArray<T>> {
+    shift(x, axes, |n| isize::try_from(n / 2).unwrap_or(0))
+}
+
+/// `numpy.fft.ifftshift(x, axes)`: the inverse of [`fftshift`].
+///
+/// # Errors
+/// `AxisError` for an axis out of range.
+pub fn ifftshift<T: Clone>(x: &NdArray<T>, axes: Option<&[isize]>) -> Result<NdArray<T>> {
+    shift(x, axes, |n| -isize::try_from(n / 2).unwrap_or(0))
+}
+
+fn shift<T: Clone>(
+    x: &NdArray<T>,
+    axes: Option<&[isize]>,
+    by: impl Fn(usize) -> isize,
+) -> Result<NdArray<T>> {
+    let axes = axes_or_default(x.ndim(), axes, &[])?;
+    let mut out = x.copy();
+    for axis in axes {
+        let ax = fft_axis(axis, x.ndim())?;
+        out = crate::roll(&out, by(x.shape()[ax]), Some(axis))?;
+    }
+    Ok(out)
+}

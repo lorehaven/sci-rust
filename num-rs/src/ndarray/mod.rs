@@ -296,6 +296,10 @@ impl<T> NdArray<T> {
         Rc::ptr_eq(&self.buf, &other.buf)
     }
 
+    pub(crate) fn same_buffer<U>(&self, other: &NdArray<U>) -> bool {
+        std::ptr::addr_eq(Rc::as_ptr(&self.buf), Rc::as_ptr(&other.buf))
+    }
+
     pub(crate) fn offsets(&self) -> Vec<usize> {
         offsets(&self.shape, &self.strides, self.offset)
     }

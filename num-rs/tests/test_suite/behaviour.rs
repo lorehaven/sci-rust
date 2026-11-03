@@ -196,3 +196,96 @@ fn statistics_of_integers_are_floats() {
     assert_eq!(m.item().unwrap(), 2.5);
     assert_eq!(median(&a, None).unwrap().item().unwrap(), 2.5);
 }
+
+#[test]
+fn errstate_controls_division_errors() {
+    let a = array(vec![1.0_f64, 0.0, -1.0]);
+    let b = array(vec![0.0_f64, 0.0, 0.0]);
+    assert_eq!(geterr().divide, ErrMode::Warn);
+    drop(take_warnings());
+    let q = divide(&a, &b).unwrap().to_vec();
+    assert!(q[0].is_infinite() && q[1].is_nan());
+    assert_eq!(
+        take_warnings(),
+        [
+            "divide by zero encountered in divide",
+            "invalid value encountered in divide"
+        ]
+    );
+
+    {
+        let _guard = errstate(Some(ErrMode::Ignore), None, None, None, None);
+        divide(&a, &b).unwrap();
+        assert!(take_warnings().is_empty());
+    }
+    assert_eq!(geterr().divide, ErrMode::Warn);
+
+    let _guard = errstate(None, Some(ErrMode::Raise), None, None, None);
+    let e = divide(&a, &b).unwrap_err();
+    assert_eq!(e.kind(), ErrorKind::FloatingPoint);
+    assert_eq!(
+        e.to_string(),
+        "FloatingPointError: divide by zero encountered in divide"
+    );
+}
+
+#[test]
+fn errstate_calls_the_callback() {
+    use std::{cell::RefCell, rc::Rc};
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&seen);
+    seterrcall(Some(Box::new(move |text, flag| {
+        sink.borrow_mut().push((text.to_string(), flag))
+    })));
+    assert!(geterrcall());
+    let _guard = errstate(Some(ErrMode::Call), None, None, None, None);
+    divide(&array(vec![1.0_f64]), &array(vec![0.0_f64])).unwrap();
+    assert_eq!(*seen.borrow(), [("divide by zero".to_string(), 1)]);
+    seterrcall(None);
+    assert!(!geterrcall());
+}
+
+#[test]
+fn shares_memory_is_exact_and_may_share_memory_is_bounds() {
+    let a = arange(0.0, 10.0, 1.0).unwrap();
+    let even = a
+        .slice(&[Idx::Range {
+            start: Some(0),
+            stop: None,
+            step: Some(2),
+        }])
+        .unwrap();
+    let odd = a
+        .slice(&[Idx::Range {
+            start: Some(1),
+            stop: None,
+            step: Some(2),
+        }])
+        .unwrap();
+    assert!(shares_memory(&a, &even));
+    assert!(!shares_memory(&even, &odd));
+    assert!(may_share_memory(&even, &odd));
+    assert!(!shares_memory(&a, &a.copy()));
+}
+
+#[test]
+fn npy_and_npz_files_round_trip() {
+    let dir = std::env::temp_dir().join(format!("num_rs_npyio_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let a = arange(0.0, 6.0, 1.0).unwrap().reshape(&[2, 3]).unwrap();
+    save(dir.join("a"), &a).unwrap();
+    let back = load::<f64>(dir.join("a.npy")).unwrap();
+    assert_eq!(back.to_vec(), a.to_vec());
+    assert_eq!(back.shape(), [2, 3]);
+    let t = a.t();
+    save(dir.join("t.npy"), &t).unwrap();
+    assert_eq!(load::<f64>(dir.join("t.npy")).unwrap().to_vec(), t.to_vec());
+    let mut zip = Npz::new();
+    zip.push(&a).add("ints", &array(vec![1_i32, 2]));
+    zip.save(dir.join("z")).unwrap();
+    let z = NpzFile::open(dir.join("z.npz")).unwrap();
+    assert_eq!(z.files(), ["arr_0", "ints"]);
+    assert_eq!(z.get::<i32>("ints").unwrap().to_vec(), [1, 2]);
+    assert_eq!(z.get::<i32>("arr_0").unwrap_err().kind(), ErrorKind::Value);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

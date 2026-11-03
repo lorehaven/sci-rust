@@ -168,7 +168,7 @@ fn all_cases() -> Vec<Case> {
         "repr_ints" => list![1, -2, 300].repr(),
         "repr_floats" => list![
             1.0, 2.5, 1e16, 1e15, 1e-5, 0.0001, 0.1 + 0.2, -0.0, 1e22, 123_456_789_012_345_680.0, 1.5e-7,
-            f64::INFINITY, f64::NEG_INFINITY, f64::NAN
+            f64::INFINITY, f64::NEG_INFINITY, f64::NAN, 0.001_000_404_357_910_156_2, 5e-324, 1.797_693_134_862_315_7e308, 3.0 * 5e-324
         ].repr(),
         "repr_strings" => list!["a", "it's", "say \"hi\"", "both ' and \"", "a\nb\t\\", ""].repr(),
         "repr_bools" => list![true, false].repr(),

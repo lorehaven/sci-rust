@@ -129,7 +129,7 @@ range_empty	[]
 range_zero_step	ValueError
 repr_empty	[]
 repr_ints	[1, -2, 300]
-repr_floats	[1.0, 2.5, 1e+16, 1000000000000000.0, 1e-05, 0.0001, 0.30000000000000004, -0.0, 1e+22, 1.2345678901234568e+17, 1.5e-07, inf, -inf, nan]
+repr_floats	[1.0, 2.5, 1e+16, 1000000000000000.0, 1e-05, 0.0001, 0.30000000000000004, -0.0, 1e+22, 1.2345678901234568e+17, 1.5e-07, inf, -inf, nan, 0.0010004043579101562, 5e-324, 1.7976931348623157e+308, 1.5e-323]
 repr_strings	['a', "it's", 'say "hi"', 'both \' and "', 'a\nb\t\\', '']
 repr_bools	[True, False]
 repr_nested	[[1, 2], [], [3]]

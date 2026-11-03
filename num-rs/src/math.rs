@@ -458,9 +458,40 @@ pub fn divide<T: ResultType<U>, U: Copy>(
     x2: &NdArray<U>,
 ) -> Result<NdArray<<T::Out as TrueDiv>::Out>>
 where
-    T::Out: TrueDiv,
+    T::Out: TrueDiv + crate::logic::FloatClass,
+    <T::Out as TrueDiv>::Out: crate::logic::FloatClass,
 {
-    mixed(x1, x2, TrueDiv::true_div)
+    use std::cell::Cell;
+
+    use crate::errstate::{FpError, report};
+    use crate::logic::FloatClass;
+    let (by_zero, invalid, overflow) = (Cell::new(false), Cell::new(false), Cell::new(false));
+    let out = mixed(x1, x2, |a, b| {
+        let q = a.true_div(b);
+        let (a_nan, b_nan) = (a.is_nan_(), b.is_nan_());
+        if !a_nan && !b_nan {
+            if q.is_nan_() {
+                invalid.set(true);
+            } else if q.is_inf_() {
+                if b.is_zero_() {
+                    by_zero.set(true);
+                } else if !a.is_inf_() {
+                    overflow.set(true);
+                }
+            }
+        }
+        q
+    })?;
+    if by_zero.get() {
+        report(FpError::Divide, "divide")?;
+    }
+    if invalid.get() {
+        report(FpError::Invalid, "divide")?;
+    }
+    if overflow.get() {
+        report(FpError::Over, "divide")?;
+    }
+    Ok(out)
 }
 
 /// `numpy.true_divide(x1, x2)`: the same as [`divide`].
@@ -474,7 +505,8 @@ pub fn true_divide<T: ResultType<U>, U: Copy>(
     x2: &NdArray<U>,
 ) -> Result<NdArray<<T::Out as TrueDiv>::Out>>
 where
-    T::Out: TrueDiv,
+    T::Out: TrueDiv + crate::logic::FloatClass,
+    <T::Out as TrueDiv>::Out: crate::logic::FloatClass,
 {
     divide(x1, x2)
 }

@@ -7,6 +7,15 @@ use super::ziggurat::{
     ZIGGURAT_NOR_INV_R_F, ZIGGURAT_NOR_R, ZIGGURAT_NOR_R_F,
 };
 
+/// `log1pf` and `expf` through `f64`, rounded once: the results do not depend on which C library the build links.
+fn ln_1p_f(x: f32) -> f32 {
+    f64::from(x).ln_1p() as f32
+}
+
+fn exp_f(x: f32) -> f32 {
+    f64::from(x).exp() as f32
+}
+
 pub(super) fn standard_exponential<B: BitGenerator>(b: &mut B) -> f64 {
     let mut ri = b.next_u64();
     ri >>= 3;
@@ -35,9 +44,9 @@ pub(super) fn standard_exponential_f<B: BitGenerator>(b: &mut B) -> f32 {
         return x;
     }
     if idx == 0 {
-        return ZIGGURAT_EXP_R_F - (-b.next_float()).ln_1p();
+        return ZIGGURAT_EXP_R_F - ln_1p_f(-b.next_float());
     }
-    if (FE_FLOAT[idx - 1] - FE_FLOAT[idx]) * b.next_float() + FE_FLOAT[idx] < (-x).exp() {
+    if (FE_FLOAT[idx - 1] - FE_FLOAT[idx]) * b.next_float() + FE_FLOAT[idx] < exp_f(-x) {
         return x;
     }
     standard_exponential_f(b)
@@ -86,8 +95,8 @@ pub(super) fn standard_normal_f<B: BitGenerator>(b: &mut B) -> f32 {
         }
         if idx == 0 {
             loop {
-                let xx = -ZIGGURAT_NOR_INV_R_F * (-b.next_float()).ln_1p();
-                let yy = -(-b.next_float()).ln_1p();
+                let xx = -ZIGGURAT_NOR_INV_R_F * ln_1p_f(-b.next_float());
+                let yy = -ln_1p_f(-b.next_float());
                 if yy + yy > xx * xx {
                     return if (rabs >> 8) & 1 == 1 {
                         -(ZIGGURAT_NOR_R_F + xx)

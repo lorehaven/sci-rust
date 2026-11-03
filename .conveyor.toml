@@ -22,6 +22,7 @@
 # coverage   by name     by name             yes       lcov.info, coverage.txt
 # lapack-parity   by name  by name           yes       target/ci/lapack-parity.log, lapack-parity-summary.txt
 # lapack-bench    by name  by name           yes       target/perf/lapack/ (timings, report, comparison, machine)
+# python-parity   by name  by name           yes       target/ci/python-parity.log
 #
 # A service is a library with a Rust port checked against the original: its parity stage runs the port against the original's
 # results bit for bit, its bench stage times the two side by side. They are named `<service>-parity` and `<service>-bench`, so
@@ -135,6 +136,21 @@ timeout   = 7200
 env       = { RUST_BACKTRACE = "1" }
 steps     = [{ run = "sh scripts/ci-lapack-parity.sh" }]
 artifacts = ["target/ci/lapack-parity.log", "target/ci/lapack-parity-summary.txt"]
+
+# ---------------------------------------------------------------- python-parity (nightly)
+# array/python against CPython: the golden file is regenerated with the image's python3 and must equal the committed one
+# (apart from the version line), then the 137 cases are run through PythonArray (array/python/tests/test_suite/python_parity.rs).
+[[stage]]
+name = "python-parity"
+when = "event == 'schedule'"
+
+[[stage.job]]
+name      = "parity"
+image     = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
+timeout   = 1800
+env       = { RUST_BACKTRACE = "1" }
+steps     = [{ run = "sh scripts/ci-python-parity.sh" }]
+artifacts = ["target/ci/python-parity.log"]
 
 # ---------------------------------------------------------------- lapack-bench (nightly)
 # The full performance run of lapack-rs: the catalog of 2284 cases, Rust against the reference Fortran built with gfortran -O3,

@@ -1,7 +1,7 @@
 # Python List Operations Checklist
 
-`[x]` behaves as Python's does, `[x]` exists but differs (see [PARITY.md](PARITY.md) for how, with Python's result next to
-ours), `[ ]` is missing.
+`[x]` is there and gives what Python gives (checked against CPython by `tests/golden`); "Here" says what the Rust spelling is.
+What cannot be the same in Rust is in the README.
 
 - [x] **Indexing**: `list[i]` - Access element at index `i`.
     - Here: `list[i]` takes signed indexes; out of range panics (Rust's `[]` cannot raise); `get(i)` gives `Option`

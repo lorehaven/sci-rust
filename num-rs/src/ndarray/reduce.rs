@@ -9,7 +9,7 @@ use num_core::{One, Zero};
 
 impl<T: Clone> NdArray<T> {
     /// The array as rows along `axis` (`None`: one row of everything) and the shape that is left.
-    fn lanes(&self, axis: Option<isize>) -> Result<(Vec<usize>, Vec<Vec<T>>)> {
+    pub(crate) fn lanes(&self, axis: Option<isize>) -> Result<(Vec<usize>, Vec<Vec<T>>)> {
         match axis {
             None => Ok((Vec::new(), vec![self.to_vec()])),
             Some(axis) => {
@@ -175,11 +175,11 @@ impl<T: Clone> NdArray<T> {
 }
 
 impl<T: Clone> NdArray<T> {
-    /// Each lane along `axis` replaced by `f(lane)` (which must give a lane of the same length): a new array of the
-    /// same shape.
-    fn along_axis<U: Clone>(
+    /// Each lane along `axis` replaced by `f(lane)` (which must give `out_len` values): a new array.
+    pub(crate) fn along_axis<U: Clone>(
         &self,
         axis: usize,
+        out_len: usize,
         mut f: impl FnMut(&[T]) -> Vec<U>,
     ) -> Result<NdArray<U>> {
         let nd = self.ndim();
@@ -193,14 +193,18 @@ impl<T: Clone> NdArray<T> {
                 out.extend(f(lane));
             }
         }
-        let result = NdArray::from_vec(out, moved.shape())?;
+        let mut shape = moved.shape().to_vec();
+        if let Some(last) = shape.last_mut() {
+            *last = out_len;
+        }
+        let result = NdArray::from_vec(out, &shape)?;
         Ok(result
             .moveaxis(&[last], &[isize::try_from(axis).unwrap_or(0)])?
             .copy())
     }
 
     /// The flattened array for `None`, else the array itself and the axis.
-    fn flat_or_axis(&self, axis: Option<isize>) -> Result<(Self, usize)> {
+    pub(crate) fn flat_or_axis(&self, axis: Option<isize>) -> Result<(Self, usize)> {
         match axis {
             None => Ok((self.flatten(), 0)),
             Some(axis) => Ok((self.view(), normalize_axis(axis, self.ndim())?)),
@@ -216,7 +220,7 @@ impl<T: Clone> NdArray<T> {
         T: Add<Output = T>,
     {
         let (a, ax) = self.flat_or_axis(axis)?;
-        a.along_axis(ax, |lane| {
+        a.along_axis(ax, a.shape()[ax], |lane| {
             let mut total: Option<T> = None;
             lane.iter()
                 .map(|x| {
@@ -240,7 +244,7 @@ impl<T: Clone> NdArray<T> {
         T: Mul<Output = T>,
     {
         let (a, ax) = self.flat_or_axis(axis)?;
-        a.along_axis(ax, |lane| {
+        a.along_axis(ax, a.shape()[ax], |lane| {
             let mut total: Option<T> = None;
             lane.iter()
                 .map(|x| {
@@ -320,7 +324,7 @@ impl<T: Clone> NdArray<T> {
         T: PartialOrd,
     {
         let ax = normalize_axis(axis, self.ndim())?;
-        self.along_axis(ax, |lane| {
+        self.along_axis(ax, self.shape[ax], |lane| {
             let mut order: Vec<usize> = (0..lane.len()).collect();
             order.sort_by(|&i, &j| {
                 lane[i]
@@ -340,7 +344,7 @@ impl<T: Clone> NdArray<T> {
         T: PartialOrd,
     {
         let ax = normalize_axis(axis, self.ndim())?;
-        self.along_axis(ax, |lane| {
+        self.along_axis(ax, self.shape[ax], |lane| {
             let mut v = lane.to_vec();
             v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
             v

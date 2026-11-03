@@ -22,14 +22,14 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 
 | area | routines |
 |---|---|
-| attributes | `shape`, `ndim`, `size`, `strides` (bytes), `itemsize`, `nbytes`, `dtype`, `T`, `len` |
-| creation | `array`, `zeros`, `ones`, `full`, `empty`, `*_like`, `eye`, `identity`, `arange`, `linspace`, `logspace`, `geomspace`, `diag`, `diagflat`, `tri`, `tril`, `triu`, `vander`, `meshgrid`, `fromfunction` |
+| attributes | `shape`, `ndim`, `size`, `strides` (bytes), `itemsize`, `nbytes`, `dtype`, `T`, `len`, `flags`, `real`, `imag`, `tolist` |
+| creation | `array`, `zeros`, `ones`, `full`, `empty`, `*_like`, `eye`, `identity`, `arange`, `linspace`, `logspace`, `geomspace`, `diag`, `diagflat`, `tri`, `tril`, `triu`, `vander`, `meshgrid`, `fromfunction`, `fromiter`, `asfortranarray`, `asarray_chkfinite`, `require` |
 | shape | `reshape`, `ravel`, `flatten`, `transpose`, `swapaxes`, `moveaxis`, `squeeze`, `expand_dims`, `broadcast_to`, `broadcast_arrays`, `broadcast_shapes`, `atleast_1d/2d/3d` |
 | joining and splitting | `concatenate`, `stack`, `hstack`, `vstack`, `dstack`, `column_stack`, `append`, `split`, `array_split`, `hsplit`, `vsplit`, `dsplit` |
-| rearranging | `tile`, `repeat`, `flip`, `fliplr`, `flipud`, `roll`, `rot90`, `resize`, `delete`, `insert` |
-| indexing | integer, slice, `newaxis` and `...` indexing; `get`, `set`, `assign`, `take`, `take_along_axis`, `put`, `putmask`, `fill_diagonal`, `compress`, `nonzero`, `argwhere`, `where`, `indices`, `tril_indices`, `triu_indices`, `diag_indices`, `unravel_index`, `ravel_multi_index` |
+| rearranging | `tile`, `repeat`, `flip`, `fliplr`, `flipud`, `roll`, `rot90`, `rollaxis`, `resize`, `delete`, `insert`, `pad`, `block`, `trim_zeros`, `unstack`, `matrix_transpose`, `copyto` |
+| indexing | integer, slice, `newaxis` and `...` indexing; `get`, `set`, `assign`, `take`, `take_along_axis`, `put`, `putmask`, `place`, `put_along_axis`, `fill_diagonal`, `diagonal`, `compress`, `choose`, `select`, `extract`, `ix_`, `mask_indices`, `nonzero`, `argwhere`, `where`, `indices`, `tril_indices`, `triu_indices`, `diag_indices`, `unravel_index`, `ravel_multi_index` |
 | reductions | `sum`, `prod`, `min`, `max`, `argmin`, `argmax`, `mean`, `var`, `std`, `any`, `all`, `cumsum`, `cumprod`, `trace`, `clip` (all with an axis where NumPy has one) |
-| sorting | `sort`, `argsort`, `searchsorted` |
+| sorting and searching | `sort`, `argsort`, `partition`, `argpartition`, `lexsort`, `searchsorted`, `unique`, `top_k`, `sort_complex`, `argmax`, `argmin`, `count_nonzero`, `flatnonzero` |
 | elementwise | `+ - * / %` and unary `-` with broadcasting (arrays and scalars), `equal`, `not_equal`, `less`, `less_equal`, `greater`, `greater_equal`, `map`, `zip_with`, `astype` |
 
 ## How it differs from NumPy
@@ -38,11 +38,12 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 - Operators panic on shapes that do not broadcast (`zip_with` gives the `ValueError`); everything else returns a `Result` whose
   `NumError` has NumPy's exception name (`kind().name()`) and message.
 - `keepdims`, `out=`, `where=`, `dtype=` and the other keyword arguments are not there yet.
+- `diagonal` and the other views are writable (NumPy makes `diagonal` read-only); `partition` sorts, which satisfies its contract.
 - `empty` gives zeros (safe Rust has no uninitialised memory); `a == b` compares whole arrays, `a.equal(&b)` is NumPy's `==`.
 
 ## Tests
 
-`tests/golden/generate.py` runs 378 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
+`tests/golden/generate.py` runs 514 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
 `tests/test_suite/numpy_parity.rs` runs the same cases, by name, through `num-rs` and fails on any difference in a result,
 in its type, or in the name of the exception. To add a case, add it to both and run `python3 tests/golden/generate.py` from
 this directory. The pipeline's `numpy-parity` stage (nightly or by name) regenerates the file with the image's NumPy and

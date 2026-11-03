@@ -676,3 +676,281 @@ pub fn sort<T: Clone + PartialOrd>(a: &NdArray<T>, axis: isize) -> Result<NdArra
 pub fn argsort<T: Clone + PartialOrd>(a: &NdArray<T>, axis: isize) -> Result<NdArray<usize>> {
     a.argsort(axis)
 }
+
+/// `numpy.copyto(dst, src)`: `src` broadcast to `dst` and copied in.
+///
+/// # Errors
+/// `ValueError` if `src` does not broadcast to `dst`.
+pub fn copyto<T: Clone>(dst: &NdArray<T>, src: &NdArray<T>) -> Result<()> {
+    dst.assign(src)
+}
+
+/// `numpy.matrix_transpose(x)`: the last two axes swapped, a view.
+///
+/// # Errors
+/// `ValueError` below two dimensions.
+pub fn matrix_transpose<T>(x: &NdArray<T>) -> Result<NdArray<T>> {
+    if x.ndim() < 2 {
+        return Err(NumError::value(
+            "Input array must be at least 2-dimensional, but it is 1",
+        ));
+    }
+    x.swapaxes(-2, -1)
+}
+
+/// `numpy.rollaxis(a, axis, start)`: `axis` rolled back until it lies before `start`, a view.
+///
+/// # Errors
+/// `AxisError` if `axis` or `start` is out of range.
+pub fn rollaxis<T>(a: &NdArray<T>, axis: isize, start: isize) -> Result<NdArray<T>> {
+    let n = a.ndim();
+    let ax = axis_of(axis, n)?;
+    let ni = isize::try_from(n).unwrap_or(0);
+    let mut st = if start < 0 { start + ni } else { start };
+    if st < 0 || st > ni {
+        return Err(NumError::axis(start, n + 1));
+    }
+    let mut st_u = usize::try_from(st).unwrap_or(0);
+    if ax < st_u {
+        st_u -= 1;
+    }
+    st = isize::try_from(st_u).unwrap_or(0);
+    let _ = st;
+    if ax == st_u {
+        return Ok(a.view());
+    }
+    let mut order: Vec<isize> = (0..n)
+        .filter(|&d| d != ax)
+        .map(|d| isize::try_from(d).unwrap_or(0))
+        .collect();
+    order.insert(st_u, isize::try_from(ax).unwrap_or(0));
+    a.transpose(Some(&order))
+}
+
+/// `numpy.unstack(array, axis)`: views of the slices along `axis`, which is dropped.
+///
+/// # Errors
+/// `ValueError` for a zero-dimensional array; `AxisError`.
+pub fn unstack<T>(array: &NdArray<T>, axis: isize) -> Result<Vec<NdArray<T>>> {
+    if array.ndim() == 0 {
+        return Err(NumError::value("Input array must be at least 1-d."));
+    }
+    let ax = axis_of(axis, array.ndim())?;
+    (0..array.shape()[ax])
+        .map(|k| {
+            let mut index = vec![Idx::all(); array.ndim()];
+            index[ax] = Idx::at(isize::try_from(k).unwrap_or(0));
+            array.slice(&index)
+        })
+        .collect()
+}
+
+/// `numpy.trim_zeros(filt, trim, axis)`: leading (`f`) and trailing (`b`) slices that are all zero removed. `axis = None`
+/// trims every axis.
+///
+/// # Errors
+/// `AxisError` if the axis is out of range.
+pub fn trim_zeros<T: Clone + num_core::Zero>(
+    filt: &NdArray<T>,
+    trim: &str,
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
+    let axes: Vec<usize> = match axis {
+        None => (0..filt.ndim()).collect(),
+        Some(axis) => vec![axis_of(axis, filt.ndim())?],
+    };
+    let mut out = filt.view();
+    for ax in axes {
+        let len = out.shape()[ax];
+        let occupied: Vec<bool> = (0..len)
+            .map(|k| {
+                let mut index = vec![Idx::all(); out.ndim()];
+                index[ax] = Idx::at(isize::try_from(k).unwrap_or(0));
+                out.slice(&index)
+                    .is_ok_and(|s| s.to_vec().iter().any(|x| !x.is_zero()))
+            })
+            .collect();
+        let first = if trim.to_lowercase().contains('f') {
+            occupied.iter().position(|&o| o)
+        } else {
+            Some(0)
+        };
+        let last = if trim.to_lowercase().contains('b') {
+            occupied.iter().rposition(|&o| o)
+        } else {
+            len.checked_sub(1)
+        };
+        out = match (first, last) {
+            (Some(f), Some(l)) if f <= l => range_along(&out, ax, f, l + 1)?,
+            _ => range_along(&out, ax, 0, 0)?,
+        };
+    }
+    Ok(out)
+}
+
+/// How [`pad`] fills the new border.
+#[derive(Clone, Debug, PartialEq)]
+pub enum PadMode<T> {
+    /// A constant.
+    Constant(T),
+    /// The edge value repeated.
+    Edge,
+    /// Mirrored around the edge value, which is not repeated.
+    Reflect,
+    /// Mirrored, the edge value repeated.
+    Symmetric,
+    /// The array repeated around.
+    Wrap,
+}
+
+/// `numpy.pad(array, pad_width, mode)`: `pad_width` is `(before, after)` per axis, or one pair for all.
+///
+/// # Errors
+/// `ValueError` if `pad_width` does not fit the dimensions, or the mode needs a value to copy from an empty axis.
+pub fn pad<T: Clone>(
+    array: &NdArray<T>,
+    pad_width: &[(usize, usize)],
+    mode: &PadMode<T>,
+) -> Result<NdArray<T>> {
+    let nd = array.ndim();
+    let widths: Vec<(usize, usize)> = match pad_width.len() {
+        1 => vec![pad_width[0]; nd],
+        n if n == nd => pad_width.to_vec(),
+        _ => {
+            return Err(NumError::value(
+                "operands could not be broadcast together with remapped shapes [original->remapped]",
+            ));
+        }
+    };
+    let shape: Vec<usize> = array
+        .shape()
+        .iter()
+        .zip(&widths)
+        .map(|(n, (b, a))| n + b + a)
+        .collect();
+    if !matches!(mode, PadMode::Constant(_))
+        && array
+            .shape()
+            .iter()
+            .zip(&widths)
+            .any(|(&n, &(b, a))| n == 0 && b + a > 0)
+    {
+        return Err(NumError::value(
+            "can't extend empty axis 0 using modes other than 'constant' or 'empty'",
+        ));
+    }
+    let values = array.to_vec();
+    let strides = crate::ndarray::c_strides_of(array.shape());
+    let mut out_of_range = false;
+    let result = NdArray::from_fn(&shape, |ix| {
+        let mut at = 0;
+        for (d, &i) in ix.iter().enumerate() {
+            let n = array.shape()[d];
+            let j = isize::try_from(i).unwrap_or(0) - isize::try_from(widths[d].0).unwrap_or(0);
+            let ni = isize::try_from(n).unwrap_or(0);
+            let mapped = if (0..ni).contains(&j) {
+                j
+            } else {
+                match mode {
+                    PadMode::Constant(_) => {
+                        out_of_range = true;
+                        0
+                    }
+                    PadMode::Edge => j.clamp(0, ni - 1),
+                    PadMode::Wrap => j.rem_euclid(ni),
+                    PadMode::Symmetric => {
+                        let m = j.rem_euclid(2 * ni);
+                        if m < ni { m } else { 2 * ni - 1 - m }
+                    }
+                    PadMode::Reflect => {
+                        if ni == 1 {
+                            0
+                        } else {
+                            let period = 2 * (ni - 1);
+                            let m = j.rem_euclid(period);
+                            if m < ni { m } else { period - m }
+                        }
+                    }
+                }
+            };
+            at += usize::try_from(mapped).unwrap_or(0) * usize::try_from(strides[d]).unwrap_or(0);
+        }
+        (at, std::mem::take(&mut out_of_range))
+    });
+    // `from_fn` built (position, is-border) pairs: resolve them into elements
+    let pairs = result.to_vec();
+    let data = pairs
+        .into_iter()
+        .map(|(at, border)| match (border, mode) {
+            (true, PadMode::Constant(c)) => c.clone(),
+            _ => values[at].clone(),
+        })
+        .collect();
+    NdArray::from_vec(data, &shape)
+}
+
+/// One level of the nested lists [`block`] takes.
+#[derive(Clone, Debug)]
+pub enum Block<'a, T> {
+    /// An array.
+    Array(&'a NdArray<T>),
+    /// A list of blocks, joined along the axis of its depth.
+    List(Vec<Block<'a, T>>),
+}
+
+/// `numpy.block(arrays)`: arrays assembled from nested lists; the innermost lists join along the last axis, the next
+/// ones along the axis before it, and so on.
+///
+/// # Errors
+/// `ValueError` for empty lists or lists nested to different depths; see also [`concatenate`].
+pub fn block<T: Clone>(arrays: &Block<'_, T>) -> Result<NdArray<T>> {
+    fn depth<T>(b: &Block<'_, T>) -> Result<usize> {
+        match b {
+            Block::Array(_) => Ok(0),
+            Block::List(items) => {
+                let depths = items.iter().map(depth).collect::<Result<Vec<_>>>()?;
+                let first = *depths.first().ok_or_else(|| {
+                    NumError::value("List at arrays with index 0 cannot be empty")
+                })?;
+                if depths.iter().any(|&d| d != first) {
+                    return Err(NumError::value("List depths are mismatched"));
+                }
+                Ok(first + 1)
+            }
+        }
+    }
+    fn max_ndim<T>(b: &Block<'_, T>) -> usize {
+        match b {
+            Block::Array(a) => a.ndim(),
+            Block::List(items) => items.iter().map(max_ndim).max().unwrap_or(0),
+        }
+    }
+    fn assemble<T: Clone>(
+        b: &Block<'_, T>,
+        level: usize,
+        ndim: usize,
+        total: usize,
+    ) -> Result<NdArray<T>> {
+        match b {
+            Block::Array(a) => {
+                let mut v = a.view();
+                while v.ndim() < ndim {
+                    v = v.expand_dims(0)?;
+                }
+                Ok(v)
+            }
+            Block::List(items) => {
+                let parts = items
+                    .iter()
+                    .map(|i| assemble(i, level + 1, ndim, total))
+                    .collect::<Result<Vec<_>>>()?;
+                let axis = isize::try_from(ndim).unwrap_or(0)
+                    - isize::try_from(total - level).unwrap_or(0);
+                concatenate(&parts.iter().collect::<Vec<_>>(), axis)
+            }
+        }
+    }
+    let total = depth(arrays)?;
+    let ndim = max_ndim(arrays).max(total);
+    assemble(arrays, 0, ndim, total)
+}

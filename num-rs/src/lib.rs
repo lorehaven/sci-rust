@@ -29,6 +29,7 @@ pub mod error;
 mod indexing;
 mod manipulation;
 pub mod ndarray;
+mod sorting;
 
 // NumPy's functions live at the top level: `numpy.zeros` is `num_rs::zeros`.
 #[doc(inline)]
@@ -39,6 +40,8 @@ pub use indexing::*;
 pub use manipulation::*;
 #[doc(inline)]
 pub use ndarray::broadcast_shapes;
+#[doc(inline)]
+pub use sorting::*;
 
 /// The names most programs want.
 pub mod prelude {
@@ -48,5 +51,6 @@ pub mod prelude {
     pub use crate::indexing::*;
     pub use crate::manipulation::*;
     pub use crate::ndarray::broadcast_shapes;
-    pub use crate::ndarray::{Idx, NdArray};
+    pub use crate::ndarray::{Flags, Idx, NdArray, Nested};
+    pub use crate::sorting::*;
 }

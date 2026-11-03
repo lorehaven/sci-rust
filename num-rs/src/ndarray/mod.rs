@@ -8,12 +8,40 @@ use crate::error::{NumError, Result};
 
 mod display;
 mod index;
+mod methods;
 mod ops;
 mod reduce;
 mod shape;
 
 pub use index::Idx;
+
+/// Nested lists as `ndarray.tolist()` builds them.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Nested<T> {
+    /// An element.
+    Item(T),
+    /// A list of what is one dimension down.
+    List(Vec<Nested<T>>),
+}
+
+/// `ndarray.flags`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Flags {
+    /// The elements lie in C order without gaps.
+    pub c_contiguous: bool,
+    /// The elements lie in Fortran order without gaps.
+    pub f_contiguous: bool,
+    /// The array is the only user of its buffer, and all of it.
+    pub owndata: bool,
+    /// Always true here.
+    pub writeable: bool,
+}
 pub use ops::broadcast_shapes;
+
+/// `axis` (negative from the end) as a position in `0..ndim`.
+pub(crate) fn normalize_axis_public(axis: isize, ndim: usize) -> Result<usize> {
+    shape::normalize_axis(axis, ndim)
+}
 
 /// The strides, in elements, of a C-contiguous array of this shape.
 pub(crate) fn c_strides_of(shape: &[usize]) -> Vec<isize> {
@@ -220,6 +248,19 @@ impl<T> NdArray<T> {
         true
     }
 
+    /// `ndarray.flags.f_contiguous`: the elements lie in Fortran order without gaps.
+    #[must_use]
+    pub fn is_f_contiguous(&self) -> bool {
+        let mut expected = 1_isize;
+        for (&n, &stride) in self.shape.iter().zip(&self.strides) {
+            if n != 1 && stride != expected {
+                return self.size() == 0;
+            }
+            expected *= isize::try_from(n).unwrap_or(0);
+        }
+        true
+    }
+
     /// `ndarray.view()`: another array over the same buffer.
     #[must_use]
     pub fn view(&self) -> Self {
@@ -258,6 +299,22 @@ impl<T: Clone> NdArray<T> {
     #[must_use]
     pub fn copy(&self) -> Self {
         Self::from_vec(self.to_vec(), &self.shape).unwrap_or_else(|_| unreachable!("same shape"))
+    }
+
+    /// A Fortran-ordered copy (`numpy.asfortranarray`): the same elements, stored column by column.
+    #[must_use]
+    pub fn to_fortran(&self) -> Self {
+        let data = self.t().to_vec();
+        let mut strides = vec![1_isize; self.shape.len()];
+        for d in 1..self.shape.len() {
+            strides[d] = strides[d - 1] * isize::try_from(self.shape[d - 1].max(1)).unwrap_or(1);
+        }
+        Self {
+            buf: Rc::new(RefCell::new(data)),
+            shape: self.shape.clone(),
+            strides,
+            offset: 0,
+        }
     }
 
     /// `ndarray.fill(value)`: every element of this array (or view) becomes `value`.

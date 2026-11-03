@@ -76,6 +76,36 @@ fn fail(e: &NumError) -> String {
     e.kind().name().to_string()
 }
 
+fn row_i(items: &[isize]) -> NdArray<isize> {
+    array(items.to_vec())
+}
+
+fn nested<T: PyRepr + Clone>(n: &num_rs::ndarray::Nested<T>) -> String {
+    match n {
+        num_rs::ndarray::Nested::Item(x) => x.py_repr(),
+        num_rs::ndarray::Nested::List(items) => format!(
+            "[{}]",
+            items.iter().map(nested).collect::<Vec<_>>().join(", ")
+        ),
+    }
+}
+
+trait ListRepr {
+    fn py_repr_list(&self) -> String;
+}
+
+impl ListRepr for Vec<usize> {
+    fn py_repr_list(&self) -> String {
+        format!(
+            "[{}]",
+            self.iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    }
+}
+
 fn b(x: bool) -> String {
     x.py_repr()
 }
@@ -511,8 +541,8 @@ fn all_cases() -> Vec<Case> {
             m.putmask(&mask, &[-1, -2]).unwrap();
             rep(&m)
         },
-        "fill_diagonal" => { let m = m3(); m.fill_diagonal(0).unwrap(); rep(&m) },
-        "fill_diagonal_wide" => { let m = a(); m.fill_diagonal(-1).unwrap(); rep(&m) },
+        "fill_diagonal" => { let m = m3(); m.fill_diagonal(0, false).unwrap(); rep(&m) },
+        "fill_diagonal_wide" => { let m = a(); m.fill_diagonal(-1, false).unwrap(); rep(&m) },
 
         // --- manipulation, more
         "delete_flat" => arr(delete(&a(), &[1, 4], None)),
@@ -578,6 +608,207 @@ fn all_cases() -> Vec<Case> {
         "var_axis" => arr(a().var(Some(0))),
         "std" => arr(a().std(None)),
         "std_axis1" => arr((&a() * &a()).std(Some(1))),
+
+        // --- the rest of creation, manipulation, indexing, sorting
+        "asfortranarray" => {
+            let f = asfortranarray(&a());
+            format!("({}, {}, {}, {})", b(f.is_f_contiguous()), b(f.is_c_contiguous()), nested(&f.tolist()), tup(&f.strides()))
+        },
+        "asfortranarray_of_fortran" => {
+            let m = a();
+            let f = asfortranarray(&m.t());
+            format!("({}, {})", b(f.is_f_contiguous()), b(f.shares_memory_with(&m)))
+        },
+        "fromiter" => arr(fromiter(0_i64..5, None)),
+        "fromiter_count" => arr(fromiter(0_i64..10, Some(3))),
+        "fromiter_short" => arr(fromiter(0_i64..3, Some(10))),
+        "asarray_chkfinite" => arr(asarray_chkfinite(&NdArray::from_values(vec![1.0, 2.0]))),
+        "asarray_chkfinite_nan" => arr(asarray_chkfinite(&NdArray::from_values(vec![1.0, f64::NAN]))),
+        "asarray_chkfinite_inf" => arr(asarray_chkfinite(&NdArray::from_values(vec![f64::INFINITY]))),
+        "require_c" => b(require(&a().t(), &[Requirement::CContiguous]).is_c_contiguous()),
+        "require_f" => b(require(&a(), &[Requirement::FContiguous]).is_f_contiguous()),
+        "require_noop_shares" => { let m = a(); b(require(&m, &[Requirement::CContiguous]).shares_memory_with(&m)) },
+        "block_row" => arr(block(&Block::List(vec![Block::Array(&ones::<i64>(&[2, 1])), Block::Array(&zeros::<i64>(&[2, 2]))]))),
+        "block_grid" => {
+            let (x, y, z) = (ones::<i64>(&[1, 2]), zeros::<i64>(&[1, 1]), zeros::<i64>(&[2, 3]));
+            arr(block(&Block::List(vec![
+                Block::List(vec![Block::Array(&x), Block::Array(&y)]),
+                Block::List(vec![Block::Array(&z)]),
+            ])))
+        },
+        "block_vectors" => arr(block(&Block::List(vec![Block::Array(&row(&[0, 1])), Block::Array(&row(&[0, 1, 2]))]))),
+        "block_column_of_vectors" => {
+            let (x, y) = (row(&[0, 1]), row(&[5, 6]));
+            arr(block(&Block::List(vec![Block::List(vec![Block::Array(&x)]), Block::List(vec![Block::Array(&y)])])))
+        },
+        "block_mismatch" => {
+            let (x, y, z) = (ones::<f64>(&[1, 2]), zeros::<f64>(&[1, 1]), zeros::<f64>(&[1, 2]));
+            arr(block(&Block::List(vec![
+                Block::List(vec![Block::Array(&x), Block::Array(&y)]),
+                Block::List(vec![Block::Array(&z)]),
+            ])))
+        },
+        "block_single" => arr(block(&Block::Array(&row(&[0, 1, 2])))),
+        "copyto" => { let d = zeros::<i64>(&[2, 3]); copyto(&d, &a()).unwrap(); rep(&d) },
+        "copyto_broadcast" => { let d = zeros::<i64>(&[2, 3]); copyto(&d, &row(&[1, 2, 3])).unwrap(); rep(&d) },
+        "copyto_mismatch" => { let d = zeros::<i64>(&[2, 3]); copyto(&d, &arange(0_i64, 4, 1).unwrap()).map_or_else(|e| fail(&e), |()| rep(&d)) },
+        "matrix_transpose" => shape_of(matrix_transpose(&cube())),
+        "matrix_transpose_values" => matrix_transpose(&cube()).unwrap().get(&[1, 2, 0]).unwrap().to_string(),
+        "matrix_transpose_vector" => arr(matrix_transpose(&arange(0_i64, 3, 1).unwrap())),
+        "pad_constant" => arr(pad(&row(&[1, 2, 3]), &[(2, 1)], &PadMode::Constant(0))),
+        "pad_constant_value" => arr(pad(&row(&[1, 2, 3]), &[(1, 1)], &PadMode::Constant(9))),
+        "pad_2d" => arr(pad(&a(), &[(1, 0), (0, 2)], &PadMode::Constant(0))),
+        "pad_one_pair_for_all" => arr(pad(&a(), &[(1, 1)], &PadMode::Constant(0))),
+        "pad_edge" => arr(pad(&row(&[1, 2, 3]), &[(2, 3)], &PadMode::Edge)),
+        "pad_reflect" => arr(pad(&row(&[1, 2, 3]), &[(2, 3)], &PadMode::Reflect)),
+        "pad_reflect_long" => arr(pad(&row(&[1, 2, 3]), &[(5, 6)], &PadMode::Reflect)),
+        "pad_symmetric" => arr(pad(&row(&[1, 2, 3]), &[(4, 0)], &PadMode::Symmetric)),
+        "pad_wrap" => arr(pad(&row(&[1, 2, 3]), &[(4, 4)], &PadMode::Wrap)),
+        "pad_reflect_single" => arr(pad(&row(&[7]), &[(2, 2)], &PadMode::Reflect)),
+        "pad_2d_reflect" => arr(pad(&a(), &[(1, 1)], &PadMode::Reflect)),
+        "pad_empty_edge" => arr(pad(&row(&[]), &[(1, 1)], &PadMode::Edge)),
+        "pad_wrong_widths" => arr(pad(&a(), &[(1, 1), (1, 1), (1, 1)], &PadMode::Constant(0))),
+        "rollaxis" => shape_of(rollaxis(&cube(), 2, 0)),
+        "rollaxis_to_end" => shape_of(rollaxis(&cube(), 0, 3)),
+        "rollaxis_values" => rollaxis(&cube(), 2, 0).unwrap().get(&[3, 1, 2]).unwrap().to_string(),
+        "rollaxis_noop" => shape_of(rollaxis(&cube(), 1, 1)),
+        "rollaxis_negative" => shape_of(rollaxis(&cube(), -1, 0)),
+        "rollaxis_bad_start" => arr(rollaxis(&cube(), 0, 5)),
+        "rollaxis_bad_axis" => arr(rollaxis(&cube(), 3, 0)),
+        "trim_zeros" => arr(trim_zeros(&row(&[0, 0, 1, 2, 0, 3, 0, 0]), "fb", None)),
+        "trim_zeros_front" => arr(trim_zeros(&row(&[0, 0, 1, 2, 0]), "f", None)),
+        "trim_zeros_back" => arr(trim_zeros(&row(&[0, 0, 1, 2, 0]), "b", None)),
+        "trim_zeros_all_zero" => arr(trim_zeros(&row(&[0, 0, 0]), "fb", None)),
+        "trim_zeros_2d" => arr(trim_zeros(&array2(vec![vec![0_i64, 0, 0, 0], vec![0, 1, 2, 0], vec![0, 0, 3, 0], vec![0, 0, 0, 0]]).unwrap(), "fb", None)),
+        "trim_zeros_axis" => arr(trim_zeros(&array2(vec![vec![0_i64, 0, 0], vec![0, 1, 0], vec![0, 0, 0]]).unwrap(), "fb", Some(0))),
+        "unstack" => arrays_tuple(unstack(&a(), 0)),
+        "unstack_axis1" => arrays_tuple(unstack(&a(), 1)),
+        "unstack_scalar" => arrs(unstack(&row(&[5]).reshape(&[]).unwrap(), 0)),
+        "unstack_writes_through" => { let m = a(); let p = unstack(&m, 0).unwrap(); p[1].set(&[0], 99).unwrap(); rep(&m) },
+        "choose" => arr(row_i(&[0, 1, 0, 1]).choose(&[&row(&[10, 11, 12, 13]), &row(&[20, 21, 22, 23])], Mode::Raise)),
+        "choose_broadcast" => arr(array2(vec![vec![0_isize, 1], vec![1, 0]]).unwrap().choose(&[&row(&[1, 2]), &row(&[10, 20])], Mode::Raise)),
+        "choose_invalid" => arr(row_i(&[0, 2]).choose(&[&row(&[1, 2]), &row(&[3, 4])], Mode::Raise)),
+        "choose_wrap" => arr(row_i(&[0, 2, -1]).choose(&[&row(&[1, 2, 3]), &row(&[4, 5, 6])], Mode::Wrap)),
+        "choose_clip" => arr(row_i(&[0, 2, -1]).choose(&[&row(&[1, 2, 3]), &row(&[4, 5, 6])], Mode::Clip)),
+        "diag_indices_from" => arrays_tuple(diag_indices_from(&zeros::<f64>(&[3, 3]))),
+        "diag_indices_from_not_square" => arrays_tuple(diag_indices_from(&a())),
+        "diag_indices_from_vector" => arrays_tuple(diag_indices_from(&v())),
+        "diagonal_free" => arr(diagonal(&a(), 1, 0, 1)),
+        "diagonal_3d" => arr(diagonal(&cube(), 0, 1, 2)),
+        "diagonal_3d_shape" => shape_of(diagonal(&cube(), 1, 0, 2)),
+        "diagonal_negative_axes" => shape_of(diagonal(&cube(), 0, -1, -2)),
+        "diagonal_same_axis" => arr(diagonal(&a(), 0, 1, 1)),
+        "diagonal_vector" => arr(diagonal(&arange(0_i64, 3, 1).unwrap(), 0, 0, 1)),
+        "fill_diagonal_tall" => { let m = zeros::<i64>(&[7, 3]); m.fill_diagonal(5, false).unwrap(); rep(&m) },
+        "fill_diagonal_tall_wrap" => { let m = zeros::<i64>(&[7, 3]); m.fill_diagonal(5, true).unwrap(); rep(&m) },
+        "fill_diagonal_3d" => { let m = zeros::<i64>(&[2, 2, 2]); m.fill_diagonal(1, false).unwrap(); rep(&m) },
+        "fill_diagonal_3d_unequal" => { let m = zeros::<i64>(&[2, 2, 3]); m.fill_diagonal(1, false).map_or_else(|e| fail(&e), |()| rep(&m)) },
+        "fill_diagonal_vector" => { let m = zeros::<i64>(&[3]); m.fill_diagonal(1, false).map_or_else(|e| fail(&e), |()| rep(&m)) },
+        "ix_" => ix_(&[&row(&[0, 1]), &row(&[2, 4, 5])]).map_or_else(|e| fail(&e), |v| tupl(&v.iter().map(rep).collect::<Vec<_>>())),
+        "ix_picks_block" => {
+            let m = arange(0_i64, 30, 1).unwrap().reshape(&[5, 6]).unwrap();
+            let mesh = ix_(&[&row(&[0, 2]), &row(&[1, 3])]).unwrap();
+            rep(&NdArray::from_fn(&[2, 2], |ix| m.get(&[mesh[0].get(&[ix[0] as isize, 0]).unwrap() as isize, mesh[1].get(&[0, ix[1] as isize]).unwrap() as isize]).unwrap()))
+        },
+        "ix_not_1d" => ix_(&[&zeros::<f64>(&[2, 2])]).map_or_else(|e| fail(&e), |v| tupl(&v.iter().map(rep).collect::<Vec<_>>())),
+        "mask_indices" => mask_indices(3, triu, 0).map_or_else(|e| fail(&e), |p| pair(&p)),
+        "mask_indices_k" => mask_indices(3, triu, 1).map_or_else(|e| fail(&e), |p| pair(&p)),
+        "mask_indices_tril" => mask_indices(3, tril, -1).map_or_else(|e| fail(&e), |p| pair(&p)),
+        "place" => { let m = a().copy(); let mask = m.greater(&full(&[1], 2)).unwrap(); m.place(&mask, &[-1, -2]).unwrap(); rep(&m) },
+        "place_empty_values" => { let m = a().copy(); let mask = m.greater(&full(&[1], 2)).unwrap(); m.place(&mask, &[]).map_or_else(|e| fail(&e), |()| rep(&m)) },
+        "place_empty_values_no_match" => { let m = a().copy(); let mask = m.greater(&full(&[1], 20)).unwrap(); m.place(&mask, &[]).map_or_else(|e| fail(&e), |()| rep(&m)) },
+        "place_size_mismatch" => { let m = a().copy(); m.place(&NdArray::from_values(vec![true]), &[1]).map_or_else(|e| fail(&e), |()| rep(&m)) },
+        "put_along_axis" => { let m = a().copy(); put_along_axis(&m, &array2(vec![vec![2_isize], vec![0]]).unwrap(), &full(&[1], 99), 1).map_or_else(|e| fail(&e), |()| rep(&m)) },
+        "put_along_axis_values" => {
+            let m = a().copy();
+            put_along_axis(&m, &array2(vec![vec![0_isize, 1], vec![2, 2]]).unwrap(), &array2(vec![vec![7_i64, 8], vec![9, 10]]).unwrap(), 1).map_or_else(|e| fail(&e), |()| rep(&m))
+        },
+        "put_along_axis_negative" => { let m = a().copy(); put_along_axis(&m, &array2(vec![vec![-1_isize], vec![-1]]).unwrap(), &full(&[1], 0), 1).map_or_else(|e| fail(&e), |()| rep(&m)) },
+        "put_along_axis_oob" => { let m = a().copy(); put_along_axis(&m, &array2(vec![vec![3_isize], vec![0]]).unwrap(), &full(&[1], 0), 1).map_or_else(|e| fail(&e), |()| rep(&m)) },
+        "take_along_axis_broadcast_rows" => arr(take_along_axis(&a(), &array2(vec![vec![1_usize, 0]]).unwrap(), 1)),
+        "select" => {
+            let m = a();
+            let (c1, c2) = (m.less(&full(&[1], 2)).unwrap(), m.less(&full(&[1], 4)).unwrap());
+            arr(select(&[&c1, &c2], &[&m, &(&m * 10_i64)], -1))
+        },
+        "select_broadcast" => { let m = a(); let c = m.less(&full(&[1], 2)).unwrap(); arr(select(&[&c], &[&row(&[7])], 0)) },
+        "select_empty" => arr(select::<i64>(&[], &[], 0)),
+        "select_mismatch" => { let m = a(); let c = m.less(&full(&[1], 2)).unwrap(); arr(select(&[&c], &[&m, &m], 0)) },
+        "argmax_free_axis" => arr(argmax(&a(), Some(0))),
+        "argmin_free" => arr(argmin(&a(), None)),
+        "partition" => {
+            let x = row(&[5, 1, 4, 2, 3, 9, 0]);
+            let p = partition(&x, 3, -1).unwrap().to_vec();
+            let s = sort(&x, -1).unwrap().to_vec();
+            tupl(&[b(p[3] == s[3]), b(p[..3].iter().all(|&e| e <= p[3])), b(p[4..].iter().all(|&e| e >= p[3]))])
+        },
+        "partition_negative_kth" => { let x = row(&[5, 1, 4, 2, 3, 9, 0]); let p = partition(&x, -1, -1).unwrap().to_vec(); b(p[6] == 9) },
+        "partition_axis" => {
+            let x = array2(vec![vec![3_i64, 1, 2], vec![9, 7, 8]]).unwrap();
+            let p = partition(&x, 1, 1).unwrap();
+            let mid = p.slice(&[all(), Idx::at(1)]).unwrap();
+            let lo = p.slice(&[all(), Idx::at(0)]).unwrap().less_equal(&mid).unwrap().to_vec().iter().all(|&e| e);
+            let hi = p.slice(&[all(), Idx::at(2)]).unwrap().greater_equal(&mid).unwrap().to_vec().iter().all(|&e| e);
+            tupl(&[rep(&mid), b(lo), b(hi)])
+        },
+        "partition_kth_out_of_bounds" => arr(partition(&row(&[1, 2, 3]), 3, -1)),
+        "argpartition" => {
+            let x = row(&[5, 1, 4, 2, 3, 9, 0]);
+            let i = argpartition(&x, 3, -1).unwrap();
+            let p: Vec<i64> = i.to_vec().iter().map(|&k| x.get(&[k as isize]).unwrap()).collect();
+            let s = sort(&x, -1).unwrap().to_vec();
+            let mut sorted_i = i.to_vec();
+            sorted_i.sort_unstable();
+            tupl(&[b(p[3] == s[3]), b(p[..3].iter().all(|&e| e <= p[3])), b(p[4..].iter().all(|&e| e >= p[3])), sorted_i.py_repr_list()])
+        },
+        "argpartition_kth_out_of_bounds" => arr(argpartition(&row(&[1, 2, 3]), -4, -1)),
+        "count_nonzero" => arr(count_nonzero(&array2(vec![vec![0_i64, 1, 2], vec![0, 0, 3]]).unwrap(), None)),
+        "count_nonzero_axis" => arr(count_nonzero(&array2(vec![vec![0_i64, 1, 2], vec![0, 0, 3]]).unwrap(), Some(0))),
+        "count_nonzero_axis1" => arr(count_nonzero(&array2(vec![vec![0_i64, 1, 2], vec![0, 0, 3]]).unwrap(), Some(1))),
+        "count_nonzero_axis_out_of_range" => arr(count_nonzero(&array2(vec![vec![0_i64, 1, 2], vec![0, 0, 3]]).unwrap(), Some(2))),
+        "extract" => { let m = a(); let even = (&m % 2_i64).equal(&full(&[1], 0)).unwrap(); arr(extract(&even, &m)) },
+        "extract_short_condition" => arr(extract(&NdArray::from_values(vec![true, false, true]), &a())),
+        "extract_long_condition" => arr(extract(&NdArray::from_values(vec![true; 4]), &arange(0_i64, 3, 1).unwrap())),
+        "flatnonzero" => rep(&flatnonzero(&array2(vec![vec![0_i64, 1], vec![2, 0]]).unwrap())),
+        "lexsort" => {
+            let (a1, b1) = (row(&[1, 5, 1, 4, 3, 4, 4]), row(&[9, 4, 0, 4, 0, 2, 1]));
+            arr(lexsort(&[&b1, &a1], -1))
+        },
+        "lexsort_ties_stable" => arr(lexsort(&[&row(&[1, 1, 1])], -1)),
+        "lexsort_axis0" => arr(lexsort(&[&array2(vec![vec![2_i64, 1], vec![1, 1], vec![3, 0]]).unwrap()], 0)),
+        "lexsort_2d_keys" => {
+            let k = array2(vec![vec![1_i64, 0, 1], vec![2, 2, 1]]).unwrap();
+            let keys = unstack(&k, 0).unwrap();
+            arr(lexsort(&keys.iter().collect::<Vec<_>>(), -1))
+        },
+        "lexsort_mismatch" => arr(lexsort(&[&row(&[1, 2]), &row(&[1, 2, 3])], -1)),
+        "searchsorted_free" => arr(searchsorted(&row(&[1, 3, 5]), &row(&[3]), false)),
+        "unique" => rep(&unique(&row(&[3, 1, 2, 3, 1])).values),
+        "unique_all" => {
+            let u = unique(&array2(vec![vec![3_i64, 1], vec![1, 2]]).unwrap());
+            tupl(&[rep(&u.values), rep(&u.index), rep(&u.inverse), rep(&u.counts)])
+        },
+        "unique_float" => rep(&unique(&NdArray::from_values(vec![2.5_f64, 1.5, 2.5])).values),
+        "unique_empty" => rep(&unique(&row(&[])).values),
+        "unique_bool" => rep(&unique(&NdArray::from_values(vec![true, false, true])).values),
+        "unique_index_first_occurrence" => { let u = unique(&row(&[7, 7, 7])); tupl(&[rep(&u.values), rep(&u.index)]) },
+        "tolist_matrix" => nested(&a().tolist()),
+        "tolist_scalar" => nested(&row(&[5]).reshape(&[]).unwrap().tolist()),
+        "tolist_3d" => nested(&cube().slice(&[Idx::range(0, 1), Idx::range(0, 2), Idx::range(0, 2)]).unwrap().tolist()),
+        "flags" => { let f = a().flags(); tupl(&[b(f.c_contiguous), b(f.f_contiguous)]) },
+        "flags_view" => { let f = a().slice(&[all(), from(1)]).unwrap().flags(); tupl(&[b(f.c_contiguous), b(f.f_contiguous)]) },
+        "flags_transposed" => { let f = a().t().flags(); tupl(&[b(f.c_contiguous), b(f.f_contiguous)]) },
+        "flags_vector" => { let f = v().flags(); tupl(&[b(f.c_contiguous), b(f.f_contiguous)]) },
+        "method_repeat" => arr(a().repeat(2, Some(1))),
+        "method_take" => arr(a().take(&[2, 0], Some(1))),
+        "method_compress" => arr(a().compress(&[true, false], Some(0))),
+        "method_nonzero" => arrays_tuple(row(&[0, 3, 0, 4]).nonzero()),
+        "method_choose" => arr(row_i(&[1, 0, 1]).choose(&[&row(&[1, 2, 3]), &row(&[4, 5, 6])], Mode::Raise)),
+        "method_round" => rep(&NdArray::from_values(vec![0.5_f64, 1.5, 2.5, -0.5, 2.567]).round(0)),
+        "method_round_decimals" => rep(&NdArray::from_values(vec![2.567_f64, 1.005, -3.14169]).round(2)),
+        "method_round_negative_decimals" => rep(&NdArray::from_values(vec![1234.5_f64, 1250.0, 1350.0]).round(-2)),
+        "method_resize" => arr(a().resize(&[2, 4])),
+        "method_T" => nested(&a().T().tolist()),
 
         // --- str
         "str_vector" => arange(0_i64, 5, 1).unwrap().to_string().py_repr(),

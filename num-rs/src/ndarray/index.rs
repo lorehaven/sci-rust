@@ -308,19 +308,34 @@ impl<T> NdArray<T> {
 }
 
 impl<T: Clone> NdArray<T> {
-    /// `a.diagonal(offset)` of a two-dimensional array.
+    /// `a.diagonal(offset)` of the first two axes.
     ///
     /// # Errors
-    /// `ValueError` unless the array is two-dimensional.
+    /// `ValueError` for fewer than two dimensions.
     pub fn diagonal(&self, offset: isize) -> Result<Self> {
-        if self.ndim() != 2 {
+        self.diagonal_axes(offset, 0, 1)
+    }
+
+    /// `a.diagonal(offset, axis1, axis2)`: a view; the two axes are replaced by the diagonal, as the last axis.
+    ///
+    /// # Errors
+    /// `ValueError` for fewer than two dimensions or the same axis twice; `AxisError`.
+    pub fn diagonal_axes(&self, offset: isize, axis1: isize, axis2: isize) -> Result<Self> {
+        if self.ndim() < 2 {
             return Err(NumError::value(
                 "diag requires an array of at least two dimensions",
             ));
         }
+        let (a1, a2) = (
+            super::shape::normalize_axis(axis1, self.ndim())?,
+            super::shape::normalize_axis(axis2, self.ndim())?,
+        );
+        if a1 == a2 {
+            return Err(NumError::value("axis1 and axis2 cannot be the same"));
+        }
         let (n, m) = (
-            isize::try_from(self.shape[0]).unwrap_or(0),
-            isize::try_from(self.shape[1]).unwrap_or(0),
+            isize::try_from(self.shape[a1]).unwrap_or(0),
+            isize::try_from(self.shape[a2]).unwrap_or(0),
         );
         let (i0, j0) = if offset >= 0 {
             (0, offset)
@@ -329,13 +344,18 @@ impl<T: Clone> NdArray<T> {
         };
         let count = (n - i0).min(m - j0).max(0);
         let start = if count > 0 {
-            i0 * self.strides[0] + j0 * self.strides[1]
+            i0 * self.strides[a1] + j0 * self.strides[a2]
         } else {
             0
         };
+        let keep: Vec<usize> = (0..self.ndim()).filter(|&d| d != a1 && d != a2).collect();
+        let mut shape: Vec<usize> = keep.iter().map(|&d| self.shape[d]).collect();
+        let mut strides: Vec<isize> = keep.iter().map(|&d| self.strides[d]).collect();
+        shape.push(usize::try_from(count).unwrap_or(0));
+        strides.push(self.strides[a1] + self.strides[a2]);
         Ok(self.with_layout(
-            vec![usize::try_from(count).unwrap_or(0)],
-            vec![self.strides[0] + self.strides[1]],
+            shape,
+            strides,
             usize::try_from(isize::try_from(self.offset).unwrap_or(0) + start).unwrap_or(0),
         ))
     }
@@ -389,12 +409,73 @@ impl<T: Clone> NdArray<T> {
         Ok(())
     }
 
-    /// `numpy.fill_diagonal(a, value)` for a two-dimensional array.
+    /// `numpy.fill_diagonal(a, value, wrap)`: the main diagonal (all indices equal) of an array of two or more dimensions.
+    /// `wrap` carries on below a tall matrix's square part, after a row of gap, as NumPy does.
     ///
     /// # Errors
-    /// `ValueError` unless the array is two-dimensional.
-    pub fn fill_diagonal(&self, value: T) -> Result<()> {
-        self.diagonal(0)?.fill(value);
+    /// `ValueError` for fewer than two dimensions, or more than two with unequal lengths.
+    pub fn fill_diagonal(&self, value: T, wrap: bool) -> Result<()> {
+        let nd = self.ndim();
+        if nd < 2 {
+            return Err(NumError::value("array must be at least 2-d"));
+        }
+        let (step, end) = if nd == 2 {
+            let cols = self.shape[1];
+            (
+                cols + 1,
+                if wrap {
+                    self.size()
+                } else {
+                    self.size().min(cols * cols)
+                },
+            )
+        } else {
+            if self.shape.iter().any(|&n| n != self.shape[0]) {
+                return Err(NumError::value(
+                    "All dimensions of input must be of equal length",
+                ));
+            }
+            let n = self.shape[0];
+            (
+                (0..nd).map(|d| n.pow(u32::try_from(d).unwrap_or(0))).sum(),
+                self.size(),
+            )
+        };
+        let offsets = self.offsets();
+        let mut buf = self.buf.borrow_mut();
+        for p in (0..end).step_by(step.max(1)) {
+            buf[offsets[p]] = value.clone();
+        }
+        Ok(())
+    }
+
+    /// `numpy.place(arr, mask, vals)`: where `mask` is true the elements take `vals` in turn (repeated).
+    ///
+    /// # Errors
+    /// `ValueError` if the mask has another size, or there are no values to place.
+    pub fn place(&self, mask: &NdArray<bool>, values: &[T]) -> Result<()> {
+        if mask.size() != self.size() {
+            return Err(NumError::value(
+                "place: mask and data must be the same size",
+            ));
+        }
+        let flags = mask.to_vec();
+        if values.is_empty() {
+            return if flags.iter().any(|&m| m) {
+                Err(NumError::value("Cannot insert from an empty array!"))
+            } else {
+                Ok(())
+            };
+        }
+        let offsets = self.offsets();
+        let mut buf = self.buf.borrow_mut();
+        let mut k = 0;
+        for (&o, m) in offsets.iter().zip(flags) {
+            if m {
+                buf[o] = values[k % values.len()].clone();
+                k += 1;
+            }
+        }
         Ok(())
     }
 }

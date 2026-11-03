@@ -4,6 +4,17 @@ use crate::error::{NumError, Result};
 use crate::ndarray::{NdArray, broadcast_shapes};
 use num_core::Zero;
 
+/// What to do with an index outside the axis (`mode=` of `numpy.choose`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    /// An `IndexError`/`ValueError`.
+    Raise,
+    /// Wrap around.
+    Wrap,
+    /// Clip to the nearest valid index.
+    Clip,
+}
+
 /// `numpy.nonzero(a)`: one array of positions per axis.
 ///
 /// # Errors
@@ -212,25 +223,26 @@ pub fn take_along_axis<T: Clone>(
     axis: isize,
 ) -> Result<NdArray<T>> {
     let nd = a.ndim();
-    let ax = {
-        let n = isize::try_from(nd).unwrap_or(0);
-        let x = if axis < 0 { axis + n } else { axis };
-        if x < 0 || x >= n {
-            return Err(NumError::axis(axis, nd));
-        }
-        usize::try_from(x).unwrap_or(0)
-    };
+    let ax = crate::ndarray::normalize_axis_public(axis, nd)?;
     if indices.ndim() != nd {
         return Err(NumError::value(
             "`indices` and `arr` must have the same number of dimensions",
         ));
     }
-    let values = a.to_vec();
-    let picks = indices.to_vec();
-    let strides = crate::ndarray::c_strides_of(a.shape());
+    let shape = along_shape(a.shape(), indices.shape(), ax)?;
+    let picks = indices.broadcast_to(&shape)?.to_vec();
+    let mut off_axis = a.shape().to_vec();
+    off_axis[ax] = shape[ax];
+    let base = a.broadcast_to(&{
+        let mut s = shape.clone();
+        s[ax] = a.shape()[ax];
+        s
+    })?;
+    let values = base.to_vec();
+    let strides = crate::ndarray::c_strides_of(base.shape());
     let mut error = None;
     let mut at = 0;
-    let out = NdArray::from_fn(indices.shape(), |ix| {
+    let out = NdArray::from_fn(&shape, |ix| {
         let pick = picks[at];
         at += 1;
         if pick >= a.shape()[ax] {
@@ -244,14 +256,256 @@ pub fn take_along_axis<T: Clone>(
             .iter()
             .enumerate()
             .map(|(d, &i)| {
-                (if d == ax {
-                    pick
-                } else {
-                    i.min(a.shape()[d].saturating_sub(1))
-                }) * usize::try_from(strides[d]).unwrap_or(0)
+                (if d == ax { pick } else { i }) * usize::try_from(strides[d]).unwrap_or(0)
             })
             .sum();
         values[offset].clone()
     });
     error.map_or(Ok(out), Err)
+}
+
+/// `numpy.diagonal(a, offset, axis1, axis2)`: a view.
+///
+/// # Errors
+/// See [`NdArray::diagonal_axes`].
+pub fn diagonal<T: Clone>(
+    a: &NdArray<T>,
+    offset: isize,
+    axis1: isize,
+    axis2: isize,
+) -> Result<NdArray<T>> {
+    a.diagonal_axes(offset, axis1, axis2)
+}
+
+/// `numpy.diag_indices_from(arr)`.
+///
+/// # Errors
+/// `ValueError` unless `arr` has two or more dimensions of equal length.
+pub fn diag_indices_from<T>(arr: &NdArray<T>) -> Result<Vec<NdArray<usize>>> {
+    if arr.ndim() < 2 {
+        return Err(NumError::value("input array must be at least 2-d"));
+    }
+    if arr.shape().iter().any(|&n| n != arr.shape()[0]) {
+        return Err(NumError::value(
+            "All dimensions of input must be of equal length",
+        ));
+    }
+    Ok(diag_indices(arr.shape()[0], arr.ndim()))
+}
+
+/// `numpy.fill_diagonal(a, val, wrap)`.
+///
+/// # Errors
+/// See [`NdArray::fill_diagonal`].
+pub fn fill_diagonal<T: Clone>(a: &NdArray<T>, val: T, wrap: bool) -> Result<()> {
+    a.fill_diagonal(val, wrap)
+}
+
+/// `numpy.put(a, ind, v)` (mode `raise`).
+///
+/// # Errors
+/// See [`NdArray::put`].
+pub fn put<T: Clone>(a: &NdArray<T>, ind: &[isize], v: &[T]) -> Result<()> {
+    a.put(ind, v)
+}
+
+/// `numpy.putmask(a, mask, values)`.
+///
+/// # Errors
+/// See [`NdArray::putmask`].
+pub fn putmask<T: Clone>(a: &NdArray<T>, mask: &NdArray<bool>, values: &[T]) -> Result<()> {
+    a.putmask(mask, values)
+}
+
+/// `numpy.place(arr, mask, vals)`.
+///
+/// # Errors
+/// See [`NdArray::place`].
+pub fn place<T: Clone>(arr: &NdArray<T>, mask: &NdArray<bool>, vals: &[T]) -> Result<()> {
+    arr.place(mask, vals)
+}
+
+/// `numpy.ix_(*args)`: an open mesh from sequences, to index the cross product with.
+///
+/// # Errors
+/// `ValueError` unless every argument is one-dimensional.
+pub fn ix_<T: Clone>(args: &[&NdArray<T>]) -> Result<Vec<NdArray<T>>> {
+    let n = args.len();
+    args.iter()
+        .enumerate()
+        .map(|(k, a)| {
+            if a.ndim() != 1 {
+                return Err(NumError::value("Cross index must be 1 dimensional"));
+            }
+            let mut shape = vec![1_isize; n];
+            shape[k] = isize::try_from(a.size()).unwrap_or(0);
+            a.reshape(&shape)
+        })
+        .collect()
+}
+
+/// `numpy.mask_indices(n, mask_func, k)`: where `mask_func` (such as [`triu`]) leaves a non-zero in an `n` by `n` matrix of ones.
+///
+/// # Errors
+/// Whatever `mask_func` returns.
+pub fn mask_indices(
+    n: usize,
+    mask_func: impl Fn(&NdArray<i64>, isize) -> Result<NdArray<i64>>,
+    k: isize,
+) -> Result<(NdArray<usize>, NdArray<usize>)> {
+    let masked = mask_func(&crate::ones::<i64>(&[n, n]), k)?;
+    let mut hits = nonzero(&masked)?;
+    let cols = hits
+        .pop()
+        .unwrap_or_else(|| NdArray::from_values(Vec::new()));
+    let rows = hits
+        .pop()
+        .unwrap_or_else(|| NdArray::from_values(Vec::new()));
+    Ok((rows, cols))
+}
+
+/// `numpy.select(condlist, choicelist, default)`: for each position the choice of the first condition that holds.
+///
+/// # Errors
+/// `ValueError` for no conditions, lists of different lengths, or shapes that do not broadcast.
+pub fn select<T: Clone>(
+    condlist: &[&NdArray<bool>],
+    choicelist: &[&NdArray<T>],
+    default: T,
+) -> Result<NdArray<T>> {
+    if condlist.len() != choicelist.len() {
+        return Err(NumError::value(
+            "list of cases must be same length as list of conditions",
+        ));
+    }
+    if condlist.is_empty() {
+        return Err(NumError::value(
+            "select with an empty condition list is not possible",
+        ));
+    }
+    let mut shapes: Vec<&[usize]> = condlist.iter().map(|c| c.shape()).collect();
+    shapes.extend(choicelist.iter().map(|c| c.shape()));
+    let shape = broadcast_shapes(&shapes)?;
+    let conds = condlist
+        .iter()
+        .map(|c| c.broadcast_to(&shape).map(|v| v.to_vec()))
+        .collect::<Result<Vec<_>>>()?;
+    let choices = choicelist
+        .iter()
+        .map(|c| c.broadcast_to(&shape).map(|v| v.to_vec()))
+        .collect::<Result<Vec<_>>>()?;
+    let size: usize = shape.iter().product();
+    let data = (0..size)
+        .map(|i| {
+            conds
+                .iter()
+                .position(|c| c[i])
+                .map_or_else(|| default.clone(), |k| choices[k][i].clone())
+        })
+        .collect();
+    NdArray::from_vec(data, &shape)
+}
+
+/// `numpy.choose(a, choices, mode)`: element `i` comes from `choices[a[i]]`, all broadcast together.
+///
+/// # Errors
+/// `ValueError` for no choices, an index out of range in `Raise` mode, or shapes that do not broadcast.
+pub fn choose<T: Clone>(
+    a: &NdArray<isize>,
+    choices: &[&NdArray<T>],
+    mode: Mode,
+) -> Result<NdArray<T>> {
+    if choices.is_empty() {
+        return Err(NumError::value("0-length sequence."));
+    }
+    let mut shapes: Vec<&[usize]> = vec![a.shape()];
+    shapes.extend(choices.iter().map(|c| c.shape()));
+    let shape = broadcast_shapes(&shapes)?;
+    let picks = a.broadcast_to(&shape)?.to_vec();
+    let values = choices
+        .iter()
+        .map(|c| c.broadcast_to(&shape).map(|v| v.to_vec()))
+        .collect::<Result<Vec<_>>>()?;
+    let n = isize::try_from(choices.len()).unwrap_or(0);
+    let data = picks
+        .iter()
+        .enumerate()
+        .map(|(i, &p)| {
+            let k = match mode {
+                Mode::Raise if p < 0 || p >= n => {
+                    return Err(NumError::value("invalid entry in choice array"));
+                }
+                Mode::Raise => p,
+                Mode::Wrap => p.rem_euclid(n),
+                Mode::Clip => p.clamp(0, n - 1),
+            };
+            Ok(values[usize::try_from(k).unwrap_or(0)][i].clone())
+        })
+        .collect::<Result<Vec<T>>>()?;
+    NdArray::from_vec(data, &shape)
+}
+
+/// The shape both `indices` and `a` are broadcast to off `axis`, and `axis` itself as in `indices`.
+fn along_shape(a_shape: &[usize], idx_shape: &[usize], ax: usize) -> Result<Vec<usize>> {
+    let mut a_off = a_shape.to_vec();
+    let mut i_off = idx_shape.to_vec();
+    a_off.remove(ax);
+    i_off.remove(ax);
+    let mut shape = broadcast_shapes(&[&a_off, &i_off])?;
+    shape.insert(ax, idx_shape[ax]);
+    Ok(shape)
+}
+
+/// `numpy.put_along_axis(arr, indices, values, axis)`: sets `arr[..., indices, ...]` along `axis`.
+///
+/// # Errors
+/// `IndexError` for an index out of bounds; `ValueError` if the shapes do not match; `AxisError`.
+pub fn put_along_axis<T: Clone>(
+    arr: &NdArray<T>,
+    indices: &NdArray<isize>,
+    values: &NdArray<T>,
+    axis: isize,
+) -> Result<()> {
+    let nd = arr.ndim();
+    let ax = crate::ndarray::normalize_axis_public(axis, nd)?;
+    if indices.ndim() != nd {
+        return Err(NumError::value(
+            "`indices` and `arr` must have the same number of dimensions",
+        ));
+    }
+    let shape = along_shape(arr.shape(), indices.shape(), ax)?;
+    let picks = indices.broadcast_to(&shape)?.to_vec();
+    let vals = values.broadcast_to(&shape)?.to_vec();
+    let n = isize::try_from(arr.shape()[ax]).unwrap_or(0);
+    let target = arr.view();
+    let mut at = 0;
+    let mut result = Ok(());
+    let mut positions = Vec::with_capacity(picks.len());
+    let _ = NdArray::<()>::from_fn(&shape, |ix| {
+        let p = picks[at];
+        at += 1;
+        let j = if p < 0 { p + n } else { p };
+        if j < 0 || j >= n {
+            result = Err(NumError::index(format!(
+                "index {p} is out of bounds for axis {ax} with size {n}"
+            )));
+        } else {
+            let mut full: Vec<isize> = ix
+                .iter()
+                .map(|&i| isize::try_from(i).unwrap_or(0))
+                .collect();
+            full[ax] = j;
+            for (d, f) in full.iter_mut().enumerate() {
+                if d != ax && arr.shape()[d] == 1 {
+                    *f = 0;
+                }
+            }
+            positions.push(full);
+        }
+    });
+    result?;
+    for (pos, v) in positions.iter().zip(vals) {
+        target.set(pos, v)?;
+    }
+    Ok(())
 }

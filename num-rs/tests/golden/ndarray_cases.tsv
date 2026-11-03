@@ -369,6 +369,142 @@ var	2.9166666666666665
 var_axis	[2.25, 2.25, 2.25]
 std	1.707825127659933
 std_axis1	[1.699673171197595, 6.548960901462833]
+asfortranarray	(True, False, [[0, 1, 2], [3, 4, 5]], (8, 16))
+asfortranarray_of_fortran	(True, True)
+fromiter	[0, 1, 2, 3, 4]
+fromiter_count	[0, 1, 2]
+fromiter_short	ValueError
+asarray_chkfinite	[1.0, 2.0]
+asarray_chkfinite_nan	ValueError
+asarray_chkfinite_inf	ValueError
+require_c	True
+require_f	True
+require_noop_shares	True
+block_row	[[1, 0, 0], [1, 0, 0]]
+block_grid	[[1, 1, 0], [0, 0, 0], [0, 0, 0]]
+block_vectors	[0, 1, 0, 1, 2]
+block_column_of_vectors	[[0, 1], [5, 6]]
+block_mismatch	ValueError
+block_single	[0, 1, 2]
+copyto	[[0, 1, 2], [3, 4, 5]]
+copyto_broadcast	[[1, 2, 3], [1, 2, 3]]
+copyto_mismatch	ValueError
+matrix_transpose	(2, 4, 3)
+matrix_transpose_values	14
+matrix_transpose_vector	ValueError
+pad_constant	[0, 0, 1, 2, 3, 0]
+pad_constant_value	[9, 1, 2, 3, 9]
+pad_2d	[[0, 0, 0, 0, 0], [0, 1, 2, 0, 0], [3, 4, 5, 0, 0]]
+pad_one_pair_for_all	[[0, 0, 0, 0, 0], [0, 0, 1, 2, 0], [0, 3, 4, 5, 0], [0, 0, 0, 0, 0]]
+pad_edge	[1, 1, 1, 2, 3, 3, 3, 3]
+pad_reflect	[3, 2, 1, 2, 3, 2, 1, 2]
+pad_reflect_long	[2, 1, 2, 3, 2, 1, 2, 3, 2, 1, 2, 3, 2, 1]
+pad_symmetric	[3, 3, 2, 1, 1, 2, 3]
+pad_wrap	[3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1]
+pad_reflect_single	[7, 7, 7, 7, 7]
+pad_2d_reflect	[[4, 3, 4, 5, 4], [1, 0, 1, 2, 1], [4, 3, 4, 5, 4], [1, 0, 1, 2, 1]]
+pad_empty_edge	ValueError
+pad_wrong_widths	ValueError
+rollaxis	(4, 2, 3)
+rollaxis_to_end	(3, 4, 2)
+rollaxis_values	23
+rollaxis_noop	(2, 3, 4)
+rollaxis_negative	(4, 2, 3)
+rollaxis_bad_start	AxisError
+rollaxis_bad_axis	AxisError
+trim_zeros	[1, 2, 0, 3]
+trim_zeros_front	[1, 2, 0]
+trim_zeros_back	[0, 0, 1, 2]
+trim_zeros_all_zero	[]
+trim_zeros_2d	[[1, 2], [0, 3]]
+trim_zeros_axis	[[0, 1, 0]]
+unstack	([0, 1, 2], [3, 4, 5])
+unstack_axis1	([0, 3], [1, 4], [2, 5])
+unstack_scalar	ValueError
+unstack_writes_through	[[0, 1, 2], [99, 4, 5]]
+choose	[10, 21, 12, 23]
+choose_broadcast	[[1, 20], [10, 2]]
+choose_invalid	ValueError
+choose_wrap	[1, 2, 6]
+choose_clip	[1, 5, 3]
+diag_indices_from	([0, 1, 2], [0, 1, 2])
+diag_indices_from_not_square	ValueError
+diag_indices_from_vector	ValueError
+diagonal_free	[1, 5]
+diagonal_3d	[[0, 5, 10], [12, 17, 22]]
+diagonal_3d_shape	(3, 2)
+diagonal_negative_axes	(2, 3)
+diagonal_same_axis	ValueError
+diagonal_vector	ValueError
+fill_diagonal_tall	[[5, 0, 0], [0, 5, 0], [0, 0, 5], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]
+fill_diagonal_tall_wrap	[[5, 0, 0], [0, 5, 0], [0, 0, 5], [0, 0, 0], [5, 0, 0], [0, 5, 0], [0, 0, 5]]
+fill_diagonal_3d	[[[1, 0], [0, 0]], [[0, 0], [0, 1]]]
+fill_diagonal_3d_unequal	ValueError
+fill_diagonal_vector	ValueError
+ix_	([[0], [1]], [[2, 4, 5]])
+ix_picks_block	[[1, 3], [13, 15]]
+ix_not_1d	ValueError
+mask_indices	([0, 0, 0, 1, 1, 2], [0, 1, 2, 1, 2, 2])
+mask_indices_k	([0, 0, 1], [1, 2, 2])
+mask_indices_tril	([1, 2, 2], [0, 0, 1])
+place	[[0, 1, 2], [-1, -2, -1]]
+place_empty_values	ValueError
+place_empty_values_no_match	[[0, 1, 2], [3, 4, 5]]
+place_size_mismatch	ValueError
+put_along_axis	[[0, 1, 99], [99, 4, 5]]
+put_along_axis_values	[[7, 8, 2], [3, 4, 10]]
+put_along_axis_negative	[[0, 1, 0], [3, 4, 0]]
+put_along_axis_oob	IndexError
+take_along_axis_broadcast_rows	[[1, 0], [4, 3]]
+select	[[0, 1, 20], [30, -1, -1]]
+select_broadcast	[[7, 7, 0], [0, 0, 0]]
+select_empty	ValueError
+select_mismatch	ValueError
+argmax_free_axis	[1, 1, 1]
+argmin_free	0
+partition	(True, True, True)
+partition_negative_kth	True
+partition_axis	([2, 8], True, True)
+partition_kth_out_of_bounds	ValueError
+argpartition	(True, True, True, [0, 1, 2, 3, 4, 5, 6])
+argpartition_kth_out_of_bounds	ValueError
+count_nonzero	3
+count_nonzero_axis	[0, 1, 2]
+count_nonzero_axis1	[2, 1]
+count_nonzero_axis_out_of_range	AxisError
+extract	[0, 2, 4]
+extract_short_condition	[0, 2]
+extract_long_condition	IndexError
+flatnonzero	[1, 2]
+lexsort	[2, 0, 4, 6, 5, 3, 1]
+lexsort_ties_stable	[0, 1, 2]
+lexsort_axis0	[[1, 2], [0, 0], [2, 1]]
+lexsort_2d_keys	[2, 1, 0]
+lexsort_mismatch	ValueError
+searchsorted_free	[1]
+unique	[1, 2, 3]
+unique_all	([1, 2, 3], [1, 3, 0], [[2, 0], [0, 1]], [2, 1, 1])
+unique_float	[1.5, 2.5]
+unique_empty	[]
+unique_bool	[False, True]
+unique_index_first_occurrence	([7], [0])
+tolist_matrix	[[0, 1, 2], [3, 4, 5]]
+tolist_scalar	5
+tolist_3d	[[[0, 1], [4, 5]]]
+flags	(True, False)
+flags_view	(False, False)
+flags_transposed	(False, True)
+flags_vector	(True, True)
+method_repeat	[[0, 0, 1, 1, 2, 2], [3, 3, 4, 4, 5, 5]]
+method_take	[[2, 0], [5, 3]]
+method_compress	[[0, 1, 2]]
+method_nonzero	([1, 3],)
+method_choose	[4, 2, 6]
+method_round	[0.0, 2.0, 2.0, -0.0, 3.0]
+method_round_decimals	[2.57, 1.0, -3.14]
+method_round_negative_decimals	[1200.0, 1200.0, 1400.0]
+method_resize	[[0, 1, 2, 3], [4, 5, 0, 1]]
+method_T	[[0, 3], [1, 4], [2, 5]]
 str_vector	'[0 1 2 3 4]'
 str_matrix	'[[0 1 2]\n [3 4 5]]'
 str_matrix_widths	'[[  1 200]\n [ 30   4]]'

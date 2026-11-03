@@ -327,3 +327,68 @@ pub fn asanyarray<T>(a: &NdArray<T>) -> NdArray<T> {
 pub fn astype<T: Clone + NumCast, U: NumCast>(x: &NdArray<T>) -> Result<NdArray<U>> {
     x.astype::<U>()
 }
+
+/// `numpy.asfortranarray(a)`: the same elements stored column by column.
+#[must_use]
+pub fn asfortranarray<T: Clone>(a: &NdArray<T>) -> NdArray<T> {
+    if a.is_f_contiguous() {
+        a.view()
+    } else {
+        a.to_fortran()
+    }
+}
+
+/// What [`require`] asks for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Requirement {
+    /// `C`: C-contiguous.
+    CContiguous,
+    /// `F`: Fortran-contiguous.
+    FContiguous,
+    /// `O`: owns its data (a copy unless it already does).
+    OwnData,
+    /// `W`: writeable (always so here).
+    Writeable,
+}
+
+/// `numpy.require(a, requirements)`: `a` itself if it meets them, else a copy that does.
+#[must_use]
+pub fn require<T: Clone>(a: &NdArray<T>, requirements: &[Requirement]) -> NdArray<T> {
+    let mut out = a.view();
+    for r in requirements {
+        out = match r {
+            Requirement::CContiguous if !out.is_c_contiguous() => out.copy(),
+            Requirement::FContiguous if !out.is_f_contiguous() => out.to_fortran(),
+            Requirement::OwnData if !out.flags().owndata => out.copy(),
+            _ => out,
+        };
+    }
+    out
+}
+
+/// `numpy.asarray_chkfinite(a)`: `a`, or a `ValueError` if it has an infinity or a NaN.
+///
+/// # Errors
+/// `ValueError` if an element is not finite.
+pub fn asarray_chkfinite(a: &NdArray<f64>) -> Result<NdArray<f64>> {
+    if a.to_vec().iter().all(|x| x.is_finite()) {
+        Ok(a.view())
+    } else {
+        Err(NumError::value("array must not contain infs or NaNs"))
+    }
+}
+
+/// `numpy.fromiter(iter, count)`: a one-dimensional array from an iterator (at most `count` items if given).
+///
+/// # Errors
+/// `ValueError` if the iterator has fewer than `count` items.
+pub fn fromiter<T>(iter: impl IntoIterator<Item = T>, count: Option<usize>) -> Result<NdArray<T>> {
+    let data: Vec<T> = match count {
+        Some(n) => iter.into_iter().take(n).collect(),
+        None => iter.into_iter().collect(),
+    };
+    if count.is_some_and(|n| data.len() < n) {
+        return Err(NumError::value("iterator too short"));
+    }
+    Ok(NdArray::from_values(data))
+}

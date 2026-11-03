@@ -1089,6 +1089,298 @@ correlate_same_even_kernel	[11.0, 20.0, 30.0, 40.0, 26.0]
 correlate_same_length	[4.0, 10.0, 12.0]
 correlate_empty	ValueError
 correlate_2d	ValueError
+ufunc_attributes	(2, 1, 3, None, 0, 1, None, None, True, 'add')
+ufunc_add_reduce_default	[3, 5, 7]
+ufunc_add_reduce_axis1	[3, 12]
+ufunc_add_reduce_all	15
+ufunc_add_reduce_negative_axis	[[12, 15, 18, 21], [48, 51, 54, 57]]
+ufunc_multiply_reduce	120
+ufunc_subtract_reduce	7
+ufunc_maximum_reduce	[2, 0]
+ufunc_minimum_reduce_nan	nan
+ufunc_maximum_reduce_nan	nan
+ufunc_reduce_empty_identity	(0, 1)
+ufunc_reduce_empty_no_identity	ValueError
+ufunc_reduce_empty_axis	[0.0, 0.0]
+ufunc_reduce_zero_rows	[]
+ufunc_reduce_scalar	5
+ufunc_reduce_axis_out_of_range	AxisError
+ufunc_logical_reduce	(False, False, True)
+ufunc_accumulate	[0, 1, 3, 6, 10]
+ufunc_accumulate_axis0	[[0, 1, 2], [3, 5, 7]]
+ufunc_accumulate_axis1	[[1, 2, 6], [4, 20, 120]]
+ufunc_accumulate_default_axis	[[0, 1, 2], [3, 5, 7]]
+ufunc_maximum_accumulate	[1, 3, 3, 5, 5]
+ufunc_subtract_accumulate	[10, 9, 7, 4]
+ufunc_accumulate_scalar	TypeError
+ufunc_accumulate_axis_out_of_range	AxisError
+ufunc_accumulate_empty	[]
+ufunc_outer	[[0, 0], [1, 2], [2, 4]]
+ufunc_outer_2d	(2, 3, 2)
+ufunc_outer_values	25
+ufunc_subtract_outer	[[-9, -19, -29], [-8, -18, -28]]
+ufunc_outer_scalar	[2, 3]
+ufunc_outer_empty	(0, 2)
+ufunc_at	[20, 1, 12, 3, 4]
+ufunc_at_negative	[0, 1, 2, 3, 6]
+ufunc_at_array_operand	[0, 4, 2, 6, 4]
+ufunc_at_multiply	[4, 2, 3, 4, 10]
+ufunc_at_maximum	[9, 5, 3]
+ufunc_at_rows	[[2, 3, 4], [4, 5, 6]]
+ufunc_at_rows_operand	[[1, 2, 3], [13, 24, 35]]
+ufunc_at_out_of_bounds	IndexError
+ufunc_at_negative_out_of_bounds	IndexError
+ufunc_at_not_broadcastable	ValueError
+ufunc_at_view	[100, 1, 102, 3, 4, 5]
+ufunc_reduceat	[6, 4, 10, 5, 14, 6, 18, 7]
+ufunc_reduceat_split	[6, 22]
+ufunc_reduceat_equal_indices	[2, 9, 18]
+ufunc_reduceat_decreasing	[5, 27]
+ufunc_reduceat_axis1	[[0, 3], [3, 9]]
+ufunc_reduceat_axis0	[[3, 5, 7]]
+ufunc_reduceat_maximum	[5, 8, 4]
+ufunc_reduceat_out_of_bounds	IndexError
+ufunc_reduceat_negative	IndexError
+ufunc_reduceat_empty_indices	[]
+dot_matrices	[[19, 22], [43, 50]]
+dot_vectors	32
+dot_matrix_vector	[17, 39]
+dot_vector_matrix	[23, 34]
+dot_scalar	[3, 6]
+dot_3d_2d	(2, 3, 2)
+dot_3d_2d_values	[268, 354]
+dot_3d_1d	[[14, 38, 62], [86, 110, 134]]
+dot_3d_3d_shape	(2, 3, 2, 3)
+dot_mixed_types	(1.0, 'float64')
+dot_mismatch	ValueError
+dot_matrix_mismatch	ValueError
+approx_dot_floats	[[9.0, 12.0, 17.0], [19.0, 26.0, 37.0], [33.0, 45.0, 64.0]]
+matmul_matrices	[[19, 22], [43, 50]]
+matmul_vector_matrix	[7, 10]
+matmul_matrix_vector	[5, 11]
+matmul_vectors	32
+matmul_batch	[268, 354]
+matmul_batch_broadcast	(2, 5, 2, 4)
+matmul_batch_values	[[[2, 3], [6, 11]], [[46, 55], [66, 79]]]
+matmul_scalar	ValueError
+matmul_mismatch	ValueError
+matmul_mixed_types	([[6.5]], 'float64')
+inner_vectors	32
+inner_matrices	[[17, 23], [39, 53]]
+inner_shape	(2, 3, 5)
+inner_scalar	[2, 4]
+inner_mismatch	ValueError
+outer_vectors	[[4, 5], [8, 10], [12, 15]]
+outer_flattens	[[1, 1], [2, 2], [3, 3], [4, 4]]
+outer_mixed	([[0.5, 1.5], [1.0, 3.0]], 'float64')
+vdot	32
+vdot_flattens	10
+vdot_mismatch	ValueError
+vecdot	[4, 10]
+vecdot_axis0	[7, 10]
+vecdot_mismatch	ValueError
+matvec	[3, 7]
+matvec_batch	[[2, 8], [14, 20]]
+vecmat	[4, 6]
+matvec_scalar	ValueError
+kron_vectors	[1, 10, 100, 2, 20, 200]
+kron_matrices	[[1, 0, 2, 0], [0, 1, 0, 2], [3, 0, 4, 0], [0, 3, 0, 4]]
+kron_mixed_dims	[[1, 2, 2, 4], [3, 4, 6, 8]]
+kron_shape	(8, 15)
+tensordot_axes0	[[3, 4, 5], [6, 8, 10]]
+tensordot_axes1	[[19, 22], [43, 50]]
+tensordot_axes2	55
+tensordot_pairs	[506, 1298]
+tensordot_pairs_reordered	50
+tensordot_mismatch	ValueError
+tensordot_shape	(2, 3, 5)
+trace_matrix	5
+trace_fn_offset	6
+trace_3d	[15, 51]
+trace_float	0.75
+trace_1d	ValueError
+einsum_matmul	[[19, 22], [43, 50]]
+einsum_implicit_matmul	[[19, 22], [43, 50]]
+einsum_trace	5
+einsum_diagonal	[1, 4]
+einsum_transpose	[[1, 4], [2, 5], [3, 6]]
+einsum_implicit_transpose	[[1, 4], [2, 5], [3, 6]]
+einsum_sum_all	10
+einsum_sum_axis	[4, 6]
+einsum_dot	32
+einsum_outer	[[3, 4, 5], [6, 8, 10]]
+einsum_batch	[[[2, 3], [6, 11]], [[46, 55], [66, 79]]]
+einsum_ellipsis	[[[2, 3], [6, 11]], [[10, 19], [14, 27]]]
+einsum_ellipsis_sum	[3, 12]
+einsum_three_operands	36
+einsum_broadcast_size_one	[[1, 2, 3], [2, 4, 6]]
+einsum_float	[7.0, 5.0]
+einsum_spaces	[[1, 1], [2, 2]]
+einsum_too_few_operands	ValueError
+einsum_too_many_operands	ValueError
+einsum_output_label_missing	ValueError
+einsum_wrong_subscript_count	ValueError
+einsum_dimension_mismatch	ValueError
+einsum_invalid_character	ValueError
+einsum_repeated_output	ValueError
+einsum_path	['einsum_path', (0, 1)]
+einsum_path_three	['einsum_path', (0, 1), (0, 1)]
+la_solve_vector	[0.1, 0.6]
+la_solve_matrix	[[0.1428571429, -0.5238095238], [0.1428571429, -0.1904761905], [0.7142857143, 1.047619048]]
+la_solve_batch	[[[0.1], [0.6]], [[0.4545454545], [1.181818182]]]
+la_solve_ints	[0.8, 1.4]
+la_solve_singular	LinAlgError
+la_solve_not_square	LinAlgError
+la_solve_shape_mismatch	ValueError
+la_solve_1d_matrix	LinAlgError
+la_inv	[[0.3, -0.1], [-0.2, 0.4]]
+la_inv_3x3	[[0.4761904762, 0.04761904762, -0.1428571429], [-0.1904761905, 0.380952381, -0.1428571429], [0.04761904762, -0.09523809524, 0.2857142857]]
+la_inv_batch	[[[0.3, -0.1], [-0.2, 0.4]], [[0.2727272727, -0.09090909091], [-0.09090909091, 0.3636363636]]]
+la_inv_ints	[[0.5, 0.0], [0.0, 0.25]]
+la_inv_singular	LinAlgError
+la_inv_not_square	LinAlgError
+la_inv_1d	LinAlgError
+la_det	10.0
+la_det_3x3	21.0
+la_det_integers	-2.0
+la_det_singular	0.0
+la_det_batch	[10.0, 11.0, 1.0]
+la_det_identity	1.0
+la_det_not_square	LinAlgError
+la_slogdet	(1.0, 2.302585093)
+la_slogdet_negative	(-1.0, 0.6931471806)
+la_slogdet_singular	(0.0, -inf)
+la_slogdet_batch	([1.0, 1.0], [2.302585093, 2.397895273])
+la_cholesky	[[2.0, 0.0], [0.5, 1.658312395]]
+la_cholesky_upper	[[2.0, 0.5], [0.0, 1.658312395]]
+la_cholesky_batch	[[[2.0, 0.0], [0.5, 1.658312395]], [[2.0, 0.0], [0.0, 2.0]]]
+la_cholesky_not_pd	LinAlgError
+la_cholesky_not_square	LinAlgError
+la_qr_reduced	([[-0.1690308509, 0.9486832981], [-0.5070925528, -0.316227766], [-0.8451542547, 0.0]], [[-5.916079783, -8.282511696], [0.0, 0.632455532]])
+la_qr_complete	([[-0.1690308509, 0.9486832981, -0.2672612419], [-0.5070925528, -0.316227766, -0.8017837257], [-0.8451542547, 0.0, 0.5345224838]], [[-5.916079783, -8.282511696], [0.0, 0.632455532], [0.0, 0.0]])
+la_qr_r	[[-5.916079783, -8.282511696], [0.0, 0.632455532]]
+la_qr_wide	([[-0.242535625, -0.9701425001], [-0.9701425001, 0.242535625]], [[-4.123105626, -5.335783751, -7.518604376], [0.0, -0.7276068751, -1.212678125]])
+la_qr_wide_complete	([[-0.242535625, -0.9701425001], [-0.9701425001, 0.242535625]], [[-4.123105626, -5.335783751, -7.518604376], [0.0, -0.7276068751, -1.212678125]])
+la_qr_raw	([[-5.916079783, 0.4337717456, 0.7229529093], [-8.282511696, 0.632455532, 0.3969656541]], [1.169030851, 1.727739776])
+la_qr_square	([[-0.894427191, 0.4190581775, 0.1561737619], [-0.4472135955, -0.8381163549, -0.3123475238], [0.0, -0.3492151479, 0.9370425713]], [[-2.236067977, -1.341640786, -1.788854382], [0.0, -2.863564213, -2.654035124], [0.0, 0.0, 3.279649]])
+la_qr_1d	LinAlgError
+la_eigvals_real	([2.0, 5.0], [0.0, 0.0])
+la_eigvals_complex	([0.0, 0.0], [1.0, -1.0])
+la_eig_real	([2.0, 5.0], [[0.4472135955, 0.7071067812], [0.894427191, 0.7071067812]])
+la_eig_real_exact_order	(([5.0, 2.0], [0.0, 0.0]), ([[0.7071067812, -0.4472135955], [0.7071067812, 0.894427191]], [[0.0, 0.0], [0.0, 0.0]]))
+la_eig_complex	(([0.0, 0.0], [1.0, -1.0]), ([[0.7071067812, 0.7071067812], [0.0, 0.0]], [[0.0, 0.0], [-0.7071067812, 0.7071067812]]))
+la_eig_3x3	(([1.948098299, 1.948098299, 5.103803403], [0.5652358517, -0.5652358517, 0.0]), ([[-0.105712747, -0.105712747, 0.2114254941], [0.7243413658, 0.7243413658, 0.7243413658], [-0.328111584, -0.328111584, 0.656223168]], [[0.590193022, -0.590193022, 0.0], [0.0, 0.0, 0.0], [-0.09038465659, 0.09038465659, 0.0]]))
+la_eig_symmetric	(([4.618033989, 2.381966011], [0.0, 0.0]), ([[0.8506508084, -0.5257311121], [0.5257311121, 0.8506508084]], [[0.0, 0.0], [0.0, 0.0]]))
+la_eig_diagonal	(([3.0, 1.0, 2.0], [0.0, 0.0, 0.0]), ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]))
+la_eig_not_square	LinAlgError
+la_eigh	([2.381966011, 4.618033989], [[0.5257311121, -0.8506508084], [-0.8506508084, -0.5257311121]])
+la_eigh_upper	([-6.513878189, 11.51387819], [[-0.7264537217, 0.6872153885], [0.6872153885, 0.7264537217]])
+la_eigh_lower_ignores_upper	([1.381966011, 3.618033989], [[-0.8506508084, 0.5257311121], [0.5257311121, 0.8506508084]])
+la_eigh_3x3	([1.267949192, 3.0, 4.732050808], [[0.7886751346, -0.5773502692, 0.2113248654], [-0.5773502692, -0.5773502692, 0.5773502692], [0.2113248654, 0.5773502692, 0.7886751346]])
+la_eigh_batch	([[2.381966011, 4.618033989], [1.0, 1.0]], [[[0.5257311121, -0.8506508084], [-0.8506508084, -0.5257311121]], [[1.0, 0.0], [0.0, 1.0]]])
+la_eigh_bad_uplo	ValueError
+la_eigvalsh	[2.381966011, 4.618033989]
+la_eigvalsh_batch	[[2.381966011, 4.618033989], [1.0, 1.0]]
+la_svd	([[-0.2167838957, 0.9389228782, -0.2672612419], [-0.4904541353, -0.3414639049, -0.8017837257], [-0.8440731507, -0.04273441825, 0.5345224838]], [10.19142826, 0.3671376859], [[-0.5797530931, -0.8147922134], [-0.8147922134, 0.5797530931]])
+la_svd_reduced	([[-0.2167838957, 0.9389228782], [-0.4904541353, -0.3414639049], [-0.8440731507, -0.04273441825]], [10.19142826, 0.3671376859], [[-0.5797530931, -0.8147922134], [-0.8147922134, 0.5797530931]])
+la_svd_wide	([[-0.363630922, -0.9315431029], [-0.9315431029, 0.363630922]], [10.18147167, 0.581063325], [[-0.4016907835, -0.5288997045, -0.7476025796], [0.9000406023, -0.07732650468, -0.4288910419], [0.1690308509, -0.8451542547, 0.5070925528]])
+la_svd_wide_reduced	([[-0.363630922, -0.9315431029], [-0.9315431029, 0.363630922]], [10.18147167, 0.581063325], [[-0.4016907835, -0.5288997045, -0.7476025796], [0.9000406023, -0.07732650468, -0.4288910419]])
+la_svd_square	([[-0.238493614, -0.3591389701, -0.9022970665], [-0.6415408551, -0.639250176, 0.424010075], [-0.7290721002, 0.6799841268, -0.07794523724]], [5.290353003, 2.132209053, 1.861679258], [[-0.2114278731, -0.5016101315, -0.8388596607], [-0.6366768371, -0.5805089324, 0.5075943109], [-0.7415799752, 0.6414021011, -0.1966277831]])
+la_svd_values_only	[10.19142826, 0.3671376859]
+la_svd_batch_values	[[5.116672736, 1.954395076], [4.618033989, 2.381966011]]
+la_svd_reconstructs	[[1.0, 2.0], [3.0, 4.0], [5.0, 7.0]]
+la_svdvals	[10.19142826, 0.3671376859]
+la_svd_1d	LinAlgError
+la_lstsq_square	([0.1, 0.6], [], 2, [5.116672736, 1.954395076])
+la_lstsq_overdetermined	([-0.1428571429, 0.5], [0.2857142857], 2, [10.19142826, 0.3671376859])
+la_lstsq_matrix_b	([[-0.1428571429, 1.214285714], [0.5, -0.5]], [0.2857142857, 0.6428571429], 2, [10.19142826, 0.3671376859])
+la_lstsq_underdetermined	([-0.2285714286, 0.1428571429, 0.3142857143], [], 2, [10.18147167, 0.581063325])
+la_lstsq_rank_deficient	([0.5535714286, 0.5535714286], [], 1, [5.291502622, 0.0])
+la_lstsq_rcond	([0.1881729174, 0.2644605604], [], 1, [10.19142826, 0.3671376859])
+la_lstsq_incompatible	LinAlgError
+la_pinv	[[-2.071428571, 0.7857142857, 0.1428571429], [1.5, -0.5, 0.0]]
+la_pinv_wide	[[-1.428571429, 0.6], [0.1428571429, 0.0], [0.7142857143, -0.2]]
+la_pinv_singular	[[0.04, 0.08], [0.08, 0.16]]
+la_pinv_square	[[0.3, -0.1], [-0.2, 0.4]]
+la_pinv_rtol	[[1.0, 0.0], [0.0, 0.0]]
+la_matrix_rank	(2, 1, 2, 2)
+la_matrix_rank_tol	1
+la_matrix_rank_scalar_vector	(0, 1)
+la_matrix_rank_batch	[2, 1]
+la_cond	2.618033989
+la_cond_neg2	0.3819660113
+la_cond_1	3.0
+la_cond_inf	3.0
+la_cond_fro	3.0
+la_cond_nonsquare	27.75914499
+la_norm_default	10.19803903
+la_norm_vector	5.0
+la_norm_vector_1	7.0
+la_norm_vector_inf	4.0
+la_norm_vector_neginf	3.0
+la_norm_vector_0	2.0
+la_norm_vector_p	3.301927249
+la_norm_vector_neg_p	0.8728715609
+la_norm_matrix_fro	10.19803903
+la_norm_matrix_nuc	10.55856594
+la_norm_matrix_1	13.0
+la_norm_matrix_neg1	9.0
+la_norm_matrix_inf	12.0
+la_norm_matrix_neginf	3.0
+la_norm_matrix_2	10.19142826
+la_norm_matrix_neg2	0.3671376859
+la_norm_axis0	[5.916079783, 8.306623863]
+la_norm_axis1	[2.236067977, 5.0, 8.602325267]
+la_norm_axis_ord	[3.0, 7.0, 12.0]
+la_norm_keepdims	[[2.236067977], [5.0], [8.602325267]]
+la_norm_keepdims_all	[[10.19803903]]
+la_norm_two_axes	[22.49444376, 61.78996682]
+la_norm_two_axes_ord	[18.0, 26.0, 34.0]
+la_norm_ints	5.0
+la_norm_bad_ord_vector	ValueError
+la_norm_bad_ord_matrix	ValueError
+la_norm_3d_ord	ValueError
+la_norm_duplicate_axes	ValueError
+la_norm_empty	0.0
+la_vector_norm	10.19803903
+la_vector_norm_axis	[2.236067977, 5.0, 8.602325267]
+la_vector_norm_ord	[9.0, 13.0]
+la_vector_norm_keepdims	[[5.916079783, 8.306623863]]
+la_matrix_norm	10.19803903
+la_matrix_norm_ord	13.0
+la_matrix_norm_keepdims	[[10.19803903]]
+la_matrix_norm_batch	[5.0, 5.0]
+la_matrix_power	[[86.0, 39.0], [78.0, 47.0]]
+la_matrix_power_zero	[[1.0, 0.0], [0.0, 1.0]]
+la_matrix_power_negative	[[0.11, -0.07], [-0.14, 0.18]]
+la_matrix_power_one	[[4.0, 1.0], [2.0, 3.0]]
+la_matrix_power_big	[[10946.0, 6765.0], [6765.0, 4181.0]]
+la_matrix_power_singular_negative	LinAlgError
+la_matrix_power_batch	[[[18.0, 7.0], [14.0, 11.0]], [[17.0, 7.0], [7.0, 10.0]]]
+la_matrix_power_not_square	LinAlgError
+la_multi_dot	[[130.0, 185.0], [282.0, 401.0], [488.0, 694.0]]
+la_multi_dot_vectors	15.0
+la_multi_dot_two	[[17.0, 7.0], [11.0, 11.0]]
+la_multi_dot_one	ValueError
+la_multi_dot_inner_not_matrix	LinAlgError
+la_tensorinv	[[[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]], [[0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]]]
+la_tensorinv_values	[[0.5, 0.0], [0.0, 0.25]]
+la_tensorinv_shape	(2, 3, 6)
+la_tensorinv_not_square	LinAlgError
+la_tensorsolve	[0.0, 0.5, 1.0, 1.5, 2.0, 2.5]
+la_tensorsolve_shape	(6,)
+la_trace	[3, 11]
+la_trace_offset	6
+la_diagonal	[[0, 3], [4, 7]]
+la_diagonal_offset	[3, 7]
+la_cross	[0, 0, 1]
+la_cross_axis	[[0, 1], [-1, 0], [0, 0]]
+la_cross_mismatch	ValueError
+la_matrix_transpose	[[0, 3], [1, 4], [2, 5]]
+la_outer	[[3, 4], [6, 8]]
+la_matmul	[3, 7]
+la_tensordot	[[2, 3], [6, 11]]
+la_vecdot	32
 str_vector	'[0 1 2 3 4]'
 str_matrix	'[[0 1 2]\n [3 4 5]]'
 str_matrix_widths	'[[  1 200]\n [ 30   4]]'

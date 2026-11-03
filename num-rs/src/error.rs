@@ -17,6 +17,8 @@ pub enum ErrorKind {
     Os,
     /// `ZeroDivisionError`: weights that sum to zero.
     ZeroDivision,
+    /// `numpy.linalg.LinAlgError`: a singular matrix, a failed factorisation.
+    LinAlg,
 }
 
 impl ErrorKind {
@@ -30,6 +32,7 @@ impl ErrorKind {
             Self::Type => "TypeError",
             Self::Os => "OSError",
             Self::ZeroDivision => "ZeroDivisionError",
+            Self::LinAlg => "LinAlgError",
         }
     }
 }

@@ -1321,10 +1321,7 @@ pub fn convolve<T: Copy + Zero + Add<Output = T> + Mul<Output = T>>(
 ///
 /// # Errors
 /// `ValueError` if a last axis is not of length 3 or the other axes do not broadcast.
-pub fn cross<T: Copy + Sub<Output = T> + Mul<Output = T>>(
-    a: &NdArray<T>,
-    b: &NdArray<T>,
-) -> Result<NdArray<T>> {
+pub fn cross<T: Arith>(a: &NdArray<T>, b: &NdArray<T>) -> Result<NdArray<T>> {
     let (la, lb) = (
         a.shape().last().copied().unwrap_or(0),
         b.shape().last().copied().unwrap_or(0),
@@ -1338,7 +1335,7 @@ pub fn cross<T: Copy + Sub<Output = T> + Mul<Output = T>>(
         &a.shape()[..a.ndim() - 1],
         &b.shape()[..b.ndim() - 1],
     ])?;
-    let mut shape = batch.clone();
+    let mut shape = batch;
     shape.push(3);
     let (va, vb) = (
         a.broadcast_to(&shape)?.to_vec(),
@@ -1349,9 +1346,9 @@ pub fn cross<T: Copy + Sub<Output = T> + Mul<Output = T>>(
         .zip(vb.chunks(3))
         .flat_map(|(x, y)| {
             [
-                x[1] * y[2] - x[2] * y[1],
-                x[2] * y[0] - x[0] * y[2],
-                x[0] * y[1] - x[1] * y[0],
+                x[1].mul_(y[2]).sub_(x[2].mul_(y[1])),
+                x[2].mul_(y[0]).sub_(x[0].mul_(y[2])),
+                x[0].mul_(y[1]).sub_(x[1].mul_(y[0])),
             ]
         })
         .collect();

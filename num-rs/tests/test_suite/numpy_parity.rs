@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 
+use num_core::Complex;
 use num_rs::dtype::HasDType;
+use num_rs::linalg::{self, Eig, Lstsq, NormOrd, Qr, QrMode, Svd};
 use num_rs::prelude::*;
 use python_array::prelude::PyRepr;
 
@@ -290,6 +292,133 @@ fn sample2_for_corr() -> NdArray<f64> {
 
 fn sample2() -> NdArray<f64> {
     array2(vec![vec![0.0, 1.0, 2.0], vec![2.0, 1.0, 0.5]]).unwrap()
+}
+
+fn lsg(v: f64) -> f64 {
+    if v.abs() < 1e-12 {
+        0.0
+    } else {
+        format!("{v:.9e}").parse().unwrap_or(f64::NAN)
+    }
+}
+
+/// Floats to 10 significant digits (and tiny ones to zero), as the `la_` cases do on the Python side.
+fn la(a: &NdArray<f64>) -> String {
+    rep(&a.map(|&v| lsg(v)))
+}
+
+fn lar(r: Result<NdArray<f64>>) -> String {
+    r.map_or_else(|e| fail(&e), |a| la(&a))
+}
+
+fn lac(a: &NdArray<Complex<f64>>) -> String {
+    tupl(&[la(&a.map(|z| z.re)), la(&a.map(|z| z.im))])
+}
+
+fn mat(rows: &[&[f64]]) -> NdArray<f64> {
+    array2(rows.iter().map(|r| r.to_vec()).collect()).unwrap()
+}
+
+fn mat_a() -> NdArray<f64> {
+    mat(&[&[4.0, 1.0], &[2.0, 3.0]])
+}
+fn mat_s() -> NdArray<f64> {
+    mat(&[&[4.0, 1.0], &[1.0, 3.0]])
+}
+fn mat_r() -> NdArray<f64> {
+    mat(&[&[0.0, -1.0], &[1.0, 0.0]])
+}
+fn mat_m3() -> NdArray<f64> {
+    mat(&[&[2.0, 0.0, 1.0], &[1.0, 3.0, 2.0], &[0.0, 1.0, 4.0]])
+}
+fn mat_t() -> NdArray<f64> {
+    mat(&[&[1.0, 2.0], &[3.0, 4.0], &[5.0, 7.0]])
+}
+fn mat_w() -> NdArray<f64> {
+    mat(&[&[1.0, 2.0, 3.0], &[4.0, 5.0, 7.0]])
+}
+fn mat_k() -> NdArray<f64> {
+    mat(&[&[1.0, 2.0], &[2.0, 4.0]])
+}
+
+fn stack2(a: &NdArray<f64>, b: &NdArray<f64>) -> NdArray<f64> {
+    stack(&[a, b], 0).unwrap()
+}
+
+fn svd_text(r: Result<Svd>) -> String {
+    r.map_or_else(
+        |e| fail(&e),
+        |s| match (s.u, s.vh) {
+            (Some(u), Some(vh)) => tupl(&[la(&u), la(&s.s), la(&vh)]),
+            _ => la(&s.s),
+        },
+    )
+}
+
+fn lstsq_text(r: Result<Lstsq>) -> String {
+    r.map_or_else(
+        |e| fail(&e),
+        |l| {
+            tupl(&[
+                la(&l.solution),
+                la(&l.residuals),
+                l.rank.to_string(),
+                la(&l.singular_values),
+            ])
+        },
+    )
+}
+
+fn cplx(r: Result<Eig>) -> String {
+    r.map_or_else(|e| fail(&e), |e| tupl(&[lac(&e.values), lac(&e.vectors)]))
+}
+
+fn imat(rows: &[&[i64]]) -> NdArray<i64> {
+    array2(rows.iter().map(|r| r.to_vec()).collect()).unwrap()
+}
+
+fn ein(subscripts: &str, operands: &[&NdArray<i64>]) -> String {
+    arr(einsum(subscripts, operands))
+}
+
+fn path_text(r: Result<Vec<Vec<usize>>>) -> String {
+    r.map_or_else(
+        |e| fail(&e),
+        |p| {
+            let items: Vec<String> = p
+                .iter()
+                .map(|c| {
+                    if c.len() == 1 {
+                        format!("({},)", c[0])
+                    } else {
+                        format!(
+                            "({})",
+                            c.iter()
+                                .map(ToString::to_string)
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        )
+                    }
+                })
+                .collect();
+            format!("['einsum_path', {}]", items.join(", "))
+        },
+    )
+}
+
+fn qr_pair(r: Result<Qr>) -> String {
+    r.map_or_else(
+        |e| fail(&e),
+        |q| match (q.q, q.tau) {
+            (Some(qm), _) => tupl(&[la(&qm), la(&q.r)]),
+            (None, Some(tau)) => tupl(&[la(&q.r), la(&tau)]),
+            (None, None) => la(&q.r),
+        },
+    )
+}
+
+fn pair_la(r: Result<(NdArray<f64>, NdArray<f64>)>) -> String {
+    r.map_or_else(|e| fail(&e), |(a, b)| tupl(&[la(&a), la(&b)]))
 }
 
 fn b(x: bool) -> String {
@@ -1568,6 +1697,336 @@ fn all_cases() -> Vec<Case> {
         "correlate_same_length" => arr(correlate(&f(&[1.0, 2.0, 3.0]), &f(&[3.0, 2.0, 1.0]), ConvolveMode::Same)),
         "correlate_empty" => arr(correlate(&f(&[]), &f(&[1.0]), ConvolveMode::Valid)),
         "correlate_2d" => arr(correlate(&ones::<f64>(&[2, 2]), &ones::<f64>(&[2]), ConvolveMode::Valid)),
+
+        // --- ufunc methods
+        "ufunc_attributes" => {
+            let (add_f, mul_f, max_f, sub_f) = (Ufunc::<i64>::add(), Ufunc::<i64>::multiply(), Ufunc::<i64>::maximum(), Ufunc::<i64>::subtract());
+            let none = |o: Option<i64>| o.map_or_else(|| "None".to_string(), |v| v.to_string());
+            tupl(&[
+                add_f.nin().to_string(), add_f.nout().to_string(), add_f.nargs().to_string(),
+                add_f.signature().map_or_else(|| "None".to_string(), ToString::to_string),
+                none(add_f.identity()), none(mul_f.identity()), none(max_f.identity()), none(sub_f.identity()),
+                Ufunc::<bool>::logical_and().identity().map_or_else(|| "None".to_string(), b),
+                format!("'{}'", add_f.name()),
+            ])
+        },
+        "ufunc_add_reduce_default" => arr(Ufunc::<i64>::add().reduce(&a(), Some(0))),
+        "ufunc_add_reduce_axis1" => arr(Ufunc::<i64>::add().reduce(&a(), Some(1))),
+        "ufunc_add_reduce_all" => arr(Ufunc::<i64>::add().reduce(&a(), None)),
+        "ufunc_add_reduce_negative_axis" => arr(Ufunc::<i64>::add().reduce(&cube(), Some(-2))),
+        "ufunc_multiply_reduce" => arr(Ufunc::<i64>::multiply().reduce(&arange(1_i64, 6, 1).unwrap(), Some(0))),
+        "ufunc_subtract_reduce" => arr(Ufunc::<i64>::subtract().reduce(&int(&[10, 1, 2]), Some(0))),
+        "ufunc_maximum_reduce" => arr(Ufunc::<i64>::maximum().reduce(&(&a() * &(-&a() + 3_i64)), Some(1))),
+        "ufunc_minimum_reduce_nan" => arr(Ufunc::<f64>::minimum().reduce(&f(&[1.0, f64::NAN, 0.5]), Some(0))),
+        "ufunc_maximum_reduce_nan" => arr(Ufunc::<f64>::maximum().reduce(&f(&[1.0, f64::NAN, 0.5]), Some(0))),
+        "ufunc_reduce_empty_identity" => tupl(&[
+            Ufunc::<i64>::add().reduce(&array::<i64>(vec![]), Some(0)).unwrap().item().unwrap().to_string(),
+            Ufunc::<i64>::multiply().reduce(&array::<i64>(vec![]), Some(0)).unwrap().item().unwrap().to_string(),
+        ]),
+        "ufunc_reduce_empty_no_identity" => arr(Ufunc::<i64>::maximum().reduce(&array::<i64>(vec![]), Some(0))),
+        "ufunc_reduce_empty_axis" => arr(Ufunc::<f64>::add().reduce(&zeros::<f64>(&[2, 0]), Some(1))),
+        "ufunc_reduce_zero_rows" => arr(Ufunc::<f64>::maximum().reduce(&zeros::<f64>(&[0, 3]), Some(1))),
+        "ufunc_reduce_scalar" => arr(Ufunc::<i64>::add().reduce(&row(&[5]).reshape(&[]).unwrap(), None)),
+        "ufunc_reduce_axis_out_of_range" => arr(Ufunc::<i64>::add().reduce(&a(), Some(2))),
+        "ufunc_logical_reduce" => tupl(&[
+            Ufunc::<bool>::logical_and().reduce(&bl(&[true, false]), Some(0)).unwrap().item().map_or_else(|e| fail(&e), b),
+            Ufunc::<bool>::logical_or().reduce(&bl(&[false, false]), Some(0)).unwrap().item().map_or_else(|e| fail(&e), b),
+            Ufunc::<bool>::logical_and().reduce(&bl(&[]), Some(0)).unwrap().item().map_or_else(|e| fail(&e), b),
+        ]),
+        "ufunc_accumulate" => arr(Ufunc::<i64>::add().accumulate(&v(), 0)),
+        "ufunc_accumulate_axis0" => arr(Ufunc::<i64>::add().accumulate(&a(), 0)),
+        "ufunc_accumulate_axis1" => arr(Ufunc::<i64>::multiply().accumulate(&(&a() + 1_i64), 1)),
+        "ufunc_accumulate_default_axis" => arr(Ufunc::<i64>::add().accumulate(&a(), 0)),
+        "ufunc_maximum_accumulate" => arr(Ufunc::<i64>::maximum().accumulate(&int(&[1, 3, 2, 5, 4]), 0)),
+        "ufunc_subtract_accumulate" => arr(Ufunc::<i64>::subtract().accumulate(&int(&[10, 1, 2, 3]), 0)),
+        "ufunc_accumulate_scalar" => arr(Ufunc::<i64>::add().accumulate(&row(&[5]).reshape(&[]).unwrap(), 0)),
+        "ufunc_accumulate_axis_out_of_range" => arr(Ufunc::<i64>::add().accumulate(&a(), 3)),
+        "ufunc_accumulate_empty" => arr(Ufunc::<i64>::add().accumulate(&array::<i64>(vec![]), 0)),
+        "ufunc_outer" => arr(Ufunc::<i64>::multiply().outer(&arange(0_i64, 3, 1).unwrap(), &int(&[1, 2]))),
+        "ufunc_outer_2d" => shape_of(Ufunc::<i64>::add().outer(&a(), &int(&[10, 20]))),
+        "ufunc_outer_values" => Ufunc::<i64>::add().outer(&a(), &int(&[10, 20])).unwrap().get(&[1, 2, 1]).unwrap().to_string(),
+        "ufunc_subtract_outer" => arr(Ufunc::<i64>::subtract().outer(&int(&[1, 2]), &int(&[10, 20, 30]))),
+        "ufunc_outer_scalar" => arr(Ufunc::<i64>::add().outer(&row(&[1]).reshape(&[]).unwrap(), &int(&[1, 2]))),
+        "ufunc_outer_empty" => shape_of(Ufunc::<i64>::add().outer(&array::<i64>(vec![]), &int(&[0, 1]))),
+        "ufunc_at" => { let x = v(); Ufunc::<i64>::add().at(&x, &[0, 0, 2], &int(&[10])).unwrap(); rep(&x) },
+        "ufunc_at_negative" => { let x = v(); Ufunc::<i64>::add().at(&x, &[-1, -1], &int(&[1])).unwrap(); rep(&x) },
+        "ufunc_at_array_operand" => { let x = v(); Ufunc::<i64>::add().at(&x, &[1, 1, 3], &int(&[1, 2, 3])).unwrap(); rep(&x) },
+        "ufunc_at_multiply" => { let x = arange(1_i64, 6, 1).unwrap(); Ufunc::<i64>::multiply().at(&x, &[0, 0, 4], &int(&[2])).unwrap(); rep(&x) },
+        "ufunc_at_maximum" => { let x = int(&[1, 5, 3]); Ufunc::<i64>::maximum().at(&x, &[0, 1, 0], &int(&[4, 2, 9])).unwrap(); rep(&x) },
+        "ufunc_at_rows" => { let x = a().copy(); Ufunc::<i64>::add().at(&x, &[0, 0, 1], &int(&[1])).unwrap(); rep(&x) },
+        "ufunc_at_rows_operand" => { let x = a().copy(); Ufunc::<i64>::add().at(&x, &[1, 0], &array2(vec![vec![10_i64, 20, 30], vec![1, 1, 1]]).unwrap()).unwrap(); rep(&x) },
+        "ufunc_at_out_of_bounds" => { let x = arange(0_i64, 3, 1).unwrap(); Ufunc::<i64>::add().at(&x, &[3], &int(&[1])).map_or_else(|e| fail(&e), |()| rep(&x)) },
+        "ufunc_at_negative_out_of_bounds" => { let x = arange(0_i64, 3, 1).unwrap(); Ufunc::<i64>::add().at(&x, &[-4], &int(&[1])).map_or_else(|e| fail(&e), |()| rep(&x)) },
+        "ufunc_at_not_broadcastable" => { let x = arange(0_i64, 3, 1).unwrap(); Ufunc::<i64>::add().at(&x, &[1], &int(&[1, 2])).map_or_else(|e| fail(&e), |()| rep(&x)) },
+        "ufunc_at_view" => { let x = arange(0_i64, 6, 1).unwrap(); let y = x.slice(&[colon().by(2)]).unwrap(); Ufunc::<i64>::add().at(&y, &[0, 1], &int(&[100])).unwrap(); rep(&x) },
+        "ufunc_reduceat" => arr(Ufunc::<i64>::add().reduceat(&arange(0_i64, 8, 1).unwrap(), &[0, 4, 1, 5, 2, 6, 3, 7], 0)),
+        "ufunc_reduceat_split" => arr(Ufunc::<i64>::add().reduceat(&arange(0_i64, 8, 1).unwrap(), &[0, 4], 0)),
+        "ufunc_reduceat_equal_indices" => arr(Ufunc::<i64>::add().reduceat(&arange(0_i64, 8, 1).unwrap(), &[2, 2, 5], 0)),
+        "ufunc_reduceat_decreasing" => arr(Ufunc::<i64>::add().reduceat(&arange(0_i64, 8, 1).unwrap(), &[5, 2], 0)),
+        "ufunc_reduceat_axis1" => arr(Ufunc::<i64>::add().reduceat(&a(), &[0, 1], 1)),
+        "ufunc_reduceat_axis0" => arr(Ufunc::<i64>::add().reduceat(&a(), &[0], 0)),
+        "ufunc_reduceat_maximum" => arr(Ufunc::<i64>::maximum().reduceat(&int(&[1, 5, 2, 8, 3, 4]), &[0, 2, 4], 0)),
+        "ufunc_reduceat_out_of_bounds" => arr(Ufunc::<i64>::add().reduceat(&arange(0_i64, 4, 1).unwrap(), &[0, 4], 0)),
+        "ufunc_reduceat_negative" => arr(Ufunc::<i64>::add().reduceat(&arange(0_i64, 4, 1).unwrap(), &[-1], 0)),
+        "ufunc_reduceat_empty_indices" => arr(Ufunc::<i64>::add().reduceat(&arange(0_i64, 4, 1).unwrap(), &[], 0)),
+
+        // --- products
+        "dot_matrices" => arr(dot(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &array2(vec![vec![5_i64, 6], vec![7, 8]]).unwrap())),
+        "dot_vectors" => arr(dot(&int(&[1, 2, 3]), &int(&[4, 5, 6]))),
+        "dot_matrix_vector" => arr(dot(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &int(&[5, 6]))),
+        "dot_vector_matrix" => arr(dot(&int(&[5, 6]), &array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap())),
+        "dot_scalar" => arr(dot(&row(&[3]).reshape(&[]).unwrap(), &int(&[1, 2]))),
+        "dot_3d_2d" => shape_of(dot(&cube(), &arange(0_i64, 8, 1).unwrap().reshape(&[4, 2]).unwrap())),
+        "dot_3d_2d_values" => arr(dot(&cube(), &arange(0_i64, 8, 1).unwrap().reshape(&[4, 2]).unwrap()).and_then(|r| r.slice(&[Idx::at(1), Idx::at(2)]))),
+        "dot_3d_1d" => arr(dot(&cube(), &arange(0_i64, 4, 1).unwrap())),
+        "dot_3d_3d_shape" => shape_of(dot(&cube(), &arange(0_i64, 24, 1).unwrap().reshape(&[2, 4, 3]).unwrap())),
+        "dot_mixed_types" => { let x = dot(&array(vec![1_i32, 2]), &f(&[0.5, 0.25])).unwrap(); tupl(&[x.item().unwrap().py_repr(), format!("'{}'", x.dtype().name())]) },
+        "dot_mismatch" => arr(dot(&int(&[1, 2, 3]), &int(&[1, 2]))),
+        "dot_matrix_mismatch" => arr(dot(&ones::<f64>(&[2, 3]), &ones::<f64>(&[2, 3]))),
+        "approx_dot_floats" => sgr(dot(&mat_t(), &mat_w())),
+        "matmul_matrices" => arr(matmul(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &array2(vec![vec![5_i64, 6], vec![7, 8]]).unwrap())),
+        "matmul_vector_matrix" => arr(matmul(&int(&[1, 2]), &array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap())),
+        "matmul_matrix_vector" => arr(matmul(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &int(&[1, 2]))),
+        "matmul_vectors" => arr(matmul(&int(&[1, 2, 3]), &int(&[4, 5, 6]))),
+        "matmul_batch" => arr(matmul(&cube(), &arange(0_i64, 8, 1).unwrap().reshape(&[4, 2]).unwrap()).and_then(|r| r.slice(&[Idx::at(1), Idx::at(2)]))),
+        "matmul_batch_broadcast" => shape_of(matmul(&ones::<f64>(&[2, 1, 2, 3]), &ones::<f64>(&[1, 5, 3, 4]))),
+        "matmul_batch_values" => { let x = arange(0_i64, 8, 1).unwrap().reshape(&[2, 2, 2]).unwrap(); arr(matmul(&x, &x)) },
+        "matmul_scalar" => arr(matmul(&row(&[2]).reshape(&[]).unwrap(), &int(&[1, 2]))),
+        "matmul_mismatch" => arr(matmul(&ones::<f64>(&[2, 3]), &ones::<f64>(&[2, 3]))),
+        "matmul_mixed_types" => typed(&matmul(&array2(vec![vec![1_i8, 2]]).unwrap(), &array2(vec![vec![1.5_f64], vec![2.5]]).unwrap()).unwrap()),
+        "inner_vectors" => arr(inner(&int(&[1, 2, 3]), &int(&[4, 5, 6]))),
+        "inner_matrices" => arr(inner(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &array2(vec![vec![5_i64, 6], vec![7, 8]]).unwrap())),
+        "inner_shape" => shape_of(inner(&ones::<f64>(&[2, 3, 4]), &ones::<f64>(&[5, 4]))),
+        "inner_scalar" => arr(inner(&row(&[2]).reshape(&[]).unwrap(), &int(&[1, 2]))),
+        "inner_mismatch" => arr(inner(&int(&[1, 2, 3]), &int(&[1, 2]))),
+        "outer_vectors" => arr(outer(&int(&[1, 2, 3]), &int(&[4, 5]))),
+        "outer_flattens" => arr(outer(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &int(&[1, 1]))),
+        "outer_mixed" => typed(&outer(&array(vec![1_i32, 2]), &f(&[0.5, 1.5])).unwrap()),
+        "vdot" => arr(vdot(&int(&[1, 2, 3]), &int(&[4, 5, 6]))),
+        "vdot_flattens" => arr(vdot(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &int(&[1, 1, 1, 1]))),
+        "vdot_mismatch" => arr(vdot(&int(&[1, 2]), &int(&[1, 2, 3]))),
+        "vecdot" => arr(vecdot(&array2(vec![vec![1_i64, 2, 3], vec![4, 5, 6]]).unwrap(), &int(&[1, 0, 1]), -1)),
+        "vecdot_axis0" => arr(vecdot(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &array2(vec![vec![1_i64, 1], vec![2, 2]]).unwrap(), 0)),
+        "vecdot_mismatch" => arr(vecdot(&int(&[1, 2, 3]), &int(&[1, 2]), -1)),
+        "matvec" => arr(matvec(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &int(&[1, 1]))),
+        "matvec_batch" => arr(matvec(&arange(0_i64, 8, 1).unwrap().reshape(&[2, 2, 2]).unwrap(), &int(&[1, 2]))),
+        "vecmat" => arr(vecmat(&int(&[1, 1]), &array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap())),
+        "matvec_scalar" => arr(matvec(&int(&[1, 2]), &int(&[1, 2]))),
+        "kron_vectors" => arr(kron(&int(&[1, 2]), &int(&[1, 10, 100]))),
+        "kron_matrices" => arr(kron(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &identity::<i64>(2))),
+        "kron_mixed_dims" => arr(kron(&int(&[1, 2]), &array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap())),
+        "kron_shape" => shape_of(kron(&ones::<f64>(&[2, 3]), &ones::<f64>(&[4, 5]))),
+        "tensordot_axes0" => arr(tensordot(&int(&[1, 2]), &int(&[3, 4, 5]), &Axes::Last(0))),
+        "tensordot_axes1" => arr(tensordot(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &array2(vec![vec![5_i64, 6], vec![7, 8]]).unwrap(), &Axes::Last(1))),
+        "tensordot_axes2" => { let x = arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap(); arr(tensordot(&x, &x, &Axes::Last(2))) },
+        "tensordot_pairs" => arr(tensordot(&cube(), &arange(0_i64, 12, 1).unwrap().reshape(&[3, 4]).unwrap(), &Axes::Pairs(vec![1, 2], vec![0, 1]))),
+        "tensordot_pairs_reordered" => arr(tensordot(&arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap(), &arange(0_i64, 6, 1).unwrap().reshape(&[3, 2]).unwrap(), &Axes::Pairs(vec![0, 1], vec![1, 0]))),
+        "tensordot_mismatch" => arr(tensordot(&ones::<f64>(&[2, 3]), &ones::<f64>(&[2, 3]), &Axes::Last(1))),
+        "tensordot_shape" => shape_of(tensordot(&cube(), &ones::<f64>(&[4, 5]).map(|&v| v as i64), &Axes::Last(1))),
+        "trace_matrix" => arr(trace(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), 0, 0, 1)),
+        "trace_fn_offset" => arr(trace(&arange(0_i64, 9, 1).unwrap().reshape(&[3, 3]).unwrap(), 1, 0, 1)),
+        "trace_3d" => arr(trace(&cube(), 0, 1, 2)),
+        "trace_float" => arr(trace(&array2(vec![vec![0.5_f64, 1.0], vec![2.0, 0.25]]).unwrap(), 0, 0, 1)),
+        "trace_1d" => arr(trace(&arange(0_i64, 3, 1).unwrap(), 0, 0, 1)),
+        "einsum_matmul" => ein("ij,jk->ik", &[&imat(&[&[1, 2], &[3, 4]]), &imat(&[&[5, 6], &[7, 8]])]),
+        "einsum_implicit_matmul" => ein("ij,jk", &[&imat(&[&[1, 2], &[3, 4]]), &imat(&[&[5, 6], &[7, 8]])]),
+        "einsum_trace" => ein("ii", &[&imat(&[&[1, 2], &[3, 4]])]),
+        "einsum_diagonal" => ein("ii->i", &[&imat(&[&[1, 2], &[3, 4]])]),
+        "einsum_transpose" => ein("ij->ji", &[&imat(&[&[1, 2, 3], &[4, 5, 6]])]),
+        "einsum_implicit_transpose" => ein("ji", &[&imat(&[&[1, 2, 3], &[4, 5, 6]])]),
+        "einsum_sum_all" => ein("ij->", &[&imat(&[&[1, 2], &[3, 4]])]),
+        "einsum_sum_axis" => ein("ij->j", &[&imat(&[&[1, 2], &[3, 4]])]),
+        "einsum_dot" => ein("i,i", &[&int(&[1, 2, 3]), &int(&[4, 5, 6])]),
+        "einsum_outer" => ein("i,j->ij", &[&int(&[1, 2]), &int(&[3, 4, 5])]),
+        "einsum_batch" => { let x = arange(0_i64, 8, 1).unwrap().reshape(&[2, 2, 2]).unwrap(); ein("bij,bjk->bik", &[&x, &x]) },
+        "einsum_ellipsis" => ein("...ij,...jk->...ik", &[&arange(0_i64, 8, 1).unwrap().reshape(&[2, 2, 2]).unwrap(), &arange(0_i64, 4, 1).unwrap().reshape(&[2, 2]).unwrap()]),
+        "einsum_ellipsis_sum" => ein("...i->...", &[&arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap()]),
+        "einsum_three_operands" => ein("i,i,i->", &[&int(&[1, 2, 3]), &int(&[1, 2, 3]), &int(&[1, 2, 3])]),
+        "einsum_broadcast_size_one" => ein("ij,ij->ij", &[&imat(&[&[1, 2, 3]]), &imat(&[&[1, 1, 1], &[2, 2, 2]])]),
+        "einsum_float" => arr(einsum("ij,j->i", &[&mat(&[&[0.5, 1.5], &[2.0, 0.25]]), &f(&[2.0, 4.0])])),
+        "einsum_spaces" => ein(" i , j -> ij ", &[&int(&[1, 2]), &int(&[1, 1])]),
+        "einsum_too_few_operands" => ein("ij,jk->ik", &[&imat(&[&[1, 2], &[3, 4]])]),
+        "einsum_too_many_operands" => ein("ij->ij", &[&imat(&[&[1, 2], &[3, 4]]), &imat(&[&[1, 2], &[3, 4]])]),
+        "einsum_output_label_missing" => ein("ij->iz", &[&imat(&[&[1, 2], &[3, 4]])]),
+        "einsum_wrong_subscript_count" => ein("ijk", &[&imat(&[&[1, 2], &[3, 4]])]),
+        "einsum_dimension_mismatch" => arr(einsum("ij,jk", &[&ones::<f64>(&[2, 3]), &ones::<f64>(&[2, 2])])),
+        "einsum_invalid_character" => ein("i1", &[&int(&[1, 2])]),
+        "einsum_repeated_output" => ein("ij->ii", &[&imat(&[&[1, 2], &[3, 4]])]),
+        "einsum_path" => path_text(einsum_path("ij,jk->ik", &[&ones::<f64>(&[2, 3]), &ones::<f64>(&[3, 2])])),
+        "einsum_path_three" => path_text(einsum_path("i,i,i->", &[&ones::<f64>(&[3]), &ones::<f64>(&[3]), &ones::<f64>(&[3])])),
+
+        // --- linear algebra
+        "la_solve_vector" => lar(linalg::solve(&mat_a(), &f(&[1.0, 2.0]))),
+        "la_solve_matrix" => lar(linalg::solve(&mat_m3(), &mat(&[&[1.0, 0.0], &[2.0, 1.0], &[3.0, 4.0]]))),
+        "la_solve_batch" => lar(linalg::solve(&stack2(&mat_a(), &mat_s()), &f(&[1.0, 2.0, 3.0, 4.0]).reshape(&[2, 2, 1]).unwrap())),
+        "la_solve_ints" => lar(linalg::solve(&imat(&[&[2, 1], &[1, 3]]), &int(&[3, 5]))),
+        "la_solve_singular" => lar(linalg::solve(&mat_k(), &f(&[1.0, 2.0]))),
+        "la_solve_not_square" => lar(linalg::solve(&mat_t(), &f(&[1.0, 2.0, 3.0]))),
+        "la_solve_shape_mismatch" => lar(linalg::solve(&mat_a(), &f(&[1.0, 2.0, 3.0]))),
+        "la_solve_1d_matrix" => lar(linalg::solve(&f(&[1.0, 2.0]), &f(&[1.0, 2.0]))),
+        "la_inv" => lar(linalg::inv(&mat_a())),
+        "la_inv_3x3" => lar(linalg::inv(&mat_m3())),
+        "la_inv_batch" => lar(linalg::inv(&stack2(&mat_a(), &mat_s()))),
+        "la_inv_ints" => lar(linalg::inv(&imat(&[&[2, 0], &[0, 4]]))),
+        "la_inv_singular" => lar(linalg::inv(&mat_k())),
+        "la_inv_not_square" => lar(linalg::inv(&mat_t())),
+        "la_inv_1d" => lar(linalg::inv(&f(&[1.0, 2.0]))),
+        "la_det" => lar(linalg::det(&mat_a())),
+        "la_det_3x3" => lar(linalg::det(&mat_m3())),
+        "la_det_integers" => lar(linalg::det(&imat(&[&[1, 2], &[3, 4]]))),
+        "la_det_singular" => lar(linalg::det(&mat_k())),
+        "la_det_batch" => lar(linalg::det(&stack(&[&mat_a(), &mat_s(), &mat_r()], 0).unwrap())),
+        "la_det_identity" => lar(linalg::det(&identity::<f64>(4))),
+        "la_det_not_square" => lar(linalg::det(&mat_t())),
+        "la_slogdet" => linalg::slogdet(&mat_a()).map_or_else(|e| fail(&e), |(s, l)| tupl(&[la(&s), la(&l)])),
+        "la_slogdet_negative" => linalg::slogdet(&mat(&[&[1.0, 2.0], &[3.0, 4.0]])).map_or_else(|e| fail(&e), |(s, l)| tupl(&[la(&s), la(&l)])),
+        "la_slogdet_singular" => linalg::slogdet(&mat_k()).map_or_else(|e| fail(&e), |(s, l)| tupl(&[la(&s), la(&l)])),
+        "la_slogdet_batch" => linalg::slogdet(&stack2(&mat_a(), &mat_s())).map_or_else(|e| fail(&e), |(s, l)| tupl(&[la(&s), la(&l)])),
+        "la_cholesky" => lar(linalg::cholesky(&mat_s(), false)),
+        "la_cholesky_upper" => lar(linalg::cholesky(&mat_s(), true)),
+        "la_cholesky_batch" => lar(linalg::cholesky(&stack2(&mat_s(), &(&eye::<f64>(2, None, 0) * 4.0)), false)),
+        "la_cholesky_not_pd" => lar(linalg::cholesky(&mat(&[&[1.0, 2.0], &[2.0, 1.0]]), false)),
+        "la_cholesky_not_square" => lar(linalg::cholesky(&mat_t(), false)),
+        "la_qr_reduced" => qr_pair(linalg::qr(&mat_t(), QrMode::Reduced)),
+        "la_qr_complete" => qr_pair(linalg::qr(&mat_t(), QrMode::Complete)),
+        "la_qr_r" => qr_pair(linalg::qr(&mat_t(), QrMode::R)),
+        "la_qr_wide" => qr_pair(linalg::qr(&mat_w(), QrMode::Reduced)),
+        "la_qr_wide_complete" => qr_pair(linalg::qr(&mat_w(), QrMode::Complete)),
+        "la_qr_raw" => qr_pair(linalg::qr(&mat_t(), QrMode::Raw)),
+        "la_qr_square" => qr_pair(linalg::qr(&mat_m3(), QrMode::Reduced)),
+        "la_qr_1d" => qr_pair(linalg::qr(&f(&[1.0, 2.0]), QrMode::Reduced)),
+        "la_eigvals_real" => linalg::eigvals(&mat_a()).map_or_else(|e| fail(&e), |w| {
+            let mut re = w.map(|z| z.re).to_vec();
+            re.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            tupl(&[la(&NdArray::from_values(re)), la(&w.map(|z| z.im))])
+        }),
+        "la_eigvals_complex" => linalg::eigvals(&mat_r()).map_or_else(|e| fail(&e), |w| lac(&w)),
+        "la_eig_real" => linalg::eig(&mat_a()).map_or_else(|e| fail(&e), |e| {
+            let w = e.values.map(|z| z.re).to_vec();
+            let mut order: Vec<usize> = (0..w.len()).collect();
+            order.sort_by(|&i, &j| w[i].partial_cmp(&w[j]).unwrap());
+            let vals = NdArray::from_values(order.iter().map(|&i| w[i]).collect());
+            let vecs = NdArray::from_fn(&[2, 2], |ix| e.vectors.get(&[ix[0] as isize, order[ix[1]] as isize]).unwrap().re.abs());
+            tupl(&[la(&vals), la(&vecs)])
+        }),
+        "la_eig_real_exact_order" => cplx(linalg::eig(&mat_a())),
+        "la_eig_complex" => cplx(linalg::eig(&mat_r())),
+        "la_eig_3x3" => cplx(linalg::eig(&mat_m3())),
+        "la_eig_symmetric" => cplx(linalg::eig(&mat_s())),
+        "la_eig_diagonal" => cplx(linalg::eig(&mat(&[&[3.0, 0.0, 0.0], &[0.0, 1.0, 0.0], &[0.0, 0.0, 2.0]]))),
+        "la_eig_not_square" => cplx(linalg::eig(&mat_t())),
+        "la_eigh" => pair_la(linalg::eigh(&mat_s(), 'L')),
+        "la_eigh_upper" => pair_la(linalg::eigh(&mat(&[&[2.0, 9.0], &[1.0, 3.0]]), 'U')),
+        "la_eigh_lower_ignores_upper" => pair_la(linalg::eigh(&mat(&[&[2.0, 99.0], &[1.0, 3.0]]), 'L')),
+        "la_eigh_3x3" => pair_la(linalg::eigh(&mat(&[&[2.0, 1.0, 0.0], &[1.0, 3.0, 1.0], &[0.0, 1.0, 4.0]]), 'L')),
+        "la_eigh_batch" => pair_la(linalg::eigh(&stack2(&mat_s(), &eye::<f64>(2, None, 0)), 'L')),
+        "la_eigh_bad_uplo" => pair_la(linalg::eigh(&mat_s(), 'X')),
+        "la_eigvalsh" => lar(linalg::eigvalsh(&mat_s(), 'L')),
+        "la_eigvalsh_batch" => lar(linalg::eigvalsh(&stack2(&mat_s(), &eye::<f64>(2, None, 0)), 'L')),
+        "la_svd" => svd_text(linalg::svd(&mat_t(), true, true)),
+        "la_svd_reduced" => svd_text(linalg::svd(&mat_t(), false, true)),
+        "la_svd_wide" => svd_text(linalg::svd(&mat_w(), true, true)),
+        "la_svd_wide_reduced" => svd_text(linalg::svd(&mat_w(), false, true)),
+        "la_svd_square" => svd_text(linalg::svd(&mat_m3(), true, true)),
+        "la_svd_values_only" => svd_text(linalg::svd(&mat_t(), true, false)),
+        "la_svd_batch_values" => svd_text(linalg::svd(&stack2(&mat_a(), &mat_s()), true, false)),
+        "la_svd_reconstructs" => linalg::svd(&mat_t(), false, true).map_or_else(|e| fail(&e), |s| {
+            let u = s.u.unwrap();
+            let scaled = u.zip_with(&s.s, |&x, &d| x * d).unwrap();
+            la(&matmul(&scaled, &s.vh.unwrap()).unwrap())
+        }),
+        "la_svdvals" => lar(linalg::svdvals(&mat_t())),
+        "la_svd_1d" => svd_text(linalg::svd(&f(&[1.0, 2.0]), true, true)),
+        "la_lstsq_square" => lstsq_text(linalg::lstsq(&mat_a(), &f(&[1.0, 2.0]), None)),
+        "la_lstsq_overdetermined" => lstsq_text(linalg::lstsq(&mat_t(), &f(&[1.0, 2.0, 2.5]), None)),
+        "la_lstsq_matrix_b" => lstsq_text(linalg::lstsq(&mat_t(), &mat(&[&[1.0, 0.0], &[2.0, 1.0], &[2.5, 3.0]]), None)),
+        "la_lstsq_underdetermined" => lstsq_text(linalg::lstsq(&mat_w(), &f(&[1.0, 2.0]), None)),
+        "la_lstsq_rank_deficient" => lstsq_text(linalg::lstsq(&mat(&[&[1.0, 1.0], &[2.0, 2.0], &[3.0, 3.0]]), &f(&[1.0, 2.0, 3.5]), None)),
+        "la_lstsq_rcond" => lstsq_text(linalg::lstsq(&mat_t(), &f(&[1.0, 2.0, 2.5]), Some(0.5))),
+        "la_lstsq_incompatible" => lstsq_text(linalg::lstsq(&mat_t(), &f(&[1.0, 2.0]), None)),
+        "la_pinv" => lar(linalg::pinv(&mat_t(), None)),
+        "la_pinv_wide" => lar(linalg::pinv(&mat_w(), None)),
+        "la_pinv_singular" => lar(linalg::pinv(&mat_k(), None)),
+        "la_pinv_square" => lar(linalg::pinv(&mat_a(), None)),
+        "la_pinv_rtol" => lar(linalg::pinv(&mat(&[&[1.0, 0.0], &[0.0, 1e-3]]), Some(1e-1))),
+        "la_matrix_rank" => tupl(&[mat_a(), mat_k(), mat_t(), mat_w()].map(|m| linalg::matrix_rank(&m, None).unwrap().item().unwrap().to_string())),
+        "la_matrix_rank_tol" => linalg::matrix_rank(&mat(&[&[1.0, 0.0], &[0.0, 1e-6]]), Some(1e-3)).unwrap().item().unwrap().to_string(),
+        "la_matrix_rank_scalar_vector" => tupl(&[f(&[0.0, 0.0]), f(&[0.0, 1.0])].map(|m| linalg::matrix_rank(&m, None).unwrap().item().unwrap().to_string())),
+        "la_matrix_rank_batch" => rep(&linalg::matrix_rank(&stack2(&mat_a(), &mat_k()), None).unwrap()),
+        "la_cond" => lar(linalg::cond(&mat_a(), None)),
+        "la_cond_neg2" => lar(linalg::cond(&mat_a(), Some(NormOrd::P(-2.0)))),
+        "la_cond_1" => lar(linalg::cond(&mat_a(), Some(NormOrd::P(1.0)))),
+        "la_cond_inf" => lar(linalg::cond(&mat_a(), Some(NormOrd::Inf))),
+        "la_cond_fro" => lar(linalg::cond(&mat_a(), Some(NormOrd::Fro))),
+        "la_cond_nonsquare" => lar(linalg::cond(&mat_t(), None)),
+        "la_norm_default" => lar(linalg::norm(&mat_t(), None, None, false)),
+        "la_norm_vector" => lar(linalg::norm(&f(&[3.0, 4.0]), None, None, false)),
+        "la_norm_vector_1" => lar(linalg::norm(&f(&[3.0, -4.0]), Some(NormOrd::P(1.0)), None, false)),
+        "la_norm_vector_inf" => lar(linalg::norm(&f(&[3.0, -4.0]), Some(NormOrd::Inf), None, false)),
+        "la_norm_vector_neginf" => lar(linalg::norm(&f(&[3.0, -4.0]), Some(NormOrd::NegInf), None, false)),
+        "la_norm_vector_0" => lar(linalg::norm(&f(&[3.0, 0.0, -4.0]), Some(NormOrd::P(0.0)), None, false)),
+        "la_norm_vector_p" => lar(linalg::norm(&f(&[1.0, 2.0, 3.0]), Some(NormOrd::P(3.0)), None, false)),
+        "la_norm_vector_neg_p" => lar(linalg::norm(&f(&[1.0, 2.0, 4.0]), Some(NormOrd::P(-2.0)), None, false)),
+        "la_norm_matrix_fro" => lar(linalg::norm(&mat_t(), Some(NormOrd::Fro), None, false)),
+        "la_norm_matrix_nuc" => lar(linalg::norm(&mat_t(), Some(NormOrd::Nuc), None, false)),
+        "la_norm_matrix_1" => lar(linalg::norm(&mat_t(), Some(NormOrd::P(1.0)), None, false)),
+        "la_norm_matrix_neg1" => lar(linalg::norm(&mat_t(), Some(NormOrd::P(-1.0)), None, false)),
+        "la_norm_matrix_inf" => lar(linalg::norm(&mat_t(), Some(NormOrd::Inf), None, false)),
+        "la_norm_matrix_neginf" => lar(linalg::norm(&mat_t(), Some(NormOrd::NegInf), None, false)),
+        "la_norm_matrix_2" => lar(linalg::norm(&mat_t(), Some(NormOrd::P(2.0)), None, false)),
+        "la_norm_matrix_neg2" => lar(linalg::norm(&mat_t(), Some(NormOrd::P(-2.0)), None, false)),
+        "la_norm_axis0" => lar(linalg::norm(&mat_t(), None, Some(&[0]), false)),
+        "la_norm_axis1" => lar(linalg::norm(&mat_t(), None, Some(&[1]), false)),
+        "la_norm_axis_ord" => lar(linalg::norm(&mat_t(), Some(NormOrd::P(1.0)), Some(&[1]), false)),
+        "la_norm_keepdims" => lar(linalg::norm(&mat_t(), None, Some(&[1]), true)),
+        "la_norm_keepdims_all" => lar(linalg::norm(&mat_t(), None, None, true)),
+        "la_norm_two_axes" => lar(linalg::norm(&cube().astype::<f64>().unwrap(), None, Some(&[1, 2]), false)),
+        "la_norm_two_axes_ord" => lar(linalg::norm(&cube().astype::<f64>().unwrap(), Some(NormOrd::P(1.0)), Some(&[0, 2]), false)),
+        "la_norm_ints" => lar(linalg::norm(&int(&[3, 4]), None, None, false)),
+        "la_norm_bad_ord_vector" => lar(linalg::norm(&f(&[1.0, 2.0]), Some(NormOrd::Nuc), None, false)),
+        "la_norm_bad_ord_matrix" => lar(linalg::norm(&mat_t(), Some(NormOrd::P(3.0)), None, false)),
+        "la_norm_3d_ord" => lar(linalg::norm(&cube().astype::<f64>().unwrap(), Some(NormOrd::P(1.0)), None, false)),
+        "la_norm_duplicate_axes" => lar(linalg::norm(&mat_t(), None, Some(&[0, 0]), false)),
+        "la_norm_empty" => lar(linalg::norm(&f(&[]), None, None, false)),
+        "la_vector_norm" => lar(linalg::vector_norm(&mat_t(), None, None, false)),
+        "la_vector_norm_axis" => lar(linalg::vector_norm(&mat_t(), Some(1), None, false)),
+        "la_vector_norm_ord" => lar(linalg::vector_norm(&mat_t(), Some(0), Some(NormOrd::P(1.0)), false)),
+        "la_vector_norm_keepdims" => lar(linalg::vector_norm(&mat_t(), Some(0), None, true)),
+        "la_matrix_norm" => lar(linalg::matrix_norm(&mat_t(), NormOrd::Fro, false)),
+        "la_matrix_norm_ord" => lar(linalg::matrix_norm(&mat_t(), NormOrd::P(1.0), false)),
+        "la_matrix_norm_keepdims" => lar(linalg::matrix_norm(&mat_t(), NormOrd::Fro, true)),
+        "la_matrix_norm_batch" => lar(linalg::matrix_norm(&stack2(&mat_a(), &mat_s()), NormOrd::Inf, false)),
+        "la_matrix_power" => lar(linalg::matrix_power(&mat_a(), 3)),
+        "la_matrix_power_zero" => lar(linalg::matrix_power(&mat_a(), 0)),
+        "la_matrix_power_negative" => lar(linalg::matrix_power(&mat_a(), -2)),
+        "la_matrix_power_one" => lar(linalg::matrix_power(&mat_a(), 1)),
+        "la_matrix_power_big" => lar(linalg::matrix_power(&mat(&[&[1.0, 1.0], &[1.0, 0.0]]), 20)),
+        "la_matrix_power_singular_negative" => lar(linalg::matrix_power(&mat_k(), -1)),
+        "la_matrix_power_batch" => lar(linalg::matrix_power(&stack2(&mat_a(), &mat_s()), 2)),
+        "la_matrix_power_not_square" => lar(linalg::matrix_power(&mat_t(), 2)),
+        "la_multi_dot" => lar(linalg::multi_dot(&[&mat_t(), &mat_w(), &mat_t()])),
+        "la_multi_dot_vectors" => lar(linalg::multi_dot(&[&f(&[1.0, 2.0]), &mat_a(), &f(&[1.0, 1.0])])),
+        "la_multi_dot_two" => lar(linalg::multi_dot(&[&mat_a(), &mat_s()])),
+        "la_multi_dot_one" => lar(linalg::multi_dot(&[&mat_a()])),
+        "la_multi_dot_inner_not_matrix" => lar(linalg::multi_dot(&[&mat_a(), &f(&[1.0, 2.0]), &mat_a()])),
+        "la_tensorinv" => lar(linalg::tensorinv(&eye::<f64>(4, None, 0).reshape(&[4, 2, 2]).unwrap(), 1)),
+        "la_tensorinv_values" => lar(linalg::tensorinv(&mat(&[&[2.0, 0.0], &[0.0, 4.0]]), 1)),
+        "la_tensorinv_shape" => shape_of(linalg::tensorinv(&eye::<f64>(6, None, 0).reshape(&[6, 2, 3]).unwrap(), 1)),
+        "la_tensorinv_not_square" => lar(linalg::tensorinv(&ones::<f64>(&[2, 3, 4]), 1)),
+        "la_tensorsolve" => lar(linalg::tensorsolve(&(&eye::<f64>(6, None, 0).reshape(&[2, 3, 6]).unwrap() * 2.0), &arange(0.0_f64, 6.0, 1.0).unwrap().reshape(&[2, 3]).unwrap(), None)),
+        "la_tensorsolve_shape" => shape_of(linalg::tensorsolve(&eye::<f64>(6, None, 0).reshape(&[2, 3, 6]).unwrap(), &ones::<f64>(&[2, 3]), None)),
+        "la_trace" => arr(linalg::trace(&arange(0_i64, 8, 1).unwrap().reshape(&[2, 2, 2]).unwrap(), 0)),
+        "la_trace_offset" => arr(linalg::trace(&arange(0_i64, 9, 1).unwrap().reshape(&[3, 3]).unwrap(), 1)),
+        "la_diagonal" => arr(linalg::diagonal(&arange(0_i64, 8, 1).unwrap().reshape(&[2, 2, 2]).unwrap(), 0)),
+        "la_diagonal_offset" => arr(linalg::diagonal(&arange(0_i64, 9, 1).unwrap().reshape(&[3, 3]).unwrap(), -1)),
+        "la_cross" => arr(linalg::cross(&int(&[1, 0, 0]), &int(&[0, 1, 0]), -1)),
+        "la_cross_axis" => arr(linalg::cross(&imat(&[&[1, 0], &[0, 1], &[0, 0]]), &imat(&[&[0, 0], &[0, 0], &[1, 1]]), 0)),
+        "la_cross_mismatch" => arr(linalg::cross(&int(&[1, 0]), &int(&[0, 1]), -1)),
+        "la_matrix_transpose" => nested(&linalg::matrix_transpose(&arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap()).unwrap().tolist()),
+        "la_outer" => arr(linalg::outer(&int(&[1, 2]), &int(&[3, 4]))),
+        "la_matmul" => arr(linalg::matmul(&imat(&[&[1, 2], &[3, 4]]), &int(&[1, 1]))),
+        "la_tensordot" => { let x = arange(0_i64, 4, 1).unwrap().reshape(&[2, 2]).unwrap(); arr(linalg::tensordot(&x, &x, &Axes::Last(1))) },
+        "la_vecdot" => arr(linalg::vecdot(&int(&[1, 2, 3]), &int(&[4, 5, 6]), -1)),
 
         // --- str
         "str_vector" => arange(0_i64, 5, 1).unwrap().to_string().py_repr(),

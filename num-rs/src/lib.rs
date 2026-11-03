@@ -29,14 +29,17 @@ pub mod dtype;
 pub mod error;
 mod indexing;
 mod io;
+pub mod linalg;
 mod logic;
 mod manipulation;
 mod math;
 pub mod ndarray;
+mod products;
 pub mod promotion;
 mod sets;
 mod sorting;
 mod statistics;
+pub mod ufunc;
 
 // NumPy's functions live at the top level: `numpy.zeros` is `num_rs::zeros`.
 #[doc(inline)]
@@ -55,6 +58,8 @@ pub use manipulation::*;
 pub use math::*;
 #[doc(inline)]
 pub use ndarray::broadcast_shapes;
+#[doc(inline)]
+pub use products::*;
 #[doc(inline)]
 pub use sets::*;
 #[doc(inline)]
@@ -75,8 +80,10 @@ pub mod prelude {
     pub use crate::math::*;
     pub use crate::ndarray::broadcast_shapes;
     pub use crate::ndarray::{Flags, Idx, NdArray, Nested};
+    pub use crate::products::*;
     pub use crate::promotion::{Cast, ResultType};
     pub use crate::sets::*;
     pub use crate::sorting::*;
     pub use crate::statistics::*;
+    pub use crate::ufunc::Ufunc;
 }

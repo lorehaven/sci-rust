@@ -43,6 +43,19 @@ impl<T: Clone> NdArray<T> {
         NdArray::from_vec(data, &left)
     }
 
+    /// The lanes along `axis` folded with `f` from `init`.
+    ///
+    /// # Errors
+    /// `AxisError` if `axis` is out of range.
+    pub(crate) fn reduce_with(
+        &self,
+        axis: Option<isize>,
+        init: T,
+        f: impl Fn(T, T) -> T,
+    ) -> Result<NdArray<T>> {
+        self.reduce(axis, |r| Ok(r.iter().cloned().fold(init.clone(), &f)))
+    }
+
     /// `a.sum(axis)`: `None` adds everything up (a zero-dimensional result).
     ///
     /// # Errors

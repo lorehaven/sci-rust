@@ -1,0 +1,6 @@
+# The workspace is built for x86-64-v3 (AVX2, FMA, BMI2: every x86-64 CPU since about 2015), so that the loops the compiler
+# vectorises use 256-bit vectors instead of the baseline's 128-bit SSE2. The code is safe Rust and its floating-point results
+# do not change (Rust never fuses a multiply and an add on its own). RUSTFLAGS in the environment replaces this setting;
+# `RUSTFLAGS=""` builds for the baseline.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-cpu=x86-64-v3"]

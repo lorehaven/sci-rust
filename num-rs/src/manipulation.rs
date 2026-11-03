@@ -707,7 +707,7 @@ pub fn ascontiguousarray<T: Clone>(a: &NdArray<T>) -> NdArray<T> {
 ///
 /// # Errors
 /// `AxisError` if the axis is out of range.
-pub fn sort<T: Clone + PartialOrd>(a: &NdArray<T>, axis: isize) -> Result<NdArray<T>> {
+pub fn sort<T: Clone + PartialOrd + 'static>(a: &NdArray<T>, axis: isize) -> Result<NdArray<T>> {
     a.sorted(axis)
 }
 

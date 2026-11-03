@@ -97,7 +97,7 @@ impl<T: Clone> NdArray<T> {
     /// `ValueError` if `kth` is out of bounds; `AxisError`.
     pub fn partition(&self, kth: isize, axis: isize) -> Result<Self>
     where
-        T: PartialOrd,
+        T: PartialOrd + 'static,
     {
         crate::sorting::partition(self, kth, axis)
     }

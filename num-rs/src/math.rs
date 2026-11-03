@@ -52,7 +52,7 @@ float_unary! {
     arcsin => asin; arccos => acos; arctan => atan;
     sinh => sinh; cosh => cosh; tanh => tanh;
     arcsinh => asinh; arccosh => acosh; arctanh => atanh;
-    exp => exp; exp2 => exp2; expm1 => exp_m1;
+    exp2 => exp2; expm1 => exp_m1;
     log => ln; log2 => log2; log10 => log10; log1p => ln_1p;
     sqrt => sqrt; cbrt => cbrt; fabs => abs;
     degrees => to_degrees; radians => to_radians;
@@ -69,6 +69,45 @@ pub fn sin<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
 #[must_use]
 pub fn cos<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
     x.map(|&v| crate::fastmath::through_f64(v.promote(), crate::fastmath::cos))
+}
+
+/// `numpy.exp(x)`: elementwise; integers become floats (see [`Promote`]). With the `simd` feature, four values at a time.
+#[must_use]
+pub fn exp<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float>
+where
+    T::Float: 'static,
+{
+    #[cfg(not(feature = "simd"))]
+    {
+        x.map(|&v| Float::exp(v.promote()))
+    }
+    #[cfg(feature = "simd")]
+    {
+        use num_core::{NumCast, ToPrimitive};
+        use std::any::Any;
+        let mut values: Vec<f64> = x
+            .to_vec()
+            .iter()
+            .map(|&v| v.promote().to_f64().unwrap_or(f64::NAN))
+            .collect();
+        crate::vector::exp_slice(&mut values);
+        // for f64 the vector is the answer; for f32 it is rounded
+        let boxed: Box<dyn Any> = Box::new(values);
+        let out: Vec<T::Float> = match boxed.downcast::<Vec<T::Float>>() {
+            Ok(same) => *same,
+            Err(other) => other
+                .downcast::<Vec<f64>>()
+                .map(|v| {
+                    v.into_iter()
+                        .map(|f| {
+                            <T::Float as NumCast>::from(f).unwrap_or_else(<T::Float as Float>::nan)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+        };
+        NdArray::from_vec(out, x.shape()).unwrap_or_else(|_| unreachable!("same shape"))
+    }
 }
 
 float_alias! {
@@ -671,7 +710,42 @@ where
             return Ok(x1.map(|&v| T::left(v)));
         }
     }
+    // the general case: the logarithm and the exponential in straight-line code, when every pair is an ordinary one
+    if let Some(done) = power_fast(x1, x2) {
+        return Ok(done);
+    }
     mixed(x1, x2, Float::powf)
+}
+
+/// [`power`] by the fast kernel; `None` when it does not apply (the shapes need broadcasting, or some pair is not ordinary).
+fn power_fast<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Option<NdArray<T::Out>>
+where
+    T::Out: Float,
+{
+    use num_core::{NumCast, ToPrimitive};
+    if x2.size() != 1 && x2.shape() != x1.shape() {
+        return None;
+    }
+    // a value that does not convert becomes NaN, which the kernel refuses (and the C library's `pow` then runs)
+    let xs: Vec<f64> = x1
+        .c_data()
+        .iter()
+        .map(|&v| T::left(v).to_f64().unwrap_or(f64::NAN))
+        .collect();
+    let ys: Vec<f64> = x2
+        .c_data()
+        .iter()
+        .map(|&v| T::right(v).to_f64().unwrap_or(f64::NAN))
+        .collect();
+    let out = crate::fastmath::pow_slices(&xs, &ys)?;
+    let data: Vec<T::Out> = out
+        .into_iter()
+        .map(|v| <T::Out as NumCast>::from(v).unwrap_or_else(<T::Out as Float>::nan))
+        .collect();
+    NdArray::from_vec(data, x1.shape()).ok()
 }
 
 /// `numpy.pow(x1, x2)`: the same as [`power`].
@@ -1047,7 +1121,10 @@ pub fn real_if_close(a: &NdArray<Complex<f64>>, tol: f64) -> RealOrComplex {
 ///
 /// # Errors
 /// See [`NdArray::max`].
-pub fn amax<T: Clone + PartialOrd>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T>> {
+pub fn amax<T: Clone + PartialOrd + 'static>(
+    a: &NdArray<T>,
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
     a.max(axis)
 }
 
@@ -1055,7 +1132,10 @@ pub fn amax<T: Clone + PartialOrd>(a: &NdArray<T>, axis: Option<isize>) -> Resul
 ///
 /// # Errors
 /// See [`NdArray::min`].
-pub fn amin<T: Clone + PartialOrd>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T>> {
+pub fn amin<T: Clone + PartialOrd + 'static>(
+    a: &NdArray<T>,
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
     a.min(axis)
 }
 
@@ -1063,7 +1143,7 @@ pub fn amin<T: Clone + PartialOrd>(a: &NdArray<T>, axis: Option<isize>) -> Resul
 ///
 /// # Errors
 /// See [`NdArray::min`].
-pub fn minmax<T: Clone + PartialOrd>(
+pub fn minmax<T: Clone + PartialOrd + 'static>(
     a: &NdArray<T>,
     axis: Option<isize>,
 ) -> Result<(NdArray<T>, NdArray<T>)> {

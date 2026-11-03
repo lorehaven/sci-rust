@@ -130,7 +130,7 @@ fn without_nan<F: NanFloat>(lane: &[F]) -> Vec<F> {
 ///
 /// # Errors
 /// `AxisError` if the axis is out of range.
-pub fn nanmax<F: NanFloat>(a: &NdArray<F>, axis: Option<isize>) -> Result<NdArray<F>> {
+pub fn nanmax<F: NanFloat + 'static>(a: &NdArray<F>, axis: Option<isize>) -> Result<NdArray<F>> {
     extreme_skipping_nan(a, axis, F::neg_infinity(), true)
 }
 
@@ -138,13 +138,13 @@ pub fn nanmax<F: NanFloat>(a: &NdArray<F>, axis: Option<isize>) -> Result<NdArra
 ///
 /// # Errors
 /// `AxisError` if the axis is out of range.
-pub fn nanmin<F: NanFloat>(a: &NdArray<F>, axis: Option<isize>) -> Result<NdArray<F>> {
+pub fn nanmin<F: NanFloat + 'static>(a: &NdArray<F>, axis: Option<isize>) -> Result<NdArray<F>> {
     extreme_skipping_nan(a, axis, F::infinity(), false)
 }
 
 /// As NumPy does: the NaNs become the value that never wins, the ordinary reduction runs, and a slice with nothing but NaNs
 /// gives NaN.
-fn extreme_skipping_nan<F: NanFloat>(
+fn extreme_skipping_nan<F: NanFloat + 'static>(
     a: &NdArray<F>,
     axis: Option<isize>,
     never_wins: F,

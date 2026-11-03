@@ -401,3 +401,165 @@ fn var_and_std_of_everything() {
         );
     }
 }
+
+#[test]
+fn power_of_arrays_agrees_with_powf_and_falls_back_off_the_ordinary_pairs() {
+    let n = 5000;
+    let x = vec1((0..n).map(|i| 0.01 + f64::from(i) * 0.037).collect());
+    let y = vec1((0..n).map(|i| (f64::from(i) * 0.013).sin() * 9.0).collect());
+    let got = power(&x, &y).unwrap().to_vec();
+    for ((g, a), b) in got.iter().zip(x.to_vec()).zip(y.to_vec()) {
+        let want = a.powf(b);
+        assert!(
+            (g - want).abs() <= 8.0 * f64::EPSILON * want.abs(),
+            "{a}^{b}: {g} {want}"
+        );
+    }
+    // negative, zero, infinite and NaN bases, huge results: the library's answers
+    let odd = vec1(vec![-2.0, 0.0, f64::INFINITY, f64::NAN, 1e300, 2.0, 5.0]);
+    let e = vec1(vec![3.0, 2.0, 2.0, 2.0, 2.0, 2000.0, -1.5]);
+    let r = power(&odd, &e).unwrap().to_vec();
+    assert_eq!(r[0], -8.0);
+    assert_eq!(r[1], 0.0);
+    assert_eq!(r[2], f64::INFINITY);
+    assert!(r[3].is_nan());
+    assert_eq!(r[4], f64::INFINITY);
+    assert_eq!(r[5], f64::INFINITY);
+    assert!((r[6] - 5.0_f64.powf(-1.5)).abs() < 1e-15);
+}
+
+#[test]
+fn long_sorts_put_nan_last_and_keep_every_value() {
+    let mut seed = 17_u64;
+    let mut next = move || {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        seed
+    };
+    let mut v: Vec<f64> = (0..300_000)
+        .map(|_| (next() >> 11) as f64 / (1u64 << 53) as f64 * 200.0 - 100.0)
+        .collect();
+    v[10] = f64::NAN;
+    v[200_000] = f64::NEG_INFINITY;
+    v[7] = f64::INFINITY;
+    let sorted = vec1(v.clone()).sorted(0).unwrap().to_vec();
+    let mut want = v;
+    want.sort_by(|a, b| {
+        a.partial_cmp(b)
+            .unwrap_or_else(|| a.is_nan().cmp(&b.is_nan()))
+    });
+    assert_eq!(sorted.len(), want.len());
+    for (g, w) in sorted.iter().zip(&want) {
+        assert!(g == w || (g.is_nan() && w.is_nan()));
+    }
+    assert!(sorted[sorted.len() - 1].is_nan());
+}
+
+#[test]
+fn fft_of_every_smooth_length_matches_the_definition() {
+    use num_core::Complex;
+    for n in [
+        4,
+        6,
+        8,
+        9,
+        10,
+        12,
+        14,
+        15,
+        16,
+        18,
+        20,
+        22,
+        24,
+        25,
+        26,
+        27,
+        28,
+        30,
+        36,
+        45,
+        49,
+        60,
+        64,
+        66,
+        75,
+        77,
+        100,
+        121,
+        125,
+        128,
+        130,
+        143,
+        169,
+        200,
+        243,
+        256,
+        360,
+        512,
+        1000,
+        1001,
+        1024,
+        2 * 3 * 5 * 7 * 11,
+    ] {
+        let input: Vec<Complex<f64>> = (0..n)
+            .map(|i| {
+                Complex::new(
+                    ((i * 7919 + 13) % 101) as f64 - 50.0,
+                    ((i * 31 + 5) % 17) as f64 - 8.0,
+                )
+            })
+            .collect();
+        let got = fft::fft(
+            &NdArray::from_values(input.clone()),
+            None,
+            -1,
+            Norm::Backward,
+        )
+        .unwrap()
+        .to_vec();
+        let scale = input.iter().map(|z| z.re.abs() + z.im.abs()).sum::<f64>();
+        for k in (0..n).step_by((n / 17).max(1)) {
+            let (mut re, mut im) = (0.0, 0.0);
+            for (j, z) in input.iter().enumerate() {
+                let angle = -2.0 * std::f64::consts::PI * ((j * k) % n) as f64 / n as f64;
+                let (s, c) = angle.sin_cos();
+                re += z.re * c - z.im * s;
+                im += z.re * s + z.im * c;
+            }
+            assert!(
+                (got[k].re - re).abs() < 1e-11 * scale && (got[k].im - im).abs() < 1e-11 * scale,
+                "n={n} k={k}"
+            );
+        }
+    }
+}
+
+#[test]
+fn fft2_and_ifft2_are_the_transforms_along_each_axis() {
+    for (r, c) in [(12, 20), (7, 9), (16, 16), (5, 64), (30, 1)] {
+        let a = NdArray::from_vec(data(r * c), &[r, c]).unwrap();
+        let both = fft::fft2(&a, None, None, Norm::Backward).unwrap();
+        let rows = fft::fft(&a, None, 1, Norm::Backward).unwrap();
+        let by_hand = fft::fft(&rows, None, 0, Norm::Backward).unwrap();
+        for (g, w) in both.to_vec().iter().zip(by_hand.to_vec()) {
+            assert!(
+                (g.re - w.re).abs() < 1e-9 && (g.im - w.im).abs() < 1e-9,
+                "{r}x{c}"
+            );
+        }
+        let back = fft::ifft2(&both, None, None, Norm::Backward).unwrap();
+        for (g, w) in back.to_vec().iter().zip(data(r * c)) {
+            assert!(
+                (g.re - w).abs() < 1e-9 && g.im.abs() < 1e-9,
+                "{r}x{c} inverse"
+            );
+        }
+        let ortho = fft::fft2(&a, None, None, Norm::Ortho).unwrap();
+        let scale = ((r * c) as f64).sqrt();
+        for (g, w) in ortho.to_vec().iter().zip(both.to_vec()) {
+            assert!((g.re * scale - w.re).abs() < 1e-8 && (g.im * scale - w.im).abs() < 1e-8);
+        }
+    }
+}

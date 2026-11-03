@@ -6,7 +6,7 @@ A case is (group, name, size, python expression, rust expression). The expressio
 (deterministically, from the same formulas): v3 v5 v6 (vectors of 1e3, 1e5, 1e6 floats in -6..6), u3 u5 u6 (positive),
 s3 s5 s6 (small), i5 i6 (integers), sorted6, A64 A128 A256 A512 (diagonally dominant matrices), S128 S256 (symmetric
 positive definite), T200 (200x50), M1k (1000x1000), nan6 (1e6 floats, a tenth NaN), mk6 (a mask of 1e6, every 7th set), and
-the strings words5 (1e5 words).
+r6 (1e6 floats in [0, 1) from a multiplicative hash: all different), and the strings words5 (1e5 words).
 """
 import os
 
@@ -31,6 +31,7 @@ for n, tag in ((1000, "3"), (100_000, "5"), (1_000_000, "6")):
     case("elementwise", f"absolute {sz}", n, f"np.abs(v{tag})", f"absolute(&v{tag})")
     case("elementwise", f"maximum {sz}", n, f"np.maximum(v{tag}, u{tag})", f"maximum(&v{tag}, &u{tag}).unwrap()")
     case("elementwise", f"clip {sz}", n, f"np.clip(v{tag}, -3.0, 3.0)", f"clip(&v{tag}, &-3.0, &3.0)")
+case("elementwise", "power arrays 1000000", 1_000_000, "np.power(u6, s6)", "power(&u6, &s6).unwrap()")
 case("elementwise", "add astype f32 1000000", 1_000_000, "v6.astype(np.float32)", "v6.astype::<f32>().unwrap()")
 case("elementwise", "isnan 1000000", 1_000_000, "np.isnan(nan6)", "isnan(&nan6)")
 case("broadcast", "add (1000,1000)+(1000,) ", 1_000_000, "M1k + v3", "&M1k + &v3")
@@ -55,6 +56,7 @@ case("reductions", "max axis1 1000x1000", 1_000_000, "M1k.max(axis=1)", "M1k.max
 for n, tag in ((100_000, "5"), (1_000_000, "6")):
     case("sorting", f"sort {n}", n, f"np.sort(v{tag})", f"v{tag}.sorted(0).unwrap()")
     case("sorting", f"argsort {n}", n, f"np.argsort(v{tag})", f"v{tag}.argsort(0).unwrap()")
+case("sorting", "sort random 1000000", 1_000_000, "np.sort(r6)", "r6.sorted(0).unwrap()")
 case("sorting", "unique 100000 ints", 100_000, "np.unique(i5)", "unique(&i5)")
 case("sorting", "searchsorted 100000 in 1000000", 100_000, "np.searchsorted(sorted6, v5)", "sorted6.searchsorted(&v5, false).unwrap()")
 case("sorting", "partition 1000000", 1_000_000, "np.partition(v6, 500000)", "v6.partition(500_000, 0).unwrap()")
@@ -177,6 +179,7 @@ s3, s5, s6 = v3 / 10.0, v5 / 10.0, v6 / 10.0
 i5 = (np.arange(100_000) * 7919) % 1000
 i6 = (np.arange(1_000_000) * 7919) % 1000
 sorted6 = np.sort(v6)
+r6 = ((np.arange(1_000_000, dtype=np.uint64) * np.uint64(2654435761)) % np.uint64(4294967296)).astype(float) / 4294967296.0
 A64, A128, A256, A512 = matrix(64), matrix(128), matrix(256), matrix(512)
 S128, S256 = sym(128), sym(256)
 b128, b512 = vector(128), vector(512)
@@ -332,6 +335,7 @@ fn main() {
     let i5 = NdArray::from_fn(&[100_000], |ix| ((ix[0] * 7919) % 1000) as i64);
     let i6 = NdArray::from_fn(&[1_000_000], |ix| ((ix[0] * 7919) % 1000) as i64);
     let sorted6 = v6.sorted(0).unwrap();
+    let r6 = NdArray::from_fn(&[1_000_000], |ix| ((ix[0] as u64 * 2_654_435_761) % 4_294_967_296) as f64 / 4_294_967_296.0);
     let (A64, A128, A256, A512) = (matrix(64), matrix(128), matrix(256), matrix(512));
     let (S128, S256) = (sym(128), sym(256));
     let (b128, b512) = (vector(128), vector(512));

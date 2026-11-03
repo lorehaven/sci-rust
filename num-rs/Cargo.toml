@@ -15,6 +15,10 @@ readme.workspace = true
 name = "num_rs"
 path = "src/lib.rs"
 
+[features]
+# Kernels with explicit vectors (std::simd); needs a nightly compiler.
+simd = []
+
 [dependencies]
 fortran-array = { path = "../array/fortran" }
 lapack-rs = { path = "../lapack-rs" }

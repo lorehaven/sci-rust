@@ -110,7 +110,10 @@ pub fn std<T: Promote>(
 ///
 /// # Errors
 /// `ValueError` for an empty lane; `AxisError`.
-pub fn ptp<T: Arith + PartialOrd>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T>> {
+pub fn ptp<T: Arith + PartialOrd + 'static>(
+    a: &NdArray<T>,
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
     a.max(axis)?.zip_with(&a.min(axis)?, |&hi, &lo| hi.sub_(lo))
 }
 

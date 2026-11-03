@@ -176,11 +176,197 @@ fn twiddles(n: usize, count: usize) -> Rc<Vec<C>> {
     })
 }
 
+/// The radices a length splits into (fours first, then a two, then the odd primes up to 13), or `None` if it has a larger
+/// prime factor.
+fn radices(mut n: usize) -> Option<Vec<usize>> {
+    let mut out = Vec::new();
+    while n.is_multiple_of(4) {
+        out.push(4);
+        n /= 4;
+    }
+    if n.is_multiple_of(2) {
+        out.push(2);
+        n /= 2;
+    }
+    for p in [3, 5, 7, 11, 13] {
+        while n.is_multiple_of(p) {
+            out.push(p);
+            n /= p;
+        }
+    }
+    (n == 1).then_some(out)
+}
+
+/// `a * i` and `a * -i`.
+fn times_i(a: C) -> C {
+    c(-a.im, a.re)
+}
+
+fn times_minus_i(a: C) -> C {
+    c(a.im, -a.re)
+}
+
+fn add(a: C, b: C) -> C {
+    c(a.re + b.re, a.im + b.im)
+}
+
+fn sub(a: C, b: C) -> C {
+    c(a.re - b.re, a.im - b.im)
+}
+
+fn scale(a: C, k: f64) -> C {
+    c(a.re * k, a.im * k)
+}
+
+/// The forward transform of `v` (the length of the radix), in place, for the radices 2 to 5.
+fn small_dft(v: &mut [C]) {
+    match *v {
+        [a, b] => {
+            v[0] = add(a, b);
+            v[1] = sub(a, b);
+        }
+        [a, b, cc, d] => {
+            let (apc, amc, bpd, jbmd) = (add(a, cc), sub(a, cc), add(b, d), times_i(sub(b, d)));
+            v[0] = add(apc, bpd);
+            v[1] = sub(amc, jbmd);
+            v[2] = sub(apc, bpd);
+            v[3] = add(amc, jbmd);
+        }
+        [a, b, cc] => {
+            let (t, d) = (add(b, cc), sub(b, cc));
+            let half = sub(a, scale(t, 0.5));
+            let rot = scale(times_minus_i(d), 3.0_f64.sqrt() / 2.0);
+            v[0] = add(a, t);
+            v[1] = add(half, rot);
+            v[2] = sub(half, rot);
+        }
+        [a, b, cc, d, e] => {
+            let (c1, c2) = (
+                (2.0 * std::f64::consts::PI / 5.0).cos(),
+                (4.0 * std::f64::consts::PI / 5.0).cos(),
+            );
+            let (s1, s2) = (
+                (2.0 * std::f64::consts::PI / 5.0).sin(),
+                (4.0 * std::f64::consts::PI / 5.0).sin(),
+            );
+            let (t1, t2, d1, d2) = (add(b, e), add(cc, d), sub(b, e), sub(cc, d));
+            let a1 = add(a, add(scale(t1, c1), scale(t2, c2)));
+            let a2 = add(a, add(scale(t1, c2), scale(t2, c1)));
+            let b1 = times_minus_i(add(scale(d1, s1), scale(d2, s2)));
+            let b2 = times_minus_i(sub(scale(d1, s2), scale(d2, s1)));
+            v[0] = add(a, add(t1, t2));
+            v[1] = add(a1, b1);
+            v[4] = sub(a1, b1);
+            v[2] = add(a2, b2);
+            v[3] = sub(a2, b2);
+        }
+        _ => {}
+    }
+}
+
+/// The forward transform of a length whose prime factors are at most 13, by the Stockham autosort algorithm: each stage
+/// reads the buffer in order and writes interleaved runs to the other, so there is no bit reversal and every pass is
+/// sequential. A stage handles one radix (four for two binary stages at once); the radices 2 to 5 have their own butterflies,
+/// the others sum directly.
+fn stockham_into(x: &mut [C], radix_list: &[usize], table: &[C], y: &mut [C]) -> bool {
+    let n = x.len();
+    // `table` holds the roots of unity of the whole length: the stage over `cur` values uses `table[k * s]` for exp(-2 pi i k / cur)
+    // `cur` values per sub-transform, `s` interleaved sub-transforms; the data is in `x` on entry to each stage
+    let (mut cur, mut s) = (n, 1);
+    let mut in_x = true;
+    let mut v: Vec<C> = Vec::new();
+    for &radix in radix_list {
+        let (src, dst): (&[C], &mut [C]) = if in_x { (&*x, &mut *y) } else { (&*y, &mut *x) };
+        let m = cur / radix;
+        if radix == 4 {
+            for p in 0..m {
+                let (w1, w2, w3) = (table[p * s], table[2 * p * s], table[3 * p * s]);
+                let a = &src[p * s..(p + 1) * s];
+                let b = &src[(p + m) * s..(p + m + 1) * s];
+                let cc = &src[(p + 2 * m) * s..(p + 2 * m + 1) * s];
+                let d = &src[(p + 3 * m) * s..(p + 3 * m + 1) * s];
+                let (o0, rest) = dst[4 * p * s..(4 * p + 4) * s].split_at_mut(s);
+                let (o1, rest) = rest.split_at_mut(s);
+                let (o2, o3) = rest.split_at_mut(s);
+                for q in 0..s {
+                    let (u, v1, w, z) = (a[q], b[q], cc[q], d[q]);
+                    let apc = add(u, w);
+                    let amc = sub(u, w);
+                    let bpd = add(v1, z);
+                    let jbmd = times_i(sub(v1, z));
+                    o0[q] = add(apc, bpd);
+                    o1[q] = mul(sub(amc, jbmd), w1);
+                    o2[q] = mul(sub(apc, bpd), w2);
+                    o3[q] = mul(add(amc, jbmd), w3);
+                }
+            }
+        } else {
+            let roots: Vec<C> = (0..radix * radix)
+                .map(|i| table[(i / radix) * (i % radix) % radix * (n / radix)])
+                .collect();
+            v.resize(radix, c(0.0, 0.0));
+            for p in 0..m {
+                for q in 0..s {
+                    for (r, slot) in v.iter_mut().enumerate() {
+                        *slot = src[q + s * (p + r * m)];
+                    }
+                    if radix <= 5 {
+                        small_dft(&mut v);
+                    } else {
+                        let input = v.clone();
+                        for (k, slot) in v.iter_mut().enumerate() {
+                            let mut acc = c(0.0, 0.0);
+                            for (r, &z) in input.iter().enumerate() {
+                                acc = add(acc, mul(z, roots[r * radix + k]));
+                            }
+                            *slot = acc;
+                        }
+                    }
+                    for (k, &z) in v.iter().enumerate() {
+                        dst[q + s * (radix * p + k)] =
+                            if k == 0 { z } else { mul(z, table[p * k * s]) };
+                    }
+                }
+            }
+        }
+        in_x = !in_x;
+        cur = m;
+        s *= radix;
+    }
+    // the result is in `y` when the stages were an odd number
+    !in_x
+}
+
+/// [`stockham_into`] with a table and scratch of its own, the result left in `x`.
+fn stockham(x: &mut [C], radix_list: &[usize]) {
+    let table = twiddles(x.len(), x.len());
+    let mut y = vec![c(0.0, 0.0); x.len()];
+    if stockham_into(x, radix_list, &table, &mut y) {
+        x.copy_from_slice(&y);
+    }
+}
+
+/// The transform of an owned vector of a smooth length, without copying the result back.
+fn stockham_owned(mut x: Vec<C>, radix_list: &[usize]) -> Vec<C> {
+    let table = twiddles(x.len(), x.len());
+    let mut y = vec![c(0.0, 0.0); x.len()];
+    if stockham_into(&mut x, radix_list, &table, &mut y) {
+        y
+    } else {
+        x
+    }
+}
+
 /// The forward transform of a power-of-two length, in place.
 fn radix2(x: &mut [C]) {
     let n = x.len();
     if n <= 1 {
         return;
+    }
+    if n >= 64
+        && let Some(list) = radices(n)
+    {
+        return stockham(x, &list);
     }
     let bits = n.trailing_zeros();
     for i in 0..n {
@@ -232,6 +418,11 @@ fn butterflies(x: &mut [C], from: usize, factors: &[Vec<C>]) {
 
 /// [`dft`] of a vector that is not needed afterwards (a power of two is transformed in place).
 fn dft_vec(mut v: Vec<C>) -> Vec<C> {
+    if v.len() >= 64
+        && let Some(list) = radices(v.len())
+    {
+        return stockham_owned(v, &list);
+    }
     if v.len() > 1 && v.len().is_power_of_two() {
         radix2(&mut v);
         v
@@ -249,6 +440,13 @@ fn dft(input: &[C]) -> Vec<C> {
     if n.is_power_of_two() {
         let mut v = input.to_vec();
         radix2(&mut v);
+        return v;
+    }
+    if n >= 6
+        && let Some(list) = radices(n)
+    {
+        let mut v = input.to_vec();
+        stockham(&mut v, &list);
         return v;
     }
     let p = smallest_factor(n);
@@ -455,6 +653,72 @@ fn complex_input<T: FftInput>(a: &NdArray<T>) -> NdArray<C> {
     a.map(|&v| v.to_complex())
 }
 
+/// The transform of every lane of `a` along `axis` (cut or zero-padded to `n` values if given), forward or inverse, scaled by
+/// `norm`.
+fn transform_axis(
+    a: &NdArray<C>,
+    n: Option<usize>,
+    axis: isize,
+    norm: Norm,
+    inverse: bool,
+) -> Result<NdArray<C>> {
+    let ax = fft_axis(axis, a.ndim())?;
+    if n.is_none_or(|m| m == a.shape()[ax])
+        && let Some(done) = lanes_smooth(a, ax, norm, inverse)
+    {
+        return done;
+    }
+    along(
+        a,
+        n,
+        axis,
+        |m| m,
+        |lane| scaled(transform(lane, inverse), norm.factor(lane.len(), inverse)),
+    )
+}
+
+/// [`transform_axis`] when the lanes have a length with no prime factor above 13: the lanes are gathered into one buffer
+/// and transformed in place with one table and one scratch buffer for all of them.
+fn lanes_smooth(
+    a: &NdArray<C>,
+    ax: usize,
+    norm: Norm,
+    inverse: bool,
+) -> Option<Result<NdArray<C>>> {
+    let n = a.shape()[ax];
+    let list = if n >= 2 { radices(n)? } else { return None };
+    let last = a.ndim() - 1;
+    let to = |v: usize| isize::try_from(v).unwrap_or(0);
+    let moved = a.moveaxis(&[to(ax)], &[to(last)]).ok()?;
+    let mut buf = moved.to_vec();
+    let table = twiddles(n, n);
+    let mut scratch = vec![c(0.0, 0.0); n];
+    let factor = norm.factor(n, inverse);
+    for lane in buf.chunks_exact_mut(n) {
+        if inverse {
+            lane.iter_mut().for_each(|z| *z = conj(*z));
+        }
+        if stockham_into(lane, &list, &table, &mut scratch) {
+            lane.copy_from_slice(&scratch);
+        }
+        // the inverse is the conjugate of the transform of the conjugate; the scale is applied at the same time
+        for z in lane.iter_mut() {
+            let v = if inverse { conj(*z) } else { *z };
+            *z = if (factor - 1.0).abs() < f64::EPSILON {
+                v
+            } else {
+                c(v.re * factor, v.im * factor)
+            };
+        }
+    }
+    let out = NdArray::from_vec(buf, moved.shape()).ok()?;
+    Some(if ax == last {
+        Ok(out)
+    } else {
+        out.moveaxis(&[to(last)], &[to(ax)]).map(|v| v.copy())
+    })
+}
+
 /// `numpy.fft.fft(a, n, axis, norm)`: the one-dimensional discrete Fourier transform.
 ///
 /// # Errors
@@ -465,13 +729,7 @@ pub fn fft<T: FftInput>(
     axis: isize,
     norm: Norm,
 ) -> Result<NdArray<C>> {
-    along(
-        &complex_input(a),
-        n,
-        axis,
-        |m| m,
-        |lane| scaled(transform(lane, false), norm.factor(lane.len(), false)),
-    )
+    transform_axis(&complex_input(a), n, axis, norm, false)
 }
 
 /// `numpy.fft.ifft(a, n, axis, norm)`: the inverse of [`fft`].
@@ -484,13 +742,7 @@ pub fn ifft<T: FftInput>(
     axis: isize,
     norm: Norm,
 ) -> Result<NdArray<C>> {
-    along(
-        &complex_input(a),
-        n,
-        axis,
-        |m| m,
-        |lane| scaled(transform(lane, true), norm.factor(lane.len(), true)),
-    )
+    transform_axis(&complex_input(a), n, axis, norm, true)
 }
 
 /// `numpy.fft.rfft(a, n, axis, norm)`: the transform of real input, only the `n / 2 + 1` non-negative frequencies.
@@ -503,9 +755,14 @@ pub fn rfft(a: &NdArray<f64>, n: Option<usize>, axis: isize, norm: Norm) -> Resu
         let wanted = n.unwrap_or(a.shape()[ax]);
         check_points(wanted)?;
         if wanted.is_multiple_of(2) && wanted >= 4 {
-            let mut real = a.to_vec();
-            real.resize(wanted, 0.0);
-            let half = packed_rfft(&real);
+            let data = a.c_data();
+            let half = if data.len() == wanted {
+                packed_rfft(&data)
+            } else {
+                let mut real = data.to_vec();
+                real.resize(wanted, 0.0);
+                packed_rfft(&real)
+            };
             return NdArray::from_vec(scaled(half, norm.factor(wanted, false)), &[wanted / 2 + 1]);
         }
     }
@@ -704,11 +961,7 @@ fn nd(
     let sizes = sizes_for(s, &axes)?;
     let mut out = a;
     for (&axis, &n) in axes.iter().zip(&sizes).rev() {
-        out = if inverse {
-            ifft(&out, n, axis, norm)?
-        } else {
-            fft(&out, n, axis, norm)?
-        };
+        out = transform_axis(&out, n, axis, norm, inverse)?;
     }
     Ok(out)
 }

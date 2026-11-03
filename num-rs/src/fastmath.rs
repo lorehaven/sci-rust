@@ -105,6 +105,144 @@ pub(crate) fn through_f64<F: Float>(x: F, f: impl Fn(f64) -> f64) -> F {
     F::from(f(x.to_f64().unwrap_or(f64::NAN))).unwrap_or_else(F::nan)
 }
 
+// ---- pow ---------------------------------------------------------------------------------------------------------------
+
+pub(crate) const LN2_HI: f64 = 6.931_471_803_691_238_164_90e-1; // 42 bits, so that e * LN2_HI is exact for |e| < 2^11
+pub(crate) const LN2_LO: f64 = 1.908_214_929_270_587_700_02e-10;
+
+/// The coefficients 1/3, 1/5, ..., 1/27 of the series that turns `s^3 * p(s^2)` into `atanh(s) - s`.
+pub(crate) const ATANH_TAIL: [f64; 13] = [
+    1.0 / 3.0,
+    1.0 / 5.0,
+    1.0 / 7.0,
+    1.0 / 9.0,
+    1.0 / 11.0,
+    1.0 / 13.0,
+    1.0 / 15.0,
+    1.0 / 17.0,
+    1.0 / 19.0,
+    1.0 / 21.0,
+    1.0 / 23.0,
+    1.0 / 25.0,
+    1.0 / 27.0,
+];
+
+/// `a + b` as the rounded sum and its exact error (Knuth's two-sum).
+#[inline(always)]
+fn two_sum(a: f64, b: f64) -> (f64, f64) {
+    let s = a + b;
+    let bb = s - a;
+    (s, (a - (s - bb)) + (b - bb))
+}
+
+/// [`pow_in_domain`] for the vector kernel's tail.
+#[cfg(feature = "simd")]
+pub(crate) fn pow_scalar(x: f64, y: f64) -> f64 {
+    pow_in_domain(x, y)
+}
+
+/// `x^y` for a normal, positive, finite `x` and finite `y`, when the result is far from overflow and underflow
+/// (`|y ln x| < 700`); the second value is that check. The logarithm is carried as a sum of two doubles, so that the product
+/// with `y` keeps its accuracy, and the exponential is taken of the rounded product and corrected by the rest.
+#[inline(always)]
+fn pow_in_domain(x: f64, y: f64) -> f64 {
+    const MANT: u64 = (1 << 52) - 1;
+    const TWO52: f64 = 4_503_599_627_370_496.0;
+    let bits = x.to_bits();
+    let mut m = f64::from_bits((bits & MANT) | (1023 << 52));
+    // the exponent as a float without an integer-to-float conversion (which AVX2 has no packed form of): the biased exponent
+    // in the mantissa of 2^52
+    let mut ef = f64::from_bits(0x4330_0000_0000_0000 | (bits >> 52)) - TWO52 - 1023.0;
+    // m in [sqrt(1/2), sqrt(2)) keeps the series short
+    let high = m > std::f64::consts::SQRT_2;
+    m = if high { m * 0.5 } else { m };
+    ef += if high { 1.0 } else { 0.0 };
+    // log m = 2 atanh(s), s = (m - 1) / (m + 1), with s as the sum s_hi + s_lo
+    let num = m - 1.0;
+    let (den, den_lo) = two_sum(m, 1.0);
+    let inv = 1.0 / den;
+    let s_hi = num * inv;
+    let rem = (-s_hi).mul_add(den, num) - s_hi * den_lo;
+    let s_lo = rem * inv;
+    let s2 = s_hi * s_hi;
+    // the series in Estrin's arrangement: the pairs are independent and the chain of dependent steps is short
+    let (x2, x4) = (s2 * s2, s2 * s2 * (s2 * s2));
+    let c = ATANH_TAIL;
+    let q = |i: usize| c[2 * i] + c[2 * i + 1] * s2;
+    let r0 = q(0) + x2 * q(1);
+    let r1 = q(2) + x2 * q(3);
+    let r2 = q(4) + x2 * q(5);
+    let r3 = c[12];
+    let p = (r0 + x4 * r1) + (x4 * x4) * (r2 + x4 * r3);
+    let tail = 2.0 * s_hi * s2 * p;
+    let (hi, lo1) = two_sum(ef * LN2_HI, 2.0 * s_hi);
+    let lo = lo1 + (ef * LN2_LO + 2.0 * s_lo + tail);
+    // y * log x as a sum of two doubles
+    let ph = y * hi;
+    let pl = y.mul_add(hi, -ph) + y * lo;
+    let (arg, arg_lo) = two_sum(ph, pl);
+    // e^arg by the series of `exp_core`, and the part that did not fit in `arg`; beyond +-700 the argument is clamped and the
+    // caller finds the result outside the range it accepts
+    let big = exp_core(arg.clamp(-700.0, 700.0));
+    big + big * arg_lo
+}
+
+/// `e^x` for `|x| < 708` as straight-line code (see [`exp`]).
+#[inline(always)]
+fn exp_core(x: f64) -> f64 {
+    let t = x * std::f64::consts::LOG2_E + 6_755_399_441_055_744.0;
+    let k = t - 6_755_399_441_055_744.0;
+    let n = t
+        .to_bits()
+        .wrapping_sub(6_755_399_441_055_744.0_f64.to_bits()) as i64;
+    let r = (x - k * 6.931_471_803_691_238_164_90e-1) - k * 1.908_214_929_270_587_700_02e-10;
+    let r2 = r * r;
+    let r4 = r2 * r2;
+    let r8 = r4 * r4;
+    let a0 = 1.0 + r;
+    let a1 = 0.5 + r * (1.0 / 6.0);
+    let a2 = 1.0 / 24.0 + r * (1.0 / 120.0);
+    let a3 = 1.0 / 720.0 + r * (1.0 / 5_040.0);
+    let a4 = 1.0 / 40_320.0 + r * (1.0 / 362_880.0);
+    let a5 = 1.0 / 3_628_800.0 + r * (1.0 / 39_916_800.0);
+    let a6 = 1.0 / 479_001_600.0 + r * (1.0 / 6_227_020_800.0);
+    let p = (a0 + r2 * a1) + r4 * (a2 + r2 * a3) + r8 * ((a4 + r2 * a5) + r4 * a6);
+    p * f64::from_bits(((n + 1023) as u64) << 52)
+}
+
+/// `xs[i]^ys[i]` (`ys` of one element is used for all), or `None` if some pair is outside what the fast path covers (a
+/// non-positive, subnormal, infinite or NaN base, a non-finite exponent, a result near overflow or underflow): then the C
+/// library's `pow` has to do it.
+pub(crate) fn pow_slices(xs: &[f64], ys: &[f64]) -> Option<Vec<f64>> {
+    if ys.len() != 1 && ys.len() != xs.len() {
+        return None;
+    }
+    let inputs_ok = xs.iter().fold(true, |ok, &x| {
+        ok & (f64::MIN_POSITIVE..=f64::MAX).contains(&x)
+    }) && ys.iter().all(|y| y.is_finite());
+    if !inputs_ok {
+        return None;
+    }
+    let mut out = vec![0.0; xs.len()];
+    #[cfg(feature = "simd")]
+    crate::vector::pow_into(xs, ys, &mut out);
+    #[cfg(not(feature = "simd"))]
+    if let [y] = ys {
+        for (o, &x) in out.iter_mut().zip(xs) {
+            *o = pow_in_domain(x, *y);
+        }
+    } else {
+        for ((o, &x), &y) in out.iter_mut().zip(xs).zip(ys) {
+            *o = pow_in_domain(x, y);
+        }
+    }
+    // the clamped argument shows as a result at the edge of the range
+    let inside = out
+        .iter()
+        .fold(true, |ok, &v| ok & (v > 1e-300 && v < 1e300));
+    inside.then_some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -114,6 +252,34 @@ mod tests {
             return 0.0;
         }
         (a - b).abs() / b.abs().max(f64::MIN_POSITIVE) / f64::EPSILON
+    }
+
+    #[test]
+    fn pow_matches_the_library() {
+        let mut worst = 0.0_f64;
+        let xs: Vec<f64> = (1..4000).map(|i| f64::from(i) * 0.0731 + 1e-3).collect();
+        for y in [2.5, -0.37, 0.5, 3.0, 17.25, -4.0, 1.0 / 3.0, 0.0, 1.0, 10.5] {
+            if let Some(got) = pow_slices(&xs, &[y]) {
+                for (g, x) in got.iter().zip(&xs) {
+                    worst = worst.max(ulps(*g, x.powf(y)));
+                }
+            }
+        }
+        let ys: Vec<f64> = xs.iter().map(|x| (x * 7.0).sin() * 6.0).collect();
+        let small: Vec<f64> = xs.iter().map(|x| x.min(50.0)).collect();
+        if let Some(got) = pow_slices(&small, &ys) {
+            for ((g, x), y) in got.iter().zip(&small).zip(&ys) {
+                worst = worst.max(ulps(*g, x.powf(*y)));
+            }
+        }
+        assert!(worst <= 3.0, "worst {worst} ulps");
+        assert_eq!(pow_slices(&[1.0, 2.0], &[0.0]).unwrap(), [1.0, 1.0]);
+        assert_eq!(pow_slices(&[1.0, 2.0], &[5.0]).unwrap()[0], 1.0);
+        assert!(pow_slices(&[-2.0], &[3.0]).is_none());
+        assert!(pow_slices(&[0.0], &[3.0]).is_none());
+        assert!(pow_slices(&[f64::NAN], &[3.0]).is_none());
+        assert!(pow_slices(&[10.0], &[500.0]).is_none());
+        assert!(pow_slices(&[2.0, 3.0], &[1.0, 2.0, 3.0]).is_none());
     }
 
     #[test]

@@ -35,6 +35,7 @@ s3, s5, s6 = v3 / 10.0, v5 / 10.0, v6 / 10.0
 i5 = (np.arange(100_000) * 7919) % 1000
 i6 = (np.arange(1_000_000) * 7919) % 1000
 sorted6 = np.sort(v6)
+r6 = ((np.arange(1_000_000, dtype=np.uint64) * np.uint64(2654435761)) % np.uint64(4294967296)).astype(float) / 4294967296.0
 A64, A128, A256, A512 = matrix(64), matrix(128), matrix(256), matrix(512)
 S128, S256 = sym(128), sym(256)
 b128, b512 = vector(128), vector(512)
@@ -86,6 +87,7 @@ CASES = [
     ('elementwise', 'absolute 1000000', 1000000, lambda: np.abs(v6)),
     ('elementwise', 'maximum 1000000', 1000000, lambda: np.maximum(v6, u6)),
     ('elementwise', 'clip 1000000', 1000000, lambda: np.clip(v6, -3.0, 3.0)),
+    ('elementwise', 'power arrays 1000000', 1000000, lambda: np.power(u6, s6)),
     ('elementwise', 'add astype f32 1000000', 1000000, lambda: v6.astype(np.float32)),
     ('elementwise', 'isnan 1000000', 1000000, lambda: np.isnan(nan6)),
     ('broadcast', 'add (1000,1000)+(1000,) ', 1000000, lambda: M1k + v3),
@@ -116,6 +118,7 @@ CASES = [
     ('sorting', 'argsort 100000', 100000, lambda: np.argsort(v5)),
     ('sorting', 'sort 1000000', 1000000, lambda: np.sort(v6)),
     ('sorting', 'argsort 1000000', 1000000, lambda: np.argsort(v6)),
+    ('sorting', 'sort random 1000000', 1000000, lambda: np.sort(r6)),
     ('sorting', 'unique 100000 ints', 100000, lambda: np.unique(i5)),
     ('sorting', 'searchsorted 100000 in 1000000', 100000, lambda: np.searchsorted(sorted6, v5)),
     ('sorting', 'partition 1000000', 1000000, lambda: np.partition(v6, 500000)),

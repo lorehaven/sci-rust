@@ -19,6 +19,7 @@
 //! assert_eq!(a.sum(None).unwrap().to_vec(), [9.0 + 9.0 + 9.0 + 3.0 + 4.0 + 5.0]);
 //! ```
 
+#![cfg_attr(feature = "simd", feature(portable_simd))]
 #![forbid(unsafe_code)]
 #![deny(missing_docs, missing_debug_implementations)]
 #![deny(clippy::all)]
@@ -59,6 +60,7 @@ pub mod polynomial;
 pub mod printing;
 mod products;
 pub mod promotion;
+mod radix;
 pub mod random;
 pub mod regex;
 mod scalars;
@@ -69,6 +71,7 @@ pub mod strings;
 pub mod testing;
 mod textio;
 pub mod ufunc;
+mod vector;
 pub mod version;
 mod windows;
 

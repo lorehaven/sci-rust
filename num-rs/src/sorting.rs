@@ -106,7 +106,7 @@ fn check_kth(kth: isize, len: usize) -> Result<()> {
 ///
 /// # Errors
 /// `ValueError` if `kth` is out of bounds; `AxisError`.
-pub fn partition<T: Clone + PartialOrd>(
+pub fn partition<T: Clone + PartialOrd + 'static>(
     a: &NdArray<T>,
     kth: isize,
     axis: isize,

@@ -198,7 +198,7 @@ impl<T: Clone> Reduced<T> {
     }
 }
 
-impl<T: Clone + PartialOrd> Matrix<T> {
+impl<T: Clone + PartialOrd + 'static> Matrix<T> {
     /// `matrix.max(axis)`.
     ///
     /// # Errors

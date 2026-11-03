@@ -327,14 +327,32 @@ impl<T: Clone> NdArray<T> {
         self.reduce(axis, |r| Ok(r.iter().cloned().fold(T::one(), |a, b| a * b)))
     }
 
+    /// The minimum or maximum of everything, for a contiguous `f64` array, from the vector kernel.
+    fn extremum_f64(&self, max: bool) -> Option<NdArray<T>>
+    where
+        T: 'static,
+    {
+        use std::any::Any;
+        let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
+        let best = floats.with_contiguous(|v| crate::vector::extremum(v, max))??;
+        let boxed: Box<dyn Any> = Box::new(vec![best]);
+        let data = *boxed.downcast::<Vec<T>>().ok()?;
+        NdArray::from_vec(data, &[]).ok()
+    }
+
     /// `a.min(axis)`.
     ///
     /// # Errors
     /// `AxisError` if `axis` is out of range; `ValueError` for an empty lane.
     pub fn min(&self, axis: Option<isize>) -> Result<NdArray<T>>
     where
-        T: PartialOrd,
+        T: PartialOrd + 'static,
     {
+        if axis.is_none()
+            && let Some(done) = self.extremum_f64(false)
+        {
+            return Ok(done);
+        }
         if let Some(done) = self.reduce_rows(axis, |a, b| {
             if b < a || is_nan_like(b) {
                 b.clone()
@@ -359,8 +377,13 @@ impl<T: Clone> NdArray<T> {
     /// `AxisError` if `axis` is out of range; `ValueError` for an empty lane.
     pub fn max(&self, axis: Option<isize>) -> Result<NdArray<T>>
     where
-        T: PartialOrd,
+        T: PartialOrd + 'static,
     {
+        if axis.is_none()
+            && let Some(done) = self.extremum_f64(true)
+        {
+            return Ok(done);
+        }
         if let Some(done) = self.reduce_rows(axis, |a, b| {
             if b > a || is_nan_like(b) {
                 b.clone()
@@ -691,10 +714,13 @@ impl<T: Clone> NdArray<T> {
     /// `AxisError` if `axis` is out of range.
     pub fn sorted(&self, axis: isize) -> Result<NdArray<T>>
     where
-        T: PartialOrd,
+        T: PartialOrd + 'static,
     {
         let ax = normalize_axis(axis, self.ndim())?;
         if self.ndim() == 1 {
+            if let Some(done) = self.sorted_f64() {
+                return Ok(done);
+            }
             let mut v = self.to_vec();
             v.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
             return NdArray::from_vec(v, &self.shape);
@@ -706,13 +732,27 @@ impl<T: Clone> NdArray<T> {
         })
     }
 
+    /// A sorted copy of a one-dimensional `f64` array, by the radix sort.
+    fn sorted_f64(&self) -> Option<NdArray<T>>
+    where
+        T: 'static,
+    {
+        use std::any::Any;
+        let floats = (self as &dyn Any).downcast_ref::<NdArray<f64>>()?;
+        let mut v = floats.to_vec();
+        crate::radix::sort_f64(&mut v);
+        let boxed: Box<dyn Any> = Box::new(v);
+        let data = *boxed.downcast::<Vec<T>>().ok()?;
+        NdArray::from_vec(data, &self.shape).ok()
+    }
+
     /// `a.sort(axis)`: sorts in place (through the buffer, so views of `a` see it).
     ///
     /// # Errors
     /// `AxisError` if `axis` is out of range.
     pub fn sort(&self, axis: isize) -> Result<()>
     where
-        T: PartialOrd,
+        T: PartialOrd + 'static,
     {
         self.assign(&self.sorted(axis)?)
     }

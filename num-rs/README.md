@@ -100,16 +100,22 @@ on the same machine). Microseconds, median; NumPy over num-rs is the factor (abo
 The decompositions are `lapack-rs` (pure Rust) against OpenBLAS; matrix products use a blocked kernel split over threads
 for large sizes. Sorting is the one place NumPy is clearly ahead (it sorts floats with vectorised kernels).
 
+### SIMD
+
+The workspace builds for `x86-64-v3` (`.cargo/config.toml`: AVX2 and FMA, every x86-64 CPU since about 2015), which lets the compiler vectorise the loops with 256-bit vectors; the code stays safe Rust and the results do not change. `RUSTFLAGS=""` builds for the baseline.
+
+The `simd` feature adds kernels written with `std::simd` (`src/vector.rs`): `exp` and the general `power` four values at a time, and the minimum and maximum of an `f64` array. Without the feature `power` uses the same algorithm in a scalar loop (a logarithm carried in two doubles, then the exponential), accurate to a few ulps, and `sort` of `f64` is a radix sort shared among up to eight threads (the standard library's comparison sort for data with few different values). `std::simd` needs a nightly compiler, so the feature is off by default and the stable build uses the plain loops; `cargo +nightly test -p num-rs --features simd` runs the suite with the kernels (`NUMPY_BENCH_SIMD=1 sh scripts/ci-numpy-bench.sh` times them). There is no `unsafe` code, no runtime CPU detection and no intrinsics.
+
 ### The catalog
 
-`benches/catalog.rs` and `benches/catalog.py` (generated from one list by `tools/gen_catalog.py`) time 131 cases in num-rs
+`benches/catalog.rs` and `benches/catalog.py` (generated from one list by `tools/gen_catalog.py`) time 133 cases in num-rs
 and in NumPy on the same inputs: element-wise functions, broadcasting, reductions, sorting, linear algebra, FFTs, array
 manipulation, statistics, random numbers, polynomials, NaN functions, masked arrays and strings. `scripts/ci-numpy-bench.sh`
 runs both, `tools/bench_report.py` joins them (`perf/report.md`, `perf/results.csv`) and `tools/perf_compare.py` compares a run
 with the committed baseline in `perf/`; the pipeline's `numpy-bench` stage does it nightly. The factor is NumPy's time over
 num-rs's, so above 1 num-rs is faster.
 
-Where num-rs is behind (geometric mean 0.95 on a Ryzen 9 9950X): NumPy's transcendental functions (`exp`, `sin`, `power`),
+Where num-rs is behind (geometric mean 1.1 on a Ryzen 9 9950X, built for x86-64-v3): NumPy's transcendental functions (`exp`, `sin`, `power`),
 sorting, and the simplest reductions (`min`, `max`, `argmax`) run on AVX2/AVX-512 kernels chosen at run time, which safe Rust
 without `-C target-cpu` does not reach; the remaining gaps are in `take`/`repeat`/`astype`, Unicode string functions and
 `einsum` of a single operand. Matrix products, solves, decompositions, random numbers, broadcasting and masked arrays are on par or faster.

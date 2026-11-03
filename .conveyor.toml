@@ -23,6 +23,7 @@
 # lapack-parity   by name  by name           yes       target/ci/lapack-parity.log, lapack-parity-summary.txt
 # lapack-bench    by name  by name           yes       target/perf/lapack/ (timings, report, comparison, machine)
 # python-parity   by name  by name           yes       target/ci/python-parity.log
+# numpy-parity    by name  by name           yes       target/ci/numpy-parity.log
 #
 # A service is a library with a Rust port checked against the original: its parity stage runs the port against the original's
 # results bit for bit, its bench stage times the two side by side. They are named `<service>-parity` and `<service>-bench`, so
@@ -151,6 +152,22 @@ timeout   = 1800
 env       = { RUST_BACKTRACE = "1" }
 steps     = [{ run = "sh scripts/ci-python-parity.sh" }]
 artifacts = ["target/ci/python-parity.log"]
+
+# ---------------------------------------------------------------- numpy-parity (nightly)
+# num-rs against NumPy: the golden file is regenerated with the image's python3 and NumPy (installed with pip if the image has
+# none) and must equal the committed one apart from the version line, then the cases are run through num-rs
+# (num-rs/tests/test_suite/numpy_parity.rs).
+[[stage]]
+name = "numpy-parity"
+when = "event == 'schedule'"
+
+[[stage.job]]
+name      = "parity"
+image     = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
+timeout   = 1800
+env       = { RUST_BACKTRACE = "1" }
+steps     = [{ run = "sh scripts/ci-numpy-parity.sh" }]
+artifacts = ["target/ci/numpy-parity.log"]
 
 # ---------------------------------------------------------------- lapack-bench (nightly)
 # The full performance run of lapack-rs: the catalog of 2284 cases, Rust against the reference Fortran built with gfortran -O3,

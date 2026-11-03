@@ -1,0 +1,645 @@
+//! `num-rs` against NumPy: every case of `tests/golden/generate.py` is written out here in Rust, by name, and what it
+//! gives must be what NumPy gave (`tests/golden/ndarray_cases.tsv`). A case missing on either side fails.
+
+use std::collections::BTreeMap;
+
+use num_rs::prelude::*;
+use python_array::prelude::PyRepr;
+
+type Case = (&'static str, Box<dyn Fn() -> String>);
+
+/// `tolist()` of an array, as Python prints it (a zero-dimensional array is its element).
+fn rep<T: PyRepr + Clone>(a: &NdArray<T>) -> String {
+    fn level<T: PyRepr>(shape: &[usize], data: &[T], at: &mut usize) -> String {
+        match shape {
+            [] => {
+                *at += 1;
+                data[*at - 1].py_repr()
+            }
+            [n, rest @ ..] => {
+                let items: Vec<String> = (0..*n).map(|_| level(rest, data, at)).collect();
+                format!("[{}]", items.join(", "))
+            }
+        }
+    }
+    level(a.shape(), &a.to_vec(), &mut 0)
+}
+
+fn arr<T: PyRepr + Clone>(r: Result<NdArray<T>>) -> String {
+    r.map_or_else(|e| e.kind().name().to_string(), |a| rep(&a))
+}
+
+fn arrs<T: PyRepr + Clone>(r: Result<Vec<NdArray<T>>>) -> String {
+    r.map_or_else(
+        |e| e.kind().name().to_string(),
+        |v| format!("[{}]", v.iter().map(rep).collect::<Vec<_>>().join(", ")),
+    )
+}
+
+fn tup<N: ToString>(items: &[N]) -> String {
+    match items {
+        [one] => format!("({},)", one.to_string()),
+        _ => format!(
+            "({})",
+            items
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
+}
+
+fn shape_of<T>(r: Result<NdArray<T>>) -> String {
+    r.map_or_else(|e| e.kind().name().to_string(), |a| tup(a.shape()))
+}
+
+fn tupl(items: &[String]) -> String {
+    match items {
+        [one] => format!("({one},)"),
+        _ => format!("({})", items.join(", ")),
+    }
+}
+
+fn arrays_tuple<T: PyRepr + Clone>(r: Result<Vec<NdArray<T>>>) -> String {
+    r.map_or_else(
+        |e| e.kind().name().to_string(),
+        |v| tupl(&v.iter().map(rep).collect::<Vec<_>>()),
+    )
+}
+
+fn pair<T: PyRepr + Clone>(p: &(NdArray<T>, NdArray<T>)) -> String {
+    tupl(&[rep(&p.0), rep(&p.1)])
+}
+
+fn fail(e: &NumError) -> String {
+    e.kind().name().to_string()
+}
+
+fn b(x: bool) -> String {
+    x.py_repr()
+}
+
+fn a() -> NdArray<i64> {
+    arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap()
+}
+
+fn cube() -> NdArray<i64> {
+    arange(0_i64, 24, 1).unwrap().reshape(&[2, 3, 4]).unwrap()
+}
+
+fn v() -> NdArray<i64> {
+    arange(0_i64, 5, 1).unwrap()
+}
+
+fn m3() -> NdArray<i64> {
+    arange(0_i64, 9, 1).unwrap().reshape(&[3, 3]).unwrap()
+}
+
+fn row(items: &[i64]) -> NdArray<i64> {
+    array(items.to_vec())
+}
+
+fn all() -> Idx {
+    Idx::all()
+}
+
+fn from(start: isize) -> Idx {
+    Idx::slice(Some(start), None, None)
+}
+
+macro_rules! cases {
+    ($($name:literal => $body:expr),* $(,)?) => {
+        vec![$(($name, Box::new(|| -> String { $body }) as Box<dyn Fn() -> String>)),*]
+    };
+}
+
+#[allow(clippy::too_many_lines)]
+fn all_cases() -> Vec<Case> {
+    cases![
+        // --- creation
+        "zeros" => rep(&zeros::<f64>(&[2, 3])),
+        "ones_int" => rep(&ones::<i64>(&[2, 2])),
+        "full" => rep(&full(&[2, 2], 7_i64)),
+        "zeros_scalar_shape" => rep(&zeros::<f64>(&[])),
+        "zeros_empty_axis" => rep(&zeros::<f64>(&[2, 0])),
+        "eye" => rep(&eye::<f64>(3, None, 0)),
+        "eye_k" => rep(&eye::<f64>(3, Some(4), 1)),
+        "eye_negative_k" => rep(&eye::<f64>(3, None, -1)),
+        "identity" => rep(&identity::<i64>(2)),
+        "arange" => arr(arange(0_i64, 5, 1)),
+        "arange_step" => arr(arange(2_i64, 10, 3)),
+        "arange_float" => arr(arange(0.0_f64, 1.0, 0.25)),
+        "arange_negative_step" => arr(arange(5_i64, 0, -2)),
+        "arange_empty" => arr(arange(5_i64, 0, 1)),
+        "linspace" => rep(&linspace(0.0, 1.0, 5, true)),
+        "linspace_no_endpoint" => rep(&linspace(0.0, 1.0, 4, false)),
+        "linspace_one" => rep(&linspace(2.0, 3.0, 1, true)),
+        "linspace_zero" => rep(&linspace(2.0, 3.0, 0, true)),
+        "diag_vector" => arr(diag(&row(&[1, 2, 3]), 0)),
+        "diag_vector_k" => arr(diag(&row(&[1, 2]), 1)),
+        "diag_vector_negative_k" => arr(diag(&row(&[1, 2]), -1)),
+        "diag_matrix" => arr(diag(&m3(), 0)),
+        "diag_matrix_k" => arr(diag(&m3(), 1)),
+        "diag_matrix_negative_k" => arr(diag(&m3(), -1)),
+        "diag_matrix_far" => arr(diag(&m3(), 5)),
+        "tri" => rep(&tri::<i64>(3, None, 0)),
+        "tri_k" => rep(&tri::<i64>(3, Some(4), 1)),
+        "tril" => arr(tril(&m3(), 0)),
+        "triu_k" => arr(triu(&m3(), 1)),
+        "tril_negative" => arr(tril(&m3(), -1)),
+        "meshgrid" => {
+            let (x, y) = meshgrid(&row(&[1, 2, 3]), &row(&[4, 5]));
+            format!("({}, {})", rep(&x), rep(&y))
+        },
+        "zeros_like" => rep(&zeros_like(&a())),
+        "full_like" => rep(&full_like(&a(), 3_i64)),
+
+        // --- attributes
+        "shape" => tup(a().shape()),
+        "ndim_size" => format!("({}, {})", a().ndim(), a().size()),
+        "strides" => tup(&a().strides()),
+        "strides_transposed" => tup(&a().t().strides()),
+        "strides_sliced" => tup(&a().slice(&[all(), all().by(2)]).unwrap().strides()),
+        "c_contiguous" => {
+            let m = a();
+            format!(
+                "({}, {}, {}, {})",
+                b(m.is_c_contiguous()),
+                b(m.t().is_c_contiguous()),
+                b(m.slice(&[all(), all().by(2)]).unwrap().is_c_contiguous()),
+                b(m.slice(&[Idx::at(0)]).unwrap().is_c_contiguous())
+            )
+        },
+        "itemsize_nbytes" => format!("({}, {})", a().itemsize(), a().nbytes()),
+        "dtype_names" => format!(
+            "('{}', '{}', '{}', '{}')",
+            zeros::<f64>(&[1]).dtype().name(),
+            zeros::<i32>(&[1]).dtype().name(),
+            NdArray::from_values(vec![true]).dtype().name(),
+            zeros::<u8>(&[1]).dtype().name()
+        ),
+
+        // --- indexing
+        "get" => a().get(&[1, 2]).unwrap().to_string(),
+        "get_negative" => a().get(&[-1, -1]).unwrap().to_string(),
+        "get_out_of_bounds" => a().get(&[2, 0]).map_or_else(|e| e.kind().name().to_string(), |x| x.to_string()),
+        "get_negative_out_of_bounds" => a().get(&[0, -4]).map_or_else(|e| e.kind().name().to_string(), |x| x.to_string()),
+        "get_too_many" => a().get(&[0, 0, 0]).map_or_else(|e| e.kind().name().to_string(), |x| x.to_string()),
+        "set" => { let m = a(); m.set(&[0, 1], 9).unwrap(); rep(&m) },
+        "set_out_of_bounds" => { let m = a(); m.set(&[0, 3], 9).map_or_else(|e| e.kind().name().to_string(), |()| rep(&m)) },
+        "slice_row" => arr(a().slice(&[Idx::at(1)])),
+        "slice_column" => arr(a().slice(&[all(), Idx::at(1)])),
+        "slice_block" => arr(a().slice(&[Idx::range(0, 1), from(1)])),
+        "slice_step" => arr(a().slice(&[all(), all().by(2)])),
+        "slice_reverse" => arr(a().slice(&[all().by(-1)])),
+        "slice_reverse_both" => arr(a().slice(&[all().by(-1), all().by(-1)])),
+        "slice_newaxis" => arr(a().slice(&[Idx::new_axis(), Idx::at(0)])),
+        "slice_newaxis_end" => shape_of(a().slice(&[all(), all(), Idx::new_axis()])),
+        "slice_ellipsis" => arr(cube().slice(&[Idx::ellipsis(), Idx::at(0)])),
+        "slice_ellipsis_middle" => arr(cube().slice(&[Idx::at(0), Idx::ellipsis(), Idx::at(1)])),
+        "slice_ellipsis_only" => shape_of(cube().slice(&[Idx::ellipsis()])),
+        "slice_two_ellipsis" => arr(cube().slice(&[Idx::ellipsis(), Idx::ellipsis(), Idx::at(0)])),
+        "slice_empty" => arr(a().slice(&[Idx::range(1, 1)])),
+        "slice_empty_shape" => shape_of(a().slice(&[all(), from(3)])),
+        "slice_out_of_range_slice" => arr(a().slice(&[all(), Idx::range(1, 100)])),
+        "slice_zero_step" => arr(a().slice(&[all().by(0)])),
+        "slice_integer_out_of_bounds" => arr(a().slice(&[Idx::at(5)])),
+        "slice_too_many" => arr(a().slice(&[Idx::at(0), Idx::at(0), Idx::at(0)])),
+        "slice_scalar_result" => arr(a().slice(&[Idx::at(1), Idx::at(2), Idx::ellipsis()])),
+        "slice_diagonal" => arr(m3().diagonal(0)),
+        "slice_diagonal_k" => arr(m3().diagonal(-1)),
+        "write_through_slice" => { let m = a(); m.slice(&[Idx::at(0), all()]).unwrap().fill(9); rep(&m) },
+        "write_through_transpose" => { let m = a(); let t = m.t(); m.set(&[0, 0], 7).unwrap(); rep(&t) },
+        "write_through_reshape" => { let m = a(); let w = m.reshape(&[6]).unwrap(); w.set(&[5], 0).unwrap(); rep(&m) },
+        "write_through_reversed" => { let x = v(); let w = x.slice(&[all().by(-1)]).unwrap(); w.set(&[0], 99).unwrap(); rep(&x) },
+        "assign_broadcast" => { let m = a(); m.assign_at(&[all(), from(1)], &row(&[7, 8])).unwrap(); rep(&m) },
+        "assign_scalar" => { let m = a(); m.slice(&[Idx::at(1)]).unwrap().fill(5); rep(&m) },
+        "assign_mismatch" => { let m = a(); m.assign_at(&[all(), from(1)], &row(&[7, 8, 9])).map_or_else(|e| e.kind().name().to_string(), |()| rep(&m)) },
+        "assign_overlap" => {
+            let x = v();
+            let source = x.slice(&[Idx::slice(None, Some(-1), None)]).unwrap();
+            x.assign_at(&[from(1)], &source).unwrap();
+            rep(&x)
+        },
+        "copy_is_independent" => { let m = a(); let c = m.copy(); c.set(&[0, 0], 99).unwrap(); format!("({}, {})", rep(&m), rep(&c)) },
+        "fill" => { let m = a(); m.slice(&[all(), Idx::at(0)]).unwrap().fill(4); rep(&m) },
+        "shares_memory" => {
+            let m = a();
+            format!(
+                "({}, {}, {})",
+                b(m.shares_memory_with(&m.t())),
+                b(m.shares_memory_with(&m.copy())),
+                b(m.shares_memory_with(&m.slice(&[Idx::at(0)]).unwrap()))
+            )
+        },
+
+        // --- shape
+        "reshape" => arr(a().reshape(&[3, 2])),
+        "reshape_unknown" => arr(a().reshape(&[-1, 2])),
+        "reshape_unknown_first" => arr(a().reshape(&[3, -1])),
+        "reshape_flat" => arr(a().reshape(&[6])),
+        "reshape_bad" => arr(a().reshape(&[4, 2])),
+        "reshape_two_unknown" => arr(a().reshape(&[-1, -1])),
+        "reshape_unknown_no_fit" => arr(a().reshape(&[4, -1])),
+        "reshape_scalar" => arr(row(&[5]).reshape(&[])),
+        "reshape_transposed" => arr(a().t().reshape(&[6])),
+        "ravel" => rep(&a().ravel()),
+        "ravel_transposed" => rep(&a().t().ravel()),
+        "flatten" => rep(&cube().slice(&[Idx::at(0)]).unwrap().flatten()),
+        "transpose" => rep(&a().t()),
+        "transpose_axes" => shape_of(cube().transpose(Some(&[2, 0, 1]))),
+        "transpose_axes_values" => cube().transpose(Some(&[1, 2, 0])).unwrap().get(&[1, 2, 0]).unwrap().to_string(),
+        "transpose_negative_axes" => shape_of(cube().transpose(Some(&[-1, 0, 1]))),
+        "transpose_wrong_count" => arr(a().transpose(Some(&[0]))),
+        "transpose_repeated" => arr(a().transpose(Some(&[0, 0]))),
+        "transpose_out_of_range" => arr(a().transpose(Some(&[0, 2]))),
+        "swapaxes" => shape_of(cube().swapaxes(0, 2)),
+        "swapaxes_values" => cube().swapaxes(0, 2).unwrap().get(&[3, 2, 1]).unwrap().to_string(),
+        "swapaxes_out_of_range" => arr(a().swapaxes(0, 2)),
+        "moveaxis" => shape_of(moveaxis(&cube(), &[0], &[-1])),
+        "moveaxis_values" => moveaxis(&cube(), &[0], &[-1]).unwrap().get(&[2, 3, 1]).unwrap().to_string(),
+        "moveaxis_many" => shape_of(moveaxis(&cube(), &[0, 1], &[-1, -2])),
+        "moveaxis_mismatch" => arr(moveaxis(&cube(), &[0, 1], &[0])),
+        "moveaxis_repeated" => arr(moveaxis(&cube(), &[0, 0], &[1, 2])),
+        "moveaxis_out_of_range" => arr(moveaxis(&cube(), &[3], &[0])),
+        "squeeze" => shape_of(squeeze(&zeros::<f64>(&[1, 3, 1]), None)),
+        "squeeze_axis" => shape_of(squeeze(&zeros::<f64>(&[1, 3, 1]), Some(0))),
+        "squeeze_all_ones" => shape_of(squeeze(&zeros::<f64>(&[1, 1]), None)),
+        "squeeze_not_one" => arr(squeeze(&zeros::<f64>(&[1, 3, 1]), Some(1))),
+        "squeeze_out_of_range" => arr(squeeze(&zeros::<f64>(&[1, 3, 1]), Some(3))),
+        "expand_dims_front" => shape_of(expand_dims(&a(), 0)),
+        "expand_dims_end" => shape_of(expand_dims(&a(), -1)),
+        "expand_dims_middle" => shape_of(expand_dims(&a(), 1)),
+        "expand_dims_out_of_range" => arr(expand_dims(&a(), 3)),
+        "broadcast_to" => arr(broadcast_to(&row(&[1, 2, 3]), &[2, 3])),
+        "broadcast_to_column" => arr(broadcast_to(&array2(vec![vec![1_i64], vec![2]]).unwrap(), &[2, 3])),
+        "broadcast_to_bad" => arr(broadcast_to(&row(&[1, 2, 3]), &[2, 2])),
+        "broadcast_to_fewer_dims" => arr(broadcast_to(&a(), &[3])),
+        "broadcast_arrays" => broadcast_arrays(&[&row(&[1, 2, 3]), &array2(vec![vec![1_i64], vec![2]]).unwrap()])
+            .map_or_else(|e| e.kind().name().to_string(), |v| format!("({})", v.iter().map(rep).collect::<Vec<_>>().join(", "))),
+        "broadcast_shapes" => tup(&broadcast_shapes(&[&[2, 1], &[3], &[1, 1, 1]]).unwrap()),
+        "broadcast_shapes_bad" => broadcast_shapes(&[&[2], &[3]]).map_or_else(|e| e.kind().name().to_string(), |s| tup(&s)),
+        "atleast_1d" => format!("({}, {})", tup(atleast_1d(&row(&[5]).reshape(&[]).unwrap()).shape()), tup(atleast_1d(&row(&[0, 1, 2])).shape())),
+        "atleast_2d" => format!(
+            "({}, {}, {})",
+            tup(atleast_2d(&row(&[5]).reshape(&[]).unwrap()).shape()),
+            tup(atleast_2d(&row(&[0, 1, 2])).shape()),
+            tup(atleast_2d(&zeros::<f64>(&[2, 3])).shape())
+        ),
+        "atleast_3d" => format!(
+            "({}, {}, {}, {})",
+            tup(atleast_3d(&row(&[5]).reshape(&[]).unwrap()).shape()),
+            tup(atleast_3d(&row(&[0, 1, 2])).shape()),
+            tup(atleast_3d(&zeros::<f64>(&[2, 3])).shape()),
+            tup(atleast_3d(&zeros::<f64>(&[2, 3, 4])).shape())
+        ),
+        "atleast_2d_reversed" => rep(&atleast_2d(&row(&[0, 1, 2]).slice(&[all().by(-1)]).unwrap())),
+
+        // --- joining
+        "concatenate" => arr(concatenate(&[&row(&[0, 1, 2]), &row(&[0, 1])], 0)),
+        "concatenate_axis0" => arr(concatenate(&[&a(), &(&a() + 10_i64)], 0)),
+        "concatenate_axis1" => arr(concatenate(&[&a(), &(&a() + 10_i64)], 1)),
+        "concatenate_negative_axis" => arr(concatenate(&[&a(), &(&a() + 10_i64)], -1)),
+        "concatenate_3d_axis1" => shape_of(concatenate(&[&cube(), &cube()], 1)),
+        "concatenate_transposed" => arr(concatenate(&[&a().t(), &a().t()], 1)),
+        "concatenate_shape_mismatch" => arr(concatenate(&[&a(), &zeros::<i64>(&[3, 3])], 1)),
+        "concatenate_ndim_mismatch" => arr(concatenate(&[&a(), &row(&[0, 1, 2])], 0)),
+        "concatenate_axis_out_of_range" => arr(concatenate(&[&a(), &a()], 2)),
+        "concatenate_scalars" => arr(concatenate(&[&row(&[1]).reshape(&[]).unwrap(), &row(&[2]).reshape(&[]).unwrap()], 0)),
+        "concatenate_none" => arr(concatenate::<i64>(&[], 0)),
+        "stack" => arr(stack(&[&row(&[0, 1, 2]), &row(&[10, 11, 12])], 0)),
+        "stack_axis1" => arr(stack(&[&row(&[0, 1, 2]), &row(&[10, 11, 12])], 1)),
+        "stack_last" => arr(stack(&[&row(&[0, 1, 2]), &row(&[10, 11, 12])], -1)),
+        "stack_2d" => shape_of(stack(&[&a(), &a()], 1)),
+        "stack_mismatch" => arr(stack(&[&row(&[0, 1, 2]), &row(&[0, 1])], 0)),
+        "stack_axis_out_of_range" => arr(stack(&[&row(&[0, 1, 2]), &row(&[0, 1, 2])], 3)),
+        "hstack_vectors" => arr(hstack(&[&row(&[0, 1]), &row(&[0, 1, 2])])),
+        "hstack_matrices" => arr(hstack(&[&a(), &a()])),
+        "hstack_scalars" => arr(hstack(&[&row(&[1]).reshape(&[]).unwrap(), &row(&[2]).reshape(&[]).unwrap()])),
+        "vstack_vectors" => arr(vstack(&[&row(&[0, 1, 2]), &row(&[10, 11, 12])])),
+        "vstack_matrices" => arr(vstack(&[&a(), &a()])),
+        "vstack_mismatch" => arr(vstack(&[&row(&[0, 1, 2]), &row(&[0, 1])])),
+        "dstack_vectors" => arr(dstack(&[&row(&[0, 1, 2]), &row(&[10, 11, 12])])),
+        "dstack_matrices" => arr(dstack(&[&a(), &a()])),
+        "column_stack_vectors" => arr(column_stack(&[&row(&[0, 1, 2]), &row(&[10, 11, 12])])),
+        "column_stack_mixed" => arr(column_stack(&[&a(), &row(&[7, 8])])),
+        "append_flat" => arr(append(&a(), &row(&[9, 9]), None)),
+        "append_axis" => arr(append(&a(), &a(), Some(0))),
+        "append_axis_mismatch" => arr(append(&a(), &array2(vec![vec![1_i64, 2]]).unwrap(), Some(0))),
+
+        // --- splitting
+        "split" => arrs(split(&arange(0_i64, 6, 1).unwrap(), 3, 0)),
+        "split_2d_axis1" => arrs(split(&a(), 3, 1)),
+        "split_uneven" => arrs(split(&arange(0_i64, 7, 1).unwrap(), 3, 0)),
+        "split_at" => arrs(split_at(&arange(0_i64, 8, 1).unwrap(), &[2, 5], 0)),
+        "split_at_negative" => arrs(split_at(&arange(0_i64, 8, 1).unwrap(), &[-3], 0)),
+        "split_at_beyond" => arrs(split_at(&arange(0_i64, 8, 1).unwrap(), &[3, 20], 0)),
+        "split_at_decreasing" => arrs(split_at(&arange(0_i64, 8, 1).unwrap(), &[5, 2], 0)),
+        "split_at_empty_list" => arrs(split_at(&arange(0_i64, 4, 1).unwrap(), &[], 0)),
+        "array_split" => arrs(array_split(&arange(0_i64, 10, 1).unwrap(), 4, 0)),
+        "array_split_more_sections_than_elements" => arrs(array_split(&arange(0_i64, 2, 1).unwrap(), 4, 0)),
+        "array_split_axis1" => arrs(array_split(&a(), 2, 1)),
+        "array_split_zero" => arrs(array_split(&arange(0_i64, 2, 1).unwrap(), 0, 0)),
+        "hsplit_vector" => arrs(hsplit(&arange(0_i64, 6, 1).unwrap(), 2)),
+        "hsplit_matrix" => arrs(hsplit(&arange(0_i64, 8, 1).unwrap().reshape(&[2, 4]).unwrap(), 2)),
+        "vsplit" => arrs(vsplit(&arange(0_i64, 8, 1).unwrap().reshape(&[4, 2]).unwrap(), 2)),
+        "vsplit_vector" => arrs(vsplit(&arange(0_i64, 6, 1).unwrap(), 2)),
+        "split_writes_through" => { let m = a(); let p = split(&m, 2, 0).unwrap(); p[1].set(&[0, 0], 99).unwrap(); rep(&m) },
+
+        // --- tiling, repeating, flipping, rolling, taking
+        "tile" => rep(&tile(&row(&[1, 2]), &[3])),
+        "tile_2d" => rep(&tile(&a(), &[2, 2])),
+        "tile_more_dims" => tup(tile(&row(&[1, 2]), &[2, 1, 2]).shape()),
+        "tile_more_dims_values" => rep(&tile(&row(&[1, 2]), &[2, 1, 2])),
+        "tile_fewer_reps" => rep(&tile(&a(), &[2])),
+        "tile_zero" => rep(&tile(&row(&[1, 2]), &[0])),
+        "repeat_flat" => arr(repeat(&a(), 2, None)),
+        "repeat_axis0" => arr(repeat(&a(), 2, Some(0))),
+        "repeat_axis1" => arr(repeat(&a(), 2, Some(1))),
+        "repeat_zero" => arr(repeat(&arange(0_i64, 3, 1).unwrap(), 0, None)),
+        "repeat_axis_out_of_range" => arr(repeat(&a(), 2, Some(2))),
+        "flip" => arr(flip(&a(), None)),
+        "flip_axis0" => arr(flip(&a(), Some(0))),
+        "flip_axis1" => arr(flip(&a(), Some(1))),
+        "flip_axis_out_of_range" => arr(flip(&a(), Some(2))),
+        "fliplr" => arr(fliplr(&a())),
+        "fliplr_vector" => arr(fliplr(&arange(0_i64, 3, 1).unwrap())),
+        "flipud" => arr(flipud(&a())),
+        "flip_writes_through" => { let x = v(); let f = flip(&x, None).unwrap(); f.set(&[0], 100).unwrap(); rep(&x) },
+        "roll" => arr(roll(&v(), 2, None)),
+        "roll_negative" => arr(roll(&v(), -1, None)),
+        "roll_more_than_length" => arr(roll(&v(), 7, None)),
+        "roll_axis0" => arr(roll(&a(), 1, Some(0))),
+        "roll_axis1" => arr(roll(&a(), 1, Some(1))),
+        "roll_flattened" => arr(roll(&a(), 1, None)),
+        "roll_axis_out_of_range" => arr(roll(&a(), 1, Some(2))),
+        "take" => arr(take(&(&arange(0_i64, 10, 1).unwrap() * 2_i64), &[1, 3, 3], None)),
+        "take_negative" => arr(take(&arange(0_i64, 5, 1).unwrap(), &[-1, 0], None)),
+        "take_axis" => arr(take(&a(), &[2, 0], Some(1))),
+        "take_flat_of_matrix" => arr(take(&a(), &[5, 0], None)),
+        "take_out_of_bounds" => arr(take(&arange(0_i64, 5, 1).unwrap(), &[5], None)),
+        "take_axis_out_of_range" => arr(take(&a(), &[0], Some(2))),
+
+        // --- reductions
+        "sum" => arr(a().sum(None)),
+        "sum_axis0" => arr(a().sum(Some(0))),
+        "sum_axis1" => arr(a().sum(Some(1))),
+        "sum_negative_axis" => shape_of(cube().sum(Some(-2))),
+        "sum_3d_middle" => arr(cube().sum(Some(1))),
+        "sum_axis_out_of_range" => arr(a().sum(Some(2))),
+        "sum_empty" => arr(zeros::<f64>(&[0]).sum(None)),
+        "sum_empty_axis" => arr(zeros::<f64>(&[2, 0]).sum(Some(1))),
+        "sum_transposed" => arr(a().t().sum(Some(0))),
+        "prod" => arr(arange(1_i64, 6, 1).unwrap().prod(None)),
+        "prod_axis" => arr((&a() + 1_i64).prod(Some(1))),
+        "min" => arr(a().min(None)),
+        "min_axis" => arr((&a() * &(&a() - 3_i64)).min(Some(1))),
+        "max" => arr(a().max(None)),
+        "max_axis0" => arr(a().max(Some(0))),
+        "min_empty" => arr(zeros::<f64>(&[0]).min(None)),
+        "max_empty" => arr(zeros::<f64>(&[0]).max(None)),
+        "argmax" => arr(row(&[3, 9, 2, 9]).argmax(None)),
+        "argmin" => arr(row(&[3, 1, 2, 1]).argmin(None)),
+        "argmax_axis" => arr((&a() * &(-&a() + 3_i64)).argmax(Some(1))),
+        "argmin_axis0" => arr((&a() * &(-&a() + 3_i64)).argmin(Some(0))),
+        "argmax_empty" => arr(zeros::<f64>(&[0]).argmax(None)),
+        "mean" => arr(a().mean(None)),
+        "mean_axis" => arr(a().mean(Some(0))),
+        "any" => format!(
+            "({}, {}, {})",
+            rep(&row(&[0, 0, 1]).any(None).unwrap()),
+            rep(&row(&[0, 0]).any(None).unwrap()),
+            rep(&row(&[]).any(None).unwrap())
+        ),
+        "all" => format!(
+            "({}, {}, {})",
+            rep(&row(&[1, 2]).all(None).unwrap()),
+            rep(&row(&[1, 0]).all(None).unwrap()),
+            rep(&row(&[]).all(None).unwrap())
+        ),
+        "any_axis" => arr(array2(vec![vec![0_i64, 1], vec![0, 0]]).unwrap().any(Some(1))),
+        "all_axis" => arr(array2(vec![vec![1_i64, 1], vec![0, 1]]).unwrap().all(Some(0))),
+
+        // --- elementwise
+        "add" => rep(&(&a() + &a())),
+        "add_broadcast_row" => rep(&(&a() + &row(&[10, 20, 30]))),
+        "add_broadcast_column" => rep(&(&a() + &array2(vec![vec![100_i64], vec![200]]).unwrap())),
+        "add_broadcast_outer" => rep(&(&arange(0_i64, 3, 1).unwrap().reshape(&[3, 1]).unwrap() + &arange(0_i64, 2, 1).unwrap())),
+        "add_scalar" => rep(&(&a() + 5_i64)),
+        "sub" => rep(&(&a() - 1_i64)),
+        "mul" => rep(&(&a() * &a())),
+        "mul_scalar" => rep(&(&a() * 3_i64)),
+        "div_float" => rep(&(&NdArray::from_values(vec![1.0, 2.0, 3.0]) / &NdArray::from_values(vec![2.0, 4.0, 8.0]))),
+        "div_float_scalar" => rep(&(&NdArray::from_values(vec![1.0, 2.0]) / 4.0)),
+        "rem" => rep(&(&row(&[7, 8, 9]) % &row(&[4, 3, 5]))),
+        "neg" => rep(&(-&a())),
+        "add_mismatch" => a().zip_with(&arange(0_i64, 4, 1).unwrap(), |x, y| x + y).map_or_else(|e| e.kind().name().to_string(), |r| rep(&r)),
+        "add_transposed" => rep(&(&a().t() + &arange(0_i64, 2, 1).unwrap())),
+        "equal" => arr(a().equal(&row(&[0, 9, 2]))),
+        "not_equal" => arr(a().not_equal(&full(&[1], 3_i64))),
+        "less" => arr(a().less(&array2(vec![vec![1_i64], vec![4]]).unwrap())),
+        "less_equal" => arr(a().less_equal(&full(&[1], 2_i64))),
+        "greater" => arr(a().greater(&full(&[1], 2_i64))),
+        "greater_equal" => arr(a().greater_equal(&row(&[0, 5, 9]))),
+        "compare_mismatch" => arr(a().less(&arange(0_i64, 4, 1).unwrap())),
+        "astype_float" => arr(a().astype::<f64>()),
+        "astype_int_truncates" => arr(NdArray::from_values(vec![1.5_f64, -1.5, 2.9]).astype::<i64>()),
+        "astype_int_to_u8" => arr(row(&[1, 2, 255]).astype::<u8>()),
+        "item" => row(&[5]).reshape(&[1, 1]).unwrap().item().unwrap().to_string(),
+        "item_many" => row(&[0, 1]).item().map_or_else(|e| e.kind().name().to_string(), |x| x.to_string()),
+        "equality_of_arrays" => b(a() == a().copy()),
+        "len" => a().len().unwrap().to_string(),
+        "len_scalar" => row(&[5]).reshape(&[]).unwrap().len().map_or_else(|e| e.kind().name().to_string(), |n| n.to_string()),
+
+        // --- creation, more
+        "logspace" => rep(&logspace(0.0, 2.0, 3, true, 10.0)),
+        "logspace_base2" => rep(&logspace(0.0, 3.0, 4, true, 2.0)),
+        "geomspace" => arr(geomspace(1.0, 1000.0, 4, true)),
+        "geomspace_negative" => arr(geomspace(-1.0, -1000.0, 4, true)),
+        "geomspace_no_endpoint" => arr(geomspace(1.0, 8.0, 3, false)),
+        "geomspace_zero" => arr(geomspace(0.0, 10.0, 3, true)),
+        "fromfunction" => rep(&fromfunction(&[2, 3], |ix| (ix[0] * 10 + ix[1]) as i64)),
+        "diagflat" => arr(diagflat(&a().slice(&[all(), Idx::range(0, 2)]).unwrap(), 0)),
+        "diagflat_k" => arr(diagflat(&row(&[1, 2]), 1)),
+        "vander" => arr(vander(&row(&[1, 2, 3]), None, false)),
+        "vander_increasing" => arr(vander(&row(&[1, 2, 3]), None, true)),
+        "vander_columns" => arr(vander(&row(&[2, 3]), Some(4), false)),
+        "vander_matrix" => arr(vander(&zeros::<f64>(&[2, 2]), None, false)),
+
+        // --- indexing, more
+        "nonzero" => arrays_tuple(nonzero(&array2(vec![vec![0_i64, 1, 0], vec![2, 0, 3]]).unwrap())),
+        "nonzero_vector" => arrays_tuple(nonzero(&row(&[0, 5, 0, 6]))),
+        "nonzero_scalar" => arrays_tuple(nonzero(&row(&[3]).reshape(&[]).unwrap())),
+        "argwhere" => rep(&argwhere(&array2(vec![vec![0_i64, 1, 0], vec![2, 0, 3]]).unwrap())),
+        "argwhere_none" => rep(&argwhere(&zeros::<f64>(&[2, 2]))),
+        "where" => arr(r#where(&a().greater(&full(&[1], 2)).unwrap(), &a(), &-&a())),
+        "where_broadcast" => arr(r#where(&a().greater(&full(&[1], 2)).unwrap(), &a(), &row(&[100, 200, 300]))),
+        "where_scalar_branches" => arr(r#where(&a().greater(&full(&[1], 2)).unwrap(), &row(&[1]), &row(&[0]))),
+        "where_mismatch" => arr(r#where(&a().greater(&full(&[1], 2)).unwrap(), &a(), &arange(0_i64, 4, 1).unwrap())),
+        "indices" => rep(&indices(&[2, 3])),
+        "indices_one" => rep(&indices(&[3])),
+        "tril_indices" => pair(&tril_indices(3, 0, None)),
+        "tril_indices_k" => pair(&tril_indices(3, -1, None)),
+        "triu_indices" => pair(&triu_indices(3, 0, None)),
+        "triu_indices_k_m" => pair(&triu_indices(3, 1, Some(4))),
+        "tril_indices_from" => tril_indices_from(&a(), 0).map_or_else(|e| fail(&e), |p| pair(&p)),
+        "triu_indices_from_bad" => triu_indices_from(&cube(), 0).map_or_else(|e| fail(&e), |p| pair(&p)),
+        "diag_indices" => arrays_tuple(Ok(diag_indices(3, 2))),
+        "diag_indices_3d" => arrays_tuple(Ok(diag_indices(2, 3))),
+        "compress" => arr(compress(&[true, false, true], &a(), Some(1))),
+        "compress_flat" => arr(compress(&[false, true, true], &a(), None)),
+        "compress_axis0" => arr(compress(&[false, true], &a(), Some(0))),
+        "unravel_index" => arrays_tuple(unravel_index(&[5, 7], &[2, 4])),
+        "unravel_index_out_of_bounds" => arrays_tuple(unravel_index(&[8], &[2, 4])),
+        "ravel_multi_index" => arr(ravel_multi_index(&[&[1, 1], &[1, 3]], &[2, 4])),
+        "ravel_multi_index_bad" => arr(ravel_multi_index(&[&[2], &[0]], &[2, 4])),
+        "take_along_axis" => arr(take_along_axis(&a(), &array2(vec![vec![2_usize], vec![0]]).unwrap(), 1)),
+        "take_along_axis_argsort" => {
+            let m = array2(vec![vec![3_i64, 1, 2], vec![9, 7, 8]]).unwrap();
+            arr(take_along_axis(&m, &m.argsort(1).unwrap(), 1))
+        },
+        "take_along_axis_oob" => arr(take_along_axis(&a(), &array2(vec![vec![3_usize], vec![0]]).unwrap(), 1)),
+        "put" => { let m = a().copy(); m.put(&[0, 5], &[90, 95]).unwrap(); rep(&m) },
+        "put_repeats_values" => { let m = a().copy(); m.put(&[0, 1, 2, 3], &[7, 8]).unwrap(); rep(&m) },
+        "put_negative" => { let m = a().copy(); m.put(&[-1], &[0]).unwrap(); rep(&m) },
+        "put_out_of_bounds" => { let m = a().copy(); m.put(&[6], &[0]).map_or_else(|e| fail(&e), |()| rep(&m)) },
+        "put_on_view" => { let m = a(); m.t().put(&[1], &[50]).unwrap(); rep(&m) },
+        "putmask" => {
+            let m = a().copy();
+            let mask = m.greater(&full(&[1], 3)).unwrap();
+            m.putmask(&mask, &[-1, -2]).unwrap();
+            rep(&m)
+        },
+        "fill_diagonal" => { let m = m3(); m.fill_diagonal(0).unwrap(); rep(&m) },
+        "fill_diagonal_wide" => { let m = a(); m.fill_diagonal(-1).unwrap(); rep(&m) },
+
+        // --- manipulation, more
+        "delete_flat" => arr(delete(&a(), &[1, 4], None)),
+        "delete_axis" => arr(delete(&a(), &[1], Some(1))),
+        "delete_negative" => arr(delete(&a(), &[-1], Some(0))),
+        "delete_out_of_bounds" => arr(delete(&a(), &[3], Some(1))),
+        "delete_repeated" => arr(delete(&v(), &[1, 1, 3], None)),
+        "insert_flat" => arr(insert(&arange(0_i64, 4, 1).unwrap(), 2, &row(&[90, 91]), None)),
+        "insert_scalar" => arr(insert(&arange(0_i64, 4, 1).unwrap(), 1, &row(&[9]).reshape(&[]).unwrap(), None)),
+        "insert_end" => arr(insert(&arange(0_i64, 4, 1).unwrap(), 4, &row(&[9]).reshape(&[]).unwrap(), None)),
+        "insert_negative" => arr(insert(&arange(0_i64, 4, 1).unwrap(), -1, &row(&[9]).reshape(&[]).unwrap(), None)),
+        "insert_axis" => arr(insert(&a(), 1, &row(&[50]).reshape(&[]).unwrap(), Some(1))),
+        "insert_axis_row" => arr(insert(&a(), 1, &row(&[7, 8, 9]), Some(0))),
+        "insert_axis_column" => arr(insert(&a(), 2, &row(&[7, 8]).reshape(&[2, 1]).unwrap().t().reshape(&[2]).unwrap(), Some(1))),
+        "insert_matrix_flat" => arr(insert(&a(), 2, &row(&[0]).reshape(&[]).unwrap(), None)),
+        "insert_out_of_bounds" => arr(insert(&arange(0_i64, 4, 1).unwrap(), 5, &row(&[9]).reshape(&[]).unwrap(), None)),
+        "rot90" => arr(rot90(&a(), 1, (0, 1))),
+        "rot90_2" => arr(rot90(&a(), 2, (0, 1))),
+        "rot90_3" => arr(rot90(&a(), 3, (0, 1))),
+        "rot90_negative" => arr(rot90(&a(), -1, (0, 1))),
+        "rot90_4" => arr(rot90(&a(), 4, (0, 1))),
+        "rot90_axes" => shape_of(rot90(&cube(), 1, (1, 2))),
+        "rot90_axes_values" => arr(rot90(&cube(), 1, (1, 2)).and_then(|r| r.slice(&[Idx::at(0)]))),
+        "rot90_same_axes" => arr(rot90(&a(), 1, (0, 0))),
+        "resize" => arr(resize(&a(), &[3, 3])),
+        "resize_smaller" => arr(resize(&a(), &[2, 2])),
+        "dsplit" => resize_dsplit_shape(),
+        "dsplit_values" => arrs(dsplit(&arange(0_i64, 8, 1).unwrap().reshape(&[1, 2, 4]).unwrap(), 2)),
+        "dsplit_matrix" => arrs(dsplit(&a(), 2)),
+        "sort" => arr(sort(&row(&[3, 1, 2]), -1)),
+        "sort_axis0" => arr(sort(&array2(vec![vec![3_i64, 1], vec![1, 2]]).unwrap(), 0)),
+        "sort_axis1" => arr(sort(&array2(vec![vec![3_i64, 1, 2], vec![9, 7, 8]]).unwrap(), 1)),
+        "sort_float" => arr(sort(&NdArray::from_values(vec![2.5_f64, -1.0, 0.0]), -1)),
+        "sort_axis_out_of_range" => arr(sort(&row(&[3, 1]), 1)),
+        "sort_in_place" => {
+            let x = array2(vec![vec![3_i64, 1, 2], vec![9, 7, 8]]).unwrap();
+            let y = x.slice(&[all(), all().by(-1)]).unwrap();
+            y.sort(1).unwrap();
+            rep(&x)
+        },
+        "argsort" => arr(argsort(&row(&[3, 1, 2]), -1)),
+        "argsort_ties_stable" => arr(argsort(&row(&[2, 1, 2, 1]), -1)),
+        "argsort_axis0" => arr(argsort(&array2(vec![vec![3_i64, 1], vec![1, 2]]).unwrap(), 0)),
+        "searchsorted" => arr(row(&[1, 2, 2, 3]).searchsorted(&row(&[0, 2, 4]), false)),
+        "searchsorted_right" => arr(row(&[1, 2, 2, 3]).searchsorted(&row(&[0, 2, 4]), true)),
+        "searchsorted_2d" => arr(a().searchsorted(&row(&[1]), false)),
+
+        // --- reductions, more
+        "cumsum" => arr(v().cumsum(None)),
+        "cumsum_axis0" => arr(a().cumsum(Some(0))),
+        "cumsum_axis1" => arr(a().cumsum(Some(1))),
+        "cumsum_flat" => arr(a().cumsum(None)),
+        "cumsum_axis_out_of_range" => arr(a().cumsum(Some(2))),
+        "cumsum_transposed" => arr(a().t().cumsum(Some(0))),
+        "cumsum_empty" => arr(zeros::<f64>(&[0]).cumsum(None)),
+        "cumprod" => arr(arange(1_i64, 6, 1).unwrap().cumprod(None)),
+        "cumprod_axis" => arr((&a() + 1_i64).cumprod(Some(1))),
+        "clip" => rep(&a().clip(&1, &4)),
+        "clip_float" => rep(&NdArray::from_values(vec![-1.5_f64, 0.5, 9.0]).clip(&0.0, &1.0)),
+        "trace" => m3().trace(0).unwrap().to_string(),
+        "trace_offset" => m3().trace(1).unwrap().to_string(),
+        "var" => arr(a().var(None)),
+        "var_axis" => arr(a().var(Some(0))),
+        "std" => arr(a().std(None)),
+        "std_axis1" => arr((&a() * &a()).std(Some(1))),
+
+        // --- str
+        "str_vector" => arange(0_i64, 5, 1).unwrap().to_string().py_repr(),
+        "str_matrix" => a().to_string().py_repr(),
+        "str_matrix_widths" => array2(vec![vec![1_i64, 200], vec![30, 4]]).unwrap().to_string().py_repr(),
+        "str_3d" => arange(0_i64, 8, 1).unwrap().reshape(&[2, 2, 2]).unwrap().to_string().py_repr(),
+        "str_negative" => row(&[-1, 10, 2]).to_string().py_repr(),
+        "str_bool" => NdArray::from_values(vec![true, false]).to_string().replace("true", "True").replace("false", "False").py_repr(),
+        "str_scalar" => row(&[7]).reshape(&[]).unwrap().to_string().py_repr(),
+        "str_transposed" => a().t().to_string().py_repr(),
+    ]
+}
+
+fn resize_dsplit_shape() -> String {
+    dsplit(&cube(), 2).map_or_else(|e| fail(&e), |v| tup(v[1].shape()))
+}
+
+fn golden() -> BTreeMap<String, String> {
+    include_str!("../golden/ndarray_cases.tsv")
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+        .map(|l| {
+            let (name, result) = l.split_once('\t').expect("name<TAB>result");
+            (name.to_string(), result.to_string())
+        })
+        .collect()
+}
+
+#[test]
+fn every_case_is_on_both_sides() {
+    let golden = golden();
+    let ours: Vec<&str> = all_cases().iter().map(|(n, _)| *n).collect();
+    let missing_here: Vec<_> = golden
+        .keys()
+        .filter(|k| !ours.contains(&k.as_str()))
+        .collect();
+    let missing_there: Vec<_> = ours.iter().filter(|n| !golden.contains_key(**n)).collect();
+    assert!(
+        missing_here.is_empty(),
+        "in the golden file, not in Rust: {missing_here:?}"
+    );
+    assert!(
+        missing_there.is_empty(),
+        "in Rust, not in the golden file: {missing_there:?}"
+    );
+}
+
+#[test]
+fn matches_numpy() {
+    let golden = golden();
+    let failures: Vec<String> = all_cases()
+        .iter()
+        .filter_map(|(name, run)| {
+            let got = run();
+            let want = golden.get(*name)?;
+            (&got != want).then(|| format!("{name}: NumPy gives {want}, num-rs gives {got}"))
+        })
+        .collect();
+    assert!(
+        failures.is_empty(),
+        "{} case(s) differ:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
+}

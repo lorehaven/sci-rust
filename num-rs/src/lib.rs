@@ -1,4 +1,52 @@
-#[test]
-fn test() {
-    println!("Hello, world!");
+//! # num-rs
+//!
+//! NumPy in Rust. The layout follows NumPy's: `numpy.zeros` is [`zeros`], `numpy.ndarray` is [`ndarray::NdArray`],
+//! `numpy.concatenate` is [`concatenate`], and so on, so that a NumPy name is found under the same name here.
+//!
+//! An [`ndarray::NdArray`] is what NumPy's is: a shape, strides and an offset over a shared buffer. Basic slicing,
+//! `reshape` (of a contiguous array), `transpose`, `broadcast_to` and the like return *views* of the same buffer, and
+//! writing through a view changes the array it came from. The element type is a Rust type (`f64`, `i32`, `bool`, ...) in
+//! place of NumPy's runtime `dtype`.
+//!
+//! ```
+//! use num_rs::prelude::*;
+//!
+//! let a = arange(0.0, 6.0, 1.0).unwrap().reshape(&[2, 3]).unwrap();
+//! let t = a.t();                                    // a view
+//! assert_eq!(t.shape(), [3, 2]);
+//! a.slice(&[Idx::from(0), Idx::all()]).unwrap().fill(9.0);   // a[0, :] = 9
+//! assert_eq!(t.get(&[2, 0]).unwrap(), 9.0);        // seen through the view
+//! assert_eq!(a.sum(None).unwrap().to_vec(), [9.0 + 9.0 + 9.0 + 3.0 + 4.0 + 5.0]);
+//! ```
+
+#![forbid(unsafe_code)]
+#![deny(missing_docs, missing_debug_implementations)]
+#![deny(clippy::all)]
+
+mod creation;
+pub mod dtype;
+pub mod error;
+mod indexing;
+mod manipulation;
+pub mod ndarray;
+
+// NumPy's functions live at the top level: `numpy.zeros` is `num_rs::zeros`.
+#[doc(inline)]
+pub use creation::*;
+#[doc(inline)]
+pub use indexing::*;
+#[doc(inline)]
+pub use manipulation::*;
+#[doc(inline)]
+pub use ndarray::broadcast_shapes;
+
+/// The names most programs want.
+pub mod prelude {
+    pub use crate::creation::*;
+    pub use crate::dtype::DType;
+    pub use crate::error::{ErrorKind, NumError, Result};
+    pub use crate::indexing::*;
+    pub use crate::manipulation::*;
+    pub use crate::ndarray::broadcast_shapes;
+    pub use crate::ndarray::{Idx, NdArray};
 }

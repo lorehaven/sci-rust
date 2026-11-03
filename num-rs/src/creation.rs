@@ -1,0 +1,329 @@
+//! Array creation routines: `zeros`, `ones`, `arange`, `linspace`, `eye`, `diag`, `tri`, ...
+
+use std::ops::{Add, Mul};
+
+use crate::error::{NumError, Result};
+use crate::ndarray::NdArray;
+use num_core::{NumCast, One, ToPrimitive, Zero};
+
+/// `numpy.array(values)`: a one-dimensional array.
+#[must_use]
+pub fn array<T>(values: Vec<T>) -> NdArray<T> {
+    NdArray::from_values(values)
+}
+
+/// `numpy.array(rows)`: a two-dimensional array out of equal-length rows.
+///
+/// # Errors
+/// `ValueError` if the rows differ in length.
+pub fn array2<T>(rows: Vec<Vec<T>>) -> Result<NdArray<T>> {
+    let cols = rows.first().map_or(0, Vec::len);
+    if rows.iter().any(|r| r.len() != cols) {
+        return Err(NumError::value(
+            "setting an array element with a sequence. The requested array has an inhomogeneous shape",
+        ));
+    }
+    let shape = [rows.len(), cols];
+    NdArray::from_vec(rows.into_iter().flatten().collect(), &shape)
+}
+
+/// `numpy.asarray(a)`: the array itself (a view, as nothing needs converting).
+#[must_use]
+pub fn asarray<T>(a: &NdArray<T>) -> NdArray<T> {
+    a.view()
+}
+
+/// `numpy.copy(a)`.
+#[must_use]
+pub fn copy<T: Clone>(a: &NdArray<T>) -> NdArray<T> {
+    a.copy()
+}
+
+/// `numpy.full(shape, value)`.
+#[must_use]
+pub fn full<T: Clone>(shape: &[usize], value: T) -> NdArray<T> {
+    let size = shape.iter().product();
+    NdArray::from_vec(vec![value; size], shape)
+        .unwrap_or_else(|_| unreachable!("one value per element"))
+}
+
+/// `numpy.zeros(shape)`.
+#[must_use]
+pub fn zeros<T: Zero + Clone>(shape: &[usize]) -> NdArray<T> {
+    full(shape, T::zero())
+}
+
+/// `numpy.ones(shape)`.
+#[must_use]
+pub fn ones<T: One + Clone>(shape: &[usize]) -> NdArray<T> {
+    full(shape, T::one())
+}
+
+/// `numpy.empty(shape)`: NumPy leaves the elements as they happen to be; safe Rust cannot, so they are zero.
+#[must_use]
+pub fn empty<T: Zero + Clone>(shape: &[usize]) -> NdArray<T> {
+    zeros(shape)
+}
+
+/// `numpy.full_like(a, value)`.
+#[must_use]
+pub fn full_like<T: Clone, U: Clone>(a: &NdArray<U>, value: T) -> NdArray<T> {
+    full(a.shape(), value)
+}
+
+/// `numpy.zeros_like(a)`.
+#[must_use]
+pub fn zeros_like<T: Zero + Clone>(a: &NdArray<T>) -> NdArray<T> {
+    zeros(a.shape())
+}
+
+/// `numpy.ones_like(a)`.
+#[must_use]
+pub fn ones_like<T: One + Clone>(a: &NdArray<T>) -> NdArray<T> {
+    ones(a.shape())
+}
+
+/// `numpy.empty_like(a)`.
+#[must_use]
+pub fn empty_like<T: Zero + Clone>(a: &NdArray<T>) -> NdArray<T> {
+    zeros(a.shape())
+}
+
+/// `numpy.eye(n, m, k)`: ones on the `k`-th diagonal of an `n` by `m` matrix (`m` defaults to `n`).
+#[must_use]
+pub fn eye<T: Zero + One + Clone>(n: usize, m: Option<usize>, k: isize) -> NdArray<T> {
+    let m = m.unwrap_or(n);
+    NdArray::from_fn(&[n, m], |ix| {
+        let (i, j) = (
+            isize::try_from(ix[0]).unwrap_or(0),
+            isize::try_from(ix[1]).unwrap_or(0),
+        );
+        if j - i == k { T::one() } else { T::zero() }
+    })
+}
+
+/// `numpy.identity(n)`.
+#[must_use]
+pub fn identity<T: Zero + One + Clone>(n: usize) -> NdArray<T> {
+    eye(n, None, 0)
+}
+
+/// `numpy.arange(start, stop, step)`: values `start, start + step, ...` up to but not including `stop`.
+///
+/// # Errors
+/// `ValueError` if `step` is zero or a value cannot be represented.
+pub fn arange<T>(start: T, stop: T, step: T) -> Result<NdArray<T>>
+where
+    T: Copy + NumCast + ToPrimitive + Add<Output = T> + Mul<Output = T>,
+{
+    let (a, b, s) = (
+        start.to_f64().unwrap_or(f64::NAN),
+        stop.to_f64().unwrap_or(f64::NAN),
+        step.to_f64().unwrap_or(f64::NAN),
+    );
+    if s == 0.0 {
+        return Err(NumError::new(
+            crate::error::ErrorKind::Value,
+            "Maximum allowed size exceeded",
+        ));
+    }
+    let count = ((b - a) / s).ceil().max(0.0) as usize;
+    let data = (0..count)
+        .map(|i| {
+            num_core::cast::<usize, T>(i)
+                .map(|i| start + i * step)
+                .ok_or_else(|| NumError::value("value cannot be represented"))
+        })
+        .collect::<Result<Vec<T>>>()?;
+    Ok(NdArray::from_values(data))
+}
+
+/// `numpy.linspace(start, stop, num, endpoint)`.
+#[must_use]
+pub fn linspace(start: f64, stop: f64, num: usize, endpoint: bool) -> NdArray<f64> {
+    let divisions = if endpoint { num.saturating_sub(1) } else { num };
+    let step = if divisions > 0 {
+        (stop - start) / divisions as f64
+    } else {
+        0.0
+    };
+    let mut data: Vec<f64> = (0..num)
+        .map(|i| {
+            if divisions > 0 {
+                start + i as f64 * step
+            } else {
+                start
+            }
+        })
+        .collect();
+    if endpoint && num > 1 {
+        data[num - 1] = stop;
+    }
+    NdArray::from_values(data)
+}
+
+/// `numpy.diag(v, k)`: the diagonal of a matrix, or a matrix with the vector on its `k`-th diagonal.
+///
+/// # Errors
+/// `ValueError` unless `v` has one or two dimensions.
+pub fn diag<T: Zero + Clone>(v: &NdArray<T>, k: isize) -> Result<NdArray<T>> {
+    match v.ndim() {
+        1 => {
+            let n = v.shape()[0] + usize::try_from(k.abs()).unwrap_or(0);
+            let values = v.to_vec();
+            Ok(NdArray::from_fn(&[n, n], |ix| {
+                let (i, j) = (
+                    isize::try_from(ix[0]).unwrap_or(0),
+                    isize::try_from(ix[1]).unwrap_or(0),
+                );
+                if j - i == k {
+                    values[usize::try_from(if k >= 0 { i } else { j }).unwrap_or(0)].clone()
+                } else {
+                    T::zero()
+                }
+            }))
+        }
+        2 => v.diagonal(k),
+        _ => Err(NumError::value("Input must be 1- or 2-d.")),
+    }
+}
+
+/// `numpy.tri(n, m, k)`: ones on and below the `k`-th diagonal.
+#[must_use]
+pub fn tri<T: Zero + One + Clone>(n: usize, m: Option<usize>, k: isize) -> NdArray<T> {
+    NdArray::from_fn(&[n, m.unwrap_or(n)], |ix| {
+        let (i, j) = (
+            isize::try_from(ix[0]).unwrap_or(0),
+            isize::try_from(ix[1]).unwrap_or(0),
+        );
+        if j - i <= k { T::one() } else { T::zero() }
+    })
+}
+
+/// `numpy.tril(a, k)`: zero above the `k`-th diagonal (of the last two axes).
+///
+/// # Errors
+/// `ValueError` for fewer than two dimensions.
+pub fn tril<T: Zero + Clone>(a: &NdArray<T>, k: isize) -> Result<NdArray<T>> {
+    triangle(a, |d| d <= k)
+}
+
+/// `numpy.triu(a, k)`: zero below the `k`-th diagonal (of the last two axes).
+///
+/// # Errors
+/// `ValueError` for fewer than two dimensions.
+pub fn triu<T: Zero + Clone>(a: &NdArray<T>, k: isize) -> Result<NdArray<T>> {
+    triangle(a, |d| d >= k)
+}
+
+fn triangle<T: Zero + Clone>(a: &NdArray<T>, keep: impl Fn(isize) -> bool) -> Result<NdArray<T>> {
+    let nd = a.ndim();
+    if nd < 2 {
+        return Err(NumError::value("input array must be at least 2-d"));
+    }
+    let values = a.to_vec();
+    let mut at = 0;
+    Ok(NdArray::from_fn(a.shape(), |ix| {
+        let (i, j) = (
+            isize::try_from(ix[nd - 2]).unwrap_or(0),
+            isize::try_from(ix[nd - 1]).unwrap_or(0),
+        );
+        let v = if keep(j - i) {
+            values[at].clone()
+        } else {
+            T::zero()
+        };
+        at += 1;
+        v
+    }))
+}
+
+/// `numpy.meshgrid(x, y)` with `indexing='xy'`: two coordinate matrices.
+#[must_use]
+pub fn meshgrid<T: Clone>(x: &NdArray<T>, y: &NdArray<T>) -> (NdArray<T>, NdArray<T>) {
+    let (xs, ys) = (x.to_vec(), y.to_vec());
+    let shape = [ys.len(), xs.len()];
+    (
+        NdArray::from_fn(&shape, |ix| xs[ix[1]].clone()),
+        NdArray::from_fn(&shape, |ix| ys[ix[0]].clone()),
+    )
+}
+
+/// `numpy.logspace(start, stop, num, endpoint, base)`: `base` to the powers of an evenly spaced range.
+#[must_use]
+pub fn logspace(start: f64, stop: f64, num: usize, endpoint: bool, base: f64) -> NdArray<f64> {
+    linspace(start, stop, num, endpoint).map(|y| base.powf(*y))
+}
+
+/// `numpy.geomspace(start, stop, num, endpoint)`: numbers evenly spaced on a log scale (both ends positive).
+///
+/// # Errors
+/// `ValueError` if `start` or `stop` is zero or they differ in sign.
+pub fn geomspace(start: f64, stop: f64, num: usize, endpoint: bool) -> Result<NdArray<f64>> {
+    if start == 0.0 || stop == 0.0 {
+        return Err(NumError::value("Geometric sequence cannot include zero"));
+    }
+    if (start < 0.0) != (stop < 0.0) {
+        return Err(NumError::value("Geometric sequence cannot mix signs"));
+    }
+    let sign = if start < 0.0 { -1.0 } else { 1.0 };
+    let (a, b) = (start.abs(), stop.abs());
+    let mut data = logspace(a.log10(), b.log10(), num, endpoint, 10.0).to_vec();
+    if num > 0 {
+        data[0] = a;
+    }
+    if num > 1 && endpoint {
+        data[num - 1] = b;
+    }
+    Ok(NdArray::from_values(
+        data.into_iter().map(|x| sign * x).collect(),
+    ))
+}
+
+/// `numpy.fromfunction(f, shape)`: each element made from its coordinates.
+pub fn fromfunction<T>(shape: &[usize], f: impl FnMut(&[usize]) -> T) -> NdArray<T> {
+    NdArray::from_fn(shape, f)
+}
+
+/// `numpy.diagflat(v, k)`: the flattened input on the `k`-th diagonal of a matrix.
+///
+/// # Errors
+/// Never in practice; it has the signature of [`diag`].
+pub fn diagflat<T: Zero + Clone>(v: &NdArray<T>, k: isize) -> Result<NdArray<T>> {
+    diag(&v.flatten(), k)
+}
+
+/// `numpy.vander(x, n, increasing)`: the Vandermonde matrix of a vector.
+///
+/// # Errors
+/// `ValueError` unless `x` is one-dimensional.
+pub fn vander<T>(x: &NdArray<T>, n: Option<usize>, increasing: bool) -> Result<NdArray<T>>
+where
+    T: Copy + One + Mul<Output = T>,
+{
+    if x.ndim() != 1 {
+        return Err(NumError::value(
+            "x must be a one-dimensional array or sequence.",
+        ));
+    }
+    let xs = x.to_vec();
+    let n = n.unwrap_or(xs.len());
+    Ok(NdArray::from_fn(&[xs.len(), n], |ix| {
+        let power = if increasing { ix[1] } else { n - 1 - ix[1] };
+        (0..power).fold(T::one(), |p, _| p * xs[ix[0]])
+    }))
+}
+
+/// `numpy.asanyarray(a)`: the array itself (a view).
+#[must_use]
+pub fn asanyarray<T>(a: &NdArray<T>) -> NdArray<T> {
+    a.view()
+}
+
+/// `numpy.astype(x, dtype)`: the elements converted to another type.
+///
+/// # Errors
+/// `ValueError` if an element does not fit the new type.
+pub fn astype<T: Clone + NumCast, U: NumCast>(x: &NdArray<T>) -> Result<NdArray<U>> {
+    x.astype::<U>()
+}

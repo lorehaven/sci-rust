@@ -1,0 +1,26 @@
+#!/bin/sh
+# num-rs against NumPy. The cases are regenerated with the python3 and NumPy on the image into a scratch copy and compared with
+# the committed num-rs/tests/golden/ndarray_cases.tsv (the first line, which names the versions, is ignored): a difference means
+# NumPy changed its behaviour, or the committed file is stale. Then the cases are run through num-rs.
+set -eu
+
+mkdir -p target/ci
+golden=num-rs/tests/golden
+work=target/ci/numpy-golden
+rm -rf "$work"
+mkdir -p "$work"
+
+if ! python3 -c 'import numpy' 2>/dev/null; then
+  python3 -m pip install --quiet --user numpy
+fi
+
+cp "$golden/generate.py" "$work/generate.py"
+python3 "$work/generate.py"
+tail -n +2 "$golden/ndarray_cases.tsv" >"$work/committed.tsv"
+tail -n +2 "$work/ndarray_cases.tsv" >"$work/fresh.tsv"
+if ! cmp -s "$work/committed.tsv" "$work/fresh.tsv"; then
+  echo "ci-numpy-parity: NumPy $(python3 -c 'import numpy; print(numpy.__version__)') gives other results than tests/golden/ndarray_cases.tsv" >&2
+  diff "$work/committed.tsv" "$work/fresh.tsv" | head -20 >&2 || true
+  exit 1
+fi
+cargo test -p num-rs --no-fail-fast 2>&1 | tee target/ci/numpy-parity.log

@@ -1,0 +1,324 @@
+//! `numpy.ndarray`: a shape, strides and an offset over a buffer that views share.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use crate::dtype::{DType, HasDType};
+use crate::error::{NumError, Result};
+
+mod display;
+mod index;
+mod ops;
+mod reduce;
+mod shape;
+
+pub use index::Idx;
+pub use ops::broadcast_shapes;
+
+/// The strides, in elements, of a C-contiguous array of this shape.
+pub(crate) fn c_strides_of(shape: &[usize]) -> Vec<isize> {
+    c_strides(shape)
+}
+
+/// An N-dimensional array of `T`.
+///
+/// Slicing, `transpose`, `reshape` of a contiguous array, `broadcast_to`, `squeeze` and `expand_dims` give *views*: another
+/// `NdArray` over the same buffer, so that [`NdArray::fill`], [`NdArray::set`] and [`NdArray::assign`] through the view
+/// change the array it came from (as in NumPy). `clone()` and [`NdArray::copy`] give an independent array.
+///
+/// Strides are counted in elements; [`NdArray::strides`] gives NumPy's, in bytes.
+#[derive(Debug)]
+pub struct NdArray<T> {
+    buf: Rc<RefCell<Vec<T>>>,
+    shape: Vec<usize>,
+    strides: Vec<isize>,
+    offset: usize,
+}
+
+/// The strides, in elements, of a C-contiguous array of this shape.
+pub(crate) fn c_strides(shape: &[usize]) -> Vec<isize> {
+    let mut strides = vec![0_isize; shape.len()];
+    let mut step = 1_isize;
+    for (stride, &n) in strides.iter_mut().zip(shape).rev() {
+        *stride = step;
+        step *= isize::try_from(n.max(1)).unwrap_or(isize::MAX);
+    }
+    strides
+}
+
+/// A shape written as a Python tuple: `(3,)`, `(2, 3)`, `()`.
+pub(crate) fn shape_repr(shape: &[usize]) -> String {
+    match shape {
+        [n] => format!("({n},)"),
+        _ => format!(
+            "({})",
+            shape
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
+}
+
+/// The offsets into the buffer of the elements of a layout, in C order.
+fn offsets(shape: &[usize], strides: &[isize], offset: usize) -> Vec<usize> {
+    let count: usize = shape.iter().product();
+    let mut out = Vec::with_capacity(count);
+    if count == 0 {
+        return out;
+    }
+    let mut index = vec![0_usize; shape.len()];
+    let mut position = isize::try_from(offset).unwrap_or(isize::MAX);
+    for _ in 0..count {
+        out.push(usize::try_from(position).unwrap_or(0));
+        for axis in (0..shape.len()).rev() {
+            index[axis] += 1;
+            position += strides[axis];
+            if index[axis] < shape[axis] {
+                break;
+            }
+            position -= strides[axis] * isize::try_from(shape[axis]).unwrap_or(0);
+            index[axis] = 0;
+        }
+    }
+    out
+}
+
+impl<T> NdArray<T> {
+    /// An array of this shape over `data`, which is in C order.
+    ///
+    /// # Errors
+    /// `ValueError` if `data` does not have as many elements as the shape.
+    pub fn from_vec(data: Vec<T>, shape: &[usize]) -> Result<Self> {
+        let size: usize = shape.iter().product();
+        if data.len() != size {
+            return Err(NumError::value(format!(
+                "cannot reshape array of size {} into shape {}",
+                data.len(),
+                shape_repr(shape)
+            )));
+        }
+        Ok(Self {
+            buf: Rc::new(RefCell::new(data)),
+            strides: c_strides(shape),
+            shape: shape.to_vec(),
+            offset: 0,
+        })
+    }
+
+    /// A one-dimensional array of these values: `numpy.array([...])`.
+    #[must_use]
+    pub fn from_values(data: Vec<T>) -> Self {
+        let shape = [data.len()];
+        Self::from_vec(data, &shape).unwrap_or_else(|_| unreachable!("the length is the size"))
+    }
+
+    /// An array of this shape, each element made from its index.
+    pub fn from_fn(shape: &[usize], mut f: impl FnMut(&[usize]) -> T) -> Self {
+        let size: usize = shape.iter().product();
+        let mut data = Vec::with_capacity(size);
+        let mut index = vec![0_usize; shape.len()];
+        for _ in 0..size {
+            data.push(f(&index));
+            for axis in (0..shape.len()).rev() {
+                index[axis] += 1;
+                if index[axis] < shape[axis] {
+                    break;
+                }
+                index[axis] = 0;
+            }
+        }
+        Self::from_vec(data, shape).unwrap_or_else(|_| unreachable!("one element per index"))
+    }
+
+    /// A view with this layout over the same buffer.
+    pub(crate) fn with_layout(
+        &self,
+        shape: Vec<usize>,
+        strides: Vec<isize>,
+        offset: usize,
+    ) -> Self {
+        Self {
+            buf: Rc::clone(&self.buf),
+            shape,
+            strides,
+            offset,
+        }
+    }
+
+    /// `ndarray.shape`.
+    #[must_use]
+    pub fn shape(&self) -> &[usize] {
+        &self.shape
+    }
+
+    /// `ndarray.ndim`.
+    #[must_use]
+    pub fn ndim(&self) -> usize {
+        self.shape.len()
+    }
+
+    /// `ndarray.size`: the number of elements.
+    #[must_use]
+    pub fn size(&self) -> usize {
+        self.shape.iter().product()
+    }
+
+    /// `len(a)`: the length of the first axis.
+    ///
+    /// # Errors
+    /// `TypeError` for a zero-dimensional array.
+    pub fn len(&self) -> Result<usize> {
+        self.shape
+            .first()
+            .copied()
+            .ok_or_else(|| NumError::new(crate::error::ErrorKind::Type, "len() of unsized object"))
+    }
+
+    /// Whether it has no elements.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.size() == 0
+    }
+
+    /// `ndarray.itemsize`: bytes per element.
+    #[must_use]
+    pub const fn itemsize(&self) -> usize {
+        std::mem::size_of::<T>()
+    }
+
+    /// `ndarray.nbytes`.
+    #[must_use]
+    pub fn nbytes(&self) -> usize {
+        self.size() * self.itemsize()
+    }
+
+    /// `ndarray.strides`: bytes to step along each axis.
+    #[must_use]
+    pub fn strides(&self) -> Vec<isize> {
+        let item = isize::try_from(self.itemsize()).unwrap_or(isize::MAX);
+        self.strides.iter().map(|s| s * item).collect()
+    }
+
+    /// The strides in elements.
+    #[must_use]
+    pub fn element_strides(&self) -> &[isize] {
+        &self.strides
+    }
+
+    /// `ndarray.flags.c_contiguous`: the elements lie in C order without gaps.
+    #[must_use]
+    pub fn is_c_contiguous(&self) -> bool {
+        let mut expected = 1_isize;
+        for (&n, &stride) in self.shape.iter().zip(&self.strides).rev() {
+            if n != 1 && stride != expected {
+                return self.size() == 0;
+            }
+            expected *= isize::try_from(n).unwrap_or(0);
+        }
+        true
+    }
+
+    /// `ndarray.view()`: another array over the same buffer.
+    #[must_use]
+    pub fn view(&self) -> Self {
+        self.with_layout(self.shape.clone(), self.strides.clone(), self.offset)
+    }
+
+    /// `numpy.shares_memory`: whether the two are over the same buffer.
+    #[must_use]
+    pub fn shares_memory_with(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.buf, &other.buf)
+    }
+
+    pub(crate) fn offsets(&self) -> Vec<usize> {
+        offsets(&self.shape, &self.strides, self.offset)
+    }
+
+    /// `ndarray.dtype`.
+    #[must_use]
+    pub fn dtype(&self) -> DType
+    where
+        T: HasDType,
+    {
+        T::dtype()
+    }
+}
+
+impl<T: Clone> NdArray<T> {
+    /// `ndarray.tolist()` flattened: the elements in C order.
+    #[must_use]
+    pub fn to_vec(&self) -> Vec<T> {
+        let buf = self.buf.borrow();
+        self.offsets().into_iter().map(|o| buf[o].clone()).collect()
+    }
+
+    /// `ndarray.copy()`: an independent, C-contiguous array.
+    #[must_use]
+    pub fn copy(&self) -> Self {
+        Self::from_vec(self.to_vec(), &self.shape).unwrap_or_else(|_| unreachable!("same shape"))
+    }
+
+    /// `ndarray.fill(value)`: every element of this array (or view) becomes `value`.
+    pub fn fill(&self, value: T) {
+        let mut buf = self.buf.borrow_mut();
+        for o in self.offsets() {
+            buf[o] = value.clone();
+        }
+    }
+
+    /// `ndarray.item()`: the only element of a one-element array.
+    ///
+    /// # Errors
+    /// `ValueError` unless the array has exactly one element.
+    pub fn item(&self) -> Result<T> {
+        if self.size() == 1 {
+            Ok(self.buf.borrow()[self.offset].clone())
+        } else {
+            Err(NumError::value(
+                "can only convert an array of size 1 to a Python scalar",
+            ))
+        }
+    }
+
+    /// `ndarray.astype(...)`: the elements converted to another type.
+    ///
+    /// # Errors
+    /// `ValueError` if an element does not fit the new type (NumPy would wrap or give `nan`).
+    pub fn astype<U: num_core::NumCast>(&self) -> Result<NdArray<U>>
+    where
+        T: num_core::NumCast,
+    {
+        let data = self
+            .to_vec()
+            .into_iter()
+            .map(|x| {
+                num_core::cast::<T, U>(x)
+                    .ok_or_else(|| NumError::value("value cannot be converted"))
+            })
+            .collect::<Result<Vec<U>>>()?;
+        NdArray::from_vec(data, &self.shape)
+    }
+}
+
+impl<T: Clone> Clone for NdArray<T> {
+    /// An independent copy; use [`NdArray::view`] to share the buffer.
+    fn clone(&self) -> Self {
+        self.copy()
+    }
+}
+
+impl<T: PartialEq> PartialEq for NdArray<T> {
+    /// Same shape and equal elements. (NumPy's `==` is elementwise: see [`crate::ndarray::NdArray::equal`].)
+    fn eq(&self, other: &Self) -> bool {
+        if self.shape != other.shape {
+            return false;
+        }
+        let (a, b) = (self.buf.borrow(), other.buf.borrow());
+        self.offsets()
+            .into_iter()
+            .zip(other.offsets())
+            .all(|(i, j)| a[i] == b[j])
+    }
+}

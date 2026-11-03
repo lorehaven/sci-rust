@@ -16,5 +16,7 @@ name = "num_rs"
 path = "src/lib.rs"
 
 [dependencies]
+num-core = { path = "../num-core" }
 
 [dev-dependencies]
+python-array = { path = "../array/python" }

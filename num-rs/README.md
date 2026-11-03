@@ -1,3 +1,49 @@
 # num-rs
 
-numpy reimplementation in Rust
+NumPy in Rust. The layout is NumPy's: `numpy.zeros` is `num_rs::zeros`, `numpy.ndarray` is `num_rs::ndarray::NdArray`,
+`numpy.concatenate` is `num_rs::concatenate`, so a NumPy name is found under the same name (the
+[numpy-tracker](../external/numpy-tracker) reads it that way and says what is still missing).
+
+```rust
+use num_rs::prelude::*;
+
+let a = arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap();   // np.arange(6).reshape(2, 3)
+let t = a.t();                                                    // a view, as in NumPy
+a.slice(&[Idx::at(0), Idx::all()]).unwrap().fill(9);              // a[0, :] = 9
+assert_eq!(t.get(&[2, 0]).unwrap(), 9);                           // seen through the view
+assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
+```
+
+## What is there
+
+`NdArray<T>` is a shape, strides and an offset over a shared buffer (safe Rust: `Rc<RefCell<Vec<T>>>`). Basic slicing,
+`reshape` of a contiguous array, `transpose`, `swapaxes`, `moveaxis`, `squeeze`, `expand_dims`, `broadcast_to`, `diagonal`,
+`flip`, `split` give views, and writing through a view changes the array it came from. `clone()` copies.
+
+| area | routines |
+|---|---|
+| attributes | `shape`, `ndim`, `size`, `strides` (bytes), `itemsize`, `nbytes`, `dtype`, `T`, `len` |
+| creation | `array`, `zeros`, `ones`, `full`, `empty`, `*_like`, `eye`, `identity`, `arange`, `linspace`, `logspace`, `geomspace`, `diag`, `diagflat`, `tri`, `tril`, `triu`, `vander`, `meshgrid`, `fromfunction` |
+| shape | `reshape`, `ravel`, `flatten`, `transpose`, `swapaxes`, `moveaxis`, `squeeze`, `expand_dims`, `broadcast_to`, `broadcast_arrays`, `broadcast_shapes`, `atleast_1d/2d/3d` |
+| joining and splitting | `concatenate`, `stack`, `hstack`, `vstack`, `dstack`, `column_stack`, `append`, `split`, `array_split`, `hsplit`, `vsplit`, `dsplit` |
+| rearranging | `tile`, `repeat`, `flip`, `fliplr`, `flipud`, `roll`, `rot90`, `resize`, `delete`, `insert` |
+| indexing | integer, slice, `newaxis` and `...` indexing; `get`, `set`, `assign`, `take`, `take_along_axis`, `put`, `putmask`, `fill_diagonal`, `compress`, `nonzero`, `argwhere`, `where`, `indices`, `tril_indices`, `triu_indices`, `diag_indices`, `unravel_index`, `ravel_multi_index` |
+| reductions | `sum`, `prod`, `min`, `max`, `argmin`, `argmax`, `mean`, `var`, `std`, `any`, `all`, `cumsum`, `cumprod`, `trace`, `clip` (all with an axis where NumPy has one) |
+| sorting | `sort`, `argsort`, `searchsorted` |
+| elementwise | `+ - * / %` and unary `-` with broadcasting (arrays and scalars), `equal`, `not_equal`, `less`, `less_equal`, `greater`, `greater_equal`, `map`, `zip_with`, `astype` |
+
+## How it differs from NumPy
+
+- The element type is a Rust type (`NdArray<f64>`), not a runtime `dtype`; mixed-type arithmetic is a compile error.
+- Operators panic on shapes that do not broadcast (`zip_with` gives the `ValueError`); everything else returns a `Result` whose
+  `NumError` has NumPy's exception name (`kind().name()`) and message.
+- `keepdims`, `out=`, `where=`, `dtype=` and the other keyword arguments are not there yet.
+- `empty` gives zeros (safe Rust has no uninitialised memory); `a == b` compares whole arrays, `a.equal(&b)` is NumPy's `==`.
+
+## Tests
+
+`tests/golden/generate.py` runs 378 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
+`tests/test_suite/numpy_parity.rs` runs the same cases, by name, through `num-rs` and fails on any difference in a result,
+in its type, or in the name of the exception. To add a case, add it to both and run `python3 tests/golden/generate.py` from
+this directory. The pipeline's `numpy-parity` stage (nightly or by name) regenerates the file with the image's NumPy and
+fails if it changed.

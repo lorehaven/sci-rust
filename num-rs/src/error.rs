@@ -1,0 +1,83 @@
+//! The exceptions NumPy raises, as values.
+
+use std::fmt;
+
+/// Which exception NumPy would raise.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ErrorKind {
+    /// `ValueError`: shapes that do not fit, a bad argument.
+    Value,
+    /// `IndexError`: an index out of bounds, too many indices.
+    Index,
+    /// `numpy.exceptions.AxisError`: an axis out of range.
+    Axis,
+    /// `TypeError`: a value that cannot be converted.
+    Type,
+}
+
+impl ErrorKind {
+    /// The exception's name in Python.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Value => "ValueError",
+            Self::Index => "IndexError",
+            Self::Axis => "AxisError",
+            Self::Type => "TypeError",
+        }
+    }
+}
+
+/// An exception of NumPy, with its message.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NumError {
+    kind: ErrorKind,
+    message: String,
+}
+
+impl NumError {
+    pub(crate) fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+        }
+    }
+
+    pub(crate) fn value(message: impl Into<String>) -> Self {
+        Self::new(ErrorKind::Value, message)
+    }
+
+    pub(crate) fn index(message: impl Into<String>) -> Self {
+        Self::new(ErrorKind::Index, message)
+    }
+
+    pub(crate) fn axis(axis: isize, ndim: usize) -> Self {
+        Self::new(
+            ErrorKind::Axis,
+            format!("axis {axis} is out of bounds for array of dimension {ndim}"),
+        )
+    }
+
+    /// Which exception it is.
+    #[must_use]
+    pub const fn kind(&self) -> ErrorKind {
+        self.kind
+    }
+
+    /// The message, as NumPy words it.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+}
+
+impl fmt::Display for NumError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.kind.name(), self.message)
+    }
+}
+
+impl std::error::Error for NumError {}
+
+/// `Result` with a [`NumError`].
+pub type Result<T> = std::result::Result<T, NumError>;

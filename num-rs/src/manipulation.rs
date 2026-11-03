@@ -1,0 +1,678 @@
+//! Array manipulation routines: `reshape`, `concatenate`, `stack`, `split`, `tile`, `flip`, ...
+//!
+//! The functions that return views (`reshape`, `transpose`, `squeeze`, `flip`, `split`, ...) say so.
+
+use crate::error::{NumError, Result};
+use crate::ndarray::{Idx, NdArray};
+
+fn axis_of(axis: isize, ndim: usize) -> Result<usize> {
+    let n = isize::try_from(ndim).unwrap_or(isize::MAX);
+    let a = if axis < 0 { axis + n } else { axis };
+    if a < 0 || a >= n {
+        return Err(NumError::axis(axis, ndim));
+    }
+    Ok(usize::try_from(a).unwrap_or(0))
+}
+
+/// `numpy.shape(a)`.
+#[must_use]
+pub fn shape<T>(a: &NdArray<T>) -> Vec<usize> {
+    a.shape().to_vec()
+}
+
+/// `numpy.ndim(a)`.
+#[must_use]
+pub fn ndim<T>(a: &NdArray<T>) -> usize {
+    a.ndim()
+}
+
+/// `numpy.size(a)`.
+#[must_use]
+pub fn size<T>(a: &NdArray<T>) -> usize {
+    a.size()
+}
+
+/// `numpy.reshape(a, shape)`: a view when `a` is contiguous.
+///
+/// # Errors
+/// See [`NdArray::reshape`].
+pub fn reshape<T: Clone>(a: &NdArray<T>, shape: &[isize]) -> Result<NdArray<T>> {
+    a.reshape(shape)
+}
+
+/// `numpy.ravel(a)`.
+#[must_use]
+pub fn ravel<T: Clone>(a: &NdArray<T>) -> NdArray<T> {
+    a.ravel()
+}
+
+/// `numpy.transpose(a, axes)`: a view.
+///
+/// # Errors
+/// See [`NdArray::transpose`].
+pub fn transpose<T>(a: &NdArray<T>, axes: Option<&[isize]>) -> Result<NdArray<T>> {
+    a.transpose(axes)
+}
+
+/// `numpy.swapaxes(a, axis1, axis2)`: a view.
+///
+/// # Errors
+/// See [`NdArray::swapaxes`].
+pub fn swapaxes<T>(a: &NdArray<T>, axis1: isize, axis2: isize) -> Result<NdArray<T>> {
+    a.swapaxes(axis1, axis2)
+}
+
+/// `numpy.moveaxis(a, source, destination)`: a view.
+///
+/// # Errors
+/// See [`NdArray::moveaxis`].
+pub fn moveaxis<T>(a: &NdArray<T>, source: &[isize], destination: &[isize]) -> Result<NdArray<T>> {
+    a.moveaxis(source, destination)
+}
+
+/// `numpy.squeeze(a, axis)`: a view.
+///
+/// # Errors
+/// See [`NdArray::squeeze`].
+pub fn squeeze<T>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T>> {
+    a.squeeze(axis)
+}
+
+/// `numpy.expand_dims(a, axis)`: a view.
+///
+/// # Errors
+/// See [`NdArray::expand_dims`].
+pub fn expand_dims<T>(a: &NdArray<T>, axis: isize) -> Result<NdArray<T>> {
+    a.expand_dims(axis)
+}
+
+/// `numpy.broadcast_to(a, shape)`: a view.
+///
+/// # Errors
+/// See [`NdArray::broadcast_to`].
+pub fn broadcast_to<T>(a: &NdArray<T>, shape: &[usize]) -> Result<NdArray<T>> {
+    a.broadcast_to(shape)
+}
+
+/// `numpy.broadcast_arrays(*args)`: views of all, broadcast to their common shape.
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast together.
+pub fn broadcast_arrays<T>(arrays: &[&NdArray<T>]) -> Result<Vec<NdArray<T>>> {
+    let shapes: Vec<&[usize]> = arrays.iter().map(|a| a.shape()).collect();
+    let shape = crate::ndarray::broadcast_shapes(&shapes)?;
+    arrays.iter().map(|a| a.broadcast_to(&shape)).collect()
+}
+
+/// `a` with a new axis of length one at each of `axes`, in order.
+fn with_axes<T>(a: &NdArray<T>, axes: &[isize]) -> NdArray<T> {
+    axes.iter().fold(a.view(), |v, &axis| {
+        v.expand_dims(axis)
+            .unwrap_or_else(|_| unreachable!("axis within bounds"))
+    })
+}
+
+/// `numpy.atleast_1d(a)`: a view.
+#[must_use]
+pub fn atleast_1d<T>(a: &NdArray<T>) -> NdArray<T> {
+    with_axes(a, if a.ndim() == 0 { &[0] } else { &[] })
+}
+
+/// `numpy.atleast_2d(a)`: a view; a vector becomes a row.
+#[must_use]
+pub fn atleast_2d<T>(a: &NdArray<T>) -> NdArray<T> {
+    with_axes(
+        a,
+        match a.ndim() {
+            0 => &[0, 0],
+            1 => &[0],
+            _ => &[],
+        },
+    )
+}
+
+/// `numpy.atleast_3d(a)`: a view; a vector `(n)` becomes `(1, n, 1)`, a matrix `(m, n)` becomes `(m, n, 1)`.
+#[must_use]
+pub fn atleast_3d<T>(a: &NdArray<T>) -> NdArray<T> {
+    with_axes(
+        a,
+        match a.ndim() {
+            0 => &[0, 0, 0],
+            1 => &[0, 2],
+            2 => &[2],
+            _ => &[],
+        },
+    )
+}
+
+/// `numpy.concatenate(arrays, axis)`.
+///
+/// # Errors
+/// `ValueError` for no arrays, zero-dimensional arrays, or shapes that differ off the axis; `AxisError`.
+pub fn concatenate<T: Clone>(arrays: &[&NdArray<T>], axis: isize) -> Result<NdArray<T>> {
+    let first = arrays
+        .first()
+        .ok_or_else(|| NumError::value("need at least one array to concatenate"))?;
+    let nd = first.ndim();
+    if nd == 0 {
+        return Err(NumError::value(
+            "zero-dimensional arrays cannot be concatenated",
+        ));
+    }
+    let axis = axis_of(axis, nd)?;
+    for (k, a) in arrays.iter().enumerate() {
+        if a.ndim() != nd {
+            return Err(NumError::value(format!(
+                "all the input array dimensions except for the concatenation axis must match exactly, but along dimension 0, the array at index 0 has {nd} dimension(s) and the array at index {k} has {} dimension(s)",
+                a.ndim()
+            )));
+        }
+        if (0..nd).any(|d| d != axis && a.shape()[d] != first.shape()[d]) {
+            return Err(NumError::value(format!(
+                "all the input array dimensions except for the concatenation axis must match exactly, but along dimension {}, the array at index 0 and the array at index {k} have different sizes",
+                (0..nd)
+                    .find(|&d| d != axis && a.shape()[d] != first.shape()[d])
+                    .unwrap_or(0)
+            )));
+        }
+    }
+    let mut shape = first.shape().to_vec();
+    shape[axis] = arrays.iter().map(|a| a.shape()[axis]).sum();
+    let outer: usize = shape[..axis].iter().product();
+    let inner: usize = shape[axis + 1..].iter().product();
+    let parts: Vec<(Vec<T>, usize)> = arrays
+        .iter()
+        .map(|a| (a.to_vec(), a.shape()[axis] * inner))
+        .collect();
+    let mut data = Vec::with_capacity(shape.iter().product());
+    for o in 0..outer {
+        for (values, chunk) in &parts {
+            data.extend_from_slice(&values[o * chunk..(o + 1) * chunk]);
+        }
+    }
+    NdArray::from_vec(data, &shape)
+}
+
+/// `numpy.stack(arrays, axis)`: the arrays joined along a new axis.
+///
+/// # Errors
+/// `ValueError` unless all arrays have the same shape; `AxisError`.
+pub fn stack<T: Clone>(arrays: &[&NdArray<T>], axis: isize) -> Result<NdArray<T>> {
+    let first = arrays
+        .first()
+        .ok_or_else(|| NumError::value("need at least one array to stack"))?;
+    if arrays.iter().any(|a| a.shape() != first.shape()) {
+        return Err(NumError::value("all input arrays must have the same shape"));
+    }
+    let expanded = arrays
+        .iter()
+        .map(|a| a.expand_dims(axis))
+        .collect::<Result<Vec<_>>>()?;
+    concatenate(
+        &expanded.iter().collect::<Vec<_>>(),
+        axis_of(axis, first.ndim() + 1).map(|a| a as isize)?,
+    )
+}
+
+/// `numpy.hstack(arrays)`: along the first axis for vectors, the second for the rest.
+///
+/// # Errors
+/// See [`concatenate`].
+pub fn hstack<T: Clone>(arrays: &[&NdArray<T>]) -> Result<NdArray<T>> {
+    let parts: Vec<NdArray<T>> = arrays.iter().map(|a| atleast_1d(a)).collect();
+    let axis = if parts.first().is_some_and(|a| a.ndim() == 1) {
+        0
+    } else {
+        1
+    };
+    concatenate(&parts.iter().collect::<Vec<_>>(), axis)
+}
+
+/// `numpy.vstack(arrays)`: along the first axis, vectors as rows.
+///
+/// # Errors
+/// See [`concatenate`].
+pub fn vstack<T: Clone>(arrays: &[&NdArray<T>]) -> Result<NdArray<T>> {
+    let parts: Vec<NdArray<T>> = arrays.iter().map(|a| atleast_2d(a)).collect();
+    concatenate(&parts.iter().collect::<Vec<_>>(), 0)
+}
+
+/// `numpy.dstack(arrays)`: along the third axis.
+///
+/// # Errors
+/// See [`concatenate`].
+pub fn dstack<T: Clone>(arrays: &[&NdArray<T>]) -> Result<NdArray<T>> {
+    let parts: Vec<NdArray<T>> = arrays.iter().map(|a| atleast_3d(a)).collect();
+    concatenate(&parts.iter().collect::<Vec<_>>(), 2)
+}
+
+/// `numpy.column_stack(arrays)`: vectors become columns of a matrix.
+///
+/// # Errors
+/// See [`concatenate`].
+pub fn column_stack<T: Clone>(arrays: &[&NdArray<T>]) -> Result<NdArray<T>> {
+    let parts: Vec<NdArray<T>> = arrays
+        .iter()
+        .map(|a| {
+            if a.ndim() < 2 {
+                atleast_2d(a).t()
+            } else {
+                a.view()
+            }
+        })
+        .collect();
+    concatenate(&parts.iter().collect::<Vec<_>>(), 1)
+}
+
+/// The part of `a` from `start` to `stop` along `axis`, a view.
+fn range_along<T>(a: &NdArray<T>, axis: usize, start: usize, stop: usize) -> Result<NdArray<T>> {
+    let mut index = vec![Idx::all(); a.ndim()];
+    index[axis] = Idx::range(
+        isize::try_from(start).unwrap_or(0),
+        isize::try_from(stop).unwrap_or(0),
+    );
+    a.slice(&index)
+}
+
+/// `numpy.array_split(a, sections, axis)`: `sections` views, the first `len % sections` one longer.
+///
+/// # Errors
+/// `ValueError` for zero sections; `AxisError`.
+pub fn array_split<T>(a: &NdArray<T>, sections: usize, axis: isize) -> Result<Vec<NdArray<T>>> {
+    if sections == 0 {
+        return Err(NumError::value("number sections must be larger than 0."));
+    }
+    let axis = axis_of(axis, a.ndim())?;
+    let (each, extras) = (a.shape()[axis] / sections, a.shape()[axis] % sections);
+    let mut at = 0;
+    (0..sections)
+        .map(|k| {
+            let len = each + usize::from(k < extras);
+            let part = range_along(a, axis, at, at + len);
+            at += len;
+            part
+        })
+        .collect()
+}
+
+/// `numpy.split(a, sections, axis)`: `sections` equal views.
+///
+/// # Errors
+/// `ValueError` if the axis does not divide evenly; `AxisError`.
+pub fn split<T>(a: &NdArray<T>, sections: usize, axis: isize) -> Result<Vec<NdArray<T>>> {
+    let ax = axis_of(axis, a.ndim())?;
+    if sections == 0 || !a.shape()[ax].is_multiple_of(sections) {
+        return Err(NumError::value(
+            "array split does not result in an equal division",
+        ));
+    }
+    array_split(a, sections, axis)
+}
+
+/// `numpy.split(a, indices, axis)`: views cut before each index (negative from the end).
+///
+/// # Errors
+/// `AxisError` if the axis is out of range.
+pub fn split_at<T>(a: &NdArray<T>, indices: &[isize], axis: isize) -> Result<Vec<NdArray<T>>> {
+    let ax = axis_of(axis, a.ndim())?;
+    let len = isize::try_from(a.shape()[ax]).unwrap_or(0);
+    let clamp =
+        |i: isize| usize::try_from((if i < 0 { i + len } else { i }).clamp(0, len)).unwrap_or(0);
+    let mut cuts = vec![0_usize];
+    cuts.extend(indices.iter().map(|&i| clamp(i)));
+    cuts.push(a.shape()[ax]);
+    cuts.windows(2)
+        .map(|w| range_along(a, ax, w[0], w[1].max(w[0])))
+        .collect()
+}
+
+/// `numpy.hsplit(a, sections)`.
+///
+/// # Errors
+/// See [`split`].
+pub fn hsplit<T>(a: &NdArray<T>, sections: usize) -> Result<Vec<NdArray<T>>> {
+    split(a, sections, if a.ndim() == 1 { 0 } else { 1 })
+}
+
+/// `numpy.vsplit(a, sections)`.
+///
+/// # Errors
+/// See [`split`]; `ValueError` below two dimensions.
+pub fn vsplit<T>(a: &NdArray<T>, sections: usize) -> Result<Vec<NdArray<T>>> {
+    if a.ndim() < 2 {
+        return Err(NumError::value(
+            "vsplit only works on arrays of 2 or more dimensions",
+        ));
+    }
+    split(a, sections, 0)
+}
+
+/// `numpy.tile(a, reps)`.
+#[must_use]
+pub fn tile<T: Clone>(a: &NdArray<T>, reps: &[usize]) -> NdArray<T> {
+    let nd = a.ndim().max(reps.len());
+    let mut shape = vec![1_usize; nd - a.ndim()];
+    shape.extend_from_slice(a.shape());
+    let mut times = vec![1_usize; nd - reps.len()];
+    times.extend_from_slice(reps);
+    let source = a.to_vec();
+    let strides = crate::ndarray::c_strides_of(&shape);
+    let out: Vec<usize> = shape.iter().zip(&times).map(|(s, r)| s * r).collect();
+    NdArray::from_fn(&out, |ix| {
+        let at: usize = ix
+            .iter()
+            .zip(&shape)
+            .zip(&strides)
+            .map(|((&i, &n), &s)| (i % n) * usize::try_from(s).unwrap_or(0))
+            .sum();
+        source[at].clone()
+    })
+}
+
+/// `numpy.repeat(a, repeats, axis)`: each element repeated; `None` works on the flattened array.
+///
+/// # Errors
+/// `AxisError` if the axis is out of range.
+pub fn repeat<T: Clone>(a: &NdArray<T>, repeats: usize, axis: Option<isize>) -> Result<NdArray<T>> {
+    let (source, ax) = match axis {
+        None => (a.flatten(), 0),
+        Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
+    };
+    let mut shape = source.shape().to_vec();
+    shape[ax] *= repeats;
+    let values = source.to_vec();
+    let strides = crate::ndarray::c_strides_of(source.shape());
+    Ok(NdArray::from_fn(&shape, |ix| {
+        let at: usize = ix
+            .iter()
+            .enumerate()
+            .map(|(d, &i)| {
+                (if d == ax { i / repeats } else { i }) * usize::try_from(strides[d]).unwrap_or(0)
+            })
+            .sum();
+        values[at].clone()
+    }))
+}
+
+/// `numpy.flip(a, axis)`: reversed along `axis` (all axes for `None`), a view.
+///
+/// # Errors
+/// `AxisError` if the axis is out of range.
+pub fn flip<T>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T>> {
+    let mut index = vec![Idx::all(); a.ndim()];
+    match axis {
+        None => index.iter_mut().for_each(|i| *i = Idx::all().by(-1)),
+        Some(axis) => index[axis_of(axis, a.ndim())?] = Idx::all().by(-1),
+    }
+    a.slice(&index)
+}
+
+/// `numpy.fliplr(a)`: reversed along the second axis, a view.
+///
+/// # Errors
+/// `ValueError` below two dimensions.
+pub fn fliplr<T>(a: &NdArray<T>) -> Result<NdArray<T>> {
+    if a.ndim() < 2 {
+        return Err(NumError::value("Input must be >= 2-d."));
+    }
+    flip(a, Some(1))
+}
+
+/// `numpy.flipud(a)`: reversed along the first axis, a view.
+///
+/// # Errors
+/// `ValueError` for a zero-dimensional array.
+pub fn flipud<T>(a: &NdArray<T>) -> Result<NdArray<T>> {
+    if a.ndim() < 1 {
+        return Err(NumError::value("Input must be >= 1-d."));
+    }
+    flip(a, Some(0))
+}
+
+/// `numpy.roll(a, shift, axis)`: elements shifted along `axis` (the flattened array for `None`), wrapping around.
+///
+/// # Errors
+/// `AxisError` if the axis is out of range.
+pub fn roll<T: Clone>(a: &NdArray<T>, shift: isize, axis: Option<isize>) -> Result<NdArray<T>> {
+    let (source, ax) = match axis {
+        None => (a.flatten(), 0),
+        Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
+    };
+    let n = isize::try_from(source.shape().first().map_or(1, |_| source.shape()[ax]))
+        .unwrap_or(1)
+        .max(1);
+    let values = source.to_vec();
+    let strides = crate::ndarray::c_strides_of(source.shape());
+    let rolled = NdArray::from_fn(source.shape(), |ix| {
+        let at: usize = ix
+            .iter()
+            .enumerate()
+            .map(|(d, &i)| {
+                let j = if d == ax {
+                    usize::try_from((isize::try_from(i).unwrap_or(0) - shift).rem_euclid(n))
+                        .unwrap_or(0)
+                } else {
+                    i
+                };
+                j * usize::try_from(strides[d]).unwrap_or(0)
+            })
+            .sum();
+        values[at].clone()
+    });
+    if axis.is_none() {
+        rolled.reshape(
+            &a.shape()
+                .iter()
+                .map(|&n| isize::try_from(n).unwrap_or(0))
+                .collect::<Vec<_>>(),
+        )
+    } else {
+        Ok(rolled)
+    }
+}
+
+/// `numpy.append(a, values, axis)`.
+///
+/// # Errors
+/// See [`concatenate`].
+pub fn append<T: Clone>(
+    a: &NdArray<T>,
+    values: &NdArray<T>,
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
+    match axis {
+        None => concatenate(&[&a.flatten(), &values.flatten()], 0),
+        Some(axis) => concatenate(&[a, values], axis),
+    }
+}
+
+/// `numpy.take(a, indices, axis)`: the elements at `indices` along `axis` (the flattened array for `None`).
+///
+/// # Errors
+/// `IndexError` for an index out of bounds; `AxisError`.
+pub fn take<T: Clone>(
+    a: &NdArray<T>,
+    indices: &[isize],
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
+    let (source, ax) = match axis {
+        None => (a.flatten(), 0),
+        Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
+    };
+    let n = isize::try_from(source.shape()[ax]).unwrap_or(0);
+    let picks = indices
+        .iter()
+        .map(|&i| {
+            let j = if i < 0 { i + n } else { i };
+            if j < 0 || j >= n {
+                Err(NumError::index(format!(
+                    "index {i} is out of bounds for axis {ax} with size {n}"
+                )))
+            } else {
+                Ok(usize::try_from(j).unwrap_or(0))
+            }
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let mut shape = source.shape().to_vec();
+    shape[ax] = picks.len();
+    let values = source.to_vec();
+    let strides = crate::ndarray::c_strides_of(source.shape());
+    Ok(NdArray::from_fn(&shape, |ix| {
+        let at: usize = ix
+            .iter()
+            .enumerate()
+            .map(|(d, &i)| {
+                (if d == ax { picks[i] } else { i }) * usize::try_from(strides[d]).unwrap_or(0)
+            })
+            .sum();
+        values[at].clone()
+    }))
+}
+
+/// `numpy.delete(a, indices, axis)`: without the entries at `indices` (of the flattened array for `None`).
+///
+/// # Errors
+/// `IndexError` for an index out of bounds; `AxisError`.
+pub fn delete<T: Clone>(
+    a: &NdArray<T>,
+    indices: &[isize],
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
+    let (source, ax) = match axis {
+        None => (a.flatten(), 0),
+        Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
+    };
+    let n = isize::try_from(source.shape()[ax]).unwrap_or(0);
+    let mut gone = Vec::new();
+    for &i in indices {
+        let j = if i < 0 { i + n } else { i };
+        if j < 0 || j >= n {
+            return Err(NumError::index(format!(
+                "index {i} is out of bounds for axis {ax} with size {n}"
+            )));
+        }
+        gone.push(j);
+    }
+    let keep: Vec<isize> = (0..n).filter(|j| !gone.contains(j)).collect();
+    take(&source, &keep, Some(isize::try_from(ax).unwrap_or(0)))
+}
+
+/// `numpy.insert(a, index, values, axis)`: `values` inserted before `index` (in the flattened array for `None`).
+///
+/// # Errors
+/// `IndexError` for an index out of bounds; `ValueError` if `values` do not fit; `AxisError`.
+pub fn insert<T: Clone>(
+    a: &NdArray<T>,
+    index: isize,
+    values: &NdArray<T>,
+    axis: Option<isize>,
+) -> Result<NdArray<T>> {
+    let (source, ax) = match axis {
+        None => (a.flatten(), 0),
+        Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
+    };
+    let nd = source.ndim();
+    let n = isize::try_from(source.shape()[ax]).unwrap_or(0);
+    let at = if index < 0 { index + n } else { index };
+    if at < 0 || at > n {
+        return Err(NumError::index(format!(
+            "index {index} is out of bounds for axis {ax} with size {n}"
+        )));
+    }
+    let at = usize::try_from(at).unwrap_or(0);
+    let mut shape = vec![1_usize; nd.saturating_sub(values.ndim())];
+    shape.extend_from_slice(values.shape());
+    let mut vals = values.reshape(
+        &shape
+            .iter()
+            .map(|&s| isize::try_from(s).unwrap_or(0))
+            .collect::<Vec<_>>(),
+    )?;
+    vals = vals.moveaxis(&[0], &[isize::try_from(ax).unwrap_or(0)])?;
+    let mut slab = source.shape().to_vec();
+    slab[ax] = vals.shape()[ax];
+    let vals = vals.broadcast_to(&slab)?;
+    let before = range_along(&source, ax, 0, at)?;
+    let after = range_along(&source, ax, at, source.shape()[ax])?;
+    concatenate(&[&before, &vals, &after], isize::try_from(ax).unwrap_or(0))
+}
+
+/// `numpy.rot90(m, k, axes)`: rotated by 90 degrees `k` times in the plane of two axes, a view.
+///
+/// # Errors
+/// `ValueError` unless the axes are two different ones of the array; `AxisError`.
+pub fn rot90<T>(m: &NdArray<T>, k: isize, axes: (isize, isize)) -> Result<NdArray<T>> {
+    let (a0, a1) = (axis_of(axes.0, m.ndim())?, axis_of(axes.1, m.ndim())?);
+    if a0 == a1 {
+        return Err(NumError::value("Axes must be different."));
+    }
+    let (i0, i1) = (
+        isize::try_from(a0).unwrap_or(0),
+        isize::try_from(a1).unwrap_or(0),
+    );
+    match k.rem_euclid(4) {
+        0 => Ok(m.view()),
+        1 => flip(m, Some(i1))?.swapaxes(i0, i1),
+        2 => flip(&flip(m, Some(i0))?, Some(i1)),
+        _ => flip(&m.swapaxes(i0, i1)?, Some(i1)),
+    }
+}
+
+/// `numpy.resize(a, new_shape)`: the flattened data repeated to fill the new shape.
+///
+/// # Errors
+/// `ValueError` for an empty `a` and a non-empty shape.
+pub fn resize<T: Clone>(a: &NdArray<T>, new_shape: &[usize]) -> Result<NdArray<T>> {
+    let values = a.to_vec();
+    let size: usize = new_shape.iter().product();
+    if values.is_empty() && size > 0 {
+        return Err(NumError::value(
+            "cannot resize an empty array to a non-empty shape",
+        ));
+    }
+    NdArray::from_vec(
+        (0..size)
+            .map(|i| values[i % values.len()].clone())
+            .collect(),
+        new_shape,
+    )
+}
+
+/// `numpy.dsplit(a, sections)`: split along the third axis.
+///
+/// # Errors
+/// See [`split`]; `ValueError` below three dimensions.
+pub fn dsplit<T>(a: &NdArray<T>, sections: usize) -> Result<Vec<NdArray<T>>> {
+    if a.ndim() < 3 {
+        return Err(NumError::value(
+            "dsplit only works on arrays of 3 or more dimensions",
+        ));
+    }
+    split(a, sections, 2)
+}
+
+/// `numpy.ascontiguousarray(a)`: `a` itself if it is contiguous, else a copy.
+#[must_use]
+pub fn ascontiguousarray<T: Clone>(a: &NdArray<T>) -> NdArray<T> {
+    if a.is_c_contiguous() {
+        a.view()
+    } else {
+        a.copy()
+    }
+}
+
+/// `numpy.sort(a, axis)`: a sorted copy.
+///
+/// # Errors
+/// `AxisError` if the axis is out of range.
+pub fn sort<T: Clone + PartialOrd>(a: &NdArray<T>, axis: isize) -> Result<NdArray<T>> {
+    a.sorted(axis)
+}
+
+/// `numpy.argsort(a, axis)`.
+///
+/// # Errors
+/// `AxisError` if the axis is out of range.
+pub fn argsort<T: Clone + PartialOrd>(a: &NdArray<T>, axis: isize) -> Result<NdArray<usize>> {
+    a.argsort(axis)
+}

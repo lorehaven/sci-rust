@@ -22,3 +22,7 @@ stage can be run by itself (`conveyor run lorehaven/sci-rust --stage lint,test -
 installs `gfortran` and `python3` if the image lacks them; `scripts/ci-parity.sh` and `scripts/ci-bench.sh` are the two
 nightly jobs, and run the same way on a developer's machine (`CATALOG_FILTER=dgemm sh scripts/ci-bench.sh` times one
 routine). `lapack-rs/tools/perf_compare.py` compares two `results.csv`.
+
+The repository's GitHub webhook points at `https://ennor.ddns.net/conveyor/api/v1/webhooks/github` for `push` and `pull_request`
+events, with content type `json` (as `../quench` and `../forge` have it): any other value makes GitHub send form-encoded bodies,
+which conveyor answers with `400`.

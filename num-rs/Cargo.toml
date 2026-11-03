@@ -22,3 +22,8 @@ num-core = { path = "../num-core" }
 
 [dev-dependencies]
 python-array = { path = "../array/python" }
+criterion = "0.5"
+
+[[bench]]
+name = "arrays"
+harness = false

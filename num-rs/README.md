@@ -46,7 +46,9 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 
 - The element type is a Rust type (`NdArray<f64>`), not a runtime `dtype`; mixed-type arithmetic is a compile error.
 - Float functions follow NumPy's type rules through the `Promote` trait: `f32` stays `f32`, `i32`/`i64`/`u32`/`u64` become `f64`, `i16`/`u16` become `f32` (and 8-bit types too, where NumPy has `float16`). `sin(&NdArray<i32>)` is an `NdArray<f64>`. `floor`, `ceil`, `trunc` and `fix` leave integers alone, as NumPy 2 does. Binary functions and the operators take two arrays of any two number types and give NumPy's `result_type` (`ResultType`): `i32 + f64` is `f64`, `u8 * i8` is `i16`; integers wrap around on overflow as in NumPy, `/` divides as floats and `%` has the sign of the divisor. A few (`modf`, `frexp`, `ldexp`, `nextafter`, `spacing`, `logaddexp`) work on bits or constants of `f64` and take `f64`-promoting inputs only (integers of 32 or 64 bits, `f64`). Integer-only functions (`gcd`, `lcm`, `power_int`) take `i64`. `sin`, `exp`, `power` and the like are compared with NumPy to 12 significant digits (6 for `f32`), because NumPy's SIMD versions and libm differ in the last bit; everything else is compared exactly.
-- `num_rs::linalg` runs the same LAPACK routines NumPy calls, on the Rust port in `lapack-rs` (`gesv`, `getrf`, `potrf`, `geqrf`/`orgqr`, `geev`, `syevd`, `gesdd`, `gelsd`), so signs and ordering of eigen- and singular vectors are LAPACK's and agree with NumPy's. Arrays are `f64` (or integers that become `f64`); stacks of matrices work for `solve`, `inv`, `det`, `slogdet`, `cholesky`, `eigh`, `eigvalsh`, `svd`, `pinv`, `matrix_rank`, `matrix_norm`; `eig`, `eigvals`, `qr` and `lstsq` take one matrix. `eig` returns complex arrays, as NumPy 2 does. Products add in index order where NumPy's BLAS adds in blocks, so the `la_` cases are compared to 10 significant digits (values below 1e-12 as zero).
+- `num_rs::linalg` runs the same LAPACK routines NumPy calls, on the Rust port in `lapack-rs` (`gesv`, `getrf`, `potrf`, `geqrf`/`orgqr`, `geev`, `syevd`, `gesdd`, `gelsd`), so signs and ordering of eigen- and singular vectors are LAPACK's and agree with NumPy's. Arrays are `f64` (or integers that become `f64`). Stacks of matrices (`... x M x N`) work everywhere NumPy takes them (all but `lstsq`, which NumPy also restricts to one matrix); `svd`, `pinv` and `matrix_rank` have `hermitian`. `eig` returns complex arrays, as NumPy 2 does. The `la_` cases are compared to 10 significant digits (values below 1e-12 as zero), because BLAS adds products in blocks.
+- `sum`, `mean`, `var` and `std` add floats the way NumPy does (pairwise along the fastest axis, one after the other along outer axes), bit for bit. Products (`dot`, `matmul`, `tensordot`) add in index order with a blocked, threaded kernel: deterministic, and equal to NumPy's to rounding, but not bit for bit (OpenBLAS's order depends on the CPU).
+- `einsum_path` is NumPy's greedy and optimal search with its text report; `einsum_optimized` runs the contractions pairwise in that order.
 - Operators panic on shapes that do not broadcast (`zip_with` gives the `ValueError`); everything else returns a `Result` whose
   `NumError` has NumPy's exception name (`kind().name()`) and message.
 - `keepdims`, `out=`, `where=`, `dtype=` and the other keyword arguments are not there yet.
@@ -54,9 +56,39 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 - Not here: pickling (`dump`, `dumps`), `ctypes`, DLPack, record arrays (`numpy.rec`), `nditer` (`nested_iters`) and `iterable` (Rust knows at compile time what can be iterated).
 - `empty` gives zeros (safe Rust has no uninitialised memory); `a == b` compares whole arrays, `a.equal(&b)` is NumPy's `==`.
 
+## Speed
+
+`cargo bench -p num-rs` times the hot operations; `benches/numpy_baseline.py` times the same inputs in NumPy (OpenBLAS 0.3.x
+on the same machine). Microseconds, median; NumPy over num-rs is the factor (above 1: num-rs is faster):
+
+| case | NumPy | num-rs | factor |
+|---|---|---|---|
+| matmul 64 | 53 | 34 | 1.6 |
+| matmul 256 | 3,614 | 1,194 | 3.0 |
+| matmul 512 | 27,302 | 6,175 | 4.4 |
+| solve 128 / 512 | 195 / 10,217 | 148 / 5,795 | 1.3 / 1.8 |
+| inv 256 | 5,215 | 3,550 | 1.5 |
+| det 256 | 1,387 | 796 | 1.7 |
+| svd 128 | 2,095 | 1,541 | 1.4 |
+| eig 128 | 2,092 | 1,944 | 1.1 |
+| qr 256 | 6,719 | 4,315 | 1.6 |
+| eigh 256 | 7,784 | 5,745 | 1.4 |
+| sum 1e6 | 107 | 68 | 1.6 |
+| mean 1e6 | 108 | 146 | 0.7 |
+| add 1e6 | 106 | 128 | 0.8 |
+| sin 1e6 | 6,241 | 6,000 | 1.0 |
+| cumsum 1e6 | 2,224 | 2,152 | 1.0 |
+| sort 1e6 (13 distinct values) | 1,038 | 3,064 | 0.3 |
+| dot of two 1e6 vectors | 365 | 187 | 2.0 |
+| einsum ij,jk->ik 128 | 311 | 258 | 1.2 |
+| sum axis 0, 256 x 256 | 7.7 | 7.7 | 1.0 |
+
+The decompositions are `lapack-rs` (pure Rust) against OpenBLAS; matrix products use a blocked kernel split over threads
+for large sizes. Sorting is the one place NumPy is clearly ahead (it sorts floats with vectorised kernels).
+
 ## Tests
 
-`tests/golden/generate.py` runs 1,390 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
+`tests/golden/generate.py` runs 1,452 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
 `tests/test_suite/numpy_parity.rs` runs the same cases, by name, through `num-rs` and fails on any difference in a result,
 in its type, or in the name of the exception. To add a case, add it to both and run `python3 tests/golden/generate.py` from
 this directory. The pipeline's `numpy-parity` stage (nightly or by name) regenerates the file with the image's NumPy and

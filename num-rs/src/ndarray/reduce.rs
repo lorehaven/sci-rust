@@ -7,6 +7,72 @@ use super::shape::normalize_axis;
 use crate::error::{NumError, Result};
 use num_core::{One, Zero};
 
+/// NumPy's pairwise summation (`pairwise_sum` of its inner loop) of `n` values given by `get`: eight running sums for blocks of
+/// up to 128 elements, halves above that. Adding long float arrays this way keeps the rounding error small and matches
+/// NumPy's `sum` bit for bit.
+pub(crate) fn pairwise_by<T: Clone + Zero + Add<Output = T>>(
+    n: usize,
+    get: &impl Fn(usize) -> T,
+) -> T {
+    pairwise_range(0, n, get)
+}
+
+fn pairwise_range<T: Clone + Zero + Add<Output = T>>(
+    start: usize,
+    n: usize,
+    get: &impl Fn(usize) -> T,
+) -> T {
+    if n < 8 {
+        return (0..n).fold(T::zero(), |acc, i| acc + get(start + i));
+    }
+    if n <= 128 {
+        let mut r: [T; 8] = std::array::from_fn(|j| get(start + j));
+        let mut i = 8;
+        while i < n - (n % 8) {
+            for (j, slot) in r.iter_mut().enumerate() {
+                *slot = slot.clone() + get(start + i + j);
+            }
+            i += 8;
+        }
+        let [r0, r1, r2, r3, r4, r5, r6, r7] = r;
+        let mut res = ((r0 + r1) + (r2 + r3)) + ((r4 + r5) + (r6 + r7));
+        while i < n {
+            res = res + get(start + i);
+            i += 1;
+        }
+        return res;
+    }
+    let mut n2 = n / 2;
+    n2 -= n2 % 8;
+    pairwise_range(start, n2, get) + pairwise_range(start + n2, n - n2, get)
+}
+
+/// [`pairwise_by`] of a slice.
+pub(crate) fn pairwise_sum<T: Clone + Zero + Add<Output = T>>(a: &[T]) -> T {
+    let n = a.len();
+    if n < 8 {
+        return a.iter().cloned().fold(T::zero(), |acc, x| acc + x);
+    }
+    if n <= 128 {
+        let mut r: [T; 8] = std::array::from_fn(|j| a[j].clone());
+        let body = &a[8..n - (n % 8)];
+        for chunk in body.as_chunks::<8>().0 {
+            for (slot, x) in r.iter_mut().zip(chunk) {
+                *slot = slot.clone() + x.clone();
+            }
+        }
+        let [r0, r1, r2, r3, r4, r5, r6, r7] = r;
+        let mut res = ((r0 + r1) + (r2 + r3)) + ((r4 + r5) + (r6 + r7));
+        for x in &a[n - (n % 8)..] {
+            res = res + x.clone();
+        }
+        return res;
+    }
+    let mut n2 = n / 2;
+    n2 -= n2 % 8;
+    pairwise_sum(&a[..n2]) + pairwise_sum(&a[n2..])
+}
+
 impl<T: Clone> NdArray<T> {
     /// The array as rows along `axis` (`None`: one row of everything) and the shape that is left.
     pub(crate) fn lanes(&self, axis: Option<isize>) -> Result<(Vec<usize>, Vec<Vec<T>>)> {
@@ -64,9 +130,69 @@ impl<T: Clone> NdArray<T> {
     where
         T: Zero + Add<Output = T>,
     {
-        self.reduce(axis, |r| {
-            Ok(r.iter().cloned().fold(T::zero(), |a, b| a + b))
-        })
+        if axis.is_none()
+            && let Some(total) = self.with_contiguous(pairwise_sum)
+        {
+            return NdArray::from_vec(vec![total], &[]);
+        }
+        if let Some(ax) = axis.and_then(|a| normalize_axis(a, self.ndim()).ok())
+            && self.is_c_contiguous()
+            && self.shape[ax] > 1
+            && ax != self.fastest_axis()
+        {
+            {
+                // an outer axis: NumPy adds whole rows one after the other
+                let (outer, len, inner) = (
+                    self.shape[..ax].iter().product::<usize>(),
+                    self.shape[ax],
+                    self.shape[ax + 1..].iter().product::<usize>(),
+                );
+                let data = self.with_contiguous(|v| {
+                    let mut out = vec![T::zero(); outer * inner];
+                    for o in 0..outer {
+                        let acc = &mut out[o * inner..(o + 1) * inner];
+                        for l in 0..len {
+                            let row = &v[(o * len + l) * inner..(o * len + l + 1) * inner];
+                            for (a, x) in acc.iter_mut().zip(row) {
+                                *a = a.clone() + x.clone();
+                            }
+                        }
+                    }
+                    out
+                });
+                if let Some(data) = data {
+                    let mut shape = self.shape.clone();
+                    shape.remove(ax);
+                    return NdArray::from_vec(data, &shape);
+                }
+            }
+        }
+        let (shape, rows, pairwise) = self.sum_lanes(axis)?;
+        let data = rows
+            .iter()
+            .map(|r| {
+                if pairwise {
+                    pairwise_sum(r)
+                } else {
+                    r.iter().cloned().fold(T::zero(), |a, b| a + b)
+                }
+            })
+            .collect();
+        NdArray::from_vec(data, &shape)
+    }
+
+    /// The lanes a sum runs over, the shape left, and whether NumPy adds them pairwise (the lane lies along the fastest
+    /// axis) or one after the other (an outer axis).
+    pub(crate) fn sum_lanes(&self, axis: Option<isize>) -> Result<(Vec<usize>, Vec<Vec<T>>, bool)> {
+        match axis {
+            None => Ok((Vec::new(), vec![self.to_vec_memory_order()], true)),
+            Some(a) => {
+                let ax = normalize_axis(a, self.ndim())?;
+                let pairwise = self.shape[ax] <= 1 || ax == self.fastest_axis();
+                let (shape, rows) = self.lanes(Some(a))?;
+                Ok((shape, rows, pairwise))
+            }
+        }
     }
 
     /// `a.prod(axis)`.
@@ -158,10 +284,27 @@ impl<T: Clone> NdArray<T> {
     where
         T: num_core::ToPrimitive,
     {
-        self.reduce(axis, |r| {
-            let total: f64 = r.iter().map(|x| x.to_f64().unwrap_or(f64::NAN)).sum();
-            Ok(total / r.len() as f64)
-        })
+        if axis.is_none()
+            && let Some(m) = self.with_contiguous(|v| {
+                pairwise_by(v.len(), &|i| v[i].to_f64().unwrap_or(f64::NAN)) / v.len() as f64
+            })
+        {
+            return NdArray::from_vec(vec![m], &[]);
+        }
+        let (shape, rows, pairwise) = self.sum_lanes(axis)?;
+        let data = rows
+            .iter()
+            .map(|r| {
+                let xs: Vec<f64> = r.iter().map(|x| x.to_f64().unwrap_or(f64::NAN)).collect();
+                let total = if pairwise {
+                    pairwise_sum(&xs)
+                } else {
+                    xs.iter().fold(0.0, |a, b| a + b)
+                };
+                total / xs.len() as f64
+            })
+            .collect();
+        NdArray::from_vec(data, &shape)
     }
 
     /// `a.any(axis)`: whether any element is non-zero.
@@ -309,12 +452,25 @@ impl<T: Clone> NdArray<T> {
     where
         T: num_core::ToPrimitive,
     {
-        self.reduce(axis, |r| {
-            let xs: Vec<f64> = r.iter().map(|x| x.to_f64().unwrap_or(f64::NAN)).collect();
-            let n = xs.len() as f64;
-            let mean = xs.iter().sum::<f64>() / n;
-            Ok(xs.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / n)
-        })
+        let (shape, rows, pairwise) = self.sum_lanes(axis)?;
+        let total = |xs: &[f64]| {
+            if pairwise {
+                pairwise_sum(xs)
+            } else {
+                xs.iter().fold(0.0, |a, b| a + b)
+            }
+        };
+        let data = rows
+            .iter()
+            .map(|r| {
+                let xs: Vec<f64> = r.iter().map(|x| x.to_f64().unwrap_or(f64::NAN)).collect();
+                let n = xs.len() as f64;
+                let mean = total(&xs) / n;
+                let squares: Vec<f64> = xs.iter().map(|x| (x - mean) * (x - mean)).collect();
+                total(&squares) / n
+            })
+            .collect();
+        NdArray::from_vec(data, &shape)
     }
 
     /// `a.std(axis)`: the standard deviation (`ddof = 0`), as `f64`.
@@ -359,7 +515,7 @@ impl<T: Clone> NdArray<T> {
         let ax = normalize_axis(axis, self.ndim())?;
         self.along_axis(ax, self.shape[ax], |lane| {
             let mut v = lane.to_vec();
-            v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            v.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
             v
         })
     }

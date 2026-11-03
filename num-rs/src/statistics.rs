@@ -10,7 +10,7 @@ use crate::error::{ErrorKind, NumError, Result};
 use crate::math::ConvolveMode;
 use crate::ndarray::NdArray;
 use crate::promotion::Arith;
-use num_core::{Float, Zero};
+use num_core::Float;
 
 /// Each lane of `a` along `axis` (the flattened array for `None`) as floats, and the shape left after the reduction.
 /// The shape left after a reduction and the lanes it runs over.
@@ -35,8 +35,16 @@ fn count_as<F: Float>(n: usize) -> F {
     <F as num_core::NumCast>::from(n).unwrap_or_else(F::nan)
 }
 
-fn lane_mean<F: Float>(lane: &[F]) -> F {
-    lane.iter().fold(F::zero(), |a, &b| a + b) / count_as(lane.len())
+fn lane_sum<F: Float>(lane: &[F], pairwise: bool) -> F {
+    if pairwise {
+        crate::ndarray::pairwise_sum_public(lane)
+    } else {
+        lane.iter().fold(F::zero(), |a, &b| a + b)
+    }
+}
+
+fn lane_mean<F: Float>(lane: &[F], pairwise: bool) -> F {
+    lane_sum(lane, pairwise) / count_as(lane.len())
 }
 
 /// `numpy.mean(a, axis)`: the mean, in the float type of [`Promote`].
@@ -44,8 +52,11 @@ fn lane_mean<F: Float>(lane: &[F]) -> F {
 /// # Errors
 /// `AxisError` if the axis is out of range.
 pub fn mean<T: Promote>(a: &NdArray<T>, axis: Option<isize>) -> Result<NdArray<T::Float>> {
-    let (shape, rows) = float_lanes(a, axis)?;
-    NdArray::from_vec(rows.iter().map(|r| lane_mean(r)).collect(), &shape)
+    let (shape, rows, pairwise) = a.promote_all().sum_lanes(axis)?;
+    NdArray::from_vec(
+        rows.iter().map(|r| lane_mean(r, pairwise)).collect(),
+        &shape,
+    )
 }
 
 /// `numpy.var(a, axis, ddof)`: the variance, dividing by `n - ddof`.
@@ -57,15 +68,13 @@ pub fn var<T: Promote>(
     axis: Option<isize>,
     ddof: usize,
 ) -> Result<NdArray<T::Float>> {
-    let (shape, rows) = float_lanes(a, axis)?;
+    let (shape, rows, pairwise) = a.promote_all().sum_lanes(axis)?;
     let data = rows
         .iter()
         .map(|r| {
-            let m = lane_mean(r);
-            let total = r
-                .iter()
-                .fold(T::Float::zero(), |acc, &v| acc + (v - m) * (v - m));
-            total / count_as(r.len().saturating_sub(ddof))
+            let m = lane_mean(r, pairwise);
+            let squares: Vec<T::Float> = r.iter().map(|&v| (v - m) * (v - m)).collect();
+            lane_sum(&squares, pairwise) / count_as(r.len().saturating_sub(ddof))
         })
         .collect();
     NdArray::from_vec(data, &shape)
@@ -721,7 +730,10 @@ pub fn cov(
     };
     let rows = x.lanes(Some(1))?.1;
     let (avg, w_sum): (Vec<f64>, f64) = match &w {
-        None => (rows.iter().map(|r| lane_mean(r)).collect(), obs as f64),
+        None => (
+            rows.iter().map(|r| lane_mean(r, true)).collect(),
+            obs as f64,
+        ),
         Some(w) => {
             let total: f64 = w.iter().sum();
             (

@@ -49,7 +49,14 @@ impl<T> NdArray<T> {
     /// `numpy.vectorize(f)(a)`: `f` applied to every element.
     pub fn map<U>(&self, mut f: impl FnMut(&T) -> U) -> NdArray<U> {
         let buf = self.buf.borrow();
-        let data = self.offsets().into_iter().map(|o| f(&buf[o])).collect();
+        let data = if self.is_c_contiguous() {
+            buf[self.offset..self.offset + self.size()]
+                .iter()
+                .map(&mut f)
+                .collect()
+        } else {
+            self.offsets().into_iter().map(|o| f(&buf[o])).collect()
+        };
         NdArray::from_vec(data, &self.shape).unwrap_or_else(|_| unreachable!("same shape"))
     }
 
@@ -69,6 +76,20 @@ impl<T> NdArray<T> {
                 shape_repr(&other.shape).replace(", ", ",")
             ))
         })?;
+        if self.shape == shape
+            && other.shape == shape
+            && self.is_c_contiguous()
+            && other.is_c_contiguous()
+        {
+            let (abuf, bbuf) = (self.buf.borrow(), other.buf.borrow());
+            let n = self.size();
+            let data = abuf[self.offset..self.offset + n]
+                .iter()
+                .zip(&bbuf[other.offset..other.offset + n])
+                .map(|(x, y)| f(x, y))
+                .collect();
+            return NdArray::from_vec(data, &shape);
+        }
         let (a, b) = (self.broadcast_to(&shape)?, other.broadcast_to(&shape)?);
         let (abuf, bbuf) = (a.buf.borrow(), b.buf.borrow());
         let data = a

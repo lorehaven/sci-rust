@@ -6,7 +6,7 @@
 
 use crate::error::{NumError, Result};
 use crate::ndarray::{NdArray, broadcast_shapes};
-use crate::promotion::{Arith, ResultType};
+use crate::promotion::{Arith, Number, ResultType};
 use num_core::Zero;
 
 fn shape_text(shape: &[usize]) -> String {
@@ -37,16 +37,120 @@ fn dot_lane<T: Arith + Zero>(a: &[T], b: impl Iterator<Item = T>) -> T {
         .fold(T::zero(), |acc, (x, y)| acc.add_(x.mul_(y)))
 }
 
+/// Columns of `b` and rows of `b` handled together, so that a block of `b` stays in cache while rows of `a` stream past.
+const BLOCK_COLUMNS: usize = 512;
+const BLOCK_ROWS: usize = 128;
+/// Products with fewer multiply-adds than this run on one thread.
+const THREAD_THRESHOLD: usize = 1 << 22;
+
+/// `c[rows] += a[rows] * b` for the rows `first..first + c.len() / m` of an `n` by `k` times `k` by `m` product. Every
+/// `c[i][j]` adds `a[i][l] * b[l][j]` for `l` in order, from zero: the result does not depend on the blocking or threads.
+fn gemm_rows<T: Number>(a: &[T], b: &[T], c: &mut [T], first: usize, k: usize, m: usize) {
+    let rows = c.len().checked_div(m).unwrap_or(0);
+    for jb in (0..m).step_by(BLOCK_COLUMNS) {
+        let je = (jb + BLOCK_COLUMNS).min(m);
+        for lb in (0..k).step_by(BLOCK_ROWS) {
+            let le = (lb + BLOCK_ROWS).min(k);
+            for i in 0..rows {
+                let crow = &mut c[i * m + jb..i * m + je];
+                let arow = &a[(first + i) * k..(first + i + 1) * k];
+                for (l, &av) in arow.iter().enumerate().take(le).skip(lb) {
+                    let brow = &b[l * m + jb..l * m + je];
+                    for (cj, &bj) in crow.iter_mut().zip(brow) {
+                        *cj = cj.add_(av.mul_(bj));
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The sum product of two equal-length slices with eight independent running sums (so the loop can use vector registers),
+/// combined as NumPy combines its eight: deterministic, close to the exact value, not the same rounding as index order.
+fn dot_unrolled_by<T: Number>(n: usize, x: &impl Fn(usize) -> T, y: &impl Fn(usize) -> T) -> T {
+    let mut r = [T::zero(); 8];
+    let blocks = n / 8;
+    for blk in 0..blocks {
+        for (j, slot) in r.iter_mut().enumerate() {
+            let i = blk * 8 + j;
+            *slot = slot.add_(x(i).mul_(y(i)));
+        }
+    }
+    let mut total = r[0]
+        .add_(r[1])
+        .add_(r[2].add_(r[3]))
+        .add_(r[4].add_(r[5]).add_(r[6].add_(r[7])));
+    for i in blocks * 8..n {
+        total = total.add_(x(i).mul_(y(i)));
+    }
+    total
+}
+
+fn dot_unrolled<T: Number>(a: &[T], b: &[T]) -> T {
+    dot_unrolled_by(a.len().min(b.len()), &|i| a[i], &|i| b[i])
+}
+
+/// The `n` by `m` product of the row-major `n` by `k` matrix `a` and `k` by `m` matrix `b`, split over threads when large.
+fn gemm<T: Number>(a: &[T], b: &[T], n: usize, k: usize, m: usize) -> Vec<T> {
+    let mut c = vec![T::zero(); n * m];
+    if n == 0 || m == 0 || k == 0 {
+        return c;
+    }
+    if m == 1 {
+        // a matrix times a vector: one contiguous dot product per row
+        let work = n * k;
+        if work >= THREAD_THRESHOLD && n > 1 {
+            let threads = std::thread::available_parallelism()
+                .map_or(1, std::num::NonZero::get)
+                .min(n);
+            let rows_per = n.div_ceil(threads);
+            std::thread::scope(|scope| {
+                for (t, chunk) in c.chunks_mut(rows_per).enumerate() {
+                    scope.spawn(move || {
+                        for (i, out) in chunk.iter_mut().enumerate() {
+                            let row = t * rows_per + i;
+                            *out = dot_unrolled(&a[row * k..(row + 1) * k], b);
+                        }
+                    });
+                }
+            });
+        } else {
+            for (i, out) in c.iter_mut().enumerate() {
+                *out = dot_unrolled(&a[i * k..(i + 1) * k], b);
+            }
+        }
+        return c;
+    }
+    let threads = if n * k * m >= THREAD_THRESHOLD {
+        std::thread::available_parallelism()
+            .map_or(1, std::num::NonZero::get)
+            .min(n)
+    } else {
+        1
+    };
+    if threads <= 1 {
+        gemm_rows(a, b, &mut c, 0, k, m);
+        return c;
+    }
+    let rows_per = n.div_ceil(threads);
+    std::thread::scope(|scope| {
+        for (t, chunk) in c.chunks_mut(rows_per * m).enumerate() {
+            scope.spawn(move || gemm_rows(a, b, chunk, t * rows_per, k, m));
+        }
+    });
+    c
+}
+
 /// `numpy.dot(a, b)`: the sum product over the last axis of `a` and the second-to-last of `b` (the only one for a vector).
 ///
 /// # Errors
 /// `ValueError` if the shapes are not aligned.
 pub fn dot<T: ResultType<U>, U: Copy>(a: &NdArray<T>, b: &NdArray<U>) -> Result<NdArray<T::Out>>
 where
-    T::Out: Arith + Zero,
+    T::Out: Number,
 {
-    let (a, b) = common(a, b);
     if a.ndim() == 0 || b.ndim() == 0 {
+        let (a, b) = common(a, b);
         return a.zip_with(&b, |&x, &y| x.mul_(y));
     }
     let k = a.shape()[a.ndim() - 1];
@@ -60,21 +164,30 @@ where
             b.shape()[b_axis]
         )));
     }
+    if a.ndim() == 1 && b.ndim() == 1 {
+        // two vectors: one dot product, read in place when both are contiguous
+        let total = a
+            .with_contiguous(|sa| {
+                b.with_contiguous(|sb| {
+                    dot_unrolled_by(k, &|i| T::left(sa[i]), &|i| T::right(sb[i]))
+                })
+            })
+            .flatten()
+            .unwrap_or_else(|| {
+                let (av, bv) = (a.to_vec(), b.to_vec());
+                dot_unrolled_by(k, &|i| T::left(av[i]), &|i| T::right(bv[i]))
+            });
+        return NdArray::from_vec(vec![total], &[]);
+    }
     let a_rows = a
         .size()
         .checked_div(k)
         .unwrap_or_else(|| a.shape()[..a.ndim() - 1].iter().product());
-    let av = a.to_vec();
+    let av: Vec<T::Out> = a.to_vec().into_iter().map(T::left).collect();
     let moved = b.moveaxis(&[isize::try_from(b_axis).unwrap_or(0)], &[0])?;
-    let bv = moved.to_vec();
+    let bv: Vec<T::Out> = moved.to_vec().into_iter().map(T::right).collect();
     let b_cols: usize = moved.shape()[1..].iter().product();
-    let mut out = Vec::with_capacity(a_rows * b_cols);
-    for i in 0..a_rows {
-        let row = &av[i * k..(i + 1) * k];
-        for j in 0..b_cols {
-            out.push(dot_lane(row, (0..k).map(|l| bv[l * b_cols + j])));
-        }
-    }
+    let out = gemm(&av, &bv, a_rows, k, b_cols);
     let mut shape: Vec<usize> = a.shape()[..a.ndim() - 1].to_vec();
     shape.extend(
         b.shape()
@@ -95,7 +208,7 @@ pub fn matmul<T: ResultType<U>, U: Copy>(
     x2: &NdArray<U>,
 ) -> Result<NdArray<T::Out>>
 where
-    T::Out: Arith + Zero,
+    T::Out: Number,
 {
     const SIGNATURE: &str = "gufunc signature (n?,k),(k,m?)->(n?,m?)";
     for (k, a) in [(0, x1.ndim()), (1, x2.ndim())] {
@@ -128,18 +241,13 @@ where
     let count: usize = batch.iter().product();
     let mut out = Vec::with_capacity(count * n * m);
     for t in 0..count {
-        let (am, bm) = (
+        out.extend(gemm(
             &av[t * n * k..(t + 1) * n * k],
             &bv[t * k * m..(t + 1) * k * m],
-        );
-        for i in 0..n {
-            for j in 0..m {
-                out.push(dot_lane(
-                    &am[i * k..(i + 1) * k],
-                    (0..k).map(|l| bm[l * m + j]),
-                ));
-            }
-        }
+            n,
+            k,
+            m,
+        ));
     }
     let mut shape = batch;
     if !a_vec {
@@ -277,7 +385,7 @@ pub fn matvec<T: ResultType<U>, U: Copy>(
     x2: &NdArray<U>,
 ) -> Result<NdArray<T::Out>>
 where
-    T::Out: Arith + Zero,
+    T::Out: Number,
 {
     if x1.ndim() < 2 || x2.ndim() < 1 {
         return Err(NumError::value(
@@ -296,7 +404,7 @@ pub fn vecmat<T: ResultType<U>, U: Copy>(
     x2: &NdArray<U>,
 ) -> Result<NdArray<T::Out>>
 where
-    T::Out: Arith + Zero,
+    T::Out: Number,
 {
     if x1.ndim() < 1 || x2.ndim() < 2 {
         return Err(NumError::value(
@@ -356,7 +464,7 @@ pub fn tensordot<T: ResultType<U>, U: Copy>(
     axes: &Axes,
 ) -> Result<NdArray<T::Out>>
 where
-    T::Out: Arith + Zero,
+    T::Out: Number,
 {
     let (a, b) = common(a, b);
     let (ax_a, ax_b): (Vec<usize>, Vec<usize>) = match axes {
@@ -437,231 +545,4 @@ pub fn trace<T: Clone + Arith + Zero>(
 ) -> Result<NdArray<T>> {
     let diag = a.diagonal_axes(offset, axis1, axis2)?;
     diag.reduce_with(Some(-1), T::zero(), |acc, x| acc.add_(x))
-}
-
-/// A parsed operand of [`einsum`].
-struct Term {
-    labels: Vec<u32>,
-}
-
-fn parse_term(
-    text: &str,
-    ndim: usize,
-    ellipsis_labels: &mut Vec<u32>,
-    operand: usize,
-) -> Result<Term> {
-    let mut labels = Vec::new();
-    let mut rest = text;
-    let mut seen_ellipsis = false;
-    while !rest.is_empty() {
-        if let Some(r) = rest.strip_prefix("...") {
-            if seen_ellipsis {
-                return Err(NumError::value(
-                    "einstein sum subscripts string contains a '.' that is not part of an ellipsis ('...')",
-                ));
-            }
-            seen_ellipsis = true;
-            let explicit = text.replace("...", "").chars().count();
-            let n = ndim.checked_sub(explicit).ok_or_else(|| {
-                NumError::value(
-                    "einstein sum subscripts string contains too many subscripts for operand",
-                )
-            })?;
-            // ellipsis dimensions align from the right: the last `n` of the shared ellipsis labels
-            while ellipsis_labels.len() < n {
-                ellipsis_labels.insert(
-                    0,
-                    0x1_0000 + u32::try_from(ellipsis_labels.len()).unwrap_or(0),
-                );
-            }
-            labels.extend(ellipsis_labels[ellipsis_labels.len() - n..].iter().copied());
-            rest = r;
-        } else {
-            let c = rest.chars().next().unwrap_or(' ');
-            if !c.is_ascii_alphabetic() {
-                return Err(NumError::value(format!(
-                    "invalid subscript '{c}' in einstein sum subscripts string, subscripts must be letters"
-                )));
-            }
-            labels.push(c as u32);
-            rest = &rest[c.len_utf8()..];
-        }
-    }
-    if labels.len() != ndim {
-        return Err(NumError::value(format!(
-            "einstein sum subscripts string contains too {} subscripts for operand {operand}",
-            if labels.len() > ndim { "many" } else { "few" }
-        )));
-    }
-    Ok(Term { labels })
-}
-
-/// `numpy.einsum(subscripts, *operands)`: Einstein summation, `"ij,jk->ik"`, with implicit output (`"ij,jk"`) and `...`.
-///
-/// # Errors
-/// `ValueError` for subscripts that do not fit the operands or dimensions that do not match.
-pub fn einsum<T: Copy + Arith + Zero>(
-    subscripts: &str,
-    operands: &[&NdArray<T>],
-) -> Result<NdArray<T>> {
-    let text: String = subscripts.chars().filter(|c| !c.is_whitespace()).collect();
-    let (lhs, rhs) = match text.split_once("->") {
-        Some((l, r)) => (l.to_string(), Some(r.to_string())),
-        None => (text.clone(), None),
-    };
-    let parts: Vec<&str> = lhs.split(',').collect();
-    if parts.len() != operands.len() {
-        return Err(NumError::value(if parts.len() > operands.len() {
-            "more operands provided to einstein sum function than specified in the subscripts string"
-        } else {
-            "fewer operands provided to einstein sum function than specified in the subscripts string"
-        }));
-    }
-    let mut ellipsis: Vec<u32> = Vec::new();
-    let terms = parts
-        .iter()
-        .zip(operands)
-        .enumerate()
-        .map(|(k, (t, a))| parse_term(t, a.ndim(), &mut ellipsis, k))
-        .collect::<Result<Vec<_>>>()?;
-    // the ellipsis labels are shared; a term with fewer ellipsis dims uses the rightmost ones (already so)
-    let out_labels: Vec<u32> = match rhs {
-        Some(r) => {
-            let mut labels = Vec::new();
-            let mut rest = r.as_str();
-            while !rest.is_empty() {
-                if let Some(x) = rest.strip_prefix("...") {
-                    labels.extend(ellipsis.iter().copied());
-                    rest = x;
-                } else {
-                    let c = rest.chars().next().unwrap_or(' ');
-                    if !c.is_ascii_alphabetic() {
-                        return Err(NumError::value(format!(
-                            "invalid subscript '{c}' in einstein sum subscripts string"
-                        )));
-                    }
-                    if labels.contains(&(c as u32)) {
-                        return Err(NumError::value(format!(
-                            "einstein sum subscripts string includes output subscript '{c}' multiple times"
-                        )));
-                    }
-                    if !terms.iter().any(|t| t.labels.contains(&(c as u32))) {
-                        return Err(NumError::value(format!(
-                            "einstein sum subscripts string included output subscript '{c}' which never appeared in an input"
-                        )));
-                    }
-                    labels.push(c as u32);
-                    rest = &rest[c.len_utf8()..];
-                }
-            }
-            labels
-        }
-        None => {
-            let mut once: Vec<u32> = terms
-                .iter()
-                .flat_map(|t| t.labels.iter().copied())
-                .filter(|&l| l < 0x1_0000)
-                .filter(|&l| {
-                    terms
-                        .iter()
-                        .map(|t| t.labels.iter().filter(|&&x| x == l).count())
-                        .sum::<usize>()
-                        == 1
-                })
-                .collect();
-            once.sort_unstable();
-            let mut labels = ellipsis.clone();
-            labels.extend(once);
-            labels
-        }
-    };
-    // sizes of every label (1 broadcasts)
-    let mut all: Vec<u32> = terms
-        .iter()
-        .flat_map(|t| t.labels.iter().copied())
-        .collect();
-    all.sort_unstable();
-    all.dedup();
-    let mut size = std::collections::BTreeMap::new();
-    for (term, a) in terms.iter().zip(operands) {
-        for (&l, &n) in term.labels.iter().zip(a.shape()) {
-            let e = size.entry(l).or_insert(n);
-            if *e == 1 {
-                *e = n;
-            } else if n != 1 && n != *e {
-                return Err(NumError::value(format!(
-                    "operands could not be broadcast together with remapped shapes [original->remapped]: dimension {n} does not match {}",
-                    *e
-                )));
-            }
-        }
-    }
-    let sum_labels: Vec<u32> = all
-        .iter()
-        .copied()
-        .filter(|l| !out_labels.contains(l))
-        .collect();
-    let out_shape: Vec<usize> = out_labels.iter().map(|l| size[l]).collect();
-    let data: Vec<Vec<T>> = operands.iter().map(|a| a.to_vec()).collect();
-    let strides: Vec<Vec<usize>> = operands
-        .iter()
-        .map(|a| {
-            crate::ndarray::c_strides_of(a.shape())
-                .iter()
-                .map(|&s| usize::try_from(s).unwrap_or(0))
-                .collect()
-        })
-        .collect();
-    let mut index: std::collections::BTreeMap<u32, usize> = all.iter().map(|&l| (l, 0)).collect();
-    let sum_sizes: Vec<usize> = sum_labels.iter().map(|l| size[l]).collect();
-    let sum_count: usize = sum_sizes.iter().product();
-    let mut produced = Vec::with_capacity(out_shape.iter().product());
-    let total_out: usize = out_shape.iter().product();
-    for flat in 0..total_out {
-        let mut rest = flat;
-        for (l, &n) in out_labels.iter().zip(&out_shape).rev() {
-            index.insert(*l, rest % n);
-            rest /= n;
-        }
-        let mut acc = T::zero();
-        for s in 0..sum_count {
-            let mut r = s;
-            for (l, &n) in sum_labels.iter().zip(&sum_sizes).rev() {
-                index.insert(*l, r % n);
-                r /= n;
-            }
-            let mut product: Option<T> = None;
-            for (t, term) in terms.iter().enumerate() {
-                let at: usize = term
-                    .labels
-                    .iter()
-                    .zip(operands[t].shape())
-                    .zip(&strides[t])
-                    .map(|((l, &n), &st)| if n == 1 { 0 } else { index[l] * st })
-                    .sum();
-                let v = data[t][at];
-                product = Some(product.map_or(v, |p| p.mul_(v)));
-            }
-            acc = acc.add_(product.unwrap_or_else(T::zero));
-        }
-        produced.push(acc);
-    }
-    NdArray::from_vec(produced, &out_shape)
-}
-
-/// `numpy.einsum_path(subscripts, *operands)`: the order of contractions. Here always pairwise from the left
-/// (`['einsum_path', (0, 1), (0, 1)]`): no search for a cheaper order.
-///
-/// # Errors
-/// `ValueError` if the subscripts do not match the operands.
-pub fn einsum_path<T: Copy + Arith + Zero>(
-    subscripts: &str,
-    operands: &[&NdArray<T>],
-) -> Result<Vec<Vec<usize>>> {
-    einsum(subscripts, operands)?;
-    Ok(if operands.len() <= 1 {
-        vec![vec![0]]
-    } else {
-        vec![vec![0, 1]; operands.len() - 1]
-    })
 }

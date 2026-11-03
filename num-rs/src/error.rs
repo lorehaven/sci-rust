@@ -19,6 +19,8 @@ pub enum ErrorKind {
     ZeroDivision,
     /// `numpy.linalg.LinAlgError`: a singular matrix, a failed factorisation.
     LinAlg,
+    /// `RuntimeError`: an invalid explicit `einsum_path`.
+    Runtime,
 }
 
 impl ErrorKind {
@@ -33,6 +35,7 @@ impl ErrorKind {
             Self::Os => "OSError",
             Self::ZeroDivision => "ZeroDivisionError",
             Self::LinAlg => "LinAlgError",
+            Self::Runtime => "RuntimeError",
         }
     }
 }

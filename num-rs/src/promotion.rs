@@ -319,3 +319,9 @@ impl<T: num_core::Float> TrueDiv for num_core::Complex<T> {
         self / o
     }
 }
+
+/// Element types the product kernels work on: closed under NumPy's arithmetic, with a zero, and safe to share between the
+/// threads that split a large product.
+pub trait Number: Arith + num_core::Zero + Send + Sync {}
+
+impl<T: Arith + num_core::Zero + Send + Sync> Number for T {}

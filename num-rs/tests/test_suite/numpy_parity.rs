@@ -337,6 +337,10 @@ fn mat_t() -> NdArray<f64> {
 fn mat_w() -> NdArray<f64> {
     mat(&[&[1.0, 2.0, 3.0], &[4.0, 5.0, 7.0]])
 }
+fn indefinite() -> NdArray<f64> {
+    mat(&[&[1.0, 3.0, 0.0], &[3.0, -2.0, 1.0], &[0.0, 1.0, -4.0]])
+}
+
 fn mat_k() -> NdArray<f64> {
     mat(&[&[1.0, 2.0], &[2.0, 4.0]])
 }
@@ -381,29 +385,50 @@ fn ein(subscripts: &str, operands: &[&NdArray<i64>]) -> String {
     arr(einsum(subscripts, operands))
 }
 
-fn path_text(r: Result<Vec<Vec<usize>>>) -> String {
+fn path_items(path: &[Vec<usize>]) -> String {
+    let items: Vec<String> = path
+        .iter()
+        .map(|c| {
+            if c.len() == 1 {
+                format!("({},)", c[0])
+            } else {
+                format!(
+                    "({})",
+                    c.iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            }
+        })
+        .collect();
+    format!("'einsum_path', {}", items.join(", "))
+}
+
+fn path_text(r: Result<EinsumPath>) -> String {
+    r.map_or_else(|e| fail(&e), |p| format!("[{}]", path_items(&p.path)))
+}
+
+fn path_both(r: Result<EinsumPath>) -> String {
     r.map_or_else(
         |e| fail(&e),
-        |p| {
-            let items: Vec<String> = p
-                .iter()
-                .map(|c| {
-                    if c.len() == 1 {
-                        format!("({},)", c[0])
-                    } else {
-                        format!(
-                            "({})",
-                            c.iter()
-                                .map(ToString::to_string)
-                                .collect::<Vec<_>>()
-                                .join(", ")
-                        )
-                    }
-                })
-                .collect();
-            format!("['einsum_path', {}]", items.join(", "))
-        },
+        |p| format!("([{}], {})", path_items(&p.path), p.report.py_repr()),
     )
+}
+
+fn path_report(r: Result<EinsumPath>) -> String {
+    r.map_or_else(|e| fail(&e), |p| p.report.py_repr())
+}
+
+fn eps(
+    subscripts: &str,
+    shapes: &[&[usize]],
+    optimize: Optimize,
+    limit: Option<usize>,
+) -> Result<EinsumPath> {
+    let arrays: Vec<NdArray<f64>> = shapes.iter().map(|s| ones::<f64>(s)).collect();
+    let refs: Vec<&NdArray<f64>> = arrays.iter().collect();
+    einsum_path_with(subscripts, &refs, optimize, limit)
 }
 
 fn qr_pair(r: Result<Qr>) -> String {
@@ -419,6 +444,14 @@ fn qr_pair(r: Result<Qr>) -> String {
 
 fn pair_la(r: Result<(NdArray<f64>, NdArray<f64>)>) -> String {
     r.map_or_else(|e| fail(&e), |(a, b)| tupl(&[la(&a), la(&b)]))
+}
+
+fn series(n: usize) -> NdArray<f64> {
+    const M: [f64; 5] = [1.0, 1e3, 1e-3, 1e6, 1e-6];
+    NdArray::from_fn(&[n], |ix| {
+        let i = ix[0];
+        ((i % 13) as f64 * 0.37 - 2.1) * M[i % 5]
+    })
 }
 
 fn b(x: bool) -> String {
@@ -1852,8 +1885,8 @@ fn all_cases() -> Vec<Case> {
         "einsum_dimension_mismatch" => arr(einsum("ij,jk", &[&ones::<f64>(&[2, 3]), &ones::<f64>(&[2, 2])])),
         "einsum_invalid_character" => ein("i1", &[&int(&[1, 2])]),
         "einsum_repeated_output" => ein("ij->ii", &[&imat(&[&[1, 2], &[3, 4]])]),
-        "einsum_path" => path_text(einsum_path("ij,jk->ik", &[&ones::<f64>(&[2, 3]), &ones::<f64>(&[3, 2])])),
-        "einsum_path_three" => path_text(einsum_path("i,i,i->", &[&ones::<f64>(&[3]), &ones::<f64>(&[3]), &ones::<f64>(&[3])])),
+        "einsum_path" => path_text(eps("ij,jk->ik", &[&[2, 3], &[3, 2]], Optimize::Greedy, None)),
+        "einsum_path_three" => path_text(eps("i,i,i->", &[&[3], &[3], &[3]], Optimize::Greedy, None)),
 
         // --- linear algebra
         "la_solve_vector" => lar(linalg::solve(&mat_a(), &f(&[1.0, 2.0]))),
@@ -1923,20 +1956,20 @@ fn all_cases() -> Vec<Case> {
         "la_eigh_bad_uplo" => pair_la(linalg::eigh(&mat_s(), 'X')),
         "la_eigvalsh" => lar(linalg::eigvalsh(&mat_s(), 'L')),
         "la_eigvalsh_batch" => lar(linalg::eigvalsh(&stack2(&mat_s(), &eye::<f64>(2, None, 0)), 'L')),
-        "la_svd" => svd_text(linalg::svd(&mat_t(), true, true)),
-        "la_svd_reduced" => svd_text(linalg::svd(&mat_t(), false, true)),
-        "la_svd_wide" => svd_text(linalg::svd(&mat_w(), true, true)),
-        "la_svd_wide_reduced" => svd_text(linalg::svd(&mat_w(), false, true)),
-        "la_svd_square" => svd_text(linalg::svd(&mat_m3(), true, true)),
-        "la_svd_values_only" => svd_text(linalg::svd(&mat_t(), true, false)),
-        "la_svd_batch_values" => svd_text(linalg::svd(&stack2(&mat_a(), &mat_s()), true, false)),
-        "la_svd_reconstructs" => linalg::svd(&mat_t(), false, true).map_or_else(|e| fail(&e), |s| {
+        "la_svd" => svd_text(linalg::svd(&mat_t(), true, true, false)),
+        "la_svd_reduced" => svd_text(linalg::svd(&mat_t(), false, true, false)),
+        "la_svd_wide" => svd_text(linalg::svd(&mat_w(), true, true, false)),
+        "la_svd_wide_reduced" => svd_text(linalg::svd(&mat_w(), false, true, false)),
+        "la_svd_square" => svd_text(linalg::svd(&mat_m3(), true, true, false)),
+        "la_svd_values_only" => svd_text(linalg::svd(&mat_t(), true, false, false)),
+        "la_svd_batch_values" => svd_text(linalg::svd(&stack2(&mat_a(), &mat_s()), true, false, false)),
+        "la_svd_reconstructs" => linalg::svd(&mat_t(), false, true, false).map_or_else(|e| fail(&e), |s| {
             let u = s.u.unwrap();
             let scaled = u.zip_with(&s.s, |&x, &d| x * d).unwrap();
             la(&matmul(&scaled, &s.vh.unwrap()).unwrap())
         }),
         "la_svdvals" => lar(linalg::svdvals(&mat_t())),
-        "la_svd_1d" => svd_text(linalg::svd(&f(&[1.0, 2.0]), true, true)),
+        "la_svd_1d" => svd_text(linalg::svd(&f(&[1.0, 2.0]), true, true, false)),
         "la_lstsq_square" => lstsq_text(linalg::lstsq(&mat_a(), &f(&[1.0, 2.0]), None)),
         "la_lstsq_overdetermined" => lstsq_text(linalg::lstsq(&mat_t(), &f(&[1.0, 2.0, 2.5]), None)),
         "la_lstsq_matrix_b" => lstsq_text(linalg::lstsq(&mat_t(), &mat(&[&[1.0, 0.0], &[2.0, 1.0], &[2.5, 3.0]]), None)),
@@ -1944,15 +1977,15 @@ fn all_cases() -> Vec<Case> {
         "la_lstsq_rank_deficient" => lstsq_text(linalg::lstsq(&mat(&[&[1.0, 1.0], &[2.0, 2.0], &[3.0, 3.0]]), &f(&[1.0, 2.0, 3.5]), None)),
         "la_lstsq_rcond" => lstsq_text(linalg::lstsq(&mat_t(), &f(&[1.0, 2.0, 2.5]), Some(0.5))),
         "la_lstsq_incompatible" => lstsq_text(linalg::lstsq(&mat_t(), &f(&[1.0, 2.0]), None)),
-        "la_pinv" => lar(linalg::pinv(&mat_t(), None)),
-        "la_pinv_wide" => lar(linalg::pinv(&mat_w(), None)),
-        "la_pinv_singular" => lar(linalg::pinv(&mat_k(), None)),
-        "la_pinv_square" => lar(linalg::pinv(&mat_a(), None)),
-        "la_pinv_rtol" => lar(linalg::pinv(&mat(&[&[1.0, 0.0], &[0.0, 1e-3]]), Some(1e-1))),
-        "la_matrix_rank" => tupl(&[mat_a(), mat_k(), mat_t(), mat_w()].map(|m| linalg::matrix_rank(&m, None).unwrap().item().unwrap().to_string())),
-        "la_matrix_rank_tol" => linalg::matrix_rank(&mat(&[&[1.0, 0.0], &[0.0, 1e-6]]), Some(1e-3)).unwrap().item().unwrap().to_string(),
-        "la_matrix_rank_scalar_vector" => tupl(&[f(&[0.0, 0.0]), f(&[0.0, 1.0])].map(|m| linalg::matrix_rank(&m, None).unwrap().item().unwrap().to_string())),
-        "la_matrix_rank_batch" => rep(&linalg::matrix_rank(&stack2(&mat_a(), &mat_k()), None).unwrap()),
+        "la_pinv" => lar(linalg::pinv(&mat_t(), None, false)),
+        "la_pinv_wide" => lar(linalg::pinv(&mat_w(), None, false)),
+        "la_pinv_singular" => lar(linalg::pinv(&mat_k(), None, false)),
+        "la_pinv_square" => lar(linalg::pinv(&mat_a(), None, false)),
+        "la_pinv_rtol" => lar(linalg::pinv(&mat(&[&[1.0, 0.0], &[0.0, 1e-3]]), Some(1e-1), false)),
+        "la_matrix_rank" => tupl(&[mat_a(), mat_k(), mat_t(), mat_w()].map(|m| linalg::matrix_rank(&m, None, false).unwrap().item().unwrap().to_string())),
+        "la_matrix_rank_tol" => linalg::matrix_rank(&mat(&[&[1.0, 0.0], &[0.0, 1e-6]]), Some(1e-3), false).unwrap().item().unwrap().to_string(),
+        "la_matrix_rank_scalar_vector" => tupl(&[f(&[0.0, 0.0]), f(&[0.0, 1.0])].map(|m| linalg::matrix_rank(&m, None, false).unwrap().item().unwrap().to_string())),
+        "la_matrix_rank_batch" => rep(&linalg::matrix_rank(&stack2(&mat_a(), &mat_k()), None, false).unwrap()),
         "la_cond" => lar(linalg::cond(&mat_a(), None)),
         "la_cond_neg2" => lar(linalg::cond(&mat_a(), Some(NormOrd::P(-2.0)))),
         "la_cond_1" => lar(linalg::cond(&mat_a(), Some(NormOrd::P(1.0)))),
@@ -2027,6 +2060,84 @@ fn all_cases() -> Vec<Case> {
         "la_matmul" => arr(linalg::matmul(&imat(&[&[1, 2], &[3, 4]]), &int(&[1, 1]))),
         "la_tensordot" => { let x = arange(0_i64, 4, 1).unwrap().reshape(&[2, 2]).unwrap(); arr(linalg::tensordot(&x, &x, &Axes::Last(1))) },
         "la_vecdot" => arr(linalg::vecdot(&int(&[1, 2, 3]), &int(&[4, 5, 6]), -1)),
+
+        // --- pairwise summation
+        "sum_pairwise_1d" => arr(series(1000).sum(None)),
+        "sum_pairwise_short" => format!("[{}]", [1, 7, 8, 9, 15, 16, 17, 100, 127, 128, 129, 130].iter().map(|&n| series(n).sum(None).unwrap().item().unwrap().py_repr()).collect::<Vec<_>>().join(", ")),
+        "sum_pairwise_long" => format!("[{}]", [255, 256, 257, 500, 1023, 4097].iter().map(|&n| series(n).sum(None).unwrap().item().unwrap().py_repr()).collect::<Vec<_>>().join(", ")),
+        "sum_pairwise_rows" => arr(series(6000).reshape(&[20, 300]).unwrap().sum(Some(1))),
+        "sum_sequential_columns" => arr(series(6000).reshape(&[300, 20]).unwrap().sum(Some(0))),
+        "sum_pairwise_all_2d" => arr(series(6000).reshape(&[20, 300]).unwrap().sum(None)),
+        "sum_pairwise_3d_last" => arr(series(6000).reshape(&[4, 30, 50]).unwrap().sum(Some(2))),
+        "sum_sequential_3d_middle" => arr(series(6000).reshape(&[4, 30, 50]).unwrap().sum(Some(1))),
+        "sum_fortran_axis0" => arr(series(6000).reshape(&[20, 300]).unwrap().t().sum(Some(0))),
+        "sum_fortran_all" => arr(series(6000).reshape(&[20, 300]).unwrap().t().sum(None)),
+        "sum_strided" => arr(series(3000).slice(&[colon().by(3)]).unwrap().sum(None)),
+        "mean_pairwise" => arr(series(1000).mean(None)),
+        "mean_pairwise_rows" => arr(series(6000).reshape(&[20, 300]).unwrap().mean(Some(1))),
+        "var_pairwise" => arr(series(1000).var(None)),
+        "std_pairwise_rows" => arr(series(6000).reshape(&[20, 300]).unwrap().std(Some(1))),
+        "var_sequential_columns" => arr(series(6000).reshape(&[300, 20]).unwrap().var(Some(0))),
+        "mean_fn_pairwise" => arr(mean(&series(777), None)),
+        "var_fn_pairwise" => arr(var(&series(777), None, 1)),
+
+        // --- stacks and hermitian
+        "la_eigvals_batch" => linalg::eigvals(&stack2(&mat_a(), &mat_r())).map_or_else(|e| fail(&e), |w| lac(&w)),
+        "la_eig_batch" => cplx(linalg::eig(&stack2(&mat_a(), &mat_r()))),
+        "la_eig_batch_shapes" => {
+            let stack = stack(&[&stack(&[&mat_a(), &mat_r(), &mat_s()], 0).unwrap(), &stack(&[&mat_a(), &mat_a(), &mat_s()], 0).unwrap()], 0).unwrap();
+            linalg::eig(&stack).map_or_else(|e| fail(&e), |e| tupl(&[tup(e.values.shape()), tup(e.vectors.shape())]))
+        },
+        "la_eig_batch_not_square" => cplx(linalg::eig(&ones::<f64>(&[2, 2, 3]))),
+        "la_eig_batch_1d" => cplx(linalg::eig(&ones::<f64>(&[3]))),
+        "la_qr_batch" => qr_pair(linalg::qr(&stack2(&mat_t(), &flip(&mat_t(), Some(0)).unwrap()), QrMode::Reduced)),
+        "la_qr_batch_complete" => qr_pair(linalg::qr(&stack2(&mat_t(), &flip(&mat_t(), Some(0)).unwrap()), QrMode::Complete)),
+        "la_qr_batch_r" => qr_pair(linalg::qr(&stack2(&mat_t(), &flip(&mat_t(), Some(0)).unwrap()), QrMode::R)),
+        "la_qr_batch_raw" => qr_pair(linalg::qr(&stack2(&mat_t(), &flip(&mat_t(), Some(0)).unwrap()), QrMode::Raw)),
+        "la_qr_batch_shapes" => {
+            let two = stack2(&mat_w(), &mat_w());
+            let four = stack(&[&two, &two], 0).unwrap();
+            linalg::qr(&four, QrMode::Reduced).map_or_else(|e| fail(&e), |q| tupl(&[tup(q.q.unwrap().shape()), tup(q.r.shape())]))
+        },
+        "la_lstsq_stack" => lstsq_text(linalg::lstsq(&stack2(&mat_t(), &mat_t()), &ones::<f64>(&[2, 3]), None)),
+        "la_svd_hermitian" => svd_text(linalg::svd(&mat_s(), true, true, true)),
+        "la_svd_hermitian_indefinite" => svd_text(linalg::svd(&mat(&[&[1.0, 2.0], &[2.0, 1.0]]), true, true, true)),
+        "la_svd_hermitian_3x3" => svd_text(linalg::svd(&mat(&[&[2.0, -1.0, 0.0], &[-1.0, 2.0, -1.0], &[0.0, -1.0, 2.0]]), true, true, true)),
+        "la_svd_hermitian_3x3_indefinite" => svd_text(linalg::svd(&indefinite(), true, true, true)),
+        "la_svd_hermitian_values" => svd_text(linalg::svd(&indefinite(), true, false, true)),
+        "la_svd_hermitian_batch" => svd_text(linalg::svd(&stack2(&mat_s(), &mat(&[&[1.0, 2.0], &[2.0, 1.0]])), true, true, true)),
+        "la_svd_hermitian_batch_values" => svd_text(linalg::svd(&stack2(&mat_s(), &mat(&[&[1.0, 2.0], &[2.0, 1.0]])), true, false, true)),
+        "la_svd_hermitian_ignores_upper" => svd_text(linalg::svd(&mat(&[&[2.0, 99.0], &[1.0, 3.0]]), true, true, true)),
+        "la_svd_hermitian_not_square" => svd_text(linalg::svd(&mat_t(), true, true, true)),
+        "la_svd_hermitian_reconstructs" => linalg::svd(&indefinite(), true, true, true).map_or_else(|e| fail(&e), |s| {
+            let scaled = s.u.unwrap().zip_with(&s.s, |&x, &d| x * d).unwrap();
+            la(&matmul(&scaled, &s.vh.unwrap()).unwrap())
+        }),
+        "la_pinv_hermitian" => lar(linalg::pinv(&indefinite(), None, true)),
+        "la_pinv_hermitian_singular" => lar(linalg::pinv(&mat(&[&[1.0, 1.0], &[1.0, 1.0]]), None, true)),
+        "la_matrix_rank_hermitian" => tupl(&[mat(&[&[1.0, 1.0], &[1.0, 1.0]]), indefinite()].map(|m| linalg::matrix_rank(&m, None, true).unwrap().item().unwrap().to_string())),
+
+        // --- einsum path reports and optimized einsum
+        "einsum_path_report" => path_report(eps("ij,jk->ik", &[&[2, 3], &[3, 2]], Optimize::Greedy, None)),
+        "einsum_path_chain_greedy" => path_both(eps("ij,jk,kl->il", &[&[10, 100], &[100, 5], &[5, 50]], Optimize::Greedy, None)),
+        "einsum_path_chain_optimal" => path_both(eps("ij,jk,kl->il", &[&[10, 100], &[100, 5], &[5, 50]], Optimize::Optimal, None)),
+        "einsum_path_chain_off" => path_both(eps("ij,jk,kl->il", &[&[10, 100], &[100, 5], &[5, 50]], Optimize::Off, None)),
+        "einsum_path_four_greedy" => path_both(eps("ab,bc,cd,de->ae", &[&[4, 50], &[50, 6], &[6, 60], &[60, 3]], Optimize::Greedy, None)),
+        "einsum_path_four_optimal" => path_both(eps("ab,bc,cd,de->ae", &[&[4, 50], &[50, 6], &[6, 60], &[60, 3]], Optimize::Optimal, None)),
+        "einsum_path_outer" => path_both(eps("i,j,k->ijk", &[&[2], &[3], &[4]], Optimize::Greedy, None)),
+        "einsum_path_trace" => path_both(eps("ii->i", &[&[3, 3]], Optimize::Greedy, None)),
+        "einsum_path_batch" => path_both(eps("bij,bjk->bik", &[&[4, 2, 3], &[4, 3, 5]], Optimize::Greedy, None)),
+        "einsum_path_memory_limit" => path_both(eps("ij,jk,kl->il", &[&[10, 100], &[100, 5], &[5, 50]], Optimize::Greedy, Some(100))),
+        "einsum_path_explicit" => path_both(eps("ij,jk,kl->il", &[&[10, 100], &[100, 5], &[5, 50]], Optimize::Explicit(vec![vec![1, 2], vec![0, 1]]), None)),
+        "einsum_path_explicit_incomplete" => path_both(eps("ij,jk,kl->il", &[&[10, 100], &[100, 5], &[5, 50]], Optimize::Explicit(vec![vec![0, 1]]), None)),
+        "einsum_path_implicit" => path_both(eps("ij,jk", &[&[2, 3], &[3, 2]], Optimize::Greedy, None)),
+        "einsum_path_shape_mismatch" => path_both(eps("ij,jk", &[&[2, 3], &[4, 2]], Optimize::Greedy, None)),
+        "einsum_path_inner_product" => path_both(eps("i,i,i->", &[&[3], &[3], &[3]], Optimize::Greedy, None)),
+        "einsum_path_star" => path_both(eps("ab,ac,ad->bcd", &[&[5, 2], &[5, 3], &[5, 4]], Optimize::Greedy, None)),
+        "einsum_optimized" => arr(einsum_optimized("ij,jk,kl->il", &[&arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap(), &arange(0_i64, 12, 1).unwrap().reshape(&[3, 4]).unwrap(), &arange(0_i64, 8, 1).unwrap().reshape(&[4, 2]).unwrap()])),
+        "einsum_optimized_four" => arr(einsum_optimized("ab,bc,cd,de->ae", &[&arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap(), &arange(0_i64, 12, 1).unwrap().reshape(&[3, 4]).unwrap(), &arange(0_i64, 8, 1).unwrap().reshape(&[4, 2]).unwrap(), &arange(0_i64, 10, 1).unwrap().reshape(&[2, 5]).unwrap()])),
+        "einsum_optimized_star" => arr(einsum_optimized("ab,ac,ad->bcd", &[&arange(0_i64, 6, 1).unwrap().reshape(&[3, 2]).unwrap(), &arange(0_i64, 9, 1).unwrap().reshape(&[3, 3]).unwrap(), &arange(0_i64, 12, 1).unwrap().reshape(&[3, 4]).unwrap()])),
+        "einsum_optimized_trace_product" => arr(einsum_optimized("ii,jj->", &[&arange(0_i64, 9, 1).unwrap().reshape(&[3, 3]).unwrap(), &arange(0_i64, 4, 1).unwrap().reshape(&[2, 2]).unwrap()])),
 
         // --- str
         "str_vector" => arange(0_i64, 5, 1).unwrap().to_string().py_repr(),

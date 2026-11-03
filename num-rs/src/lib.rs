@@ -26,6 +26,7 @@
 mod bitwise;
 mod creation;
 pub mod dtype;
+mod einsum;
 pub mod error;
 mod indexing;
 mod io;
@@ -46,6 +47,8 @@ pub mod ufunc;
 pub use bitwise::*;
 #[doc(inline)]
 pub use creation::*;
+#[doc(inline)]
+pub use einsum::*;
 #[doc(inline)]
 pub use indexing::*;
 #[doc(inline)]
@@ -72,6 +75,7 @@ pub mod prelude {
     pub use crate::bitwise::*;
     pub use crate::creation::*;
     pub use crate::dtype::{Bytes, DType, Promote};
+    pub use crate::einsum::*;
     pub use crate::error::{ErrorKind, NumError, Result};
     pub use crate::indexing::*;
     pub use crate::io::*;
@@ -81,7 +85,7 @@ pub mod prelude {
     pub use crate::ndarray::broadcast_shapes;
     pub use crate::ndarray::{Flags, Idx, NdArray, Nested};
     pub use crate::products::*;
-    pub use crate::promotion::{Cast, ResultType};
+    pub use crate::promotion::{Cast, Number, ResultType};
     pub use crate::sets::*;
     pub use crate::sorting::*;
     pub use crate::statistics::*;

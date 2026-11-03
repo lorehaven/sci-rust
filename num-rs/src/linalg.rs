@@ -47,14 +47,31 @@ fn square(a: &NdArray<f64>) -> Result<usize> {
     Ok(n)
 }
 
+/// A row-major `m` by `n` matrix as the column-major data LAPACK wants.
+fn rows_to_columns(rows: &[f64], m: usize, n: usize) -> Vec<f64> {
+    let mut out = vec![0.0; m * n];
+    for (i, row) in rows.chunks(n.max(1)).enumerate().take(m) {
+        for (j, &v) in row.iter().enumerate() {
+            out[j * m + i] = v;
+        }
+    }
+    out
+}
+
 fn to_fortran(a: &NdArray<f64>) -> FortranArray<f64> {
-    FortranArray::from_vec(a.t().to_vec(), a.shape())
+    let (m, n) = (a.shape()[0], a.shape()[1]);
+    FortranArray::from_vec(rows_to_columns(&a.to_vec(), m, n), a.shape())
 }
 
 fn from_fortran(data: &FortranArray<f64>, m: usize, n: usize) -> Result<NdArray<f64>> {
-    Ok(NdArray::from_vec(data.get_data().to_vec(), &[n, m])?
-        .t()
-        .copy())
+    let columns = data.get_data();
+    let mut out = vec![0.0; m * n];
+    for (j, column) in columns.chunks(m.max(1)).enumerate().take(n) {
+        for (i, &v) in column.iter().enumerate() {
+            out[i * n + j] = v;
+        }
+    }
+    NdArray::from_vec(out, &[m, n])
 }
 
 fn work(len: usize) -> FortranArray<f64> {
@@ -118,6 +135,51 @@ fn batched(
             )
         })
         .collect()
+}
+
+/// The leading shape of a stack of matrices and each of its matrices (a single matrix: no leading shape).
+fn matrices(a: &NdArray<f64>) -> Result<(Vec<usize>, Vec<NdArray<f64>>)> {
+    at_least_2d(a)?;
+    if a.ndim() == 2 {
+        return Ok((Vec::new(), vec![a.copy()]));
+    }
+    let lead = a.shape()[..a.ndim() - 2].to_vec();
+    let count: usize = lead.iter().product();
+    let flat = a.reshape(&[
+        isize::try_from(count).unwrap_or(0),
+        isize::try_from(a.shape()[a.ndim() - 2]).unwrap_or(0),
+        isize::try_from(a.shape()[a.ndim() - 1]).unwrap_or(0),
+    ])?;
+    let mats = (0..count)
+        .map(|b| {
+            Ok(flat
+                .slice(&[Idx::at(isize::try_from(b).unwrap_or(0))])?
+                .copy())
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Ok((lead, mats))
+}
+
+/// The per-matrix results stacked back under the leading shape.
+fn assemble<U: Clone>(lead: &[usize], parts: &[NdArray<U>]) -> Result<NdArray<U>> {
+    if lead.is_empty() {
+        return parts.first().cloned().ok_or_else(|| lin_alg("no result"));
+    }
+    let refs: Vec<&NdArray<U>> = parts.iter().collect();
+    if refs.is_empty() {
+        return Err(NumError::value(
+            "linalg: an empty stack of matrices is not supported",
+        ));
+    }
+    let stacked = crate::stack(&refs, 0)?;
+    let mut shape = lead.to_vec();
+    shape.extend_from_slice(&stacked.shape()[1..]);
+    stacked.reshape(
+        &shape
+            .iter()
+            .map(|&n| isize::try_from(n).unwrap_or(0))
+            .collect::<Vec<_>>(),
+    )
 }
 
 fn scalar(v: f64) -> Result<NdArray<f64>> {
@@ -327,15 +389,45 @@ pub struct Qr {
 /// `ValueError` if LAPACK rejects the arguments.
 pub fn qr<T: Promote<Float = f64>>(a: &NdArray<T>, mode: QrMode) -> Result<Qr> {
     let a = a.map(|&v| v.promote());
-    if a.ndim() != 2 {
-        return Err(lin_alg(format!(
-            "{}-dimensional array given. Array must be two-dimensional",
-            a.ndim()
-        )));
-    }
+    let (lead, mats) = matrices(&a)?;
+    let parts = mats
+        .iter()
+        .map(|m| qr_one(m, mode))
+        .collect::<Result<Vec<_>>>()?;
+    let field = |f: fn(&Qr) -> &NdArray<f64>| {
+        assemble(
+            &lead,
+            &parts.iter().map(|p| f(p).clone()).collect::<Vec<_>>(),
+        )
+    };
+    Ok(Qr {
+        q: if parts.iter().all(|p| p.q.is_some()) {
+            Some(assemble(
+                &lead,
+                &parts.iter().filter_map(|p| p.q.clone()).collect::<Vec<_>>(),
+            )?)
+        } else {
+            None
+        },
+        r: field(|p| &p.r)?,
+        tau: if parts.iter().all(|p| p.tau.is_some()) {
+            Some(assemble(
+                &lead,
+                &parts
+                    .iter()
+                    .filter_map(|p| p.tau.clone())
+                    .collect::<Vec<_>>(),
+            )?)
+        } else {
+            None
+        },
+    })
+}
+
+fn qr_one(a: &NdArray<f64>, mode: QrMode) -> Result<Qr> {
     let (m, n) = (a.shape()[0], a.shape()[1]);
     let k = m.min(n);
-    let mut fa = to_fortran(&a);
+    let mut fa = to_fortran(a);
     let mut tau = work(k);
     let mut w = work(64 * n.max(1) + 64);
     lapack_rs::geqrf::dgeqrf(dim(m), dim(n), &mut fa, dim(m), &mut tau, &mut w)
@@ -453,24 +545,20 @@ fn complex_values(wr: &[f64], wi: &[f64]) -> NdArray<Complex<f64>> {
 pub fn eigvals<T: Promote<Float = f64>>(a: &NdArray<T>) -> Result<NdArray<Complex<f64>>> {
     let a = a.map(|&v| v.promote());
     square(&a)?;
-    if a.ndim() != 2 {
-        return Err(lin_alg("eigvals: stacks of matrices are not supported"));
-    }
-    let (wr, wi, _) = eig_one(&a, false)?;
-    Ok(complex_values(&wr, &wi))
+    let (lead, mats) = matrices(&a)?;
+    let parts = mats
+        .iter()
+        .map(|m| {
+            let (wr, wi, _) = eig_one(m, false)?;
+            Ok(complex_values(&wr, &wi))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    assemble(&lead, &parts)
 }
 
-/// `numpy.linalg.eig(a)`: the eigenvalues and right eigenvectors of a general matrix, complex.
-///
-/// # Errors
-/// `LinAlgError` if the algorithm does not converge or the matrix is not square.
-pub fn eig<T: Promote<Float = f64>>(a: &NdArray<T>) -> Result<Eig> {
-    let a = a.map(|&v| v.promote());
-    let n = square(&a)?;
-    if a.ndim() != 2 {
-        return Err(lin_alg("eig: stacks of matrices are not supported"));
-    }
-    let (wr, wi, vr) = eig_one(&a, true)?;
+fn eig_matrix(a: &NdArray<f64>) -> Result<Eig> {
+    let n = a.shape()[0];
+    let (wr, wi, vr) = eig_one(a, true)?;
     let vr = vr.unwrap_or_default();
     let mut cols = vec![Complex { re: 0.0, im: 0.0 }; n * n];
     let mut j = 0;
@@ -495,6 +583,27 @@ pub fn eig<T: Promote<Float = f64>>(a: &NdArray<T>) -> Result<Eig> {
     Ok(Eig {
         values: complex_values(&wr, &wi),
         vectors: NdArray::from_vec(cols, &[n, n])?.t().copy(),
+    })
+}
+
+/// `numpy.linalg.eig(a)`: the eigenvalues and right eigenvectors of a general matrix (or each of a stack), complex.
+///
+/// # Errors
+/// `LinAlgError` if the algorithm does not converge or the matrix is not square.
+pub fn eig<T: Promote<Float = f64>>(a: &NdArray<T>) -> Result<Eig> {
+    let a = a.map(|&v| v.promote());
+    square(&a)?;
+    let (lead, mats) = matrices(&a)?;
+    let parts = mats.iter().map(eig_matrix).collect::<Result<Vec<_>>>()?;
+    Ok(Eig {
+        values: assemble(
+            &lead,
+            &parts.iter().map(|p| p.values.clone()).collect::<Vec<_>>(),
+        )?,
+        vectors: assemble(
+            &lead,
+            &parts.iter().map(|p| p.vectors.clone()).collect::<Vec<_>>(),
+        )?,
     })
 }
 
@@ -568,6 +677,51 @@ pub fn eigh<T: Promote<Float = f64>>(
     Ok((w, v))
 }
 
+/// The SVD of one symmetric matrix from its eigendecomposition (`hermitian=True`): `s = |w|` sorted descending, the sign of
+/// each eigenvalue folded into `vh`.
+fn svd_hermitian_one(m: &NdArray<f64>, vectors: bool) -> Result<SvdParts> {
+    let n = m.shape()[0];
+    let (w, v) = eigh_one(m, Uplo::Lower, vectors)?;
+    let wv = w.to_vec();
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&i, &j| {
+        wv[i]
+            .abs()
+            .partial_cmp(&wv[j].abs())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    order.reverse();
+    let s = NdArray::from_values(order.iter().map(|&i| wv[i].abs()).collect());
+    let Some(v) = v else {
+        return Ok((None, s, None));
+    };
+    let u = NdArray::from_fn(&[n, n], |ix| {
+        v.get(&[
+            isize::try_from(ix[0]).unwrap_or(0),
+            isize::try_from(order[ix[1]]).unwrap_or(0),
+        ])
+        .unwrap_or(f64::NAN)
+    });
+    let sign = |x: f64| {
+        if x > 0.0 {
+            1.0
+        } else if x < 0.0 {
+            -1.0
+        } else {
+            x
+        }
+    };
+    let vh = NdArray::from_fn(&[n, n], |ix| {
+        u.get(&[
+            isize::try_from(ix[1]).unwrap_or(0),
+            isize::try_from(ix[0]).unwrap_or(0),
+        ])
+        .unwrap_or(f64::NAN)
+            * sign(wv[order[ix[0]]])
+    });
+    Ok((Some(u), s, Some(vh)))
+}
+
 /// `u`, the singular values and `vh` of one matrix.
 type SvdParts = (Option<NdArray<f64>>, NdArray<f64>, Option<NdArray<f64>>);
 
@@ -635,7 +789,8 @@ pub struct Svd {
     pub vh: Option<NdArray<f64>>,
 }
 
-/// `numpy.linalg.svd(a, full_matrices, compute_uv)`: `a = u * diag(s) * vh`.
+/// `numpy.linalg.svd(a, full_matrices, compute_uv, hermitian)`: `a = u * diag(s) * vh`. For a symmetric `a`, `hermitian`
+/// takes the SVD from the eigendecomposition (singular values are the absolute eigenvalues, largest first).
 ///
 /// # Errors
 /// `LinAlgError` if the SVD does not converge.
@@ -643,16 +798,24 @@ pub fn svd<T: Promote<Float = f64>>(
     a: &NdArray<T>,
     full_matrices: bool,
     compute_uv: bool,
+    hermitian: bool,
 ) -> Result<Svd> {
     let a = a.map(|&v| v.promote());
     at_least_2d(&a)?;
+    if hermitian {
+        square(&a)?;
+    }
     let job = match (compute_uv, full_matrices) {
         (false, _) => SvdJob::NoVectors,
         (true, true) => SvdJob::All,
         (true, false) => SvdJob::Leading,
     };
     let mut out = batched(&a, |m| {
-        let (u, s, vh) = svd_one(m, job)?;
+        let (u, s, vh) = if hermitian {
+            svd_hermitian_one(m, compute_uv)?
+        } else {
+            svd_one(m, job)?
+        };
         let mut v = vec![s];
         if let (Some(u), Some(vh)) = (u, vh) {
             v.insert(0, u);
@@ -679,7 +842,7 @@ pub fn svd<T: Promote<Float = f64>>(
 /// # Errors
 /// `LinAlgError` if the SVD does not converge.
 pub fn svdvals<T: Promote<Float = f64>>(x: &NdArray<T>) -> Result<NdArray<f64>> {
-    Ok(svd(x, false, false)?.s)
+    Ok(svd(x, false, false, false)?.s)
 }
 
 /// What [`lstsq`] returns.
@@ -780,18 +943,26 @@ pub fn lstsq<T: Promote<Float = f64>>(
     })
 }
 
-/// `numpy.linalg.pinv(a, rtol)`: the Moore–Penrose pseudo-inverse; singular values below `rtol` times the largest are
+/// `numpy.linalg.pinv(a, rtol, hermitian)`: the Moore–Penrose pseudo-inverse; singular values below `rtol` times the largest are
 /// dropped (`None`: the larger dimension times machine epsilon).
 ///
 /// # Errors
 /// `LinAlgError` if the SVD does not converge.
-pub fn pinv<T: Promote<Float = f64>>(a: &NdArray<T>, rtol: Option<f64>) -> Result<NdArray<f64>> {
+pub fn pinv<T: Promote<Float = f64>>(
+    a: &NdArray<T>,
+    rtol: Option<f64>,
+    hermitian: bool,
+) -> Result<NdArray<f64>> {
     let a = a.map(|&v| v.promote());
     at_least_2d(&a)?;
     let (m, n) = (a.shape()[a.ndim() - 2], a.shape()[a.ndim() - 1]);
     let rtol = rtol.unwrap_or(f64::EPSILON * m.max(n) as f64);
     Ok(batched(&a, |mat| {
-        let (u, s, vh) = svd_one(mat, SvdJob::Leading)?;
+        let (u, s, vh) = if hermitian {
+            svd_hermitian_one(mat, true)?
+        } else {
+            svd_one(mat, SvdJob::Leading)?
+        };
         let (u, vh) = (
             u.ok_or_else(|| lin_alg("no u"))?,
             vh.ok_or_else(|| lin_alg("no vh"))?,
@@ -804,7 +975,7 @@ pub fn pinv<T: Promote<Float = f64>>(a: &NdArray<T>, rtol: Option<f64>) -> Resul
     .remove(0))
 }
 
-/// `numpy.linalg.matrix_rank(A, tol)`: the number of singular values above `tol` (`None`: the largest times the larger
+/// `numpy.linalg.matrix_rank(A, tol, hermitian)`: the number of singular values above `tol` (`None`: the largest times the larger
 /// dimension times machine epsilon); for fewer than two dimensions, whether any element is non-zero.
 ///
 /// # Errors
@@ -812,13 +983,14 @@ pub fn pinv<T: Promote<Float = f64>>(a: &NdArray<T>, rtol: Option<f64>) -> Resul
 pub fn matrix_rank<T: Promote<Float = f64>>(
     a: &NdArray<T>,
     tol: Option<f64>,
+    hermitian: bool,
 ) -> Result<NdArray<usize>> {
     let a = a.map(|&v| v.promote());
     if a.ndim() < 2 {
         return NdArray::from_vec(vec![usize::from(a.to_vec().iter().any(|&v| v != 0.0))], &[]);
     }
     let (m, n) = (a.shape()[a.ndim() - 2], a.shape()[a.ndim() - 1]);
-    let s = svdvals(&a)?;
+    let s = svd(&a, false, false, hermitian)?.s;
     let (shape, rows) = s.lanes(Some(-1))?;
     let counts = rows
         .iter()

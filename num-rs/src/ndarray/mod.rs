@@ -38,6 +38,13 @@ pub struct Flags {
 }
 pub use ops::broadcast_shapes;
 
+/// NumPy's pairwise summation, for the statistics that add floats.
+pub(crate) fn pairwise_sum_public<T: Clone + num_core::Zero + std::ops::Add<Output = T>>(
+    a: &[T],
+) -> T {
+    reduce::pairwise_sum(a)
+}
+
 /// `axis` (negative from the end) as a position in `0..ndim`.
 pub(crate) fn normalize_axis_public(axis: isize, ndim: usize) -> Result<usize> {
     shape::normalize_axis(axis, ndim)
@@ -251,6 +258,19 @@ impl<T> NdArray<T> {
         true
     }
 
+    /// The axis along which neighbouring elements are closest in memory (the one NumPy's inner loop runs over): the smallest
+    /// stride among axes longer than one, the last such axis on a tie.
+    #[must_use]
+    pub fn fastest_axis(&self) -> usize {
+        let mut best: Option<(usize, isize)> = None;
+        for (d, (&n, &st)) in self.shape.iter().zip(&self.strides).enumerate() {
+            if n > 1 && best.is_none_or(|(_, b)| st.abs() <= b) {
+                best = Some((d, st.abs()));
+            }
+        }
+        best.map_or_else(|| self.shape.len().saturating_sub(1), |(d, _)| d)
+    }
+
     /// `ndarray.flags.f_contiguous`: the elements lie in Fortran order without gaps.
     #[must_use]
     pub fn is_f_contiguous(&self) -> bool {
@@ -328,7 +348,58 @@ impl<T: Clone> NdArray<T> {
     #[must_use]
     pub fn to_vec(&self) -> Vec<T> {
         let buf = self.buf.borrow();
-        self.offsets().into_iter().map(|o| buf[o].clone()).collect()
+        if self.is_c_contiguous() {
+            let size = self.size();
+            return buf[self.offset..self.offset + size].to_vec();
+        }
+        let size = self.size();
+        let mut out = Vec::with_capacity(size);
+        if size == 0 {
+            return out;
+        }
+        // walk the outer axes with an odometer and gather each run along the last axis in a tight loop
+        let nd = self.ndim();
+        let (inner_n, inner_stride) = (self.shape[nd - 1], self.strides[nd - 1]);
+        let outer = size / inner_n;
+        let mut index = vec![0_usize; nd - 1];
+        let mut position = isize::try_from(self.offset).unwrap_or(0);
+        for _ in 0..outer {
+            let mut p = position;
+            for _ in 0..inner_n {
+                out.push(buf[usize::try_from(p).unwrap_or(0)].clone());
+                p += inner_stride;
+            }
+            for axis in (0..nd - 1).rev() {
+                index[axis] += 1;
+                position += self.strides[axis];
+                if index[axis] < self.shape[axis] {
+                    break;
+                }
+                position -= self.strides[axis] * isize::try_from(self.shape[axis]).unwrap_or(0);
+                index[axis] = 0;
+            }
+        }
+        out
+    }
+
+    /// Runs `f` on the elements as they lie in the buffer when the array is C- or Fortran-contiguous (no copy), else `None`.
+    pub(crate) fn with_contiguous<R>(&self, f: impl FnOnce(&[T]) -> R) -> Option<R> {
+        if self.is_c_contiguous() || self.is_f_contiguous() {
+            let buf = self.buf.borrow();
+            Some(f(&buf[self.offset..self.offset + self.size()]))
+        } else {
+            None
+        }
+    }
+
+    /// The elements in the order they lie in memory, for an array that is C- or Fortran-contiguous (C order otherwise).
+    #[must_use]
+    pub fn to_vec_memory_order(&self) -> Vec<T> {
+        if self.is_f_contiguous() && !self.is_c_contiguous() {
+            self.t().to_vec()
+        } else {
+            self.to_vec()
+        }
     }
 
     /// `ndarray.copy()`: an independent, C-contiguous array.

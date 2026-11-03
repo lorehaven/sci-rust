@@ -3080,7 +3080,7 @@ pub fn sggsvp3(
         }
     }
     {
-        let w2_n = (lwork).max(1);
+        let w2_n = (lwork).min(64 * (m + n + p) + 4160).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
         sgeqp3(p, n, b, ldb, iwork, tau, &mut w2_)?;
@@ -3152,7 +3152,7 @@ pub fn sggsvp3(
             }
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (p))));
             let w2_o = w2_.clone();
             sorg2r(p, p, imin(p, n), v, ldv, tau, &mut w2_)?;
@@ -3217,7 +3217,7 @@ pub fn sggsvp3(
     }
     if ((p >= l) && (n != l)) {
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (l))));
             let w2_o = w2_.clone();
             sgerq2(l, n, b, ldb, tau, &mut w2_)?;
@@ -3225,7 +3225,7 @@ pub fn sggsvp3(
             vput_(work, 0, i32::min(w2_n, i32::max(1, (l))), &w2_, &w2_o);
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             sormr2(
@@ -3246,7 +3246,7 @@ pub fn sggsvp3(
         }
         if wantq {
             {
-                let w2_n = (work.len() as i32 - 0).max(1);
+                let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
                 sormr2(
@@ -3297,7 +3297,7 @@ pub fn sggsvp3(
         }
     }
     {
-        let w2_n = (lwork).max(1);
+        let w2_n = (lwork).min(64 * (m + n + p) + 4160).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
         sgeqp3(m, (n - l), a, lda, iwork, tau, &mut w2_)?;
@@ -3332,7 +3332,7 @@ pub fn sggsvp3(
             i32::min(w2_c, i32::max(1, (l))),
         );
         let w2_o = w2_.clone();
-        let w4_n = (work.len() as i32 - 0).max(1);
+        let w4_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
         let mut w4_ = vwin(work, 0, w4_n);
         let w4_o = w4_.clone();
         sorm2r(
@@ -3409,7 +3409,7 @@ pub fn sggsvp3(
             }
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (m))));
             let w2_o = w2_.clone();
             sorg2r(m, m, imin(m, (n - l)), u, ldu, tau, &mut w2_)?;
@@ -3471,7 +3471,7 @@ pub fn sggsvp3(
     }
     if ((n - l) > k) {
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (k))));
             let w2_o = w2_.clone();
             sgerq2(k, (n - l), a, lda, tau, &mut w2_)?;
@@ -3480,7 +3480,7 @@ pub fn sggsvp3(
         }
         if wantq {
             {
-                let w2_n = (work.len() as i32 - 0).max(1);
+                let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
                 sormr2(
@@ -3540,7 +3540,7 @@ pub fn sggsvp3(
                 i32::min(w2_c, i32::max(1, (l))),
             );
             let w2_o = w2_.clone();
-            let w4_n = (work.len() as i32 - 0).max(1);
+            let w4_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, (l))));
             let w4_o = w4_.clone();
             sgeqr2((m - k), l, &mut w2_, lda, tau, &mut w4_)?;
@@ -3588,7 +3588,7 @@ pub fn sggsvp3(
                     i32::min(w4_c, i32::max(1, (m - k))),
                 );
                 let w4_o = w4_.clone();
-                let w6_n = (work.len() as i32 - 0).max(1);
+                let w6_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w6_ = vwin(work, 0, w6_n);
                 let w6_o = w6_.clone();
                 sorm2r(
@@ -4485,7 +4485,7 @@ pub fn dggsvp3(
         }
     }
     {
-        let w2_n = (lwork).max(1);
+        let w2_n = (lwork).min(64 * (m + n + p) + 4160).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
         dgeqp3(p, n, b, ldb, iwork, tau, &mut w2_)?;
@@ -4557,7 +4557,7 @@ pub fn dggsvp3(
             }
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (p))));
             let w2_o = w2_.clone();
             dorg2r(p, p, imin(p, n), v, ldv, tau, &mut w2_)?;
@@ -4622,7 +4622,7 @@ pub fn dggsvp3(
     }
     if ((p >= l) && (n != l)) {
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (l))));
             let w2_o = w2_.clone();
             dgerq2(l, n, b, ldb, tau, &mut w2_)?;
@@ -4630,7 +4630,7 @@ pub fn dggsvp3(
             vput_(work, 0, i32::min(w2_n, i32::max(1, (l))), &w2_, &w2_o);
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             dormr2(
@@ -4651,7 +4651,7 @@ pub fn dggsvp3(
         }
         if wantq {
             {
-                let w2_n = (work.len() as i32 - 0).max(1);
+                let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
                 dormr2(
@@ -4702,7 +4702,7 @@ pub fn dggsvp3(
         }
     }
     {
-        let w2_n = (lwork).max(1);
+        let w2_n = (lwork).min(64 * (m + n + p) + 4160).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
         dgeqp3(m, (n - l), a, lda, iwork, tau, &mut w2_)?;
@@ -4737,7 +4737,7 @@ pub fn dggsvp3(
             i32::min(w2_c, i32::max(1, (l))),
         );
         let w2_o = w2_.clone();
-        let w4_n = (work.len() as i32 - 0).max(1);
+        let w4_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
         let mut w4_ = vwin(work, 0, w4_n);
         let w4_o = w4_.clone();
         dorm2r(
@@ -4814,7 +4814,7 @@ pub fn dggsvp3(
             }
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (m))));
             let w2_o = w2_.clone();
             dorg2r(m, m, imin(m, (n - l)), u, ldu, tau, &mut w2_)?;
@@ -4876,7 +4876,7 @@ pub fn dggsvp3(
     }
     if ((n - l) > k) {
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (k))));
             let w2_o = w2_.clone();
             dgerq2(k, (n - l), a, lda, tau, &mut w2_)?;
@@ -4885,7 +4885,7 @@ pub fn dggsvp3(
         }
         if wantq {
             {
-                let w2_n = (work.len() as i32 - 0).max(1);
+                let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
                 dormr2(
@@ -4945,7 +4945,7 @@ pub fn dggsvp3(
                 i32::min(w2_c, i32::max(1, (l))),
             );
             let w2_o = w2_.clone();
-            let w4_n = (work.len() as i32 - 0).max(1);
+            let w4_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, (l))));
             let w4_o = w4_.clone();
             dgeqr2((m - k), l, &mut w2_, lda, tau, &mut w4_)?;
@@ -4993,7 +4993,7 @@ pub fn dggsvp3(
                     i32::min(w4_c, i32::max(1, (m - k))),
                 );
                 let w4_o = w4_.clone();
-                let w6_n = (work.len() as i32 - 0).max(1);
+                let w6_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w6_ = vwin(work, 0, w6_n);
                 let w6_o = w6_.clone();
                 dorm2r(
@@ -5904,10 +5904,10 @@ pub fn cggsvp3(
         }
     }
     {
-        let w2_n = (lwork).max(1);
+        let w2_n = (lwork).min(64 * (m + n + p) + 4160).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
-        let w4_n = (rwork.len() as i32 - 0).max(1);
+        let w4_n = (rwork.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
         let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         cgeqp3(p, n, b, ldb, iwork, tau, &mut w2_, &mut w4_)?;
@@ -5980,7 +5980,7 @@ pub fn cggsvp3(
             }
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (p))));
             let w2_o = w2_.clone();
             cung2r(p, p, imin(p, n), v, ldv, tau, &mut w2_)?;
@@ -6045,7 +6045,7 @@ pub fn cggsvp3(
     }
     if ((p >= l) && (n != l)) {
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (l))));
             let w2_o = w2_.clone();
             cgerq2(l, n, b, ldb, tau, &mut w2_)?;
@@ -6053,7 +6053,7 @@ pub fn cggsvp3(
             vput_(work, 0, i32::min(w2_n, i32::max(1, (l))), &w2_, &w2_o);
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             cunmr2(
@@ -6074,7 +6074,7 @@ pub fn cggsvp3(
         }
         if wantq {
             {
-                let w2_n = (work.len() as i32 - 0).max(1);
+                let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
                 cunmr2(
@@ -6125,10 +6125,10 @@ pub fn cggsvp3(
         }
     }
     {
-        let w2_n = (lwork).max(1);
+        let w2_n = (lwork).min(64 * (m + n + p) + 4160).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
-        let w4_n = (rwork.len() as i32 - 0).max(1);
+        let w4_n = (rwork.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
         let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, 2 * (n - l))));
         let w4_o = w4_.clone();
         cgeqp3(m, (n - l), a, lda, iwork, tau, &mut w2_, &mut w4_)?;
@@ -6170,7 +6170,7 @@ pub fn cggsvp3(
             i32::min(w2_c, i32::max(1, (l))),
         );
         let w2_o = w2_.clone();
-        let w4_n = (work.len() as i32 - 0).max(1);
+        let w4_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
         let mut w4_ = vwin(work, 0, w4_n);
         let w4_o = w4_.clone();
         cunm2r(
@@ -6247,7 +6247,7 @@ pub fn cggsvp3(
             }
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (m))));
             let w2_o = w2_.clone();
             cung2r(m, m, imin(m, (n - l)), u, ldu, tau, &mut w2_)?;
@@ -6309,7 +6309,7 @@ pub fn cggsvp3(
     }
     if ((n - l) > k) {
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (k))));
             let w2_o = w2_.clone();
             cgerq2(k, (n - l), a, lda, tau, &mut w2_)?;
@@ -6318,7 +6318,7 @@ pub fn cggsvp3(
         }
         if wantq {
             {
-                let w2_n = (work.len() as i32 - 0).max(1);
+                let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
                 cunmr2(
@@ -6378,7 +6378,7 @@ pub fn cggsvp3(
                 i32::min(w2_c, i32::max(1, (l))),
             );
             let w2_o = w2_.clone();
-            let w4_n = (work.len() as i32 - 0).max(1);
+            let w4_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, (l))));
             let w4_o = w4_.clone();
             cgeqr2((m - k), l, &mut w2_, lda, tau, &mut w4_)?;
@@ -6426,7 +6426,7 @@ pub fn cggsvp3(
                     i32::min(w4_c, i32::max(1, (m - k))),
                 );
                 let w4_o = w4_.clone();
-                let w6_n = (work.len() as i32 - 0).max(1);
+                let w6_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w6_ = vwin(work, 0, w6_n);
                 let w6_o = w6_.clone();
                 cunm2r(
@@ -7337,10 +7337,10 @@ pub fn zggsvp3(
         }
     }
     {
-        let w2_n = (lwork).max(1);
+        let w2_n = (lwork).min(64 * (m + n + p) + 4160).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
-        let w4_n = (rwork.len() as i32 - 0).max(1);
+        let w4_n = (rwork.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
         let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, 2 * (n))));
         let w4_o = w4_.clone();
         zgeqp3(p, n, b, ldb, iwork, tau, &mut w2_, &mut w4_)?;
@@ -7413,7 +7413,7 @@ pub fn zggsvp3(
             }
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (p))));
             let w2_o = w2_.clone();
             zung2r(p, p, imin(p, n), v, ldv, tau, &mut w2_)?;
@@ -7478,7 +7478,7 @@ pub fn zggsvp3(
     }
     if ((p >= l) && (n != l)) {
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (l))));
             let w2_o = w2_.clone();
             zgerq2(l, n, b, ldb, tau, &mut w2_)?;
@@ -7486,7 +7486,7 @@ pub fn zggsvp3(
             vput_(work, 0, i32::min(w2_n, i32::max(1, (l))), &w2_, &w2_o);
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             zunmr2(
@@ -7507,7 +7507,7 @@ pub fn zggsvp3(
         }
         if wantq {
             {
-                let w2_n = (work.len() as i32 - 0).max(1);
+                let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
                 zunmr2(
@@ -7558,10 +7558,10 @@ pub fn zggsvp3(
         }
     }
     {
-        let w2_n = (lwork).max(1);
+        let w2_n = (lwork).min(64 * (m + n + p) + 4160).max(1);
         let mut w2_ = vwin(work, 0, w2_n);
         let w2_o = w2_.clone();
-        let w4_n = (rwork.len() as i32 - 0).max(1);
+        let w4_n = (rwork.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
         let mut w4_ = vwin(rwork, 0, i32::min(w4_n, i32::max(1, 2 * (n - l))));
         let w4_o = w4_.clone();
         zgeqp3(m, (n - l), a, lda, iwork, tau, &mut w2_, &mut w4_)?;
@@ -7603,7 +7603,7 @@ pub fn zggsvp3(
             i32::min(w2_c, i32::max(1, (l))),
         );
         let w2_o = w2_.clone();
-        let w4_n = (work.len() as i32 - 0).max(1);
+        let w4_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
         let mut w4_ = vwin(work, 0, w4_n);
         let w4_o = w4_.clone();
         zunm2r(
@@ -7680,7 +7680,7 @@ pub fn zggsvp3(
             }
         }
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (m))));
             let w2_o = w2_.clone();
             zung2r(m, m, imin(m, (n - l)), u, ldu, tau, &mut w2_)?;
@@ -7742,7 +7742,7 @@ pub fn zggsvp3(
     }
     if ((n - l) > k) {
         {
-            let w2_n = (work.len() as i32 - 0).max(1);
+            let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w2_ = vwin(work, 0, i32::min(w2_n, i32::max(1, (k))));
             let w2_o = w2_.clone();
             zgerq2(k, (n - l), a, lda, tau, &mut w2_)?;
@@ -7751,7 +7751,7 @@ pub fn zggsvp3(
         }
         if wantq {
             {
-                let w2_n = (work.len() as i32 - 0).max(1);
+                let w2_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w2_ = vwin(work, 0, w2_n);
                 let w2_o = w2_.clone();
                 zunmr2(
@@ -7811,7 +7811,7 @@ pub fn zggsvp3(
                 i32::min(w2_c, i32::max(1, (l))),
             );
             let w2_o = w2_.clone();
-            let w4_n = (work.len() as i32 - 0).max(1);
+            let w4_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
             let mut w4_ = vwin(work, 0, i32::min(w4_n, i32::max(1, (l))));
             let w4_o = w4_.clone();
             zgeqr2((m - k), l, &mut w2_, lda, tau, &mut w4_)?;
@@ -7859,7 +7859,7 @@ pub fn zggsvp3(
                     i32::min(w4_c, i32::max(1, (m - k))),
                 );
                 let w4_o = w4_.clone();
-                let w6_n = (work.len() as i32 - 0).max(1);
+                let w6_n = (work.len() as i32 - 0).min(64 * (m + n + p) + 4160).max(1);
                 let mut w6_ = vwin(work, 0, w6_n);
                 let w6_o = w6_.clone();
                 zunm2r(

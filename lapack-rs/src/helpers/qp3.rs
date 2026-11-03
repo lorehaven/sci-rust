@@ -32,7 +32,6 @@ use crate::geqrf::{cgeqrf, dgeqrf, sgeqrf, zgeqrf};
 use crate::helpers::blocks::{blk, put_block, vector, vget, vput};
 use crate::helpers::jacobi::Ops;
 use crate::helpers::sum_squares::SumSqScale;
-use crate::larf1f::{clarf1f, dlarf1f, slarf1f, zlarf1f};
 use crate::larfg::{clarfg, dlarfg, slarfg, zlarfg};
 use crate::options::{Side, Trans};
 use crate::ormqr::{cunmqr, dormqr, sormqr, zunmqr};
@@ -49,16 +48,6 @@ pub(crate) trait Qp3: Scalar + Number {
     fn nrm2(x: &[Self]) -> Self::Real;
     /// `xLARFG(n, alpha, x, 1, tau)` with `x` of length `n - 1`.
     fn larfg(n: i32, alpha: &mut Self, x: &mut [Self], tau: &mut Self);
-    /// `xLARF1F('Left', m, n, v, 1, tau, C, ldc, work)`.
-    fn larf1f_left(
-        m: i32,
-        n: i32,
-        v: &FortranArray<Self>,
-        tau: Self,
-        c: &mut FortranArray<Self>,
-        ldc: i32,
-        work: &mut FortranArray<Self>,
-    ) -> Result<()>;
     fn geqrf(
         m: i32,
         n: i32,
@@ -90,7 +79,7 @@ pub(crate) trait Qp3: Scalar + Number {
 }
 
 macro_rules! impl_qp3 {
-    ($t:ty, $r:ty, $complex:expr, $pfx:expr, $ormqr:expr, $nrm2:path, $larfg:path, $larf1f:path,
+    ($t:ty, $r:ty, $complex:expr, $pfx:expr, $ormqr:expr, $nrm2:path, $larfg:path,
      $geqrf:path, $unmqr:path, $tr:expr, $real:expr) => {
         impl Qp3 for $t {
             const COMPLEX: bool = $complex;
@@ -105,17 +94,6 @@ macro_rules! impl_qp3 {
                 $larfg(n, alpha, &mut xv, 1, tau);
                 let len = x.len();
                 x.copy_from_slice(&xv.get_data()[..len]);
-            }
-            fn larf1f_left(
-                m: i32,
-                n: i32,
-                v: &FortranArray<Self>,
-                tau: Self,
-                c: &mut FortranArray<Self>,
-                ldc: i32,
-                work: &mut FortranArray<Self>,
-            ) -> Result<()> {
-                $larf1f(Side::Left, m, n, v, 1, tau, c, ldc, work)
             }
             fn geqrf(
                 m: i32,
@@ -172,7 +150,6 @@ impl_qp3!(
     "SORMQR",
     crate::blas::nrm2::snrm2,
     slarfg,
-    slarf1f,
     sgeqrf,
     sormqr,
     Trans::Transpose,
@@ -186,7 +163,6 @@ impl_qp3!(
     "DORMQR",
     crate::blas::nrm2::dnrm2,
     dlarfg,
-    dlarf1f,
     dgeqrf,
     dormqr,
     Trans::Transpose,
@@ -200,7 +176,6 @@ impl_qp3!(
     "CUNMQR",
     crate::blas::nrm2::scnrm2,
     clarfg,
-    clarf1f,
     cgeqrf,
     cunmqr,
     Trans::ConjugateTranspose,
@@ -214,7 +189,6 @@ impl_qp3!(
     "ZUNMQR",
     crate::blas::nrm2::dznrm2,
     zlarfg,
-    zlarf1f,
     zgeqrf,
     zunmqr,
     Trans::ConjugateTranspose,
@@ -306,14 +280,24 @@ pub(crate) fn laqp2<T: Qp3>(
         tau[iu - 1] = taui;
         if i < n {
             let len = mu - op + 1;
-            let v = vget(a, at(op, iu), 1, len);
-            let (mut c, ldc) = blk(a, at(op, iu + 1), ld, len, nu - iu);
-            let mut w = vget(work, 0, 1, nu - iu);
             let tcoef = if T::COMPLEX { taui.conjugate() } else { taui };
-            let _ = T::larf1f_left(len as i32, (nu - iu) as i32, &v, tcoef, &mut c, ldc, &mut w);
-            put_block(a, at(op, iu + 1), ld, len, nu - iu, &c);
-            vput(work, 0, 1, nu - iu, &w);
-            let _ = ldc;
+            // the reflector is in column `iu`, the block it is applied to in the columns after it
+            let next = at(1, iu + 1);
+            let (left, right) = a.split_at_mut(next);
+            let _ = crate::larf1f::larf1f_s(
+                Side::Left,
+                len as i32,
+                (nu - iu) as i32,
+                left,
+                at(op, iu),
+                1,
+                tcoef,
+                right,
+                at(op, iu + 1) - next,
+                lda,
+                work,
+                T::tr(),
+            );
         }
         for j in (iu + 1)..=nu {
             if vn1[j - 1] != zero {

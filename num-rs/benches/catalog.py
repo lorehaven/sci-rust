@@ -181,6 +181,12 @@ CASES = [
     ('strings', 'strings.upper 100000', 100000, lambda: np.strings.upper(words5)),
     ('strings', 'strings.find 100000', 100000, lambda: np.strings.find(words5, 'ab')),
     ('strings', 'strings.add 100000', 100000, lambda: np.strings.add(words5, words5)),
+    ('strings', 'strings.strip 100000', 100000, lambda: np.strings.strip(words5)),
+    ('strings', 'strings.replace 100000', 100000, lambda: np.strings.replace(words5, 'Xy', 'Z')),
+    ('strings', 'strings.isalpha 100000', 100000, lambda: np.strings.isalpha(words5)),
+    ('strings', 'strings.count 100000', 100000, lambda: np.strings.count(words5, '1')),
+    ('strings', 'strings.center 100000', 100000, lambda: np.strings.center(words5, 12, '*')),
+    ('strings', 'strings.startswith 100000', 100000, lambda: np.strings.startswith(words5, 'ab')),
 ]
 
 

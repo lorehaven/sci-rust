@@ -48,7 +48,7 @@ macro_rules! float_alias {
 }
 
 float_unary! {
-    sin => sin; cos => cos; tan => tan;
+    tan => tan;
     arcsin => asin; arccos => acos; arctan => atan;
     sinh => sinh; cosh => cosh; tanh => tanh;
     arcsinh => asinh; arccosh => acosh; arctanh => atanh;
@@ -56,6 +56,19 @@ float_unary! {
     log => ln; log2 => log2; log10 => log10; log1p => ln_1p;
     sqrt => sqrt; cbrt => cbrt; fabs => abs;
     degrees => to_degrees; radians => to_radians;
+}
+
+/// `numpy.sin(x)`: elementwise; integers become floats (see [`Promote`]). Computed to about one ulp in straight-line code,
+/// which the compiler vectorises.
+#[must_use]
+pub fn sin<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
+    x.map(|&v| crate::fastmath::through_f64(v.promote(), crate::fastmath::sin))
+}
+
+/// `numpy.cos(x)`: elementwise; integers become floats (see [`Promote`]).
+#[must_use]
+pub fn cos<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
+    x.map(|&v| crate::fastmath::through_f64(v.promote(), crate::fastmath::cos))
 }
 
 float_alias! {
@@ -641,6 +654,23 @@ pub fn power<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Res
 where
     T::Out: Float,
 {
+    // NumPy's fast paths for a scalar exponent: 2 squares, 0.5 takes the root, -1 divides, 1 and 0 need no power at all
+    if x2.size() == 1 && x2.ndim() == 0 {
+        let e = num_core::ToPrimitive::to_f64(&T::right(x2.to_vec()[0])).unwrap_or(f64::NAN);
+        let one = <T::Out as num_core::One>::one();
+        if e == 2.0 {
+            return Ok(x1.map(|&v| {
+                let v = T::left(v);
+                v * v
+            }));
+        } else if e == 0.5 {
+            return Ok(x1.map(|&v| T::left(v).sqrt()));
+        } else if e == -1.0 {
+            return Ok(x1.map(|&v| one / T::left(v)));
+        } else if e == 1.0 {
+            return Ok(x1.map(|&v| T::left(v)));
+        }
+    }
     mixed(x1, x2, Float::powf)
 }
 

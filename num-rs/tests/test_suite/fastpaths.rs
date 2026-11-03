@@ -275,3 +275,42 @@ fn sort_norm_astype_on_long_inputs() {
             || vec1(vec![1e300]).astype::<f32>().unwrap().to_vec()[0].is_infinite()
     );
 }
+
+#[test]
+fn power_with_a_scalar_exponent() {
+    let v = vec1(vec![4.0, 9.0, 0.25, -2.0, 0.0]);
+    let sc = |e: f64| NdArray::from_vec(vec![e], &[]).unwrap();
+    assert_eq!(
+        power(&v, &sc(2.0)).unwrap().to_vec(),
+        [16.0, 81.0, 0.0625, 4.0, 0.0]
+    );
+    assert_eq!(power(&v, &sc(1.0)).unwrap().to_vec(), v.to_vec());
+    assert_eq!(
+        power(&v, &sc(-1.0)).unwrap().to_vec()[..3],
+        [0.25, 1.0 / 9.0, 4.0]
+    );
+    let root = power(&v, &sc(0.5)).unwrap().to_vec();
+    assert_eq!(root[..3], [2.0, 3.0, 0.5]);
+    assert!(root[3].is_nan());
+    let general = power(&v, &sc(2.5)).unwrap().to_vec();
+    assert!((general[0] - 32.0).abs() < 1e-12);
+}
+
+#[test]
+fn sin_cos_of_arrays_agree_with_the_library() {
+    let x = vec1((0..4000).map(|i| f64::from(i - 2000) * 0.0137).collect());
+    for (got, want) in [
+        (exp(&x), x.map(|v| v.exp())),
+        (sin(&x), x.map(|v| v.sin())),
+        (cos(&x), x.map(|v| v.cos())),
+    ] {
+        for (g, w) in got.to_vec().iter().zip(want.to_vec()) {
+            assert!(
+                (g - w).abs() <= 4.0 * f64::EPSILON * w.abs().max(1e-300),
+                "{g} {w}"
+            );
+        }
+    }
+    let f = NdArray::from_values(vec![0.5_f32, 1.0, 2.0]);
+    assert!((sin(&f).to_vec()[2] - 2.0_f32.sin()).abs() < 1e-6);
+}

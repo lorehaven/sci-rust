@@ -189,20 +189,34 @@ fn radix2(x: &mut [C]) {
             x.swap(i, j);
         }
     }
+    if n == 2 {
+        let (a, b) = (x[0], x[1]);
+        x[0] = c(a.re + b.re, a.im + b.im);
+        x[1] = c(a.re - b.re, a.im - b.im);
+        return;
+    }
     let table = twiddles(n, n / 2);
-    let mut stage: Vec<C> = Vec::new();
-    let mut len = 2;
-    while len <= n {
-        let half = len / 2;
+    let factors = stage_factors(2, n, n, &table);
+    butterflies(x, 2, &factors);
+}
+
+/// The twiddle factors of each stage of lengths `from..=to` (powers of two) of a transform of length `n`.
+fn stage_factors(from: usize, to: usize, n: usize, table: &[C]) -> Vec<Vec<C>> {
+    let mut out = Vec::new();
+    let mut len = from;
+    while len <= to {
         let step = n / len;
-        // the factors of this stage, side by side
-        let w: &[C] = if step == 1 {
-            &table[..half]
-        } else {
-            stage.clear();
-            stage.extend((0..half).map(|k| table[k * step]));
-            &stage
-        };
+        out.push((0..len / 2).map(|k| table[k * step]).collect());
+        len *= 2;
+    }
+    out
+}
+
+/// The stages that start at length `from`, with their factors, over `x`.
+fn butterflies(x: &mut [C], from: usize, factors: &[Vec<C>]) {
+    let mut len = from;
+    for w in factors {
+        let half = len / 2;
         for block in x.chunks_exact_mut(len) {
             let (lo, hi) = block.split_at_mut(half);
             for ((a, b), &w) in lo.iter_mut().zip(hi.iter_mut()).zip(w) {
@@ -213,6 +227,16 @@ fn radix2(x: &mut [C]) {
             }
         }
         len *= 2;
+    }
+}
+
+/// [`dft`] of a vector that is not needed afterwards (a power of two is transformed in place).
+fn dft_vec(mut v: Vec<C>) -> Vec<C> {
+    if v.len() > 1 && v.len().is_power_of_two() {
+        radix2(&mut v);
+        v
+    } else {
+        dft(&v)
     }
 }
 
@@ -235,29 +259,83 @@ fn dft(input: &[C]) -> Vec<C> {
             bluestein(input)
         };
     }
-    let m = n / p;
-    let subs: Vec<Vec<C>> = (0..p)
-        .map(|r| dft(&(0..m).map(|j| input[j * p + r]).collect::<Vec<_>>()))
-        .collect();
-    let w = twiddles(n, n);
-    // the p-th roots of unity that combine the p sub-transforms, and a buffer for the twiddled values of one column
-    let roots: Vec<C> = (0..p * p).map(|i| w[(i / p) * (i % p) * m % n]).collect();
-    let mut t = vec![c(0.0, 0.0); p];
+    let table = twiddles(n, n);
     let mut out = vec![c(0.0, 0.0); n];
+    let mut scratch = Vec::new();
+    mixed(input, 1, n, &mut out, &table, n, &mut scratch);
+    out
+}
+
+/// The transform of the `n` values `input[0], input[stride], ...` into `out`, by splitting off the smallest prime factor `p`
+/// and combining the `p` transforms of `m = n / p` values; `table` holds the roots of unity of the whole length `total`.
+fn mixed(
+    input: &[C],
+    stride: usize,
+    n: usize,
+    out: &mut [C],
+    table: &[C],
+    total: usize,
+    scratch: &mut Vec<C>,
+) {
+    if n == 1 {
+        out[0] = input[0];
+        return;
+    }
+    let p = smallest_factor(n);
+    if p == n {
+        if n <= 64 {
+            // a small prime: the sums themselves, read in place from the table of the whole length
+            let unit = total / n;
+            for (j, slot) in out.iter_mut().enumerate().take(n) {
+                let mut acc = c(0.0, 0.0);
+                for l in 0..n {
+                    let z = mul(input[l * stride], table[j * l % n * unit]);
+                    acc = c(acc.re + z.re, acc.im + z.im);
+                }
+                *slot = acc;
+            }
+        } else {
+            let gathered: Vec<C> = (0..n).map(|j| input[j * stride]).collect();
+            out.copy_from_slice(&bluestein(&gathered));
+        }
+        return;
+    }
+    let m = n / p;
+    for r in 0..p {
+        mixed(
+            &input[r * stride..],
+            stride * p,
+            m,
+            &mut out[r * m..(r + 1) * m],
+            table,
+            total,
+            scratch,
+        );
+    }
+    let unit = total / n;
+    let at = |e: usize| table[e * unit % total];
+    let roots: Vec<C> = (0..p * p).map(|i| at((i / p) * (i % p) * m)).collect();
+    scratch.clear();
+    scratch.resize(p, c(0.0, 0.0));
     for k in 0..m {
-        for (r, slot) in t.iter_mut().enumerate() {
-            *slot = mul(subs[r][k], w[(r * k) % n]);
+        for r in 0..p {
+            scratch[r] = mul(out[r * m + k], at(r * k));
+        }
+        if p == 2 {
+            let (a, b) = (scratch[0], scratch[1]);
+            out[k] = c(a.re + b.re, a.im + b.im);
+            out[k + m] = c(a.re - b.re, a.im - b.im);
+            continue;
         }
         for q in 0..p {
             let mut acc = c(0.0, 0.0);
-            for (r, &tr) in t.iter().enumerate() {
+            for (r, &tr) in scratch.iter().enumerate() {
                 let z = mul(tr, roots[r * p + q]);
                 acc = c(acc.re + z.re, acc.im + z.im);
             }
             out[k + q * m] = acc;
         }
     }
-    out
 }
 
 fn naive(input: &[C]) -> Vec<C> {
@@ -350,6 +428,12 @@ where
     let wanted = n.unwrap_or(a.shape()[ax]);
     check_points(wanted)?;
     let produced = out_len(wanted);
+    if a.ndim() == 1 {
+        // one lane: no moving of axes, no copies beyond the padded input
+        let mut padded = a.to_vec();
+        padded.resize(wanted, c(0.0, 0.0));
+        return NdArray::from_vec(f(&padded), &[produced]);
+    }
     a.along_axis(ax, produced, |lane| {
         let mut padded = lane.to_vec();
         padded.resize(wanted, c(0.0, 0.0));
@@ -414,6 +498,17 @@ pub fn ifft<T: FftInput>(
 /// # Errors
 /// `ValueError` for `n < 1`; `AxisError`.
 pub fn rfft(a: &NdArray<f64>, n: Option<usize>, axis: isize, norm: Norm) -> Result<NdArray<C>> {
+    if a.ndim() == 1 {
+        let ax = fft_axis(axis, 1)?;
+        let wanted = n.unwrap_or(a.shape()[ax]);
+        check_points(wanted)?;
+        if wanted.is_multiple_of(2) && wanted >= 4 {
+            let mut real = a.to_vec();
+            real.resize(wanted, 0.0);
+            let half = packed_rfft(&real);
+            return NdArray::from_vec(scaled(half, norm.factor(wanted, false)), &[wanted / 2 + 1]);
+        }
+    }
     along(
         &complex_input(a),
         n,
@@ -422,7 +517,7 @@ pub fn rfft(a: &NdArray<f64>, n: Option<usize>, axis: isize, norm: Norm) -> Resu
         |lane| {
             let n = lane.len();
             let half = if n.is_multiple_of(2) && n >= 4 {
-                packed_rfft(lane)
+                packed_rfft(&lane.iter().map(|z| z.re).collect::<Vec<_>>())
             } else {
                 transform(lane, false)[..n / 2 + 1].to_vec()
             };
@@ -433,13 +528,11 @@ pub fn rfft(a: &NdArray<f64>, n: Option<usize>, axis: isize, norm: Norm) -> Resu
 
 /// The first `n / 2 + 1` frequencies of a real input of even length, from one complex transform of half the length: the
 /// even samples are the real parts and the odd ones the imaginary parts, and the two spectra are told apart afterwards.
-fn packed_rfft(lane: &[C]) -> Vec<C> {
+fn packed_rfft(lane: &[f64]) -> Vec<C> {
     let n = lane.len();
     let m = n / 2;
-    let z: Vec<C> = (0..m)
-        .map(|k| c(lane[2 * k].re, lane[2 * k + 1].re))
-        .collect();
-    let zf = dft(&z);
+    let z: Vec<C> = (0..m).map(|k| c(lane[2 * k], lane[2 * k + 1])).collect();
+    let zf = dft_vec(z);
     let w = twiddles(n, m + 1);
     let mut out = Vec::with_capacity(m + 1);
     for k in 0..=m {

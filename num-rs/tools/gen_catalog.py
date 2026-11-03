@@ -125,9 +125,16 @@ case("ma", "sqrt 1000000 masked", 1_000_000, "np.ma.sqrt(ma6)", "ma::sqrt(&ma6).
 case("ma", "divide 1000000 masked", 1_000_000, "ma6 / ma6", "(&ma6 / &ma6).unwrap()")
 case("ma", "filled 1000000 masked", 1_000_000, "ma6.filled(0.0)", "ma6.filled(Some(0.0))")
 
-case("strings", "strings.upper 100000", 100_000, "np.strings.upper(words5)", "strings::upper(&words5)")
-case("strings", "strings.find 100000", 100_000, "np.strings.find(words5, 'ab')", "strings::find(&words5, \"ab\", 0, None).unwrap()")
-case("strings", "strings.add 100000", 100_000, "np.strings.add(words5, words5)", "strings::add(&words5, &words5).unwrap()")
+case("strings", "strings.upper 100000", 100_000, "np.strings.upper(words5)", "words5p.upper()")
+case("strings", "strings.find 100000", 100_000, "np.strings.find(words5, 'ab')", "words5p.find(\"ab\", 0, None)")
+case("strings", "strings.add 100000", 100_000, "np.strings.add(words5, words5)", "words5p.add(&words5p).unwrap()")
+
+case("strings", "strings.strip 100000", 100_000, "np.strings.strip(words5)", "words5p.strip(None)")
+case("strings", "strings.replace 100000", 100_000, "np.strings.replace(words5, 'Xy', 'Z')", "words5p.replace(\"Xy\", \"Z\", -1)")
+case("strings", "strings.isalpha 100000", 100_000, "np.strings.isalpha(words5)", "words5p.isalpha()")
+case("strings", "strings.count 100000", 100_000, "np.strings.count(words5, '1')", "words5p.count(\"1\", 0, None)")
+case("strings", "strings.center 100000", 100_000, "np.strings.center(words5, 12, '*')", "words5p.center(12, \"*\").unwrap()")
+case("strings", "strings.startswith 100000", 100_000, "np.strings.startswith(words5, 'ab')", "words5p.startswith(\"ab\")")
 
 assert len({c[1] for c in C}) == len(C), "case names must be unique"
 
@@ -348,6 +355,7 @@ fn main() {
     let y4 = x4.map(|&x| (3.0 * x).sin() + 0.1 * (17.0 * x).cos());
     let words: Vec<String> = (0..100_000).map(|k| format!("{}{}", if k % 3 == 0 { "ab" } else { "Xy" }, k % 97)).collect();
     let words5 = strings::str_array(&words);
+    let words5p = strings::StringArray::from_array(&words5);
     let ma6 = ma::MaskedArray::new(v6.copy(), Some(NdArray::from_vec(mk6.clone(), &[1_000_000]).unwrap())).unwrap();
     let mut rng = default_rng(Some(1));
     let mut rs = RandomState::new(1).unwrap();

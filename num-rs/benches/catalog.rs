@@ -134,6 +134,7 @@ fn main() {
         .map(|k| format!("{}{}", if k % 3 == 0 { "ab" } else { "Xy" }, k % 97))
         .collect();
     let words5 = strings::str_array(&words);
+    let words5p = strings::StringArray::from_array(&words5);
     let ma6 = ma::MaskedArray::new(
         v6.copy(),
         Some(NdArray::from_vec(mk6.clone(), &[1_000_000]).unwrap()),
@@ -653,22 +654,53 @@ fn main() {
         1000000,
         ma6.filled(Some(0.0))
     );
-    run!(
-        "strings",
-        "strings.upper 100000",
-        100000,
-        strings::upper(&words5)
-    );
+    run!("strings", "strings.upper 100000", 100000, words5p.upper());
     run!(
         "strings",
         "strings.find 100000",
         100000,
-        strings::find(&words5, "ab", 0, None).unwrap()
+        words5p.find("ab", 0, None)
     );
     run!(
         "strings",
         "strings.add 100000",
         100000,
-        strings::add(&words5, &words5).unwrap()
+        words5p.add(&words5p).unwrap()
+    );
+    run!(
+        "strings",
+        "strings.strip 100000",
+        100000,
+        words5p.strip(None)
+    );
+    run!(
+        "strings",
+        "strings.replace 100000",
+        100000,
+        words5p.replace("Xy", "Z", -1)
+    );
+    run!(
+        "strings",
+        "strings.isalpha 100000",
+        100000,
+        words5p.isalpha()
+    );
+    run!(
+        "strings",
+        "strings.count 100000",
+        100000,
+        words5p.count("1", 0, None)
+    );
+    run!(
+        "strings",
+        "strings.center 100000",
+        100000,
+        words5p.center(12, "*").unwrap()
+    );
+    run!(
+        "strings",
+        "strings.startswith 100000",
+        100000,
+        words5p.startswith("ab")
     );
 }

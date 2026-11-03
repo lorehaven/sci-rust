@@ -200,7 +200,7 @@ artifacts = [
 ]
 
 # ---------------------------------------------------------------- numpy-bench (nightly)
-# The performance run of num-rs: the catalog of 125 cases, num-rs against NumPy on the same inputs (num-rs/benches/catalog.rs
+# The performance run of num-rs: the catalog of 131 cases, num-rs against NumPy on the same inputs (num-rs/benches/catalog.rs
 # and catalog.py), then its report and a comparison with the baseline committed in num-rs/perf. After `numpy-parity` and
 # `coverage`, as `lapack-bench` is after `lapack-parity`, so that the numbers are of code that is right and the builds and
 # test runs do not share a node's cores with the timing. The comparison with the baseline reports; put PERF_FAIL_BELOW (a

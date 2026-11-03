@@ -35,6 +35,7 @@ pub mod emath;
 pub mod error;
 mod errstate;
 pub mod exceptions;
+mod fastmath;
 pub mod fft;
 mod functional;
 mod index_tricks;

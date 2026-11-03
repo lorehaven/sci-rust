@@ -65,6 +65,7 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
   `NumError` has NumPy's exception name (`kind().name()`) and message.
 - `keepdims`, `out=`, `where=`, `dtype=` and the other keyword arguments are not there yet.
 - `diagonal` and the other views are writable (NumPy makes `diagonal` read-only); `partition` sorts, which satisfies its contract.
+- `strings::StringArray` packs the text of a whole array into one buffer, as NumPy lays out a `U` array; its `add`, `multiply`, `upper`, `lower`, `capitalize`, `title`, `swapcase`, `strip` (and `lstrip`/`rstrip`), `zfill`, `center`/`ljust`/`rjust`, `replace`, `find`/`rfind`/`index`/`rindex`, `count`, `str_len`, `startswith`, `endswith`, the comparisons and the `is…` tests give the results of the functions on `NdArray<String>` (tested against them on Unicode text) without a heap string per element, and are what the benchmark times.
 - Not here: pickling (`dump`, `dumps`), `ctypes`, DLPack, structured dtypes and everything built on them (`numpy.rec`, `numpy.void`, `numpy.lib.recfunctions`, masked structured arrays: a Rust struct plays that part, checked at compile time), `nditer` (`nested_iters`) and `iterable` (Rust knows at compile time what can be iterated). The tracker lists each such name as not applicable, with the reason.
 - `numpy.ma` here is `MaskedArray<F>` for `f32`/`f64` (the element types `MaElem`: also bool and the integers, for the parts that need no arithmetic on floats) and not a class that wraps any ndarray; `a % b`, `divmod` and the bit operators are the ufuncs, so the data under the mask is computed, as in NumPy, while `ma.remainder` and `ma.bitwise_and` keep the first operand's data there.
 - `empty` gives zeros (safe Rust has no uninitialised memory); `a == b` compares whole arrays, `a.equal(&b)` is NumPy's `==`.
@@ -101,14 +102,14 @@ for large sizes. Sorting is the one place NumPy is clearly ahead (it sorts float
 
 ### The catalog
 
-`benches/catalog.rs` and `benches/catalog.py` (generated from one list by `tools/gen_catalog.py`) time 125 cases in num-rs
+`benches/catalog.rs` and `benches/catalog.py` (generated from one list by `tools/gen_catalog.py`) time 131 cases in num-rs
 and in NumPy on the same inputs: element-wise functions, broadcasting, reductions, sorting, linear algebra, FFTs, array
 manipulation, statistics, random numbers, polynomials, NaN functions, masked arrays and strings. `scripts/ci-numpy-bench.sh`
 runs both, `tools/bench_report.py` joins them (`perf/report.md`, `perf/results.csv`) and `tools/perf_compare.py` compares a run
 with the committed baseline in `perf/`; the pipeline's `numpy-bench` stage does it nightly. The factor is NumPy's time over
 num-rs's, so above 1 num-rs is faster.
 
-Where num-rs is behind (geometric mean 0.87 on a Ryzen 9 9950X): NumPy's transcendental functions (`exp`, `sin`, `power`),
+Where num-rs is behind (geometric mean 0.91 on a Ryzen 9 9950X): NumPy's transcendental functions (`exp`, `sin`, `power`),
 sorting, and the simplest reductions (`min`, `max`, `argmax`) run on AVX2/AVX-512 kernels chosen at run time, which safe Rust
 without `-C target-cpu` does not reach; the remaining gaps are in `take`/`repeat`/`astype`, Unicode string functions and
 `einsum` of a single operand. Matrix products, solves, decompositions, random numbers, broadcasting and masked arrays are on par or faster.

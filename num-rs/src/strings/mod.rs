@@ -9,6 +9,10 @@
 
 mod tables;
 
+mod packed;
+
+pub use packed::StringArray;
+
 use crate::error::{ErrorKind, NumError, Result};
 use crate::ndarray::NdArray;
 
@@ -267,7 +271,12 @@ fn string_of(v: &[char]) -> String {
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
 pub fn add(x1: &NdArray<String>, x2: impl AsStrs) -> Result<NdArray<String>> {
-    map2(x1, &x2.as_strs(), |a, b| format!("{a}{b}"))
+    map2(x1, &x2.as_strs(), |a, b| {
+        let mut joined = String::with_capacity(a.len() + b.len());
+        joined.push_str(a);
+        joined.push_str(b);
+        joined
+    })
 }
 
 /// `numpy.strings.multiply(a, i)`: the strings repeated; a negative count gives the empty string.
@@ -335,34 +344,39 @@ compare! {
 }
 
 macro_rules! predicate {
-    ($($(#[$doc:meta])* $name:ident, |$s:ident| $body:expr;)*) => {$(
+    ($($(#[$doc:meta])* $name:ident, $one:ident, |$s:ident| $body:expr;)*) => {$(
         $(#[$doc])*
         #[must_use]
         pub fn $name(x: &NdArray<String>) -> NdArray<bool> {
-            map1(x, |$s| $body)
+            map1(x, $one)
+        }
+
+        /// The same test on one string.
+        pub(super) fn $one($s: &str) -> bool {
+            $body
         }
     )*};
 }
 
 predicate! {
     /// `numpy.strings.isalpha(x)`: non-empty and all letters.
-    isalpha, |s| !s.is_empty() && s.chars().all(is_alpha);
+    isalpha, isalpha_str, |s| !s.is_empty() && s.chars().all(is_alpha);
     /// `numpy.strings.isalnum(x)`: non-empty and all letters or numbers.
-    isalnum, |s| !s.is_empty() && s.chars().all(|c| is_alpha(c) || is_decimal(c) || is_digit(c) || is_numeric(c));
+    isalnum, isalnum_str, |s| !s.is_empty() && s.chars().all(|c| is_alpha(c) || is_decimal(c) || is_digit(c) || is_numeric(c));
     /// `numpy.strings.isdecimal(x)`: non-empty and all decimal digits.
-    isdecimal, |s| !s.is_empty() && s.chars().all(is_decimal);
+    isdecimal, isdecimal_str, |s| !s.is_empty() && s.chars().all(is_decimal);
     /// `numpy.strings.isdigit(x)`: non-empty and all digits.
-    isdigit, |s| !s.is_empty() && s.chars().all(is_digit);
+    isdigit, isdigit_str, |s| !s.is_empty() && s.chars().all(is_digit);
     /// `numpy.strings.isnumeric(x)`: non-empty and all numeric characters.
-    isnumeric, |s| !s.is_empty() && s.chars().all(is_numeric);
+    isnumeric, isnumeric_str, |s| !s.is_empty() && s.chars().all(is_numeric);
     /// `numpy.strings.isspace(x)`: non-empty and all white space.
-    isspace, |s| !s.is_empty() && s.chars().all(is_space);
+    isspace, isspace_str, |s| !s.is_empty() && s.chars().all(is_space);
     /// `numpy.strings.islower(x)`: has a cased character and no upper- or title-case one.
-    islower, |s| s.chars().any(is_cased) && !s.chars().any(|c| c.is_uppercase() || is_titlecase_char(c));
+    islower, islower_str, |s| s.chars().any(is_cased) && !s.chars().any(|c| c.is_uppercase() || is_titlecase_char(c));
     /// `numpy.strings.isupper(x)`: has a cased character and no lower- or title-case one.
-    isupper, |s| s.chars().any(is_cased) && !s.chars().any(|c| c.is_lowercase() || is_titlecase_char(c));
+    isupper, isupper_str, |s| s.chars().any(is_cased) && !s.chars().any(|c| c.is_lowercase() || is_titlecase_char(c));
     /// `numpy.strings.istitle(x)`: words start with an upper- or title-case letter and go on in lower case.
-    istitle, |s| is_title(s);
+    istitle, istitle_str, |s| is_title(s);
 }
 
 fn is_title(s: &str) -> bool {
@@ -443,9 +457,27 @@ pub fn find(
     start: i64,
     end: Option<i64>,
 ) -> Result<NdArray<i64>> {
-    map2(a, &sub.as_strs(), |h, n| {
-        find_in(&chars(h), &chars(n), start, end, false)
-    })
+    map2(a, &sub.as_strs(), |h, n| find_text(h, n, start, end, false))
+}
+
+/// [`find_in`] on text: ASCII is searched as bytes with the standard library's substring search, anything else by characters.
+fn find_text(h: &str, n: &str, start: i64, end: Option<i64>, last: bool) -> i64 {
+    if !(h.is_ascii() && n.is_ascii()) {
+        return find_in(&chars(h), &chars(n), start, end, last);
+    }
+    let len = h.len() as i64;
+    let clamp = |i: i64| (if i < 0 { i + len } else { i }).clamp(0, len);
+    let (s, e) = (clamp(start), end.map_or(len, clamp));
+    if e - s < n.len() as i64 {
+        return -1;
+    }
+    let window = &h[s as usize..e as usize];
+    let at = if last {
+        window.rfind(n)
+    } else {
+        window.find(n)
+    };
+    at.map_or(-1, |i| i as i64 + s)
 }
 
 /// `numpy.strings.rfind(a, sub, start, end)`: the highest index where `sub` is found, -1 if not.
@@ -458,9 +490,7 @@ pub fn rfind(
     start: i64,
     end: Option<i64>,
 ) -> Result<NdArray<i64>> {
-    map2(a, &sub.as_strs(), |h, n| {
-        find_in(&chars(h), &chars(n), start, end, true)
-    })
+    map2(a, &sub.as_strs(), |h, n| find_text(h, n, start, end, true))
 }
 
 /// `numpy.strings.index(a, sub, start, end)`: like [`find`], but a missing substring is an error.

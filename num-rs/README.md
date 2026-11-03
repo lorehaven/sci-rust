@@ -38,7 +38,7 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 ## How it differs from NumPy
 
 - The element type is a Rust type (`NdArray<f64>`), not a runtime `dtype`; mixed-type arithmetic is a compile error.
-- Float functions take `f32` or `f64` arrays (`astype::<f64>()` first for integers, which NumPy does itself); integer-only ones (`gcd`, `lcm`, `power_int`) take `i64`. `sin`, `exp`, `power` and the like are compared with NumPy to 12 significant digits, because NumPy's SIMD versions and libm differ in the last bit; everything else is compared exactly.
+- Float functions follow NumPy's type rules through the `Promote` trait: `f32` stays `f32`, `i32`/`i64`/`u32`/`u64` become `f64`, `i16`/`u16` become `f32` (and 8-bit types too, where NumPy has `float16`). `sin(&NdArray<i32>)` is an `NdArray<f64>`. `floor`, `ceil`, `trunc` and `fix` leave integers alone, as NumPy 2 does. Binary functions take two arrays of one type; mixing types is not yet possible. A few (`modf`, `frexp`, `ldexp`, `nextafter`, `spacing`, `logaddexp`) work on bits or constants of `f64` and take `f64`-promoting inputs only (integers of 32 or 64 bits, `f64`). Integer-only functions (`gcd`, `lcm`, `power_int`) take `i64`. `sin`, `exp`, `power` and the like are compared with NumPy to 12 significant digits (6 for `f32`), because NumPy's SIMD versions and libm differ in the last bit; everything else is compared exactly.
 - Operators panic on shapes that do not broadcast (`zip_with` gives the `ValueError`); everything else returns a `Result` whose
   `NumError` has NumPy's exception name (`kind().name()`) and message.
 - `keepdims`, `out=`, `where=`, `dtype=` and the other keyword arguments are not there yet.
@@ -48,7 +48,7 @@ assert_eq!(a.sum(Some(0)).unwrap().to_vec(), [12, 13, 14]);
 
 ## Tests
 
-`tests/golden/generate.py` runs 739 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
+`tests/golden/generate.py` runs 778 small cases through NumPy and writes `tests/golden/ndarray_cases.tsv`;
 `tests/test_suite/numpy_parity.rs` runs the same cases, by name, through `num-rs` and fails on any difference in a result,
 in its type, or in the name of the exception. To add a case, add it to both and run `python3 tests/golden/generate.py` from
 this directory. The pipeline's `numpy-parity` stage (nightly or by name) regenerates the file with the image's NumPy and

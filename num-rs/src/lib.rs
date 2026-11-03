@@ -52,7 +52,7 @@ pub use sorting::*;
 /// The names most programs want.
 pub mod prelude {
     pub use crate::creation::*;
-    pub use crate::dtype::{Bytes, DType};
+    pub use crate::dtype::{Bytes, DType, Promote};
     pub use crate::error::{ErrorKind, NumError, Result};
     pub use crate::indexing::*;
     pub use crate::io::*;

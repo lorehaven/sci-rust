@@ -127,3 +127,38 @@ macro_rules! bytes_of_complex {
 }
 
 bytes_of_complex!(f32, f64);
+
+/// What NumPy's float functions make of an element type: floats keep their type, integers become floats (`float64` for 32
+/// and 64 bit integers, `float32` for the smaller ones, where NumPy uses `float16` for 8 bit; there is no `f16` here).
+///
+/// `sin` of an `i32` array is an `f64` array, `sin` of an `f32` array an `f32` array: `sin<T: Promote>(&NdArray<T>) -> NdArray<T::Float>`.
+pub trait Promote: Copy {
+    /// The floating-point type the value becomes.
+    type Float: num_core::Float;
+
+    /// The value as that float.
+    fn promote(self) -> Self::Float;
+}
+
+macro_rules! promote_to {
+    ($f:ty: $($t:ty),*) => {$(
+        impl Promote for $t {
+            type Float = $f;
+
+            fn promote(self) -> $f {
+                self as $f
+            }
+        }
+    )*};
+}
+
+promote_to!(f32: f32, i8, u8, i16, u16);
+promote_to!(f64: f64, i32, u32, i64, u64, isize, usize);
+
+impl Promote for bool {
+    type Float = f32;
+
+    fn promote(self) -> f32 {
+        f32::from(u8::from(self))
+    }
+}

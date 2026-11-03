@@ -730,6 +730,45 @@ unwrap_period	[0.0, 100.0, 260.0, 370.0]
 unwrap_discont	[0.0, 2.0, 4.0, 6.0]
 unwrap_2d	[[0.0, 3.0, 0.21681469282041377], [0.0, -3.0, -0.21681469282041377]]
 unwrap_axis_out_of_range	AxisError
+promote_sqrt_int64	[1.0, 2.0, 3.0]
+promote_sqrt_uint32	[1.0, 2.0, 3.0]
+approx_promote_sin_int32	[0.0, 0.841470984808, 0.909297426826]
+approx_promote_exp_int64	[1.0, 2.71828182846, 0.0497870683679]
+approx32_promote_sin_f32	[0.479426, 0.841471, 0.909297]
+approx32_promote_sin_uint16	[0.841471, 0.909297]
+approx32_promote_log_int16	[0.0, 2.30259, 4.60517]
+dtype_sin_int64	'float64'
+dtype_sin_int32	'float64'
+dtype_sin_uint32	'float64'
+dtype_sin_int16	'float32'
+dtype_sin_uint16	'float32'
+dtype_sin_float32	'float32'
+dtype_sin_float64	'float64'
+dtype_divide_int32	'float64'
+dtype_floor_int32	'int32'
+dtype_floor_float32	'float32'
+floor_int_unchanged	[3, -4]
+ceil_int_unchanged	[3, -4]
+trunc_int_unchanged	[3, -4]
+fix_int_unchanged	[3, -4]
+rint_int	[3.0, -4.0]
+rint_f32_halves	[0.0, 2.0, 2.0, -0.0, -2.0]
+fabs_int	[3.0, 4.0]
+divide_ints	[0.5, 1.0, 1.5]
+divide_ints_by_zero	[inf, -inf, nan]
+approx_promote_hypot_int	[5.0, 13.0]
+approx_promote_arctan2_int	[0.785398163397, -0.785398163397]
+promote_copysign_int	[-1.0, 2.0]
+promote_heaviside_int	[0.0, 1.0, 1.0]
+approx_promote_sinc_int	[1.0, 3.89817183252e-17, -3.89817183252e-17]
+approx_promote_i0_int	[1.0, 1.26606587775, 2.27958530234]
+approx_promote_float_power_int	[8.0, 9.0]
+approx_promote_logaddexp_int	[1.69314718056, 3.31326168752]
+promote_modf_int	([0.0, -0.0], [3.0, -4.0])
+promote_frexp_int	([0.5, -0.75], [4, 2])
+promote_spacing_int	[2.220446049250313e-16, 4.440892098500626e-16]
+promote_nextafter_int	[1.0000000000000002, 1.9999999999999998]
+promote_ldexp_int	[4.0, 24.0]
 str_vector	'[0 1 2 3 4]'
 str_matrix	'[[0 1 2]\n [3 4 5]]'
 str_matrix_widths	'[[  1 200]\n [ 30   4]]'

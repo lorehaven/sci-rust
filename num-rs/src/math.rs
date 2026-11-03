@@ -6,6 +6,7 @@
 
 use std::ops::{Add, Mul, Neg, Sub};
 
+use crate::dtype::Promote;
 use crate::error::{NumError, Result};
 use crate::ndarray::NdArray;
 use num_core::{Complex, Float, One, Zero};
@@ -19,10 +20,10 @@ fn binary<T: Copy, U>(a: &NdArray<T>, b: &NdArray<T>, f: impl Fn(T, T) -> U) -> 
 
 macro_rules! float_unary {
     ($($name:ident => $method:ident;)*) => {$(
-        #[doc = concat!("`numpy.", stringify!($name), "(x)`: elementwise.")]
+        #[doc = concat!("`numpy.", stringify!($name), "(x)`: elementwise; integers become floats (see [`Promote`]).")]
         #[must_use]
-        pub fn $name<T: Float>(x: &NdArray<T>) -> NdArray<T> {
-            x.map(|&v| Float::$method(v))
+        pub fn $name<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
+            x.map(|&v| Float::$method(v.promote()))
         }
     )*};
 }
@@ -31,7 +32,7 @@ macro_rules! float_alias {
     ($($alias:ident = $name:ident;)*) => {$(
         #[doc = concat!("`numpy.", stringify!($alias), "(x)`: the same as [`", stringify!($name), "`].")]
         #[must_use]
-        pub fn $alias<T: Float>(x: &NdArray<T>) -> NdArray<T> {
+        pub fn $alias<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
             $name(x)
         }
     )*};
@@ -44,10 +45,8 @@ float_unary! {
     arcsinh => asinh; arccosh => acosh; arctanh => atanh;
     exp => exp; exp2 => exp2; expm1 => exp_m1;
     log => ln; log2 => log2; log10 => log10; log1p => ln_1p;
-    sqrt => sqrt; cbrt => cbrt;
-    floor => floor; ceil => ceil; trunc => trunc; fix => trunc; fabs => abs;
+    sqrt => sqrt; cbrt => cbrt; fabs => abs;
     degrees => to_degrees; radians => to_radians;
-    reciprocal => recip;
 }
 
 float_alias! {
@@ -56,10 +55,81 @@ float_alias! {
     rad2deg = degrees; deg2rad = radians;
 }
 
-/// `numpy.rint(x)`: to the nearest integer, halves to even.
+/// Rounding towards an integer value: a float is rounded, an integer stays as it is (as in NumPy 2).
+pub trait Rounding: Copy {
+    /// `floor(self)`.
+    fn floor_(self) -> Self;
+    /// `ceil(self)`.
+    fn ceil_(self) -> Self;
+    /// `trunc(self)`.
+    fn trunc_(self) -> Self;
+}
+
+macro_rules! rounding_int {
+    ($($t:ty),*) => {$(impl Rounding for $t {
+        fn floor_(self) -> Self { self }
+        fn ceil_(self) -> Self { self }
+        fn trunc_(self) -> Self { self }
+    })*};
+}
+macro_rules! rounding_float {
+    ($($t:ty),*) => {$(impl Rounding for $t {
+        fn floor_(self) -> Self { self.floor() }
+        fn ceil_(self) -> Self { self.ceil() }
+        fn trunc_(self) -> Self { self.trunc() }
+    })*};
+}
+rounding_int!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize, bool);
+rounding_float!(f32, f64);
+
+/// `numpy.floor(x)`: floats rounded down, integers unchanged.
 #[must_use]
-pub fn rint(x: &NdArray<f64>) -> NdArray<f64> {
-    x.map(|v| v.round_ties_even())
+pub fn floor<T: Rounding>(x: &NdArray<T>) -> NdArray<T> {
+    x.map(|&v| v.floor_())
+}
+
+/// `numpy.ceil(x)`: floats rounded up, integers unchanged.
+#[must_use]
+pub fn ceil<T: Rounding>(x: &NdArray<T>) -> NdArray<T> {
+    x.map(|&v| v.ceil_())
+}
+
+/// `numpy.trunc(x)`: floats rounded towards zero, integers unchanged.
+#[must_use]
+pub fn trunc<T: Rounding>(x: &NdArray<T>) -> NdArray<T> {
+    x.map(|&v| v.trunc_())
+}
+
+/// `numpy.fix(x)`: the same as [`trunc`].
+#[must_use]
+pub fn fix<T: Rounding>(x: &NdArray<T>) -> NdArray<T> {
+    trunc(x)
+}
+
+/// `numpy.reciprocal(x)` of floats.
+#[must_use]
+pub fn reciprocal<T: Float>(x: &NdArray<T>) -> NdArray<T> {
+    x.map(|&v| v.recip())
+}
+
+/// `numpy.rint(x)`: to the nearest integer value, halves to even; integers become floats.
+#[must_use]
+pub fn rint<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
+    x.map(|&v| {
+        let v = v.promote();
+        let half = <T::Float as num_core::NumCast>::from(0.5).unwrap_or_else(T::Float::one);
+        let two = T::Float::one() + T::Float::one();
+        let whole = v.trunc();
+        if (v - whole).abs() == half {
+            if (whole / two).trunc() * two == whole {
+                whole
+            } else {
+                whole + v.signum()
+            }
+        } else {
+            v.round()
+        }
+    })
 }
 
 /// `numpy.around(a, decimals)` (and `numpy.round`): to the given decimals, halves to even.
@@ -70,23 +140,33 @@ pub fn around(a: &NdArray<f64>, decimals: i32) -> NdArray<f64> {
 
 /// `numpy.sinc(x)`: `sin(pi x) / (pi x)`, one at zero.
 #[must_use]
-pub fn sinc(x: &NdArray<f64>) -> NdArray<f64> {
+pub fn sinc<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
+    let pi =
+        <T::Float as num_core::NumCast>::from(std::f64::consts::PI).unwrap_or_else(T::Float::one);
+    let tiny = <T::Float as num_core::NumCast>::from(1e-20).unwrap_or_else(T::Float::zero);
     x.map(|&v| {
-        let y = std::f64::consts::PI * if v == 0.0 { 1e-20 } else { v };
+        let v = v.promote();
+        let y = pi * if v == T::Float::zero() { tiny } else { v };
         y.sin() / y
     })
 }
 
 /// `numpy.i0(x)`: the modified Bessel function of the first kind and order zero.
 #[must_use]
-pub fn i0(x: &NdArray<f64>) -> NdArray<f64> {
+pub fn i0<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float> {
     x.map(|&v| {
-        let q = v * v / 4.0;
-        let (mut term, mut sum) = (1.0_f64, 1.0_f64);
-        for k in 1..500 {
-            term *= q / (f64::from(k) * f64::from(k));
-            sum += term;
-            if term < sum * 1e-17 {
+        let v = v.promote();
+        let four = <T::Float as num_core::NumCast>::from(4.0).unwrap_or_else(T::Float::one);
+        let tolerance =
+            <T::Float as num_core::NumCast>::from(1e-17).unwrap_or_else(T::Float::epsilon);
+        let q = v * v / four;
+        let (mut term, mut sum) = (T::Float::one(), T::Float::one());
+        let mut k = T::Float::one();
+        for _ in 1..500 {
+            term = term * q / (k * k);
+            sum = sum + term;
+            k = k + T::Float::one();
+            if term < sum * tolerance {
                 break;
             }
         }
@@ -128,13 +208,14 @@ pub fn signbit<T: Float>(x: &NdArray<T>) -> NdArray<bool> {
 
 /// `numpy.modf(x)`: the fractional and integral parts, both with the sign of `x`.
 #[must_use]
-pub fn modf(x: &NdArray<f64>) -> (NdArray<f64>, NdArray<f64>) {
+pub fn modf<T: Promote<Float = f64>>(x: &NdArray<T>) -> (NdArray<f64>, NdArray<f64>) {
+    let x = x.map(|&v| v.promote());
     (
         x.map(|&v| {
             if v.is_infinite() {
                 0.0_f64.copysign(v)
             } else {
-                v.fract()
+                v.fract().copysign(v)
             }
         }),
         x.map(|&v| v.trunc()),
@@ -143,7 +224,8 @@ pub fn modf(x: &NdArray<f64>) -> (NdArray<f64>, NdArray<f64>) {
 
 /// `numpy.frexp(x)`: mantissa in `[0.5, 1)` and exponent with `x = mantissa * 2**exponent`.
 #[must_use]
-pub fn frexp(x: &NdArray<f64>) -> (NdArray<f64>, NdArray<i32>) {
+pub fn frexp<T: Promote<Float = f64>>(x: &NdArray<T>) -> (NdArray<f64>, NdArray<i32>) {
+    let x = &x.map(|&v| v.promote());
     let split = |v: f64| -> (f64, i32) {
         if v == 0.0 || !v.is_finite() {
             return (v, 0);
@@ -174,8 +256,9 @@ pub fn frexp(x: &NdArray<f64>) -> (NdArray<f64>, NdArray<i32>) {
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn ldexp(x1: &NdArray<f64>, x2: &NdArray<i32>) -> Result<NdArray<f64>> {
+pub fn ldexp<T: Promote<Float = f64>>(x1: &NdArray<T>, x2: &NdArray<i32>) -> Result<NdArray<f64>> {
     x1.zip_with(x2, |&m, &e| {
+        let m = m.promote();
         // two steps, so that a large exponent does not overflow before the mantissa pulls it back
         let half = e / 2;
         m * 2.0_f64.powi(half) * 2.0_f64.powi(e - half)
@@ -186,8 +269,12 @@ pub fn ldexp(x1: &NdArray<f64>, x2: &NdArray<i32>) -> Result<NdArray<f64>> {
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn nextafter(x1: &NdArray<f64>, x2: &NdArray<f64>) -> Result<NdArray<f64>> {
+pub fn nextafter<T: Promote<Float = f64>>(
+    x1: &NdArray<T>,
+    x2: &NdArray<T>,
+) -> Result<NdArray<f64>> {
     binary(x1, x2, |a, b| {
+        let (a, b) = (a.promote(), b.promote());
         if a.is_nan() || b.is_nan() {
             return f64::NAN;
         }
@@ -208,8 +295,9 @@ pub fn nextafter(x1: &NdArray<f64>, x2: &NdArray<f64>) -> Result<NdArray<f64>> {
 
 /// `numpy.spacing(x)`: the distance from `x` to the next number away from zero.
 #[must_use]
-pub fn spacing(x: &NdArray<f64>) -> NdArray<f64> {
+pub fn spacing<T: Promote<Float = f64>>(x: &NdArray<T>) -> NdArray<f64> {
     x.map(|&v| {
+        let v = v.promote();
         if !v.is_finite() {
             return f64::NAN;
         }
@@ -333,15 +421,15 @@ pub fn multiply<T: Mul<Output = T> + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> 
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn divide<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, |a, b| a / b)
+pub fn divide<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
+    binary(x1, x2, |a, b| a.promote() / b.promote())
 }
 
 /// `numpy.true_divide(x1, x2)`.
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn true_divide<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+pub fn true_divide<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
     divide(x1, x2)
 }
 
@@ -483,8 +571,12 @@ pub fn power_int(x1: &NdArray<i64>, x2: &NdArray<i64>) -> Result<NdArray<i64>> {
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn float_power(x1: &NdArray<f64>, x2: &NdArray<f64>) -> Result<NdArray<f64>> {
-    power(x1, x2)
+pub fn float_power<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<f64>> {
+    binary(x1, x2, |a, b| {
+        num_core::ToPrimitive::to_f64(&a.promote())
+            .unwrap_or(f64::NAN)
+            .powf(num_core::ToPrimitive::to_f64(&b.promote()).unwrap_or(f64::NAN))
+    })
 }
 
 /// `numpy.maximum(x1, x2)`: the larger, NaN if either is NaN.
@@ -551,23 +643,23 @@ pub fn fmin<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<Nd
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn hypot<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, Float::hypot)
+pub fn hypot<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
+    binary(x1, x2, |a, b| Float::hypot(a.promote(), b.promote()))
 }
 
 /// `numpy.arctan2(x1, x2)`: the angle of the point `(x2, x1)`.
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn arctan2<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, Float::atan2)
+pub fn arctan2<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
+    binary(x1, x2, |a, b| Float::atan2(a.promote(), b.promote()))
 }
 
 /// `numpy.atan2(x1, x2)`: the same as [`arctan2`].
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn atan2<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+pub fn atan2<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
     arctan2(x1, x2)
 }
 
@@ -575,24 +667,26 @@ pub fn atan2<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn copysign<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, Float::copysign)
+pub fn copysign<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
+    binary(x1, x2, |a, b| Float::copysign(a.promote(), b.promote()))
 }
 
 /// `numpy.heaviside(x1, x2)`: 0 below zero, `x2` at zero, 1 above.
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn heaviside<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+pub fn heaviside<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
     binary(x1, x2, |a, h| {
+        let (a, h) = (a.promote(), h.promote());
+        let zero = T::Float::zero();
         if a.is_nan() {
             a
-        } else if a == T::zero() {
+        } else if a == zero {
             h
-        } else if a < T::zero() {
-            T::zero()
+        } else if a < zero {
+            zero
         } else {
-            T::one()
+            T::Float::one()
         }
     })
 }
@@ -601,8 +695,12 @@ pub fn heaviside<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn logaddexp(x1: &NdArray<f64>, x2: &NdArray<f64>) -> Result<NdArray<f64>> {
+pub fn logaddexp<T: Promote<Float = f64>>(
+    x1: &NdArray<T>,
+    x2: &NdArray<T>,
+) -> Result<NdArray<f64>> {
     binary(x1, x2, |x, y| {
+        let (x, y) = (x.promote(), y.promote());
         if x == y {
             x + std::f64::consts::LN_2
         } else {
@@ -622,8 +720,12 @@ pub fn logaddexp(x1: &NdArray<f64>, x2: &NdArray<f64>) -> Result<NdArray<f64>> {
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn logaddexp2(x1: &NdArray<f64>, x2: &NdArray<f64>) -> Result<NdArray<f64>> {
+pub fn logaddexp2<T: Promote<Float = f64>>(
+    x1: &NdArray<T>,
+    x2: &NdArray<T>,
+) -> Result<NdArray<f64>> {
     binary(x1, x2, |x, y| {
+        let (x, y) = (x.promote(), y.promote());
         if x == y {
             x + 1.0
         } else {

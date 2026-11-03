@@ -184,6 +184,19 @@ fn grid() -> NdArray<f64> {
     .unwrap()
 }
 
+fn dt<T: num_rs::dtype::HasDType>(a: &NdArray<T>) -> String {
+    format!("'{}'", a.dtype().name())
+}
+
+/// A float32 result as the double Python shows, to 6 significant digits (the `approx32_` cases).
+fn sg32(a: &NdArray<f32>) -> String {
+    rep(&a.map(|&v| {
+        format!("{:.5e}", f64::from(v))
+            .parse::<f64>()
+            .unwrap_or(f64::NAN)
+    }))
+}
+
 fn b(x: bool) -> String {
     x.py_repr()
 }
@@ -1103,6 +1116,47 @@ fn all_cases() -> Vec<Case> {
         "unwrap_discont" => arr(unwrap(&f(&[0.0, 2.0, 4.0, 6.0]), Some(1.0), -1, std::f64::consts::TAU)),
         "unwrap_2d" => arr(unwrap(&array2(vec![vec![0.0_f64, 3.0, 6.5], vec![0.0, -3.0, -6.5]]).unwrap(), None, 1, std::f64::consts::TAU)),
         "unwrap_axis_out_of_range" => arr(unwrap(&f(&[0.0, 1.0]), None, 2, std::f64::consts::TAU)),
+
+        // --- integers and float32 through the float functions
+        "promote_sqrt_int64" => rep(&sqrt(&int(&[1, 4, 9]))),
+        "promote_sqrt_uint32" => rep(&sqrt(&array(vec![1_u32, 4, 9]))),
+        "approx_promote_sin_int32" => sg(&sin(&array(vec![0_i32, 1, 2]))),
+        "approx_promote_exp_int64" => sg(&exp(&int(&[0, 1, -3]))),
+        "approx32_promote_sin_f32" => sg32(&sin(&array(vec![0.5_f32, 1.0, 2.0]))),
+        "approx32_promote_sin_uint16" => sg32(&sin(&array(vec![1_u16, 2]))),
+        "approx32_promote_log_int16" => sg32(&log(&array(vec![1_i16, 10, 100]))),
+        "dtype_sin_int64" => dt(&sin(&int(&[1]))),
+        "dtype_sin_int32" => dt(&sin(&array(vec![1_i32]))),
+        "dtype_sin_uint32" => dt(&sin(&array(vec![1_u32]))),
+        "dtype_sin_int16" => dt(&sin(&array(vec![1_i16]))),
+        "dtype_sin_uint16" => dt(&sin(&array(vec![1_u16]))),
+        "dtype_sin_float32" => dt(&sin(&array(vec![1.0_f32]))),
+        "dtype_sin_float64" => dt(&sin(&array(vec![1.0_f64]))),
+        "dtype_divide_int32" => dt(&divide(&array(vec![1_i32]), &array(vec![2_i32])).unwrap()),
+        "dtype_floor_int32" => dt(&floor(&array(vec![1_i32]))),
+        "dtype_floor_float32" => dt(&floor(&array(vec![1.5_f32]))),
+        "floor_int_unchanged" => rep(&floor(&int(&[3, -4]))),
+        "ceil_int_unchanged" => rep(&ceil(&int(&[3, -4]))),
+        "trunc_int_unchanged" => rep(&trunc(&int(&[3, -4]))),
+        "fix_int_unchanged" => rep(&fix(&int(&[3, -4]))),
+        "rint_int" => rep(&rint(&int(&[3, -4]))),
+        "rint_f32_halves" => rep(&rint(&array(vec![0.5_f32, 1.5, 2.5, -0.5, -1.5])).map(|&v| f64::from(v))),
+        "fabs_int" => rep(&fabs(&int(&[3, -4]))),
+        "divide_ints" => arr(divide(&int(&[1, 2, 3]), &int(&[2, 2, 2]))),
+        "divide_ints_by_zero" => arr(divide(&int(&[1, -1, 0]), &int(&[0, 0, 0]))),
+        "approx_promote_hypot_int" => sgr(hypot(&int(&[3, 5]), &int(&[4, 12]))),
+        "approx_promote_arctan2_int" => sgr(arctan2(&int(&[1, -1]), &int(&[1, 1]))),
+        "promote_copysign_int" => arr(copysign(&int(&[1, 2]), &int(&[-1, 1]))),
+        "promote_heaviside_int" => arr(heaviside(&int(&[-2, 0, 3]), &int(&[1, 1, 1]))),
+        "approx_promote_sinc_int" => sg(&sinc(&int(&[0, 1, 2]))),
+        "approx_promote_i0_int" => sg(&i0(&int(&[0, 1, 2]))),
+        "approx_promote_float_power_int" => sgr(float_power(&int(&[2, 3]), &int(&[3, 2]))),
+        "approx_promote_logaddexp_int" => sgr(logaddexp(&int(&[1, 2]), &int(&[1, 3]))),
+        "promote_modf_int" => pair2(&modf(&int(&[3, -4]))),
+        "promote_frexp_int" => { let (m, e) = frexp(&int(&[8, -3])); tupl(&[rep(&m), rep(&e)]) },
+        "promote_spacing_int" => rep(&spacing(&int(&[1, 2]))),
+        "promote_nextafter_int" => arr(nextafter(&int(&[1, 2]), &int(&[2, 1]))),
+        "promote_ldexp_int" => arr(ldexp(&int(&[1, 3]), &array(vec![2_i32, 3]))),
 
         // --- str
         "str_vector" => arange(0_i64, 5, 1).unwrap().to_string().py_repr(),

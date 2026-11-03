@@ -19,7 +19,7 @@
 //! assert_eq!(a.sum(None).unwrap().to_vec(), [9.0 + 9.0 + 9.0 + 3.0 + 4.0 + 5.0]);
 //! ```
 
-#![cfg_attr(feature = "simd", feature(portable_simd))]
+#![cfg_attr(portable_simd_available, feature(portable_simd))]
 #![forbid(unsafe_code)]
 #![deny(missing_docs, missing_debug_implementations)]
 #![deny(clippy::all)]

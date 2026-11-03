@@ -77,11 +77,11 @@ pub fn exp<T: Promote>(x: &NdArray<T>) -> NdArray<T::Float>
 where
     T::Float: 'static,
 {
-    #[cfg(not(feature = "simd"))]
+    #[cfg(not(portable_simd_available))]
     {
         x.map(|&v| Float::exp(v.promote()))
     }
-    #[cfg(feature = "simd")]
+    #[cfg(portable_simd_available)]
     {
         use num_core::{NumCast, ToPrimitive};
         use std::any::Any;

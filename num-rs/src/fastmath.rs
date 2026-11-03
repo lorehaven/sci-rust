@@ -136,7 +136,7 @@ fn two_sum(a: f64, b: f64) -> (f64, f64) {
 }
 
 /// [`pow_in_domain`] for the vector kernel's tail.
-#[cfg(feature = "simd")]
+#[cfg(portable_simd_available)]
 pub(crate) fn pow_scalar(x: f64, y: f64) -> f64 {
     pow_in_domain(x, y)
 }
@@ -224,9 +224,9 @@ pub(crate) fn pow_slices(xs: &[f64], ys: &[f64]) -> Option<Vec<f64>> {
         return None;
     }
     let mut out = vec![0.0; xs.len()];
-    #[cfg(feature = "simd")]
+    #[cfg(portable_simd_available)]
     crate::vector::pow_into(xs, ys, &mut out);
-    #[cfg(not(feature = "simd"))]
+    #[cfg(not(portable_simd_available))]
     if let [y] = ys {
         for (o, &x) in out.iter_mut().zip(xs) {
             *o = pow_in_domain(x, *y);

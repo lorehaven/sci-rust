@@ -1,11 +1,11 @@
 //! Kernels written with explicit vectors (`std::simd`), for the places where the compiler's own vectorisation falls short:
 //! `exp`, `pow` and the minimum and maximum.
 //!
-//! This is the `simd` feature, which needs a nightly compiler (`portable_simd` is not stable yet). Without the feature the
+//! This is the `simd` feature, which needs a nightly compiler (`portable_simd` is not stable yet; on stable the feature does nothing). Without it the
 //! same functions are plain loops with the same results, so the rest of the crate calls them either way. The vectors are as
 //! wide as the build allows: 256 bits with the workspace's `x86-64-v3` setting, 128 bits for the baseline.
 
-#[cfg(feature = "simd")]
+#[cfg(portable_simd_available)]
 mod imp {
     use std::simd::cmp::{SimdPartialEq, SimdPartialOrd};
     use std::simd::num::{SimdFloat, SimdInt, SimdUint};
@@ -188,7 +188,7 @@ mod imp {
     }
 }
 
-#[cfg(not(feature = "simd"))]
+#[cfg(not(portable_simd_available))]
 mod imp {
     /// Without the feature there is no kernel: the caller's own loop runs.
     pub fn extremum(_values: &[f64], _max: bool) -> Option<f64> {
@@ -196,19 +196,19 @@ mod imp {
     }
 }
 
-#[cfg(feature = "simd")]
+#[cfg(portable_simd_available)]
 use crate::fastmath::{LN2_HI, LN2_LO, pow_scalar};
 
-#[cfg(feature = "simd")]
+#[cfg(portable_simd_available)]
 pub(crate) use imp::pow_into;
 
-#[cfg(feature = "simd")]
+#[cfg(portable_simd_available)]
 fn exp_scalar(x: f64) -> f64 {
     x.exp()
 }
 
 /// `e^x` for every element, in place.
-#[cfg(feature = "simd")]
+#[cfg(portable_simd_available)]
 pub(crate) fn exp_slice(values: &mut [f64]) {
     imp::exp_slice(values);
 }
@@ -218,7 +218,7 @@ pub(crate) fn extremum(values: &[f64], max: bool) -> Option<f64> {
     imp::extremum(values, max)
 }
 
-#[cfg(all(test, feature = "simd"))]
+#[cfg(all(test, portable_simd_available))]
 mod tests {
     use super::*;
 

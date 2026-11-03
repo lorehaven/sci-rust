@@ -1,6 +1,10 @@
 //! Parity of the test-matrix generators (`TESTING/MATGEN`) against the
 //! reference Fortran, bit for bit.
+//!
+//! Compiled only when `build.rs` found the reference tree and `gfortran` (the `fortran_parity` cfg), like
+//! `fortran_parity.rs`: without them there is nothing to link these `extern` routines against.
 
+#![cfg(fortran_parity)]
 #![allow(clippy::too_many_arguments, clippy::type_complexity)]
 
 use std::ffi::c_char;

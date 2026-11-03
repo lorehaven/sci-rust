@@ -526,11 +526,12 @@ fn tgevc_real<R: RealScalar + Ops>(
                     for jr in 1..=n {
                         w[wi((jw + 4) * nn + jr)] = zero;
                     }
+                    let nu = n as usize;
                     for jc in je..=n {
                         let temp = one * w[wi((jw + 2) * nn + jc)];
-                        for jr in 1..=n {
-                            w[wi((jw + 4) * nn + jr)] =
-                                w[wi((jw + 4) * nn + jr)] + temp * vld[ivl(jr, jc)];
+                        let y = &mut w[wi((jw + 4) * nn + 1)..][..nu];
+                        for (yi, &vi) in y.iter_mut().zip(&vld[ivl(1, jc)..][..nu]) {
+                            *yi = *yi + temp * vi;
                         }
                     }
                 }
@@ -854,13 +855,19 @@ fn tgevc_real<R: RealScalar + Ops>(
             let iend;
             if ilback {
                 for jw in 0..nw {
-                    for jr in 1..=n {
-                        w[wi((jw + 4) * nn + jr)] = w[wi((jw + 2) * nn + 1)] * vrd[ivr(jr, 1)];
+                    let nu = n as usize;
+                    let t1 = w[wi((jw + 2) * nn + 1)];
+                    for (yi, &vi) in w[wi((jw + 4) * nn + 1)..][..nu]
+                        .iter_mut()
+                        .zip(&vrd[ivr(1, 1)..][..nu])
+                    {
+                        *yi = t1 * vi;
                     }
                     for jc in 2..=je {
-                        for jr in 1..=n {
-                            w[wi((jw + 4) * nn + jr)] = w[wi((jw + 4) * nn + jr)]
-                                + w[wi((jw + 2) * nn + jc)] * vrd[ivr(jr, jc)];
+                        let temp = w[wi((jw + 2) * nn + jc)];
+                        let y = &mut w[wi((jw + 4) * nn + 1)..][..nu];
+                        for (yi, &vi) in y.iter_mut().zip(&vrd[ivr(1, jc)..][..nu]) {
+                            *yi = *yi + temp * vi;
                         }
                     }
                 }

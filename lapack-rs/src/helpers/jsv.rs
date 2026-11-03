@@ -280,8 +280,14 @@ fn fa<T: Number>(x: &[T]) -> FortranArray<T> {
 }
 
 fn back<T: Number>(dst: &mut [T], src: &FortranArray<T>) {
-    let len = dst.len();
-    dst.copy_from_slice(&src.get_data()[..len]);
+    let len = dst.len().min(src.get_data().len());
+    dst[..len].copy_from_slice(&src.get_data()[..len]);
+}
+
+/// The part of a workspace a blocked QR / LQ / `ormqr` style callee can use for an `m`-by-`n` problem:
+/// its blocking never asks for more than `64 (m + n)` entries, so a longer caller workspace is not copied.
+fn wcap(len: usize, m: i32, n: i32) -> usize {
+    len.min(64 * (m.max(0).unsigned_abs() as usize + n.max(0).unsigned_abs() as usize) + 4160)
 }
 
 macro_rules! impl_jsv {
@@ -337,7 +343,7 @@ macro_rules! impl_jsv {
                 work: &mut [Self],
             ) -> Result<()> {
                 let mut am = block(a, 0, lda as usize, m as usize, n as usize);
-                let (mut t, mut w) = (fa(tau), fa(work));
+                let (mut t, mut w) = (fa(tau), fa(&work[..wcap(work.len(), m, n)]));
                 $geqrf(m, n, &mut am, m.max(1), &mut t, &mut w)?;
                 put_block(a, 0, lda as usize, m as usize, n as usize, &am);
                 back(tau, &t);
@@ -353,7 +359,7 @@ macro_rules! impl_jsv {
                 work: &mut [Self],
             ) -> Result<()> {
                 let mut am = block(a, 0, lda as usize, m as usize, n as usize);
-                let (mut t, mut w) = (fa(tau), fa(work));
+                let (mut t, mut w) = (fa(tau), fa(&work[..wcap(work.len(), m, n)]));
                 $gelqf(m, n, &mut am, m.max(1), &mut t, &mut w)?;
                 put_block(a, 0, lda as usize, m as usize, n as usize, &am);
                 back(tau, &t);
@@ -370,7 +376,7 @@ macro_rules! impl_jsv {
                 work: &mut [Self],
             ) -> Result<()> {
                 let mut am = block(a, 0, lda as usize, m as usize, n as usize);
-                let (t, mut w) = (fa(tau), fa(work));
+                let (t, mut w) = (fa(tau), fa(&work[..wcap(work.len(), m, n)]));
                 $orgqr(m, n, k, &mut am, m.max(1), &t, &mut w)?;
                 put_block(a, 0, lda as usize, m as usize, n as usize, &am);
                 back(work, &w);
@@ -392,7 +398,7 @@ macro_rules! impl_jsv {
                 let nq = if side == Side::Left { m } else { n };
                 let am = block(a, 0, lda as usize, nq as usize, k as usize);
                 let mut cm = block(c, 0, ldc as usize, m as usize, n as usize);
-                let (t, mut w) = (fa(tau), fa(work));
+                let (t, mut w) = (fa(tau), fa(&work[..wcap(work.len(), m, n)]));
                 $ormqr(
                     side,
                     trans,
@@ -426,7 +432,7 @@ macro_rules! impl_jsv {
                 let nq = if side == Side::Left { m } else { n };
                 let am = block(a, 0, lda as usize, k as usize, nq as usize);
                 let mut cm = block(c, 0, ldc as usize, m as usize, n as usize);
-                let (t, mut w) = (fa(tau), fa(work));
+                let (t, mut w) = (fa(tau), fa(&work[..wcap(work.len(), m, n)]));
                 $ormlq(
                     side,
                     trans,
@@ -456,7 +462,8 @@ macro_rules! impl_jsv {
             ) -> Result<()> {
                 let mut am = block(a, 0, lda as usize, m as usize, n as usize);
                 let mut jp = FortranArray::new(jpvt, &[jpvt.len().max(1)]);
-                let (mut t, mut w, mut rw) = (fa(tau), fa(work), fa(rwork));
+                let (mut t, mut w, mut rw) =
+                    (fa(tau), fa(&work[..wcap(work.len(), m, n)]), fa(rwork));
                 $geqp3(m, n, &mut am, m.max(1), &mut jp, &mut t, &mut w, &mut rw)?;
                 put_block(a, 0, lda as usize, m as usize, n as usize, &am);
                 jpvt.copy_from_slice(&jp.get_data()[..jpvt.len()]);

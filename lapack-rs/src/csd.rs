@@ -68172,7 +68172,7 @@ pub fn sorcsd(
             signst = Signs::Default;
         }
         {
-            let w2_n = (lwork).max(1);
+            let w2_n = (lwork).min(100 * (m) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = ((m) - imin(imin(imin((q), ((m) - (q))), (p)), ((m) - (p)))).max(1);
@@ -68198,7 +68198,7 @@ pub fn sorcsd(
             signst = Signs::Default;
         }
         {
-            let w2_n = (lwork).max(1);
+            let w2_n = (lwork).min(100 * (m) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = ((m)
@@ -70107,7 +70107,7 @@ pub fn dorcsd(
             signst = Signs::Default;
         }
         {
-            let w2_n = (lwork).max(1);
+            let w2_n = (lwork).min(100 * (m) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = ((m) - imin(imin(imin((q), ((m) - (q))), (p)), ((m) - (p)))).max(1);
@@ -70133,7 +70133,7 @@ pub fn dorcsd(
             signst = Signs::Default;
         }
         {
-            let w2_n = (lwork).max(1);
+            let w2_n = (lwork).min(100 * (m) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = ((m)
@@ -72081,7 +72081,7 @@ pub fn cuncsd(
             signst = Signs::Default;
         }
         {
-            let w2_n = (lwork).max(1);
+            let w2_n = (lwork).min(100 * (m) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (lrwork).max(1);
@@ -72111,7 +72111,7 @@ pub fn cuncsd(
             signst = Signs::Default;
         }
         {
-            let w2_n = (lwork).max(1);
+            let w2_n = (lwork).min(100 * (m) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (lrwork).max(1);
@@ -74067,7 +74067,7 @@ pub fn zuncsd(
             signst = Signs::Default;
         }
         {
-            let w2_n = (lwork).max(1);
+            let w2_n = (lwork).min(100 * (m) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (lrwork).max(1);
@@ -74097,7 +74097,7 @@ pub fn zuncsd(
             signst = Signs::Default;
         }
         {
-            let w2_n = (lwork).max(1);
+            let w2_n = (lwork).min(100 * (m) + 4160).max(1);
             let mut w2_ = vwin(work, 0, w2_n);
             let w2_o = w2_.clone();
             let w4_n = (lrwork).max(1);

@@ -4,15 +4,24 @@
 //! Float functions take any [`Float`] (`f32` or `f64`); NumPy converts integers to `float64` first, here that is
 //! `a.astype::<f64>()`. Binary functions broadcast their two arguments.
 
-use std::ops::{Add, Mul, Neg, Sub};
+use std::ops::{Add, Mul, Sub};
 
 use crate::dtype::Promote;
 use crate::error::{NumError, Result};
 use crate::ndarray::NdArray;
+use crate::promotion::{Arith, ResultType, TrueDiv};
 use num_core::{Complex, Float, One, Zero};
 
 fn binary<T: Copy, U>(a: &NdArray<T>, b: &NdArray<T>, f: impl Fn(T, T) -> U) -> Result<NdArray<U>> {
     a.zip_with(b, |x, y| f(*x, *y))
+}
+
+pub(crate) fn mixed<T: ResultType<U>, U: Copy, V>(
+    a: &NdArray<T>,
+    b: &NdArray<U>,
+    f: impl Fn(T::Out, T::Out) -> V,
+) -> Result<NdArray<V>> {
+    a.zip_with(b, |&x, &y| f(T::left(x), T::right(y)))
 }
 
 // ------------------------------------------------------------------------------------------------------------------
@@ -374,8 +383,8 @@ pub fn sign<T: Signum + Copy>(x: &NdArray<T>) -> NdArray<T> {
 
 /// `numpy.negative(x)`.
 #[must_use]
-pub fn negative<T: Neg<Output = T> + Copy>(x: &NdArray<T>) -> NdArray<T> {
-    x.map(|&v| -v)
+pub fn negative<T: Arith>(x: &NdArray<T>) -> NdArray<T> {
+    x.map(|&v| v.neg_())
 }
 
 /// `numpy.positive(x)`: a copy.
@@ -395,41 +404,78 @@ pub fn square<T: Mul<Output = T> + Copy>(x: &NdArray<T>) -> NdArray<T> {
 
 /// `numpy.add(x1, x2)`.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn add<T: Add<Output = T> + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, |a, b| a + b)
+pub fn add<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Result<NdArray<T::Out>>
+where
+    T::Out: Arith,
+{
+    mixed(x1, x2, Arith::add_)
 }
 
 /// `numpy.subtract(x1, x2)`.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn subtract<T: Sub<Output = T> + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, |a, b| a - b)
+pub fn subtract<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<T::Out>>
+where
+    T::Out: Arith,
+{
+    mixed(x1, x2, Arith::sub_)
 }
 
 /// `numpy.multiply(x1, x2)`.
 ///
-/// # Errors
-/// `ValueError` if the shapes do not broadcast.
-pub fn multiply<T: Mul<Output = T> + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, |a, b| a * b)
-}
-
-/// `numpy.divide(x1, x2)` (and `true_divide`): float division.
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn divide<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
-    binary(x1, x2, |a, b| a.promote() / b.promote())
+pub fn multiply<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<T::Out>>
+where
+    T::Out: Arith,
+{
+    mixed(x1, x2, Arith::mul_)
 }
 
-/// `numpy.true_divide(x1, x2)`.
+/// `numpy.divide(x1, x2)`: float division (integers become floats).
+///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn true_divide<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
+pub fn divide<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<<T::Out as TrueDiv>::Out>>
+where
+    T::Out: TrueDiv,
+{
+    mixed(x1, x2, TrueDiv::true_div)
+}
+
+/// `numpy.true_divide(x1, x2)`: the same as [`divide`].
+///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
+/// # Errors
+/// `ValueError` if the shapes do not broadcast.
+pub fn true_divide<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<<T::Out as TrueDiv>::Out>>
+where
+    T::Out: TrueDiv,
+{
     divide(x1, x2)
 }
 
@@ -502,18 +548,34 @@ divmod_float!(f32, f64);
 
 /// `numpy.floor_divide(x1, x2)`: `x1 // x2` (zero for integers divided by zero, as NumPy gives).
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn floor_divide<T: DivMod>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, T::floor_div)
+pub fn floor_divide<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<T::Out>>
+where
+    T::Out: DivMod,
+{
+    mixed(x1, x2, T::Out::floor_div)
 }
 
 /// `numpy.remainder(x1, x2)` (and `mod`): `x1 % x2` with the sign of `x2`.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn remainder<T: DivMod>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, T::py_rem)
+pub fn remainder<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<T::Out>>
+where
+    T::Out: DivMod,
+{
+    mixed(x1, x2, T::Out::py_rem)
 }
 
 /// `numpy.divmod(x1, x2)`: `(x1 // x2, x1 % x2)`.
@@ -524,30 +586,42 @@ pub fn divmod<T: DivMod>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<(NdArray<T>
     Ok((floor_divide(x1, x2)?, remainder(x1, x2)?))
 }
 
-/// `numpy.fmod(x1, x2)`: the remainder with the sign of `x1` (C's `fmod`).
+/// `numpy.fmod(x1, x2)`: the remainder with the sign of `x1` (C's `fmod`), for floats.
+///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn fmod<T: Float + std::ops::Rem<Output = T>>(
-    x1: &NdArray<T>,
-    x2: &NdArray<T>,
-) -> Result<NdArray<T>> {
-    binary(x1, x2, |a, b| a % b)
+pub fn fmod<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Result<NdArray<T::Out>>
+where
+    T::Out: Float + std::ops::Rem<Output = T::Out>,
+{
+    mixed(x1, x2, |a, b| a % b)
 }
 
 /// `numpy.power(x1, x2)` for floats.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn power<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, Float::powf)
+pub fn power<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Result<NdArray<T::Out>>
+where
+    T::Out: Float,
+{
+    mixed(x1, x2, Float::powf)
 }
 
 /// `numpy.pow(x1, x2)`: the same as [`power`].
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn pow<T: Float>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
+pub fn pow<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Result<NdArray<T::Out>>
+where
+    T::Out: Float,
+{
     power(x1, x2)
 }
 
@@ -569,10 +643,18 @@ pub fn power_int(x1: &NdArray<i64>, x2: &NdArray<i64>) -> Result<NdArray<i64>> {
 
 /// `numpy.float_power(x1, x2)`: always in `f64`.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn float_power<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<f64>> {
-    binary(x1, x2, |a, b| {
+pub fn float_power<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<f64>>
+where
+    T::Out: Promote,
+{
+    mixed(x1, x2, |a, b| {
         num_core::ToPrimitive::to_f64(&a.promote())
             .unwrap_or(f64::NAN)
             .powf(num_core::ToPrimitive::to_f64(&b.promote()).unwrap_or(f64::NAN))
@@ -581,10 +663,18 @@ pub fn float_power<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArr
 
 /// `numpy.maximum(x1, x2)`: the larger, NaN if either is NaN.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn maximum<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, |a, b| {
+pub fn maximum<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<T::Out>>
+where
+    T::Out: PartialOrd,
+{
+    mixed(x1, x2, |a, b| {
         if a.partial_cmp(&a).is_none() {
             a
         } else if b.partial_cmp(&b).is_none() || b > a {
@@ -597,10 +687,18 @@ pub fn maximum<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result
 
 /// `numpy.minimum(x1, x2)`: the smaller, NaN if either is NaN.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn minimum<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, |a, b| {
+pub fn minimum<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<T::Out>>
+where
+    T::Out: PartialOrd,
+{
+    mixed(x1, x2, |a, b| {
         if a.partial_cmp(&a).is_none() {
             a
         } else if b.partial_cmp(&b).is_none() || b < a {
@@ -613,10 +711,15 @@ pub fn minimum<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result
 
 /// `numpy.fmax(x1, x2)`: the larger, ignoring a NaN.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn fmax<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, |a, b| {
+pub fn fmax<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Result<NdArray<T::Out>>
+where
+    T::Out: PartialOrd,
+{
+    mixed(x1, x2, |a, b| {
         if b.partial_cmp(&b).is_none() || a >= b {
             a
         } else {
@@ -627,10 +730,15 @@ pub fn fmax<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<Nd
 
 /// `numpy.fmin(x1, x2)`: the smaller, ignoring a NaN.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn fmin<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T>> {
-    binary(x1, x2, |a, b| {
+pub fn fmin<T: ResultType<U>, U: Copy>(x1: &NdArray<T>, x2: &NdArray<U>) -> Result<NdArray<T::Out>>
+where
+    T::Out: PartialOrd,
+{
+    mixed(x1, x2, |a, b| {
         if b.partial_cmp(&b).is_none() || a <= b {
             a
         } else {
@@ -641,44 +749,84 @@ pub fn fmin<T: PartialOrd + Copy>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<Nd
 
 /// `numpy.hypot(x1, x2)`: `sqrt(x1**2 + x2**2)`.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn hypot<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
-    binary(x1, x2, |a, b| Float::hypot(a.promote(), b.promote()))
+pub fn hypot<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<<T::Out as Promote>::Float>>
+where
+    T::Out: Promote,
+{
+    mixed(x1, x2, |a, b| Float::hypot(a.promote(), b.promote()))
 }
 
 /// `numpy.arctan2(x1, x2)`: the angle of the point `(x2, x1)`.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn arctan2<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
-    binary(x1, x2, |a, b| Float::atan2(a.promote(), b.promote()))
+pub fn arctan2<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<<T::Out as Promote>::Float>>
+where
+    T::Out: Promote,
+{
+    mixed(x1, x2, |a, b| Float::atan2(a.promote(), b.promote()))
 }
 
 /// `numpy.atan2(x1, x2)`: the same as [`arctan2`].
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn atan2<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
+pub fn atan2<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<<T::Out as Promote>::Float>>
+where
+    T::Out: Promote,
+{
     arctan2(x1, x2)
 }
 
 /// `numpy.copysign(x1, x2)`: the magnitude of `x1` with the sign of `x2`.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn copysign<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
-    binary(x1, x2, |a, b| Float::copysign(a.promote(), b.promote()))
+pub fn copysign<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<<T::Out as Promote>::Float>>
+where
+    T::Out: Promote,
+{
+    mixed(x1, x2, |a, b| Float::copysign(a.promote(), b.promote()))
 }
 
 /// `numpy.heaviside(x1, x2)`: 0 below zero, `x2` at zero, 1 above.
 ///
+/// The two arrays may differ in type; both become their common type (see [`ResultType`]).
+///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn heaviside<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray<T::Float>> {
-    binary(x1, x2, |a, h| {
+pub fn heaviside<T: ResultType<U>, U: Copy>(
+    x1: &NdArray<T>,
+    x2: &NdArray<U>,
+) -> Result<NdArray<<T::Out as Promote>::Float>>
+where
+    T::Out: Promote,
+{
+    mixed(x1, x2, |a, h| {
         let (a, h) = (a.promote(), h.promote());
-        let zero = T::Float::zero();
+        let zero = <T::Out as Promote>::Float::zero();
         if a.is_nan() {
             a
         } else if a == zero {
@@ -686,7 +834,7 @@ pub fn heaviside<T: Promote>(x1: &NdArray<T>, x2: &NdArray<T>) -> Result<NdArray
         } else if a < zero {
             zero
         } else {
-            T::Float::one()
+            <T::Out as Promote>::Float::one()
         }
     })
 }

@@ -23,17 +23,24 @@
 #![deny(missing_docs, missing_debug_implementations)]
 #![deny(clippy::all)]
 
+mod bitwise;
 mod creation;
 pub mod dtype;
 pub mod error;
 mod indexing;
 mod io;
+mod logic;
 mod manipulation;
 mod math;
 pub mod ndarray;
+pub mod promotion;
+mod sets;
 mod sorting;
+mod statistics;
 
 // NumPy's functions live at the top level: `numpy.zeros` is `num_rs::zeros`.
+#[doc(inline)]
+pub use bitwise::*;
 #[doc(inline)]
 pub use creation::*;
 #[doc(inline)]
@@ -41,24 +48,35 @@ pub use indexing::*;
 #[doc(inline)]
 pub use io::*;
 #[doc(inline)]
+pub use logic::*;
+#[doc(inline)]
 pub use manipulation::*;
 #[doc(inline)]
 pub use math::*;
 #[doc(inline)]
 pub use ndarray::broadcast_shapes;
 #[doc(inline)]
+pub use sets::*;
+#[doc(inline)]
 pub use sorting::*;
+#[doc(inline)]
+pub use statistics::*;
 
 /// The names most programs want.
 pub mod prelude {
+    pub use crate::bitwise::*;
     pub use crate::creation::*;
     pub use crate::dtype::{Bytes, DType, Promote};
     pub use crate::error::{ErrorKind, NumError, Result};
     pub use crate::indexing::*;
     pub use crate::io::*;
+    pub use crate::logic::*;
     pub use crate::manipulation::*;
     pub use crate::math::*;
     pub use crate::ndarray::broadcast_shapes;
     pub use crate::ndarray::{Flags, Idx, NdArray, Nested};
+    pub use crate::promotion::{Cast, ResultType};
+    pub use crate::sets::*;
     pub use crate::sorting::*;
+    pub use crate::statistics::*;
 }

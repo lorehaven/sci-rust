@@ -155,3 +155,44 @@ fn data_is_the_whole_buffer() {
         [0, 1, 2, 3, 4, 5]
     );
 }
+
+#[test]
+fn complex_logic_and_kinds() {
+    let a = array(vec![z(1.0, 0.0), z(1.0, 2.0)]);
+    assert_eq!(iscomplex(&a).to_vec(), [false, true]);
+    assert_eq!(isreal(&a).to_vec(), [true, false]);
+    assert!(iscomplexobj(&a) && !isrealobj(&a));
+    assert_eq!(
+        isnan(&array(vec![z(f64::NAN, 0.0), z(1.0, 1.0)])).to_vec(),
+        [true, false]
+    );
+    assert_eq!(logical_not(&a).to_vec(), [false, false]);
+}
+
+#[test]
+fn complex_arithmetic_through_operators() {
+    let a = array(vec![z(1.0, 1.0)]);
+    let b = array(vec![z(2.0, -1.0)]);
+    assert_eq!((&a + &b).to_vec(), [z(3.0, 0.0)]);
+    assert_eq!((&a * &b).to_vec(), [z(3.0, 1.0)]);
+    assert_eq!((&a / &b).to_vec().len(), 1);
+    assert_eq!((-&a).to_vec(), [z(-1.0, -1.0)]);
+}
+
+#[test]
+fn operators_with_unequal_types_use_the_common_type() {
+    let a = array(vec![1_i32, 2]);
+    let b = array(vec![0.5_f64, 0.5]);
+    let c: NdArray<f64> = &a + &b;
+    assert_eq!(c.to_vec(), [1.5, 2.5]);
+    let d: NdArray<f64> = &a / &array(vec![2_i32, 2]);
+    assert_eq!(d.to_vec(), [0.5, 1.0]);
+}
+
+#[test]
+fn statistics_of_integers_are_floats() {
+    let a = array(vec![1_i32, 2, 3, 4]);
+    let m: NdArray<f64> = mean(&a, None).unwrap();
+    assert_eq!(m.item().unwrap(), 2.5);
+    assert_eq!(median(&a, None).unwrap().item().unwrap(), 2.5);
+}

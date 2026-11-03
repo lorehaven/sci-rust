@@ -157,9 +157,9 @@ impl<T: Clone> NdArray<T> {
     /// `AxisError` if `axis` is out of range.
     pub fn any(&self, axis: Option<isize>) -> Result<NdArray<bool>>
     where
-        T: Zero,
+        T: crate::logic::Truthy,
     {
-        self.reduce(axis, |r| Ok(r.iter().any(|x| !x.is_zero())))
+        self.reduce(axis, |r| Ok(r.iter().any(crate::logic::Truthy::truthy)))
     }
 
     /// `a.all(axis)`: whether every element is non-zero.
@@ -168,9 +168,9 @@ impl<T: Clone> NdArray<T> {
     /// `AxisError` if `axis` is out of range.
     pub fn all(&self, axis: Option<isize>) -> Result<NdArray<bool>>
     where
-        T: Zero,
+        T: crate::logic::Truthy,
     {
-        self.reduce(axis, |r| Ok(r.iter().all(|x| !x.is_zero())))
+        self.reduce(axis, |r| Ok(r.iter().all(crate::logic::Truthy::truthy)))
     }
 }
 

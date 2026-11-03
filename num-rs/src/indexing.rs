@@ -2,6 +2,7 @@
 
 use crate::error::{NumError, Result};
 use crate::ndarray::{NdArray, broadcast_shapes};
+use crate::promotion::ResultType;
 use num_core::Zero;
 
 /// What to do with an index outside the axis (`mode=` of `numpy.choose`).
@@ -55,15 +56,16 @@ pub fn argwhere<T: Zero + Clone>(a: &NdArray<T>) -> NdArray<usize> {
     NdArray::from_vec(rows, &[count, nd]).unwrap_or_else(|_| unreachable!("count rows of nd"))
 }
 
-/// `numpy.where(condition, x, y)`: `x` where the condition holds, `y` elsewhere, all three broadcast together.
+/// `numpy.where(condition, x, y)`: `x` where the condition holds, `y` elsewhere, all three broadcast together. `x` and `y`
+/// may differ in type; the result has their common type (see [`ResultType`]).
 ///
 /// # Errors
 /// `ValueError` if the shapes do not broadcast.
-pub fn r#where<T: Clone>(
+pub fn r#where<T: ResultType<U>, U: Copy>(
     condition: &NdArray<bool>,
     x: &NdArray<T>,
-    y: &NdArray<T>,
-) -> Result<NdArray<T>> {
+    y: &NdArray<U>,
+) -> Result<NdArray<T::Out>> {
     let shape = broadcast_shapes(&[condition.shape(), x.shape(), y.shape()])?;
     let (c, x, y) = (
         condition.broadcast_to(&shape)?.to_vec(),
@@ -73,7 +75,7 @@ pub fn r#where<T: Clone>(
     let data = c
         .into_iter()
         .zip(x.into_iter().zip(y))
-        .map(|(c, (x, y))| if c { x } else { y })
+        .map(|(c, (x, y))| if c { T::left(x) } else { T::right(y) })
         .collect();
     NdArray::from_vec(data, &shape)
 }

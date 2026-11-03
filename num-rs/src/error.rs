@@ -15,6 +15,8 @@ pub enum ErrorKind {
     Type,
     /// `OSError`: a file that cannot be read or written.
     Os,
+    /// `ZeroDivisionError`: weights that sum to zero.
+    ZeroDivision,
 }
 
 impl ErrorKind {
@@ -27,6 +29,7 @@ impl ErrorKind {
             Self::Axis => "AxisError",
             Self::Type => "TypeError",
             Self::Os => "OSError",
+            Self::ZeroDivision => "ZeroDivisionError",
         }
     }
 }

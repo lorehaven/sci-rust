@@ -1,0 +1,158 @@
+//! Set routines: `union1d`, `intersect1d`, `setdiff1d`, `setxor1d`, `isin` and the `unique_*` family.
+//!
+//! Inputs of two types are brought to their common type first (see [`ResultType`]); results are sorted and one-dimensional.
+
+use std::cmp::Ordering;
+
+use crate::error::Result;
+use crate::ndarray::NdArray;
+use crate::promotion::ResultType;
+use crate::sorting::{Unique, unique};
+
+fn order<T: PartialOrd>(a: &T, b: &T) -> Ordering {
+    a.partial_cmp(b).unwrap_or(Ordering::Equal)
+}
+
+fn sorted_unique<T: PartialOrd + Clone>(values: Vec<T>) -> Vec<T> {
+    unique(&NdArray::from_values(values)).values.to_vec()
+}
+
+fn common<T: ResultType<U>, U: Copy>(a: &NdArray<T>, b: &NdArray<U>) -> (Vec<T::Out>, Vec<T::Out>) {
+    (
+        a.to_vec().into_iter().map(T::left).collect(),
+        b.to_vec().into_iter().map(T::right).collect(),
+    )
+}
+
+/// `numpy.unique_all(x)`: the sorted distinct values, where each first occurs, where each element is among them, and the counts.
+#[must_use]
+pub fn unique_all<T: Clone + PartialOrd>(x: &NdArray<T>) -> Unique<T> {
+    unique(x)
+}
+
+/// `numpy.unique_counts(x)`: the sorted distinct values and how often each occurs.
+#[must_use]
+pub fn unique_counts<T: Clone + PartialOrd>(x: &NdArray<T>) -> (NdArray<T>, NdArray<usize>) {
+    let u = unique(x);
+    (u.values, u.counts)
+}
+
+/// `numpy.unique_inverse(x)`: the sorted distinct values and, for each element of `x`, its position among them.
+#[must_use]
+pub fn unique_inverse<T: Clone + PartialOrd>(x: &NdArray<T>) -> (NdArray<T>, NdArray<usize>) {
+    let u = unique(x);
+    (u.values, u.inverse)
+}
+
+/// `numpy.unique_values(x)`: the sorted distinct values.
+#[must_use]
+pub fn unique_values<T: Clone + PartialOrd>(x: &NdArray<T>) -> NdArray<T> {
+    unique(x).values
+}
+
+/// `numpy.union1d(ar1, ar2)`: the sorted distinct values in either.
+#[must_use]
+pub fn union1d<T: ResultType<U>, U: Copy>(ar1: &NdArray<T>, ar2: &NdArray<U>) -> NdArray<T::Out>
+where
+    T::Out: PartialOrd,
+{
+    let (mut a, b) = common(ar1, ar2);
+    a.extend(b);
+    NdArray::from_values(sorted_unique(a))
+}
+
+/// The common values of [`intersect1d_indices`] and where each first occurs in the two inputs.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Intersection<T> {
+    /// The sorted distinct values in both.
+    pub values: NdArray<T>,
+    /// For each, its first position in the flattened first input.
+    pub indices1: NdArray<usize>,
+    /// For each, its first position in the flattened second input.
+    pub indices2: NdArray<usize>,
+}
+
+/// `numpy.intersect1d(ar1, ar2, return_indices=True)`.
+#[must_use]
+pub fn intersect1d_indices<T: ResultType<U>, U: Copy>(
+    ar1: &NdArray<T>,
+    ar2: &NdArray<U>,
+) -> Intersection<T::Out>
+where
+    T::Out: PartialOrd,
+{
+    let (a, b) = common(ar1, ar2);
+    let (ua, ub) = (
+        unique(&NdArray::from_values(a)),
+        unique(&NdArray::from_values(b)),
+    );
+    let (va, vb) = (ua.values.to_vec(), ub.values.to_vec());
+    let (ia, ib) = (ua.index.to_vec(), ub.index.to_vec());
+    let (mut values, mut i1, mut i2) = (Vec::new(), Vec::new(), Vec::new());
+    for (k, x) in va.iter().enumerate() {
+        if let Some(j) = vb.iter().position(|y| y == x) {
+            values.push(*x);
+            i1.push(ia[k]);
+            i2.push(ib[j]);
+        }
+    }
+    Intersection {
+        values: NdArray::from_values(values),
+        indices1: NdArray::from_values(i1),
+        indices2: NdArray::from_values(i2),
+    }
+}
+
+/// `numpy.intersect1d(ar1, ar2)`: the sorted distinct values in both.
+#[must_use]
+pub fn intersect1d<T: ResultType<U>, U: Copy>(ar1: &NdArray<T>, ar2: &NdArray<U>) -> NdArray<T::Out>
+where
+    T::Out: PartialOrd,
+{
+    intersect1d_indices(ar1, ar2).values
+}
+
+/// `numpy.setdiff1d(ar1, ar2)`: the sorted distinct values of `ar1` that are not in `ar2`.
+#[must_use]
+pub fn setdiff1d<T: ResultType<U>, U: Copy>(ar1: &NdArray<T>, ar2: &NdArray<U>) -> NdArray<T::Out>
+where
+    T::Out: PartialOrd,
+{
+    let (a, b) = common(ar1, ar2);
+    NdArray::from_values(
+        sorted_unique(a)
+            .into_iter()
+            .filter(|x| !b.contains(x))
+            .collect(),
+    )
+}
+
+/// `numpy.setxor1d(ar1, ar2)`: the sorted distinct values that are in exactly one of the two.
+#[must_use]
+pub fn setxor1d<T: ResultType<U>, U: Copy>(ar1: &NdArray<T>, ar2: &NdArray<U>) -> NdArray<T::Out>
+where
+    T::Out: PartialOrd,
+{
+    let (a, b) = common(ar1, ar2);
+    let (ua, ub) = (sorted_unique(a), sorted_unique(b));
+    let mut out: Vec<T::Out> = ua.iter().filter(|x| !ub.contains(x)).copied().collect();
+    out.extend(ub.iter().filter(|x| !ua.contains(x)).copied());
+    out.sort_by(order);
+    NdArray::from_values(out)
+}
+
+/// `numpy.isin(element, test_elements, invert)`: for each element, whether it is among `test_elements` (or not, if `invert`).
+///
+/// # Errors
+/// Never in practice.
+pub fn isin<T: ResultType<U>, U: Copy>(
+    element: &NdArray<T>,
+    test_elements: &NdArray<U>,
+    invert: bool,
+) -> Result<NdArray<bool>>
+where
+    T::Out: PartialEq,
+{
+    let tests: Vec<T::Out> = test_elements.to_vec().into_iter().map(T::right).collect();
+    Ok(element.map(|&x| tests.contains(&T::left(x)) != invert))
+}

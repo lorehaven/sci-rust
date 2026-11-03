@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use num_rs::dtype::HasDType;
 use num_rs::prelude::*;
 use python_array::prelude::PyRepr;
 
@@ -197,6 +198,100 @@ fn sg32(a: &NdArray<f32>) -> String {
     }))
 }
 
+macro_rules! rows {
+    ($a:ty; $($b:ty),*) => {
+        vec![$(format!(
+            "{},{}={}",
+            <$a as HasDType>::dtype().name(),
+            <$b as HasDType>::dtype().name(),
+            <<$a as ResultType<$b>>::Out as HasDType>::dtype().name()
+        )),*]
+    };
+}
+
+fn result_type_table() -> String {
+    let mut v: Vec<String> = Vec::new();
+    v.extend(rows!(bool; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    v.extend(rows!(i8; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    v.extend(rows!(i16; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    v.extend(rows!(i32; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    v.extend(rows!(i64; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    v.extend(rows!(u8; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    v.extend(rows!(u16; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    v.extend(rows!(u32; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    v.extend(rows!(u64; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    v.extend(rows!(f32; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    v.extend(rows!(f64; bool, i8, i16, i32, i64, u8, u16, u32, u64, f32, f64));
+    format!(
+        "[{}]",
+        v.iter().map(|s| s.py_repr()).collect::<Vec<_>>().join(", ")
+    )
+}
+
+fn typed32(a: &NdArray<f32>) -> String {
+    tupl(&[
+        rep(&a.map(|&v| f64::from(v))),
+        format!("'{}'", a.dtype().name()),
+    ])
+}
+
+fn typed<T: PyRepr + Clone + HasDType>(a: &NdArray<T>) -> String {
+    tupl(&[rep(a), format!("'{}'", a.dtype().name())])
+}
+
+fn bl(items: &[bool]) -> NdArray<bool> {
+    NdArray::from_values(items.to_vec())
+}
+
+fn nan_inf() -> NdArray<f64> {
+    f(&[f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0, 1.5])
+}
+
+fn scalar(v: f64) -> NdArray<f64> {
+    f(&[v]).reshape(&[]).unwrap()
+}
+
+fn quant(r: Result<NdArray<f64>>) -> String {
+    sgr(r)
+}
+
+fn avg(r: Result<Average>, returned: bool) -> String {
+    r.map_or_else(
+        |e| fail(&e),
+        |a| {
+            if returned {
+                tupl(&[rep(&a.average), rep(&a.sum_of_weights)])
+            } else {
+                rep(&a.average)
+            }
+        },
+    )
+}
+
+fn hist<T: PyRepr + Clone>(r: Result<(NdArray<T>, NdArray<f64>)>) -> String {
+    r.map_or_else(|e| fail(&e), |(h, e)| tupl(&[rep(&h), rep(&e)]))
+}
+
+fn hist2(r: Result<(NdArray<f64>, NdArray<f64>, NdArray<f64>)>) -> String {
+    r.map_or_else(|e| fail(&e), |(h, x, y)| tupl(&[rep(&h), rep(&x), rep(&y)]))
+}
+
+fn sg_matrix(r: Result<NdArray<f64>>) -> String {
+    sgr(r)
+}
+
+fn sample() -> NdArray<f64> {
+    array2(vec![vec![0.0, 1.0, 2.0], vec![2.0, 1.0, 0.0]]).unwrap()
+}
+
+fn sample2_for_corr() -> NdArray<f64> {
+    sample2()
+}
+
+fn sample2() -> NdArray<f64> {
+    array2(vec![vec![0.0, 1.0, 2.0], vec![2.0, 1.0, 0.5]]).unwrap()
+}
+
 fn b(x: bool) -> String {
     x.py_repr()
 }
@@ -221,7 +316,7 @@ fn row(items: &[i64]) -> NdArray<i64> {
     array(items.to_vec())
 }
 
-fn all() -> Idx {
+fn colon() -> Idx {
     Idx::all()
 }
 
@@ -281,14 +376,14 @@ fn all_cases() -> Vec<Case> {
         "ndim_size" => format!("({}, {})", a().ndim(), a().size()),
         "strides" => tup(&a().strides()),
         "strides_transposed" => tup(&a().t().strides()),
-        "strides_sliced" => tup(&a().slice(&[all(), all().by(2)]).unwrap().strides()),
+        "strides_sliced" => tup(&a().slice(&[colon(), colon().by(2)]).unwrap().strides()),
         "c_contiguous" => {
             let m = a();
             format!(
                 "({}, {}, {}, {})",
                 b(m.is_c_contiguous()),
                 b(m.t().is_c_contiguous()),
-                b(m.slice(&[all(), all().by(2)]).unwrap().is_c_contiguous()),
+                b(m.slice(&[colon(), colon().by(2)]).unwrap().is_c_contiguous()),
                 b(m.slice(&[Idx::at(0)]).unwrap().is_c_contiguous())
             )
         },
@@ -310,33 +405,33 @@ fn all_cases() -> Vec<Case> {
         "set" => { let m = a(); m.set(&[0, 1], 9).unwrap(); rep(&m) },
         "set_out_of_bounds" => { let m = a(); m.set(&[0, 3], 9).map_or_else(|e| e.kind().name().to_string(), |()| rep(&m)) },
         "slice_row" => arr(a().slice(&[Idx::at(1)])),
-        "slice_column" => arr(a().slice(&[all(), Idx::at(1)])),
+        "slice_column" => arr(a().slice(&[colon(), Idx::at(1)])),
         "slice_block" => arr(a().slice(&[Idx::range(0, 1), from(1)])),
-        "slice_step" => arr(a().slice(&[all(), all().by(2)])),
-        "slice_reverse" => arr(a().slice(&[all().by(-1)])),
-        "slice_reverse_both" => arr(a().slice(&[all().by(-1), all().by(-1)])),
+        "slice_step" => arr(a().slice(&[colon(), colon().by(2)])),
+        "slice_reverse" => arr(a().slice(&[colon().by(-1)])),
+        "slice_reverse_both" => arr(a().slice(&[colon().by(-1), colon().by(-1)])),
         "slice_newaxis" => arr(a().slice(&[Idx::new_axis(), Idx::at(0)])),
-        "slice_newaxis_end" => shape_of(a().slice(&[all(), all(), Idx::new_axis()])),
+        "slice_newaxis_end" => shape_of(a().slice(&[colon(), colon(), Idx::new_axis()])),
         "slice_ellipsis" => arr(cube().slice(&[Idx::ellipsis(), Idx::at(0)])),
         "slice_ellipsis_middle" => arr(cube().slice(&[Idx::at(0), Idx::ellipsis(), Idx::at(1)])),
         "slice_ellipsis_only" => shape_of(cube().slice(&[Idx::ellipsis()])),
         "slice_two_ellipsis" => arr(cube().slice(&[Idx::ellipsis(), Idx::ellipsis(), Idx::at(0)])),
         "slice_empty" => arr(a().slice(&[Idx::range(1, 1)])),
-        "slice_empty_shape" => shape_of(a().slice(&[all(), from(3)])),
-        "slice_out_of_range_slice" => arr(a().slice(&[all(), Idx::range(1, 100)])),
-        "slice_zero_step" => arr(a().slice(&[all().by(0)])),
+        "slice_empty_shape" => shape_of(a().slice(&[colon(), from(3)])),
+        "slice_out_of_range_slice" => arr(a().slice(&[colon(), Idx::range(1, 100)])),
+        "slice_zero_step" => arr(a().slice(&[colon().by(0)])),
         "slice_integer_out_of_bounds" => arr(a().slice(&[Idx::at(5)])),
         "slice_too_many" => arr(a().slice(&[Idx::at(0), Idx::at(0), Idx::at(0)])),
         "slice_scalar_result" => arr(a().slice(&[Idx::at(1), Idx::at(2), Idx::ellipsis()])),
         "slice_diagonal" => arr(m3().diagonal(0)),
         "slice_diagonal_k" => arr(m3().diagonal(-1)),
-        "write_through_slice" => { let m = a(); m.slice(&[Idx::at(0), all()]).unwrap().fill(9).unwrap(); rep(&m) },
+        "write_through_slice" => { let m = a(); m.slice(&[Idx::at(0), colon()]).unwrap().fill(9).unwrap(); rep(&m) },
         "write_through_transpose" => { let m = a(); let t = m.t(); m.set(&[0, 0], 7).unwrap(); rep(&t) },
         "write_through_reshape" => { let m = a(); let w = m.reshape(&[6]).unwrap(); w.set(&[5], 0).unwrap(); rep(&m) },
-        "write_through_reversed" => { let x = v(); let w = x.slice(&[all().by(-1)]).unwrap(); w.set(&[0], 99).unwrap(); rep(&x) },
-        "assign_broadcast" => { let m = a(); m.assign_at(&[all(), from(1)], &row(&[7, 8])).unwrap(); rep(&m) },
+        "write_through_reversed" => { let x = v(); let w = x.slice(&[colon().by(-1)]).unwrap(); w.set(&[0], 99).unwrap(); rep(&x) },
+        "assign_broadcast" => { let m = a(); m.assign_at(&[colon(), from(1)], &row(&[7, 8])).unwrap(); rep(&m) },
         "assign_scalar" => { let m = a(); m.slice(&[Idx::at(1)]).unwrap().fill(5).unwrap(); rep(&m) },
-        "assign_mismatch" => { let m = a(); m.assign_at(&[all(), from(1)], &row(&[7, 8, 9])).map_or_else(|e| e.kind().name().to_string(), |()| rep(&m)) },
+        "assign_mismatch" => { let m = a(); m.assign_at(&[colon(), from(1)], &row(&[7, 8, 9])).map_or_else(|e| e.kind().name().to_string(), |()| rep(&m)) },
         "assign_overlap" => {
             let x = v();
             let source = x.slice(&[Idx::slice(None, Some(-1), None)]).unwrap();
@@ -344,7 +439,7 @@ fn all_cases() -> Vec<Case> {
             rep(&x)
         },
         "copy_is_independent" => { let m = a(); let c = m.copy(); c.set(&[0, 0], 99).unwrap(); format!("({}, {})", rep(&m), rep(&c)) },
-        "fill" => { let m = a(); m.slice(&[all(), Idx::at(0)]).unwrap().fill(4).unwrap(); rep(&m) },
+        "fill" => { let m = a(); m.slice(&[colon(), Idx::at(0)]).unwrap().fill(4).unwrap(); rep(&m) },
         "shares_memory" => {
             let m = a();
             format!(
@@ -415,7 +510,7 @@ fn all_cases() -> Vec<Case> {
             tup(atleast_3d(&zeros::<f64>(&[2, 3])).shape()),
             tup(atleast_3d(&zeros::<f64>(&[2, 3, 4])).shape())
         ),
-        "atleast_2d_reversed" => rep(&atleast_2d(&row(&[0, 1, 2]).slice(&[all().by(-1)]).unwrap())),
+        "atleast_2d_reversed" => rep(&atleast_2d(&row(&[0, 1, 2]).slice(&[colon().by(-1)]).unwrap())),
 
         // --- joining
         "concatenate" => arr(concatenate(&[&row(&[0, 1, 2]), &row(&[0, 1])], 0)),
@@ -581,7 +676,7 @@ fn all_cases() -> Vec<Case> {
         "geomspace_no_endpoint" => arr(geomspace(1.0, 8.0, 3, false)),
         "geomspace_zero" => arr(geomspace(0.0, 10.0, 3, true)),
         "fromfunction" => rep(&fromfunction(&[2, 3], |ix| (ix[0] * 10 + ix[1]) as i64)),
-        "diagflat" => arr(diagflat(&a().slice(&[all(), Idx::range(0, 2)]).unwrap(), 0)),
+        "diagflat" => arr(diagflat(&a().slice(&[colon(), Idx::range(0, 2)]).unwrap(), 0)),
         "diagflat_k" => arr(diagflat(&row(&[1, 2]), 1)),
         "vander" => arr(vander(&row(&[1, 2, 3]), None, false)),
         "vander_increasing" => arr(vander(&row(&[1, 2, 3]), None, true)),
@@ -670,7 +765,7 @@ fn all_cases() -> Vec<Case> {
         "sort_axis_out_of_range" => arr(sort(&row(&[3, 1]), 1)),
         "sort_in_place" => {
             let x = array2(vec![vec![3_i64, 1, 2], vec![9, 7, 8]]).unwrap();
-            let y = x.slice(&[all(), all().by(-1)]).unwrap();
+            let y = x.slice(&[colon(), colon().by(-1)]).unwrap();
             y.sort(1).unwrap();
             rep(&x)
         },
@@ -837,9 +932,9 @@ fn all_cases() -> Vec<Case> {
         "partition_axis" => {
             let x = array2(vec![vec![3_i64, 1, 2], vec![9, 7, 8]]).unwrap();
             let p = partition(&x, 1, 1).unwrap();
-            let mid = p.slice(&[all(), Idx::at(1)]).unwrap();
-            let lo = p.slice(&[all(), Idx::at(0)]).unwrap().less_equal(&mid).unwrap().to_vec().iter().all(|&e| e);
-            let hi = p.slice(&[all(), Idx::at(2)]).unwrap().greater_equal(&mid).unwrap().to_vec().iter().all(|&e| e);
+            let mid = p.slice(&[colon(), Idx::at(1)]).unwrap();
+            let lo = p.slice(&[colon(), Idx::at(0)]).unwrap().less_equal(&mid).unwrap().to_vec().iter().all(|&e| e);
+            let hi = p.slice(&[colon(), Idx::at(2)]).unwrap().greater_equal(&mid).unwrap().to_vec().iter().all(|&e| e);
             tupl(&[rep(&mid), b(lo), b(hi)])
         },
         "partition_kth_out_of_bounds" => arr(partition(&row(&[1, 2, 3]), 3, -1)),
@@ -887,7 +982,7 @@ fn all_cases() -> Vec<Case> {
         "tolist_scalar" => nested(&row(&[5]).reshape(&[]).unwrap().tolist()),
         "tolist_3d" => nested(&cube().slice(&[Idx::range(0, 1), Idx::range(0, 2), Idx::range(0, 2)]).unwrap().tolist()),
         "flags" => { let f = a().flags(); tupl(&[b(f.c_contiguous), b(f.f_contiguous)]) },
-        "flags_view" => { let f = a().slice(&[all(), from(1)]).unwrap().flags(); tupl(&[b(f.c_contiguous), b(f.f_contiguous)]) },
+        "flags_view" => { let f = a().slice(&[colon(), from(1)]).unwrap().flags(); tupl(&[b(f.c_contiguous), b(f.f_contiguous)]) },
         "flags_transposed" => { let f = a().t().flags(); tupl(&[b(f.c_contiguous), b(f.f_contiguous)]) },
         "flags_vector" => { let f = v().flags(); tupl(&[b(f.c_contiguous), b(f.f_contiguous)]) },
         "method_repeat" => arr(a().repeat(2, Some(1))),
@@ -971,7 +1066,7 @@ fn all_cases() -> Vec<Case> {
         "setflags_view_of_readonly" => { let x = v(); x.setflags(Some(false)); let y = x.slice(&[from(1)]).unwrap(); y.set(&[0], 9).map_or_else(|e| fail(&e), |()| rep(&x)) },
         "setflags_view_taken_before" => { let x = arange(0_i64, 3, 1).unwrap(); let y = x.slice(&[from(1)]).unwrap(); x.setflags(Some(false)); y.set(&[0], 9).unwrap(); rep(&x) },
         "setflags_fill" => { let x = v(); x.setflags(Some(false)); x.fill(1).map_or_else(|e| fail(&e), |()| rep(&x)) },
-        "setflags_sort" => { let x = arange(0_i64, 3, 1).unwrap().slice(&[all().by(-1)]).unwrap().copy(); x.setflags(Some(false)); x.sort(0).map_or_else(|e| fail(&e), |()| rep(&x)) },
+        "setflags_sort" => { let x = arange(0_i64, 3, 1).unwrap().slice(&[colon().by(-1)]).unwrap().copy(); x.setflags(Some(false)); x.sort(0).map_or_else(|e| fail(&e), |()| rep(&x)) },
         "setflags_put" => { let x = v(); x.setflags(Some(false)); x.put(&[0], &[5]).map_or_else(|e| fail(&e), |()| rep(&x)) },
         "setflags_restore" => { let x = arange(0_i64, 3, 1).unwrap(); x.setflags(Some(false)); x.setflags(Some(true)); x.set(&[0], 9).unwrap(); rep(&x) },
         "setflags_copy_is_writeable" => { let x = arange(0_i64, 3, 1).unwrap(); x.setflags(Some(false)); let y = x.copy(); y.set(&[0], 9).unwrap(); rep(&y) },
@@ -1158,6 +1253,322 @@ fn all_cases() -> Vec<Case> {
         "promote_nextafter_int" => arr(nextafter(&int(&[1, 2]), &int(&[2, 1]))),
         "promote_ldexp_int" => arr(ldexp(&int(&[1, 3]), &array(vec![2_i32, 3]))),
 
+        // --- result types of binary operations
+        "result_type_table" => result_type_table(),
+        "result_type_isize_usize" => tupl(&[
+            format!("'{}'", <<isize as ResultType<usize>>::Out as HasDType>::dtype().name()),
+            format!("'{}'", <<isize as ResultType<i64>>::Out as HasDType>::dtype().name()),
+        ]),
+        "mixed_add_values" => typed(&add(&array(vec![1_i32, 2]), &f(&[0.5, 0.25])).unwrap()),
+        "mixed_mul_u8_i8" => typed(&multiply(&array(vec![200_u8]), &array(vec![-2_i8])).unwrap()),
+        "mixed_sub_u32_i32" => typed(&subtract(&array(vec![1_u32]), &array(vec![3_i32])).unwrap()),
+        "mixed_u64_i64" => typed(&add(&array(vec![1_u64]), &array(vec![2_i64])).unwrap()),
+        "mixed_f32_i16" => typed32(&add(&array(vec![0.5_f32]), &array(vec![1_i16])).unwrap()),
+        "mixed_f32_i32" => typed(&add(&array(vec![0.5_f32]), &array(vec![1_i32])).unwrap()),
+        "mixed_bool_int" => typed(&add(&NdArray::from_values(vec![true, false]), &array(vec![1_i8, 1])).unwrap()),
+        "mixed_bool_float" => typed32(&multiply(&NdArray::from_values(vec![true, false]), &array(vec![1.5_f32, 2.5])).unwrap()),
+        "mixed_divide" => typed(&divide(&array(vec![1_i32, 2]), &array(vec![4.0_f32, 8.0])).unwrap()),
+        "mixed_divide_ints_dtype" => dt(&divide(&array(vec![1_i16]), &array(vec![2_i32])).unwrap()),
+        "mixed_floor_divide" => typed(&floor_divide(&array(vec![7_i32, -7]), &array(vec![2_i64])).unwrap()),
+        "mixed_remainder" => typed(&remainder(&f(&[7.5, -7.5]), &array(vec![2_i32])).unwrap()),
+        "mixed_maximum" => typed(&maximum(&array(vec![1_i32, 5]), &f(&[2.5, 2.5])).unwrap()),
+        "mixed_power" => typed(&power(&array(vec![2.0_f32, 3.0]), &array(vec![2_i64, 2])).unwrap()),
+        "approx_mixed_arctan2" => { let x = arctan2(&array(vec![1_i32, -1]), &f(&[1.0, 1.0])).unwrap(); tupl(&[sg(&x), format!("'{}'", x.dtype().name())]) },
+        "mixed_hypot_ints" => typed(&hypot(&array(vec![3_i32]), &array(vec![4_i16])).unwrap()),
+        "mixed_where" => typed(&r#where(&NdArray::from_values(vec![true, false, true]), &array(vec![1_i32, 2, 3]), &f(&[0.5, 0.5, 0.5])).unwrap()),
+        "mixed_where_u8_i8" => typed(&r#where(&NdArray::from_values(vec![true, false]), &array(vec![1_u8, 2]), &array(vec![-1_i8, -2])).unwrap()),
+        "mixed_where_broadcast" => rep(&r#where(&array2(vec![vec![true], vec![false]]).unwrap(), &int(&[1, 2, 3]), &f(&[0.5])).unwrap()),
+        "wrap_add_u8" => rep(&(&array(vec![200_u8, 10]) + &array(vec![100_u8, 10]))),
+        "wrap_sub_u8" => rep(&(&array(vec![1_u8]) - &array(vec![2_u8]))),
+        "wrap_mul_i8" => rep(&(&array(vec![100_i8]) * &array(vec![3_i8]))),
+        "wrap_add_i64" => rep(&(&int(&[i64::MAX]) + &int(&[1]))),
+        "wrap_add_function" => rep(&add(&array(vec![127_i8]), &array(vec![1_i8])).unwrap()),
+        "wrap_negative_u8" => rep(&negative(&array(vec![1_u8, 0]))),
+        "wrap_negative_i8_min" => rep(&negative(&array(vec![-128_i8]))),
+        "operator_slash_ints" => rep(&(&int(&[1, -1, 0]) / &int(&[0, 0, 0]))),
+        "operator_slash_ints_dtype" => typed(&(&array(vec![1_i32, 2]) / &array(vec![2_i32, 2]))),
+        "operator_slash_int_scalar" => typed(&(&array(vec![1_i32, 2]) / 2_i32)),
+        "operator_percent_ints_zero" => rep(&(&int(&[7, -7, 5]) % &int(&[3, 3, 0]))),
+        "operator_percent_negative_divisor" => rep(&(&int(&[7, -7]) % &int(&[-3, -3]))),
+        "operator_mixed_add" => typed(&(&array(vec![1_i32, 2]) + &f(&[0.5, 0.5]))),
+
+        // --- logic functions
+        "equal_mixed" => arr(equal(&array(vec![1_i32, 2, 3]), &f(&[1.0, 2.5, 3.0]))),
+        "not_equal_fn" => arr(not_equal(&int(&[1, 2, 3]), &int(&[1, 0, 3]))),
+        "less_fn" => arr(less(&array2(vec![vec![1_i64], vec![4]]).unwrap(), &int(&[1, 3, 5]))),
+        "less_equal_fn" => arr(less_equal(&f(&[1.0, 2.0, f64::NAN]), &f(&[1.0, 1.0, 1.0]))),
+        "greater_fn" => arr(greater(&int(&[1, 2, 3]), &f(&[0.5]))),
+        "greater_equal_fn" => arr(greater_equal(&array(vec![1_u8, 2, 3]), &array(vec![2_i8]))),
+        "compare_u8_negative" => arr(less(&array(vec![-1_i8]), &array(vec![255_u8]))),
+        "equal_nan" => arr(equal(&f(&[f64::NAN, 1.0]), &f(&[f64::NAN, 1.0]))),
+        "compare_shape_mismatch" => arr(equal(&arange(0_i64, 3, 1).unwrap(), &arange(0_i64, 4, 1).unwrap())),
+        "logical_and" => arr(logical_and(&int(&[0, 1, 2, 0]), &int(&[1, 1, 0, 0]))),
+        "logical_or" => arr(logical_or(&f(&[0.0, 1.5, 0.0]), &int(&[0, 0, 3]))),
+        "logical_xor" => arr(logical_xor(&bl(&[true, true, false]), &int(&[1, 0, 0]))),
+        "logical_not" => rep(&logical_not(&f(&[0.0, 2.0, -0.0, f64::NAN]))),
+        "logical_and_broadcast" => arr(logical_and(&array2(vec![vec![1_i64], vec![0]]).unwrap(), &int(&[1, 0, 1]))),
+        "isnan_fn" => rep(&isnan(&nan_inf())),
+        "isnan_int" => rep(&isnan(&int(&[1, 2]))),
+        "isinf_fn" => rep(&isinf(&nan_inf())),
+        "isfinite_fn" => rep(&isfinite(&nan_inf())),
+        "isposinf_fn" => rep(&isposinf(&f(&[f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0]))),
+        "isneginf_fn" => rep(&isneginf(&f(&[f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 0.0]))),
+        "isfinite_int" => rep(&isfinite(&int(&[1, 2]))),
+        "isclose" => arr(isclose(&f(&[1.0, 1.0, 1e10, 1e-9]), &f(&[1.00001, 1.001, 1.00001e10, 0.0]), 1e-5, 1e-8, false)),
+        "isclose_tolerances" => arr(isclose(&f(&[1.0, 2.0]), &f(&[1.1, 2.5]), 0.1, 0.0, false)),
+        "isclose_atol" => arr(isclose(&f(&[0.0, 1e-9]), &f(&[1e-9, 0.0]), 0.0, 1e-8, false)),
+        "isclose_inf" => arr(isclose(&f(&[f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY]), &f(&[f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY, 1e308]), 1e-5, 1e-8, false)),
+        "isclose_nan" => arr(isclose(&f(&[f64::NAN, f64::NAN, 1.0]), &f(&[f64::NAN, 1.0, f64::NAN]), 1e-5, 1e-8, false)),
+        "isclose_equal_nan" => arr(isclose(&f(&[f64::NAN, f64::NAN, 1.0]), &f(&[f64::NAN, 1.0, f64::NAN]), 1e-5, 1e-8, true)),
+        "isclose_int" => arr(isclose(&int(&[1, 2, 3]), &int(&[1, 2, 4]), 1e-5, 1e-8, false)),
+        "isclose_mixed" => arr(isclose(&array(vec![1_i32, 2]), &f(&[1.000_001, 2.5]), 1e-5, 1e-8, false)),
+        "isclose_broadcast" => arr(isclose(&array2(vec![vec![1.0_f64], vec![2.0]]).unwrap(), &f(&[1.0, 2.0]), 1e-5, 1e-8, false)),
+        "allclose_true" => allclose(&f(&[1.0, 2.0]), &f(&[1.000_001, 2.000_001]), 1e-5, 1e-8, false).map_or_else(|e| fail(&e), b),
+        "allclose_false" => allclose(&f(&[1.0, 2.0]), &f(&[1.1, 2.0]), 1e-5, 1e-8, false).map_or_else(|e| fail(&e), b),
+        "allclose_nan" => tupl(&[
+            allclose(&f(&[f64::NAN]), &f(&[f64::NAN]), 1e-5, 1e-8, false).map_or_else(|e| fail(&e), b),
+            allclose(&f(&[f64::NAN]), &f(&[f64::NAN]), 1e-5, 1e-8, true).map_or_else(|e| fail(&e), b),
+        ]),
+        "array_equal_true" => b(array_equal(&int(&[1, 2, 3]), &int(&[1, 2, 3]), false)),
+        "array_equal_shape" => b(array_equal(&int(&[1, 2, 3]), &array2(vec![vec![1_i64, 2, 3]]).unwrap(), false)),
+        "array_equal_values" => b(array_equal(&int(&[1, 2, 3]), &int(&[1, 2, 4]), false)),
+        "array_equal_mixed" => b(array_equal(&array(vec![1_i32, 2]), &f(&[1.0, 2.0]), false)),
+        "array_equal_nan" => tupl(&[b(array_equal(&f(&[f64::NAN]), &f(&[f64::NAN]), false)), b(array_equal(&f(&[f64::NAN]), &f(&[f64::NAN]), true))]),
+        "array_equiv_true" => b(array_equiv(&int(&[1, 2]), &array2(vec![vec![1_i64, 2], vec![1, 2]]).unwrap())),
+        "array_equiv_false" => b(array_equiv(&int(&[1, 2]), &array2(vec![vec![1_i64, 2], vec![1, 3]]).unwrap())),
+        "array_equiv_shape" => b(array_equiv(&int(&[1, 2]), &int(&[1, 2, 3]))),
+        "any_free" => arr(any(&array2(vec![vec![false, true], vec![false, false]]).unwrap(), Some(1))),
+        "all_free" => arr(all(&array2(vec![vec![true, true], vec![false, true]]).unwrap(), Some(0))),
+        "any_bool_all" => arr(any(&bl(&[false, false]), None)),
+        "all_empty_bool" => arr(all(&bl(&[]), None)),
+        "iscomplex_real" => rep(&iscomplex(&f(&[1.0, 2.0]))),
+        "isreal_real" => rep(&isreal(&f(&[1.0, 2.0]))),
+        "iscomplexobj_real" => b(iscomplexobj(&f(&[1.0]))),
+        "isrealobj_real" => b(isrealobj(&f(&[1.0]))),
+        "isscalar_number" => b(isscalar(&5_i64)),
+        "isscalar_float" => b(isscalar(&2.5_f64)),
+        "isscalar_str" => b(isscalar(&"a")),
+        "isscalar_array" => b(isscalar(&row(&[5]).reshape(&[]).unwrap())),
+        "isscalar_list" => b(isscalar(&row(&[1]))),
+        "isfortran_fortran" => b(isfortran(&asfortranarray(&a()))),
+        "isfortran_c" => b(isfortran(&a())),
+        "isfortran_vector" => b(isfortran(&arange(0_i64, 3, 1).unwrap())),
+        "isfortran_transposed" => b(isfortran(&a().t())),
+
+        // --- bit-wise operations
+        "bitwise_and" => arr(bitwise_and(&array(vec![12_i32, 10, 255]), &array(vec![10_i32, 12, 15]))),
+        "bitwise_or" => arr(bitwise_or(&array(vec![12_i32, 10]), &array(vec![3_i32, 5]))),
+        "bitwise_xor" => arr(bitwise_xor(&array(vec![12_i32, 10]), &array(vec![10_i32, 12]))),
+        "bitwise_and_negative" => arr(bitwise_and(&int(&[-1, -8]), &int(&[255, 15]))),
+        "bitwise_mixed_types" => typed(&bitwise_or(&array(vec![1_u8]), &array(vec![-2_i8])).unwrap()),
+        "bitwise_bool" => arr(bitwise_xor(&bl(&[true, true, false]), &bl(&[true, false, false]))),
+        "bitwise_broadcast" => arr(bitwise_and(&array2(vec![vec![1_i64], vec![2]]).unwrap(), &int(&[3, 6]))),
+        "invert_i8" => rep(&invert(&array(vec![0_i8, 1, -1, 127]))),
+        "invert_u8" => rep(&invert(&array(vec![0_u8, 1, 255]))),
+        "invert_bool" => rep(&invert(&bl(&[true, false]))),
+        "bitwise_invert_alias" => rep(&bitwise_invert(&int(&[5]))),
+        "left_shift" => arr(left_shift(&array(vec![1_i32, 2, 3]), &array(vec![1_i32, 2, 3]))),
+        "left_shift_too_far" => arr(left_shift(&array(vec![1_i8]), &array(vec![8_i8]))),
+        "left_shift_overflow" => arr(left_shift(&array(vec![100_i8]), &array(vec![1_i8]))),
+        "left_shift_negative_count" => arr(left_shift(&array(vec![1_i8]), &array(vec![-1_i8]))),
+        "right_shift" => arr(right_shift(&array(vec![16_i32, -16, 7]), &array(vec![2_i32, 2, 1]))),
+        "right_shift_too_far" => arr(right_shift(&array(vec![5_i8, -5]), &array(vec![8_i8, 9]))),
+        "right_shift_unsigned" => arr(right_shift(&array(vec![255_u8, 7]), &array(vec![4_u8, 8]))),
+        "bitwise_left_shift_alias" => arr(bitwise_left_shift(&int(&[1]), &int(&[4]))),
+        "bitwise_right_shift_alias" => arr(bitwise_right_shift(&int(&[64]), &int(&[4]))),
+        "shift_mixed_types" => typed(&left_shift(&array(vec![1_i16]), &array(vec![3_i8])).unwrap()),
+        "bitwise_count" => rep(&bitwise_count(&array(vec![-3_i8, 7, 0, 127]))),
+        "bitwise_count_u64" => rep(&bitwise_count(&array(vec![1_u64 << 63, u64::MAX]))),
+        "bitwise_count_min" => rep(&bitwise_count(&array(vec![-128_i8]))),
+        "binary_repr" => binary_repr(5, None).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_width" => binary_repr(5, Some(8)).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_negative" => binary_repr(-3, None).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_negative_width" => binary_repr(-3, Some(8)).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_zero" => binary_repr(0, None).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_zero_width" => binary_repr(0, Some(3)).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_minus_one" => binary_repr(-1, Some(3)).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_power_of_two_negative" => binary_repr(-128, Some(8)).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_power_of_two_negative_exact" => binary_repr(-4, Some(3)).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_too_narrow" => binary_repr(5, Some(2)).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_negative_too_narrow" => binary_repr(-9, Some(3)).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "binary_repr_big" => binary_repr(1 << 40, None).map_or_else(|e| fail(&e), |s| s.py_repr()),
+        "packbits" => arr(packbits(&array(vec![1_u8, 0, 1, 1, 0, 0, 0, 0, 1]), None, BitOrder::Big)),
+        "packbits_exact_byte" => arr(packbits(&array(vec![1_u8; 8]), None, BitOrder::Big)),
+        "packbits_little" => arr(packbits(&array(vec![1_u8, 0, 1, 1, 0, 0, 0, 0, 1]), None, BitOrder::Little)),
+        "packbits_bool" => arr(packbits(&bl(&[true, false, true]), None, BitOrder::Big)),
+        "packbits_nonzero_is_one" => arr(packbits(&int(&[5, 0, -1, 0]), None, BitOrder::Big)),
+        "packbits_2d_flat" => arr(packbits(&array2(vec![vec![1_i64, 0, 1], vec![1, 1, 1]]).unwrap(), None, BitOrder::Big)),
+        "packbits_axis1" => arr(packbits(&array2(vec![vec![1_i64, 0, 1, 0, 1, 0, 1, 0, 1], vec![1, 1, 1, 1, 0, 0, 0, 0, 0]]).unwrap(), Some(1), BitOrder::Big)),
+        "packbits_axis0" => arr(packbits(&array2(vec![vec![1_i64, 0], vec![0, 1], vec![1, 1]]).unwrap(), Some(0), BitOrder::Big)),
+        "packbits_empty" => arr(packbits(&array::<u8>(vec![]), None, BitOrder::Big)),
+        "unpackbits" => arr(unpackbits(&array(vec![5_u8, 255]), None, None, BitOrder::Big)),
+        "unpackbits_little" => arr(unpackbits(&array(vec![5_u8]), None, None, BitOrder::Little)),
+        "unpackbits_count" => arr(unpackbits(&array(vec![5_u8]), None, Some(3), BitOrder::Big)),
+        "unpackbits_negative_count" => arr(unpackbits(&array(vec![5_u8]), None, Some(-3), BitOrder::Big)),
+        "unpackbits_count_pads" => arr(unpackbits(&array(vec![5_u8]), None, Some(10), BitOrder::Big)),
+        "unpackbits_axis1" => arr(unpackbits(&array2(vec![vec![1_u8], vec![2]]).unwrap(), Some(1), None, BitOrder::Big)),
+        "unpackbits_axis0" => shape_of(unpackbits(&array2(vec![vec![1_u8, 2]]).unwrap(), Some(0), None, BitOrder::Big)),
+        "unpackbits_flat_2d" => arr(unpackbits(&array2(vec![vec![1_u8], vec![2]]).unwrap(), None, None, BitOrder::Big)),
+        "pack_unpack_roundtrip" => {
+            let x = array(vec![1_u8, 0, 1, 1, 0, 1, 0, 0, 1, 1]);
+            let back = unpackbits(&packbits(&x, None, BitOrder::Big).unwrap(), None, Some(10), BitOrder::Big).unwrap();
+            b(back.to_vec() == x.to_vec())
+        },
+
+        // --- set routines
+        "unique_counts_fn" => { let (v, c) = unique_counts(&int(&[3, 1, 2, 3, 1])); tupl(&[rep(&v), rep(&c)]) },
+        "unique_inverse_fn" => { let (v, i) = unique_inverse(&array2(vec![vec![3_i64, 1], vec![2, 3]]).unwrap()); tupl(&[rep(&v), rep(&i)]) },
+        "unique_all_fn" => { let u = unique_all(&array2(vec![vec![3_i64, 1], vec![2, 3]]).unwrap()); tupl(&[rep(&u.values), rep(&u.index), rep(&u.inverse), rep(&u.counts)]) },
+        "unique_all_empty" => { let u = unique_all(&array::<i64>(vec![])); tupl(&[rep(&u.values), rep(&u.index), rep(&u.inverse), rep(&u.counts)]) },
+        "union1d" => rep(&union1d(&int(&[1, 3, 2, 3]), &int(&[5, 1, 4]))),
+        "union1d_mixed" => typed(&union1d(&array(vec![1_i32, 2]), &f(&[2.5, 1.0]))),
+        "union1d_2d" => rep(&union1d(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &array2(vec![vec![4_i64, 5]]).unwrap())),
+        "union1d_empty" => rep(&union1d(&array::<i64>(vec![]), &int(&[2, 1]))),
+        "intersect1d" => rep(&intersect1d(&int(&[1, 3, 3, 2, 5]), &int(&[5, 3, 7, 3]))),
+        "intersect1d_indices" => { let i = intersect1d_indices(&int(&[1, 3, 3, 2, 5]), &int(&[5, 3, 7, 3])); tupl(&[rep(&i.values), rep(&i.indices1), rep(&i.indices2)]) },
+        "intersect1d_disjoint" => rep(&intersect1d(&int(&[1, 2]), &int(&[3, 4]))),
+        "intersect1d_mixed" => typed(&intersect1d(&array(vec![1_i32, 2, 3]), &f(&[2.0, 3.0, 4.5]))),
+        "setdiff1d" => rep(&setdiff1d(&int(&[1, 2, 3, 2, 4]), &int(&[2, 5]))),
+        "setdiff1d_all_removed" => rep(&setdiff1d(&int(&[1, 2]), &int(&[2, 1, 3]))),
+        "setxor1d" => rep(&setxor1d(&int(&[1, 2, 3, 3]), &int(&[3, 4, 4, 5]))),
+        "setxor1d_equal" => rep(&setxor1d(&int(&[1, 2]), &int(&[2, 1]))),
+        "isin" => arr(isin(&int(&[1, 2, 3, 4]), &int(&[2, 4, 6]), false)),
+        "isin_2d" => arr(isin(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), &int(&[2, 3]), false)),
+        "isin_invert" => arr(isin(&int(&[1, 2, 3, 4]), &int(&[2, 4, 6]), true)),
+        "isin_mixed" => arr(isin(&int(&[1, 2, 3]), &f(&[2.0]), false)),
+        "isin_nan" => arr(isin(&f(&[f64::NAN, 1.0]), &f(&[f64::NAN, 1.0]), false)),
+        "isin_empty_test" => arr(isin(&int(&[1, 2]), &array::<i64>(vec![]), false)),
+        "isin_scalar_element" => arr(isin(&row(&[3]).reshape(&[]).unwrap(), &int(&[1, 3]), false)),
+
+        // --- statistics
+        "mean_fn" => arr(mean(&a(), None)),
+        "mean_fn_axis" => arr(mean(&a(), Some(0))),
+        "mean_fn_float_axis1" => arr(mean(&array2(vec![vec![1.5_f64, 2.5], vec![3.0, 4.0]]).unwrap(), Some(1))),
+        "mean_fn_f32" => { let m = mean(&array(vec![1.5_f32, 2.5, 3.5]), None).unwrap(); tupl(&[f64::from(m.item().unwrap()).py_repr(), format!("'{}'", m.dtype().name())]) },
+        "mean_fn_empty" => arr(mean(&f(&[]), None)),
+        "mean_fn_axis_out_of_range" => arr(mean(&a(), Some(2))),
+        "var_fn" => arr(var(&a(), None, 0)),
+        "var_fn_ddof" => arr(var(&a(), None, 1)),
+        "var_fn_axis" => arr(var(&a(), Some(1), 0)),
+        "var_fn_single_ddof" => arr(var(&f(&[5.0]), None, 1)),
+        "var_fn_ints" => arr(var(&int(&[1, 2, 3, 4, 10]), None, 0)),
+        "approx_std_fn" => sgr(std(&a(), None, 0)),
+        "approx_std_fn_ddof" => sgr(std(&a(), Some(0), 1)),
+        "ptp_fn" => arr(ptp(&a(), None)),
+        "ptp_fn_axis" => arr(ptp(&a(), Some(1))),
+        "ptp_fn_u8_wraps" => arr(ptp(&array(vec![200_u8, 5]), None)),
+        "ptp_fn_float" => arr(ptp(&f(&[1.5, -2.5, 0.0]), None)),
+        "ptp_fn_empty" => arr(ptp(&f(&[]), None)),
+        "median_odd" => arr(median(&int(&[3, 1, 2]), None)),
+        "median_even" => arr(median(&int(&[4, 1, 3, 2]), None)),
+        "median_floats" => arr(median(&f(&[0.1, 0.7, 0.3, 0.5]), None)),
+        "median_axis0" => arr(median(&a(), Some(0))),
+        "median_axis1" => arr(median(&cube().slice(&[Idx::at(0)]).unwrap(), Some(1))),
+        "median_nan" => arr(median(&f(&[1.0, f64::NAN, 3.0]), None)),
+        "median_empty" => arr(median(&f(&[]), None)),
+        "median_single" => arr(median(&int(&[7]), None)),
+        "median_flat_2d" => arr(median(&a(), None)),
+        "quantile_linear" => quant(quantile(&f(&[1.0, 2.0, 4.0, 8.0, 16.0]), &f(&[0.0, 0.1, 0.25, 0.5, 0.9, 1.0]), None, QuantileMethod::Linear)),
+        "quantile_scalar_q" => arr(quantile(&f(&[1.0, 2.0, 4.0, 8.0]), &scalar(0.4), None, QuantileMethod::Linear)),
+        "quantile_axis" => arr(quantile(&a(), &f(&[0.25, 0.75]), Some(1), QuantileMethod::Linear)),
+        "quantile_axis0" => arr(quantile(&a(), &f(&[0.5]), Some(0), QuantileMethod::Linear)),
+        "quantile_ints" => arr(quantile(&int(&[10, 20, 30, 40]), &f(&[0.3, 0.6]), None, QuantileMethod::Linear)),
+        "quantile_nan" => arr(quantile(&f(&[1.0, f64::NAN, 3.0]), &f(&[0.5]), None, QuantileMethod::Linear)),
+        "quantile_q_out_of_range" => arr(quantile(&f(&[1.0, 2.0]), &f(&[1.5]), None, QuantileMethod::Linear)),
+        "quantile_q_negative" => arr(quantile(&f(&[1.0, 2.0]), &f(&[-0.1]), None, QuantileMethod::Linear)),
+        "quantile_single_value" => arr(quantile(&f(&[4.0]), &f(&[0.0, 0.5, 1.0]), None, QuantileMethod::Linear)),
+        "percentile_fn" => arr(percentile(&f(&[1.0, 2.0, 4.0, 8.0, 16.0]), &f(&[0.0, 10.0, 25.0, 50.0, 90.0, 100.0]), None, QuantileMethod::Linear)),
+        "percentile_scalar" => arr(percentile(&f(&[1.0, 2.0, 4.0, 8.0]), &scalar(40.0), None, QuantileMethod::Linear)),
+        "percentile_out_of_range" => arr(percentile(&f(&[1.0, 2.0]), &f(&[101.0]), None, QuantileMethod::Linear)),
+        "percentile_axis" => arr(percentile(&a(), &f(&[10.0, 90.0]), Some(0), QuantileMethod::Linear)),
+        "average" => avg(average(&f(&[1.0, 2.0, 3.0, 4.0]), None, None), false),
+        "average_weights" => avg(average(&f(&[1.0, 2.0, 3.0, 4.0]), None, Some(&f(&[4.0, 3.0, 2.0, 1.0]))), false),
+        "average_returned" => avg(average(&f(&[1.0, 2.0, 3.0]), None, Some(&f(&[1.0, 1.0, 2.0]))), true),
+        "average_returned_unweighted" => avg(average(&f(&[1.0, 2.0, 3.0]), None, None), true),
+        "average_axis" => avg(average(&a(), Some(1), None), false),
+        "average_axis_weights" => avg(average(&a(), Some(0), Some(&f(&[1.0, 3.0]))), false),
+        "average_axis_weights_1d" => avg(average(&a(), Some(1), Some(&f(&[1.0, 0.0, 1.0]))), false),
+        "average_weights_zero_sum" => avg(average(&f(&[1.0, 2.0]), None, Some(&f(&[0.0, 0.0]))), false),
+        "average_weights_shape_needs_axis" => avg(average(&a(), None, Some(&f(&[1.0, 2.0]))), false),
+        "average_weights_not_1d" => avg(average(&a(), Some(0), Some(&ones::<f64>(&[2, 2]))), false),
+        "average_weights_wrong_length" => avg(average(&a(), Some(0), Some(&f(&[1.0, 2.0, 3.0]))), false),
+        "average_ints" => avg(average(&int(&[1, 2, 4]), None, Some(&f(&[1.0, 1.0, 2.0]))), false),
+        "average_same_shape_weights" => avg(average(&a(), None, Some(&ones::<f64>(&[2, 3]))), false),
+        "bincount" => arr(bincount(&int(&[0, 1, 1, 3, 1]), 0)),
+        "bincount_minlength" => arr(bincount(&int(&[0, 1]), 5)),
+        "bincount_weights" => arr(bincount_weighted(&int(&[0, 1, 1, 3]), &f(&[0.5, 1.0, 2.0, 4.0]), 0)),
+        "bincount_negative" => arr(bincount(&int(&[0, -1]), 0)),
+        "bincount_empty" => arr(bincount(&array::<i64>(vec![]), 0)),
+        "bincount_empty_minlength" => arr(bincount(&array::<i64>(vec![]), 2)),
+        "bincount_2d" => arr(bincount(&array2(vec![vec![0_i64, 1]]).unwrap(), 0)),
+        "bincount_weights_mismatch" => arr(bincount_weighted(&int(&[0, 1]), &f(&[1.0]), 0)),
+        "digitize" => arr(digitize(&f(&[0.2, 6.4, 3.0, 1.6]), &f(&[0.0, 1.0, 2.5, 4.0, 10.0]), false)),
+        "digitize_right" => arr(digitize(&f(&[1.0, 2.5, 10.0, -1.0, 11.0]), &f(&[1.0, 2.5, 10.0]), true)),
+        "digitize_left_edges" => arr(digitize(&f(&[1.0, 2.5, 10.0, -1.0, 11.0]), &f(&[1.0, 2.5, 10.0]), false)),
+        "digitize_decreasing" => arr(digitize(&f(&[0.2, 6.4, 3.0]), &f(&[10.0, 4.0, 2.5, 1.0, 0.0]), false)),
+        "digitize_decreasing_right" => arr(digitize(&f(&[4.0, 10.0, 0.0]), &f(&[10.0, 4.0, 0.0]), true)),
+        "digitize_not_monotonic" => arr(digitize(&f(&[1.0]), &f(&[1.0, 3.0, 2.0]), false)),
+        "digitize_ints" => arr(digitize(&int(&[1, 5, 9]), &int(&[2, 6]), false)),
+        "digitize_empty_bins" => arr(digitize(&f(&[1.0]), &f(&[]), false)),
+        "histogram" => hist(histogram(&f(&[1.0, 2.0, 1.0, 3.0, 4.0]), &Bins::Count(3), None)),
+        "histogram_range" => hist(histogram(&f(&[1.0, 2.0, 1.0, 3.0, 4.0, 9.0]), &Bins::Count(4), Some((0.0, 4.0)))),
+        "histogram_edges" => hist(histogram(&f(&[0.5, 1.5, 2.5, 2.5, 10.0]), &Bins::Edges(f(&[0.0, 1.0, 2.0, 3.0, 10.0])), None)),
+        "histogram_last_edge_closed" => hist(histogram(&f(&[0.0, 1.0, 2.0]), &Bins::Count(2), None)),
+        "histogram_int_input" => hist(histogram(&int(&[1, 2, 2, 3, 3, 3]), &Bins::Count(2), None)),
+        "histogram_constant" => hist(histogram(&f(&[2.0, 2.0, 2.0]), &Bins::Count(2), None)),
+        "histogram_empty" => hist(histogram(&f(&[]), &Bins::Count(2), None)),
+        "histogram_one_bin" => hist(histogram(&f(&[1.0, 5.0, 3.0]), &Bins::Count(1), None)),
+        "histogram_density" => hist(histogram_weighted(&f(&[1.0, 2.0, 1.0, 3.0, 4.0]), &Bins::Count(3), None, true, None)),
+        "histogram_weights" => hist(histogram_weighted(&f(&[1.0, 2.0, 1.0, 3.0, 4.0]), &Bins::Count(3), None, false, Some(&f(&[1.0, 0.5, 2.0, 1.0, 1.0])))),
+        "histogram_density_weights" => hist(histogram_weighted(&f(&[0.0, 1.0, 2.0, 3.0]), &Bins::Edges(f(&[0.0, 1.0, 3.0])), None, true, Some(&f(&[1.0, 2.0, 3.0, 4.0])))),
+        "histogram_weights_shape" => hist(histogram_weighted(&f(&[1.0, 2.0]), &Bins::Count(2), None, false, Some(&f(&[1.0])))),
+        "histogram_zero_bins" => hist(histogram(&f(&[1.0, 2.0]), &Bins::Count(0), None)),
+        "histogram_bad_edges" => hist(histogram(&f(&[1.0, 2.0]), &Bins::Edges(f(&[2.0, 1.0])), None)),
+        "histogram_bad_range" => hist(histogram(&f(&[1.0, 2.0]), &Bins::Count(2), Some((3.0, 1.0)))),
+        "histogram_nan_autorange" => hist(histogram(&f(&[1.0, f64::NAN]), &Bins::Count(2), None)),
+        "histogram_nan_with_range" => hist(histogram(&f(&[1.0, f64::NAN, 2.0]), &Bins::Count(2), Some((0.0, 4.0)))),
+        "histogram_bin_edges" => arr(histogram_bin_edges(&f(&[1.0, 2.0, 4.0, 7.0]), &Bins::Count(3), None)),
+        "histogram_bin_edges_range" => arr(histogram_bin_edges(&f(&[1.0, 2.0, 4.0, 7.0]), &Bins::Count(4), Some((0.0, 8.0)))),
+        "histogram_bin_edges_given" => arr(histogram_bin_edges(&f(&[1.0, 2.0]), &Bins::Edges(f(&[0.0, 5.0, 9.0])), None)),
+        "histogram_bin_edges_constant" => arr(histogram_bin_edges(&f(&[3.0, 3.0]), &Bins::Count(2), None)),
+        "histogram2d" => hist2(histogram2d(&f(&[0.5, 1.5, 1.5, 2.5]), &f(&[0.5, 0.5, 1.5, 1.5]), (Bins::Count(3), Bins::Count(2)), None, false, None)),
+        "histogram2d_range" => hist2(histogram2d(&f(&[0.5, 1.5, 5.0]), &f(&[0.5, 0.5, 0.5]), (Bins::Count(2), Bins::Count(2)), Some([(0.0, 2.0), (0.0, 1.0)]), false, None)),
+        "histogram2d_density" => hist2(histogram2d(&f(&[0.5, 1.5, 1.5, 2.5]), &f(&[0.5, 0.5, 1.5, 1.5]), (Bins::Count(2), Bins::Count(2)), None, true, None)),
+        "histogram2d_weights" => hist2(histogram2d(&f(&[0.5, 1.5, 1.5, 2.5]), &f(&[0.5, 0.5, 1.5, 1.5]), (Bins::Count(2), Bins::Count(2)), None, false, Some(&f(&[1.0, 2.0, 3.0, 4.0])))),
+        "histogram2d_edges" => hist2(histogram2d(&f(&[0.5, 1.5]), &f(&[0.5, 2.5]), (Bins::Edges(f(&[0.0, 1.0, 2.0])), Bins::Edges(f(&[0.0, 1.0, 3.0]))), None, false, None)),
+        "histogram2d_last_edge" => hist2(histogram2d(&f(&[0.0, 2.0]), &f(&[0.0, 1.0]), (Bins::Count(2), Bins::Count(1)), None, false, None)),
+        "histogram2d_length_mismatch" => hist2(histogram2d(&f(&[0.0, 2.0]), &f(&[0.0]), (Bins::Count(2), Bins::Count(2)), None, false, None)),
+        "histogramdd" => histogramdd(&array2(vec![vec![0.5_f64, 0.5, 0.5], vec![1.5, 1.5, 1.5], vec![1.5, 0.5, 1.5]]).unwrap(), &[Bins::Count(2), Bins::Count(2), Bins::Count(2)], None, false, None)
+            .map_or_else(|e| fail(&e), |(h, e)| tupl(&[rep(&h), format!("[{}]", e.iter().map(rep).collect::<Vec<_>>().join(", "))])),
+        "histogramdd_wrong_bins" => histogramdd(&array2(vec![vec![0.5_f64, 0.5], vec![1.5, 1.5]]).unwrap(), &[Bins::Count(2), Bins::Count(2), Bins::Count(2)], None, false, None)
+            .map_or_else(|e| fail(&e), |(h, _)| rep(&h)),
+        "approx_cov" => sg_matrix(cov(&sample(), None, true, false, None, None, None)),
+        "approx_cov_vector" => sg_matrix(cov(&f(&[1.0, 2.0, 4.0, 7.0]), None, true, false, None, None, None)),
+        "approx_cov_two_vectors" => sg_matrix(cov(&f(&[1.0, 2.0, 4.0, 7.0]), Some(&f(&[2.0, 1.0, 5.0, 3.0])), true, false, None, None, None)),
+        "approx_cov_rowvar_false" => sg_matrix(cov(&array2(vec![vec![0.0_f64, 2.0], vec![1.0, 1.0], vec![2.0, 0.0]]).unwrap(), None, false, false, None, None, None)),
+        "approx_cov_bias" => sg_matrix(cov(&sample2(), None, true, true, None, None, None)),
+        "approx_cov_ddof" => sg_matrix(cov(&sample2(), None, true, false, Some(0), None, None)),
+        "approx_cov_fweights" => sg_matrix(cov(&sample2(), None, true, false, None, Some(&f(&[1.0, 2.0, 3.0])), None)),
+        "approx_cov_aweights" => sg_matrix(cov(&sample2(), None, true, false, None, None, Some(&f(&[1.0, 2.0, 3.0])))),
+        "approx_cov_both_weights" => sg_matrix(cov(&sample2(), None, true, false, None, Some(&f(&[1.0, 2.0, 3.0])), Some(&f(&[0.5, 1.0, 2.0])))),
+        "approx_cov_ints" => sg_matrix(cov(&array2(vec![vec![1.0_f64, 2.0, 3.0], vec![3.0, 2.0, 5.0]]).unwrap(), None, true, false, None, None, None)),
+        "approx_cov_single_obs" => sg_matrix(cov(&array2(vec![vec![1.0_f64], vec![2.0]]).unwrap(), None, true, false, None, None, None)),
+        "approx_corrcoef" => sg_matrix(corrcoef(&sample2_for_corr(), None, true)),
+        "approx_corrcoef_two" => sg_matrix(corrcoef(&f(&[1.0, 2.0, 4.0, 7.0]), Some(&f(&[2.0, 1.0, 5.0, 3.0])), true)),
+        "approx_corrcoef_vector" => sg_matrix(corrcoef(&f(&[1.0, 2.0, 4.0]), None, true)),
+        "approx_corrcoef_perfect" => sg_matrix(corrcoef(&array2(vec![vec![1.0_f64, 2.0, 3.0], vec![2.0, 4.0, 6.0], vec![3.0, 2.0, 1.0]]).unwrap(), None, true)),
+        "approx_corrcoef_rowvar_false" => sg_matrix(corrcoef(&array2(vec![vec![0.0_f64, 2.0], vec![1.0, 1.0], vec![2.0, 0.0]]).unwrap(), None, false)),
+        "correlate_valid" => arr(correlate(&f(&[1.0, 2.0, 3.0]), &f(&[0.0, 1.0, 0.5]), ConvolveMode::Valid)),
+        "correlate_full" => arr(correlate(&f(&[1.0, 2.0, 3.0]), &f(&[0.0, 1.0, 0.5]), ConvolveMode::Full)),
+        "correlate_same" => arr(correlate(&f(&[1.0, 2.0, 3.0]), &f(&[0.0, 1.0, 0.5]), ConvolveMode::Same)),
+        "correlate_longer_second_valid" => arr(correlate(&f(&[1.0, 2.0]), &f(&[0.0, 1.0, 0.5, 2.0]), ConvolveMode::Valid)),
+        "correlate_longer_second_full" => arr(correlate(&f(&[1.0, 2.0]), &f(&[0.0, 1.0, 0.5, 2.0]), ConvolveMode::Full)),
+        "correlate_longer_second_same" => arr(correlate(&f(&[1.0, 2.0]), &f(&[0.0, 1.0, 0.5, 2.0]), ConvolveMode::Same)),
+        "correlate_same_even_kernel" => arr(correlate(&f(&[1.0, 2.0, 3.0, 4.0, 5.0]), &f(&[1.0, 2.0, 3.0, 4.0]), ConvolveMode::Same)),
+        "correlate_same_length" => arr(correlate(&f(&[1.0, 2.0, 3.0]), &f(&[3.0, 2.0, 1.0]), ConvolveMode::Same)),
+        "correlate_empty" => arr(correlate(&f(&[]), &f(&[1.0]), ConvolveMode::Valid)),
+        "correlate_2d" => arr(correlate(&ones::<f64>(&[2, 2]), &ones::<f64>(&[2]), ConvolveMode::Valid)),
+
         // --- str
         "str_vector" => arange(0_i64, 5, 1).unwrap().to_string().py_repr(),
         "str_matrix" => a().to_string().py_repr(),
@@ -1169,6 +1580,7 @@ fn all_cases() -> Vec<Case> {
         "str_transposed" => a().t().to_string().py_repr(),
     ];
     all.extend(approx_unary());
+    all.extend(approx_quantiles());
     all
 }
 
@@ -1222,6 +1634,53 @@ fn approx_unary() -> Vec<Case> {
             )
         })
         .collect()
+}
+
+fn approx_quantiles() -> Vec<Case> {
+    use QuantileMethod as M;
+    let methods = [
+        ("inverted_cdf", M::InvertedCdf),
+        ("averaged_inverted_cdf", M::AveragedInvertedCdf),
+        ("closest_observation", M::ClosestObservation),
+        ("interpolated_inverted_cdf", M::InterpolatedInvertedCdf),
+        ("hazen", M::Hazen),
+        ("weibull", M::Weibull),
+        ("linear", M::Linear),
+        ("median_unbiased", M::MedianUnbiased),
+        ("normal_unbiased", M::NormalUnbiased),
+        ("lower", M::Lower),
+        ("higher", M::Higher),
+        ("midpoint", M::Midpoint),
+        ("nearest", M::Nearest),
+    ];
+    let mut cases: Vec<Case> = Vec::new();
+    for (name, method) in methods {
+        let odd: &'static str = Box::leak(format!("approx_quantile_{name}").into_boxed_str());
+        let even: &'static str = Box::leak(format!("approx_quantile_{name}_even").into_boxed_str());
+        cases.push((
+            odd,
+            Box::new(move || {
+                sgr(quantile(
+                    &f(&[3.0, 1.0, 4.0, 1.5, 9.0, 2.5, 6.0]),
+                    &f(&[0.0, 0.1, 0.33, 0.5, 0.62, 0.9, 1.0]),
+                    None,
+                    method,
+                ))
+            }),
+        ));
+        cases.push((
+            even,
+            Box::new(move || {
+                sgr(quantile(
+                    &f(&[3.0, 1.0, 4.0, 1.5, 9.0, 2.5]),
+                    &f(&[0.0, 0.25, 0.5, 0.75, 1.0]),
+                    None,
+                    method,
+                ))
+            }),
+        ));
+    }
+    cases
 }
 
 fn golden() -> BTreeMap<String, String> {

@@ -769,6 +769,326 @@ promote_frexp_int	([0.5, -0.75], [4, 2])
 promote_spacing_int	[2.220446049250313e-16, 4.440892098500626e-16]
 promote_nextafter_int	[1.0000000000000002, 1.9999999999999998]
 promote_ldexp_int	[4.0, 24.0]
+result_type_table	['bool,bool=bool', 'bool,int8=int8', 'bool,int16=int16', 'bool,int32=int32', 'bool,int64=int64', 'bool,uint8=uint8', 'bool,uint16=uint16', 'bool,uint32=uint32', 'bool,uint64=uint64', 'bool,float32=float32', 'bool,float64=float64', 'int8,bool=int8', 'int8,int8=int8', 'int8,int16=int16', 'int8,int32=int32', 'int8,int64=int64', 'int8,uint8=int16', 'int8,uint16=int32', 'int8,uint32=int64', 'int8,uint64=float64', 'int8,float32=float32', 'int8,float64=float64', 'int16,bool=int16', 'int16,int8=int16', 'int16,int16=int16', 'int16,int32=int32', 'int16,int64=int64', 'int16,uint8=int16', 'int16,uint16=int32', 'int16,uint32=int64', 'int16,uint64=float64', 'int16,float32=float32', 'int16,float64=float64', 'int32,bool=int32', 'int32,int8=int32', 'int32,int16=int32', 'int32,int32=int32', 'int32,int64=int64', 'int32,uint8=int32', 'int32,uint16=int32', 'int32,uint32=int64', 'int32,uint64=float64', 'int32,float32=float64', 'int32,float64=float64', 'int64,bool=int64', 'int64,int8=int64', 'int64,int16=int64', 'int64,int32=int64', 'int64,int64=int64', 'int64,uint8=int64', 'int64,uint16=int64', 'int64,uint32=int64', 'int64,uint64=float64', 'int64,float32=float64', 'int64,float64=float64', 'uint8,bool=uint8', 'uint8,int8=int16', 'uint8,int16=int16', 'uint8,int32=int32', 'uint8,int64=int64', 'uint8,uint8=uint8', 'uint8,uint16=uint16', 'uint8,uint32=uint32', 'uint8,uint64=uint64', 'uint8,float32=float32', 'uint8,float64=float64', 'uint16,bool=uint16', 'uint16,int8=int32', 'uint16,int16=int32', 'uint16,int32=int32', 'uint16,int64=int64', 'uint16,uint8=uint16', 'uint16,uint16=uint16', 'uint16,uint32=uint32', 'uint16,uint64=uint64', 'uint16,float32=float32', 'uint16,float64=float64', 'uint32,bool=uint32', 'uint32,int8=int64', 'uint32,int16=int64', 'uint32,int32=int64', 'uint32,int64=int64', 'uint32,uint8=uint32', 'uint32,uint16=uint32', 'uint32,uint32=uint32', 'uint32,uint64=uint64', 'uint32,float32=float64', 'uint32,float64=float64', 'uint64,bool=uint64', 'uint64,int8=float64', 'uint64,int16=float64', 'uint64,int32=float64', 'uint64,int64=float64', 'uint64,uint8=uint64', 'uint64,uint16=uint64', 'uint64,uint32=uint64', 'uint64,uint64=uint64', 'uint64,float32=float64', 'uint64,float64=float64', 'float32,bool=float32', 'float32,int8=float32', 'float32,int16=float32', 'float32,int32=float64', 'float32,int64=float64', 'float32,uint8=float32', 'float32,uint16=float32', 'float32,uint32=float64', 'float32,uint64=float64', 'float32,float32=float32', 'float32,float64=float64', 'float64,bool=float64', 'float64,int8=float64', 'float64,int16=float64', 'float64,int32=float64', 'float64,int64=float64', 'float64,uint8=float64', 'float64,uint16=float64', 'float64,uint32=float64', 'float64,uint64=float64', 'float64,float32=float64', 'float64,float64=float64']
+result_type_isize_usize	('float64', 'int64')
+mixed_add_values	([1.5, 2.25], 'float64')
+mixed_mul_u8_i8	([-400], 'int16')
+mixed_sub_u32_i32	([-2], 'int64')
+mixed_u64_i64	([3.0], 'float64')
+mixed_f32_i16	([1.5], 'float32')
+mixed_f32_i32	([1.5], 'float64')
+mixed_bool_int	([2, 1], 'int8')
+mixed_bool_float	([1.5, 0.0], 'float32')
+mixed_divide	([0.25, 0.25], 'float64')
+mixed_divide_ints_dtype	'float64'
+mixed_floor_divide	([3, -4], 'int64')
+mixed_remainder	([1.5, 0.5], 'float64')
+mixed_maximum	([2.5, 5.0], 'float64')
+mixed_power	([4.0, 9.0], 'float64')
+approx_mixed_arctan2	([0.785398163397, -0.785398163397], 'float64')
+mixed_hypot_ints	([5.0], 'float64')
+mixed_where	([1.0, 0.5, 3.0], 'float64')
+mixed_where_u8_i8	([1, -2], 'int16')
+mixed_where_broadcast	[[1.0, 2.0, 3.0], [0.5, 0.5, 0.5]]
+wrap_add_u8	[44, 20]
+wrap_sub_u8	[255]
+wrap_mul_i8	[44]
+wrap_add_i64	[-9223372036854775808]
+wrap_add_function	[-128]
+wrap_negative_u8	[255, 0]
+wrap_negative_i8_min	[-128]
+operator_slash_ints	[inf, -inf, nan]
+operator_slash_ints_dtype	([0.5, 1.0], 'float64')
+operator_slash_int_scalar	([0.5, 1.0], 'float64')
+operator_percent_ints_zero	[1, 2, 0]
+operator_percent_negative_divisor	[-2, -1]
+operator_mixed_add	([1.5, 2.5], 'float64')
+equal_mixed	[True, False, True]
+not_equal_fn	[False, True, False]
+less_fn	[[False, True, True], [False, False, True]]
+less_equal_fn	[True, False, False]
+greater_fn	[True, True, True]
+greater_equal_fn	[False, True, True]
+compare_u8_negative	[True]
+equal_nan	[False, True]
+compare_shape_mismatch	ValueError
+logical_and	[False, True, False, False]
+logical_or	[False, True, True]
+logical_xor	[False, True, False]
+logical_not	[True, False, True, False]
+logical_and_broadcast	[[True, False, True], [False, False, False]]
+isnan_fn	[True, False, False, False, False]
+isnan_int	[False, False]
+isinf_fn	[False, True, True, False, False]
+isfinite_fn	[False, False, False, True, True]
+isposinf_fn	[False, True, False, False]
+isneginf_fn	[False, False, True, False]
+isfinite_int	[True, True]
+isclose	[True, False, True, True]
+isclose_tolerances	[True, False]
+isclose_atol	[True, True]
+isclose_inf	[True, False, True, False]
+isclose_nan	[False, False, False]
+isclose_equal_nan	[True, False, False]
+isclose_int	[True, True, False]
+isclose_mixed	[True, False]
+isclose_broadcast	[[True, False], [False, True]]
+allclose_true	True
+allclose_false	False
+allclose_nan	(False, True)
+array_equal_true	True
+array_equal_shape	False
+array_equal_values	False
+array_equal_mixed	True
+array_equal_nan	(False, True)
+array_equiv_true	True
+array_equiv_false	False
+array_equiv_shape	False
+any_free	[True, False]
+all_free	[False, True]
+any_bool_all	False
+all_empty_bool	True
+iscomplex_real	[False, False]
+isreal_real	[True, True]
+iscomplexobj_real	False
+isrealobj_real	True
+isscalar_number	True
+isscalar_float	True
+isscalar_str	True
+isscalar_array	False
+isscalar_list	False
+isfortran_fortran	True
+isfortran_c	False
+isfortran_vector	False
+isfortran_transposed	True
+bitwise_and	[8, 8, 15]
+bitwise_or	[15, 15]
+bitwise_xor	[6, 6]
+bitwise_and_negative	[255, 8]
+bitwise_mixed_types	([-1], 'int16')
+bitwise_bool	[False, True, False]
+bitwise_broadcast	[[1, 0], [2, 2]]
+invert_i8	[-1, -2, 0, -128]
+invert_u8	[255, 254, 0]
+invert_bool	[False, True]
+bitwise_invert_alias	[-6]
+left_shift	[2, 8, 24]
+left_shift_too_far	[0]
+left_shift_overflow	[-56]
+left_shift_negative_count	[0]
+right_shift	[4, -4, 3]
+right_shift_too_far	[0, -1]
+right_shift_unsigned	[15, 0]
+bitwise_left_shift_alias	[16]
+bitwise_right_shift_alias	[4]
+shift_mixed_types	([8], 'int16')
+bitwise_count	[2, 3, 0, 7]
+bitwise_count_u64	[1, 64]
+bitwise_count_min	[1]
+binary_repr	'101'
+binary_repr_width	'00000101'
+binary_repr_negative	'-11'
+binary_repr_negative_width	'11111101'
+binary_repr_zero	'0'
+binary_repr_zero_width	'000'
+binary_repr_minus_one	'111'
+binary_repr_power_of_two_negative	'10000000'
+binary_repr_power_of_two_negative_exact	'100'
+binary_repr_too_narrow	ValueError
+binary_repr_negative_too_narrow	ValueError
+binary_repr_big	'10000000000000000000000000000000000000000'
+packbits	[176, 128]
+packbits_exact_byte	[255]
+packbits_little	[13, 1]
+packbits_bool	[160]
+packbits_nonzero_is_one	[160]
+packbits_2d_flat	[188]
+packbits_axis1	[[170, 128], [240, 0]]
+packbits_axis0	[[160, 96]]
+packbits_empty	[]
+unpackbits	[0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+unpackbits_little	[1, 0, 1, 0, 0, 0, 0, 0]
+unpackbits_count	[0, 0, 0]
+unpackbits_negative_count	[0, 0, 0, 0, 0]
+unpackbits_count_pads	[0, 0, 0, 0, 0, 1, 0, 1, 0, 0]
+unpackbits_axis1	[[0, 0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0, 1, 0]]
+unpackbits_axis0	(8, 2)
+unpackbits_flat_2d	[0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0]
+pack_unpack_roundtrip	True
+unique_counts_fn	([1, 2, 3], [2, 1, 2])
+unique_inverse_fn	([1, 2, 3], [[2, 0], [1, 2]])
+unique_all_fn	([1, 2, 3], [1, 2, 0], [[2, 0], [1, 2]], [1, 1, 2])
+unique_all_empty	([], [], [], [])
+union1d	[1, 2, 3, 4, 5]
+union1d_mixed	([1.0, 2.0, 2.5], 'float64')
+union1d_2d	[1, 2, 3, 4, 5]
+union1d_empty	[1, 2]
+intersect1d	[3, 5]
+intersect1d_indices	([3, 5], [1, 4], [1, 0])
+intersect1d_disjoint	[]
+intersect1d_mixed	([2.0, 3.0], 'float64')
+setdiff1d	[1, 3, 4]
+setdiff1d_all_removed	[]
+setxor1d	[1, 2, 4, 5]
+setxor1d_equal	[]
+isin	[False, True, False, True]
+isin_2d	[[False, True], [True, False]]
+isin_invert	[True, False, True, False]
+isin_mixed	[False, True, False]
+isin_nan	[False, True]
+isin_empty_test	[False, False]
+isin_scalar_element	True
+mean_fn	2.5
+mean_fn_axis	[1.5, 2.5, 3.5]
+mean_fn_float_axis1	[2.0, 3.5]
+mean_fn_f32	(2.5, 'float32')
+mean_fn_empty	nan
+mean_fn_axis_out_of_range	AxisError
+var_fn	2.9166666666666665
+var_fn_ddof	3.5
+var_fn_axis	[0.6666666666666666, 0.6666666666666666]
+var_fn_single_ddof	nan
+var_fn_ints	10.0
+approx_std_fn	1.70782512766
+approx_std_fn_ddof	[2.12132034356, 2.12132034356, 2.12132034356]
+ptp_fn	5
+ptp_fn_axis	[2, 2]
+ptp_fn_u8_wraps	195
+ptp_fn_float	4.0
+ptp_fn_empty	ValueError
+median_odd	2.0
+median_even	2.5
+median_floats	0.4
+median_axis0	[1.5, 2.5, 3.5]
+median_axis1	[1.5, 5.5, 9.5]
+median_nan	nan
+median_empty	nan
+median_single	7.0
+median_flat_2d	2.5
+quantile_linear	[1.0, 1.4, 2.0, 4.0, 12.8, 16.0]
+quantile_scalar_q	2.4000000000000004
+quantile_axis	[[0.5, 3.5], [1.5, 4.5]]
+quantile_axis0	[[1.5, 2.5, 3.5]]
+quantile_ints	[19.0, 28.0]
+quantile_nan	[nan]
+quantile_q_out_of_range	ValueError
+quantile_q_negative	ValueError
+quantile_single_value	[4.0, 4.0, 4.0]
+percentile_fn	[1.0, 1.4, 2.0, 4.0, 12.8, 16.0]
+percentile_scalar	2.4000000000000004
+percentile_out_of_range	ValueError
+percentile_axis	[[0.30000000000000004, 1.3, 2.3], [2.7, 3.7, 4.7]]
+approx_quantile_inverted_cdf	[1.0, 1.0, 2.5, 3.0, 4.0, 9.0, 9.0]
+approx_quantile_inverted_cdf_even	[1.0, 1.5, 2.5, 4.0, 9.0]
+approx_quantile_averaged_inverted_cdf	[1.0, 1.0, 2.5, 3.0, 4.0, 9.0, 9.0]
+approx_quantile_averaged_inverted_cdf_even	[1.0, 1.5, 2.75, 4.0, 9.0]
+approx_quantile_closest_observation	[1.0, 1.0, 1.5, 3.0, 3.0, 6.0, 9.0]
+approx_quantile_closest_observation_even	[1.0, 1.5, 2.5, 3.0, 9.0]
+approx_quantile_interpolated_inverted_cdf	[1.0, 1.0, 1.81, 2.75, 3.34, 6.9, 9.0]
+approx_quantile_interpolated_inverted_cdf_even	[1.0, 1.25, 2.5, 3.5, 9.0]
+approx_quantile_hazen	[1.0, 1.1, 2.31, 3.0, 3.84, 8.4, 9.0]
+approx_quantile_hazen_even	[1.0, 1.5, 2.75, 4.0, 9.0]
+approx_quantile_weibull	[1.0, 1.0, 2.14, 3.0, 3.96, 9.0, 9.0]
+approx_quantile_weibull_even	[1.0, 1.375, 2.75, 5.25, 9.0]
+approx_quantile_linear	[1.0, 1.3, 2.48, 3.0, 3.72, 7.2, 9.0]
+approx_quantile_linear_even	[1.0, 1.75, 2.75, 3.75, 9.0]
+approx_quantile_median_unbiased	[1.0, 1.03333333333, 2.25333333333, 3.0, 3.88, 8.8, 9.0]
+approx_quantile_median_unbiased_even	[1.0, 1.45833333333, 2.75, 4.41666666667, 9.0]
+approx_quantile_normal_unbiased	[1.0, 1.05, 2.2675, 3.0, 3.87, 8.7, 9.0]
+approx_quantile_normal_unbiased_even	[1.0, 1.46875, 2.75, 4.3125, 9.0]
+approx_quantile_lower	[1.0, 1.0, 1.5, 3.0, 3.0, 6.0, 9.0]
+approx_quantile_lower_even	[1.0, 1.5, 2.5, 3.0, 9.0]
+approx_quantile_higher	[1.0, 1.5, 2.5, 3.0, 4.0, 9.0, 9.0]
+approx_quantile_higher_even	[1.0, 2.5, 3.0, 4.0, 9.0]
+approx_quantile_midpoint	[1.0, 1.25, 2.0, 3.0, 3.5, 7.5, 9.0]
+approx_quantile_midpoint_even	[1.0, 2.0, 2.75, 3.5, 9.0]
+approx_quantile_nearest	[1.0, 1.5, 2.5, 3.0, 4.0, 6.0, 9.0]
+approx_quantile_nearest_even	[1.0, 1.5, 2.5, 4.0, 9.0]
+average	2.5
+average_weights	2.0
+average_returned	(2.25, 4.0)
+average_returned_unweighted	(2.0, 3.0)
+average_axis	[1.0, 4.0]
+average_axis_weights	[2.25, 3.25, 4.25]
+average_axis_weights_1d	[1.0, 4.0]
+average_weights_zero_sum	ZeroDivisionError
+average_weights_shape_needs_axis	TypeError
+average_weights_not_1d	ValueError
+average_weights_wrong_length	ValueError
+average_ints	2.75
+average_same_shape_weights	2.5
+bincount	[1, 3, 0, 1]
+bincount_minlength	[1, 1, 0, 0, 0]
+bincount_weights	[0.5, 3.0, 0.0, 4.0]
+bincount_negative	ValueError
+bincount_empty	[]
+bincount_empty_minlength	[0, 0]
+bincount_2d	ValueError
+bincount_weights_mismatch	ValueError
+digitize	[1, 4, 3, 2]
+digitize_right	[0, 1, 2, 0, 3]
+digitize_left_edges	[1, 2, 3, 0, 3]
+digitize_decreasing	[4, 1, 2]
+digitize_decreasing_right	[2, 1, 3]
+digitize_not_monotonic	ValueError
+digitize_ints	[0, 1, 2]
+digitize_empty_bins	[0]
+histogram	([2, 1, 2], [1.0, 2.0, 3.0, 4.0])
+histogram_range	([0, 2, 1, 2], [0.0, 1.0, 2.0, 3.0, 4.0])
+histogram_edges	([1, 1, 2, 1], [0.0, 1.0, 2.0, 3.0, 10.0])
+histogram_last_edge_closed	([1, 2], [0.0, 1.0, 2.0])
+histogram_int_input	([1, 5], [1.0, 2.0, 3.0])
+histogram_constant	([0, 3], [1.5, 2.0, 2.5])
+histogram_empty	([0, 0], [0.0, 0.5, 1.0])
+histogram_one_bin	([3], [1.0, 5.0])
+histogram_density	([0.4, 0.2, 0.4], [1.0, 2.0, 3.0, 4.0])
+histogram_weights	([3.0, 0.5, 2.0], [1.0, 2.0, 3.0, 4.0])
+histogram_density_weights	([0.1, 0.45], [0.0, 1.0, 3.0])
+histogram_weights_shape	ValueError
+histogram_zero_bins	ValueError
+histogram_bad_edges	ValueError
+histogram_bad_range	ValueError
+histogram_nan_autorange	ValueError
+histogram_nan_with_range	([1, 1], [0.0, 2.0, 4.0])
+histogram_bin_edges	[1.0, 3.0, 5.0, 7.0]
+histogram_bin_edges_range	[0.0, 2.0, 4.0, 6.0, 8.0]
+histogram_bin_edges_given	[0.0, 5.0, 9.0]
+histogram_bin_edges_constant	[2.5, 3.0, 3.5]
+histogram2d	([[1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], [0.5, 1.1666666666666665, 1.8333333333333333, 2.5], [0.5, 1.0, 1.5])
+histogram2d_range	([[0.0, 1.0], [0.0, 1.0]], [0.0, 1.0, 2.0], [0.0, 0.5, 1.0])
+histogram2d_density	([[0.5, 0.0], [0.5, 1.0]], [0.5, 1.5, 2.5], [0.5, 1.0, 1.5])
+histogram2d_weights	([[1.0, 0.0], [2.0, 7.0]], [0.5, 1.5, 2.5], [0.5, 1.0, 1.5])
+histogram2d_edges	([[1.0, 0.0], [0.0, 1.0]], [0.0, 1.0, 2.0], [0.0, 1.0, 3.0])
+histogram2d_last_edge	([[1.0], [1.0]], [0.0, 1.0, 2.0], [0.0, 1.0])
+histogram2d_length_mismatch	ValueError
+histogramdd	([[[1.0, 0.0], [0.0, 0.0]], [[0.0, 1.0], [0.0, 1.0]]], [[0.5, 1.0, 1.5], [0.5, 1.0, 1.5], [0.5, 1.0, 1.5]])
+histogramdd_wrong_bins	ValueError
+approx_cov	[[1.0, -1.0], [-1.0, 1.0]]
+approx_cov_vector	7.0
+approx_cov_two_vectors	[[7.0, 2.16666666667], [2.16666666667, 2.91666666667]]
+approx_cov_rowvar_false	[[1.0, -1.0], [-1.0, 1.0]]
+approx_cov_bias	[[0.666666666667, -0.5], [-0.5, 0.388888888889]]
+approx_cov_ddof	[[0.666666666667, -0.5], [-0.5, 0.388888888889]]
+approx_cov_fweights	[[0.666666666667, -0.466666666667], [-0.466666666667, 0.341666666667]]
+approx_cov_aweights	[[0.909090909091, -0.636363636364], [-0.636363636364, 0.465909090909]]
+approx_cov_both_weights	[[0.431034482759, -0.275862068966], [-0.275862068966, 0.185344827586]]
+approx_cov_ints	[[1.0, 1.0], [1.0, 2.33333333333]]
+approx_cov_single_obs	[[nan, nan], [nan, nan]]
+approx_corrcoef	[[1.0, -0.981980506062], [-0.981980506062, 1.0]]
+approx_corrcoef_two	[[1.0, 0.479512223816], [0.479512223816, 1.0]]
+approx_corrcoef_vector	1.0
+approx_corrcoef_perfect	[[1.0, 1.0, -1.0], [1.0, 1.0, -1.0], [-1.0, -1.0, 1.0]]
+approx_corrcoef_rowvar_false	[[1.0, -1.0], [-1.0, 1.0]]
+correlate_valid	[3.5]
+correlate_full	[0.5, 2.0, 3.5, 3.0, 0.0]
+correlate_same	[2.0, 3.5, 3.0]
+correlate_longer_second_valid	[4.5, 2.0, 2.0]
+correlate_longer_second_full	[2.0, 4.5, 2.0, 2.0, 0.0]
+correlate_longer_second_same	[4.5, 2.0, 2.0, 0.0]
+correlate_same_even_kernel	[11.0, 20.0, 30.0, 40.0, 26.0]
+correlate_same_length	[4.0, 10.0, 12.0]
+correlate_empty	ValueError
+correlate_2d	ValueError
 str_vector	'[0 1 2 3 4]'
 str_matrix	'[[0 1 2]\n [3 4 5]]'
 str_matrix_widths	'[[  1 200]\n [ 30   4]]'

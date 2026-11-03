@@ -4,6 +4,8 @@ use std::ops::{Add, Div, Mul, Neg, Rem, Sub};
 
 use super::{NdArray, shape_repr};
 use crate::error::{NumError, Result};
+use crate::math::DivMod;
+use crate::promotion::{Arith, ResultType, TrueDiv};
 
 /// `numpy.broadcast_shapes(*shapes)`.
 ///
@@ -146,61 +148,75 @@ impl<T> NdArray<T> {
 }
 
 macro_rules! binary_operator {
-    ($trait:ident, $method:ident, $name:literal) => {
-        impl<T: $trait<Output = T> + Clone> $trait<&NdArray<T>> for &NdArray<T> {
-            type Output = NdArray<T>;
+    ($trait:ident, $method:ident, $name:literal, $bound:path, $out:ty, |$x:ident, $y:ident| $body:expr) => {
+        impl<T: ResultType<U>, U: Copy> $trait<&NdArray<U>> for &NdArray<T>
+        where
+            T::Out: $bound,
+        {
+            type Output = NdArray<$out>;
 
-            #[doc = concat!("Elementwise `", $name, "` with broadcasting.\n\n# Panics\nIf the shapes do not broadcast; [`NdArray::zip_with`] gives the error instead.")]
-            fn $method(self, rhs: &NdArray<T>) -> NdArray<T> {
-                self.zip_with(rhs, |x, y| x.clone().$method(y.clone())).unwrap_or_else(|e| panic!("{e}"))
+            #[doc = concat!("Elementwise `", $name, "` with broadcasting; the elements become their common type (`numpy.result_type`), integers wrap around, `/` divides as floats.\n\n# Panics\nIf the shapes do not broadcast; [`NdArray::zip_with`] gives the error instead.")]
+            fn $method(self, rhs: &NdArray<U>) -> NdArray<$out> {
+                self.zip_with(rhs, |&a, &b| {
+                    let ($x, $y) = (T::left(a), T::right(b));
+                    $body
+                })
+                .unwrap_or_else(|e| panic!("{e}"))
             }
         }
 
-        impl<T: $trait<Output = T> + Clone> $trait for NdArray<T> {
-            type Output = Self;
+        impl<T: ResultType<U>, U: Copy> $trait<NdArray<U>> for NdArray<T>
+        where
+            T::Out: $bound,
+        {
+            type Output = NdArray<$out>;
 
-            fn $method(self, rhs: Self) -> Self {
+            fn $method(self, rhs: NdArray<U>) -> NdArray<$out> {
                 (&self).$method(&rhs)
             }
         }
 
-        impl<T: $trait<Output = T> + Clone> $trait<&NdArray<T>> for NdArray<T> {
-            type Output = Self;
+        impl<T: ResultType<U>, U: Copy> $trait<&NdArray<U>> for NdArray<T>
+        where
+            T::Out: $bound,
+        {
+            type Output = NdArray<$out>;
 
-            fn $method(self, rhs: &Self) -> Self {
+            fn $method(self, rhs: &NdArray<U>) -> NdArray<$out> {
                 (&self).$method(rhs)
             }
         }
     };
 }
 
-binary_operator!(Add, add, "+");
-binary_operator!(Sub, sub, "-");
-binary_operator!(Mul, mul, "*");
-binary_operator!(Div, div, "/");
-binary_operator!(Rem, rem, "%");
+binary_operator!(Add, add, "+", Arith, T::Out, |x, y| x.add_(y));
+binary_operator!(Sub, sub, "-", Arith, T::Out, |x, y| x.sub_(y));
+binary_operator!(Mul, mul, "*", Arith, T::Out, |x, y| x.mul_(y));
+binary_operator!(Div, div, "/", TrueDiv, <T::Out as TrueDiv>::Out, |x, y| x
+    .true_div(y));
+binary_operator!(Rem, rem, "%", DivMod, T::Out, |x, y| x.py_rem(y));
 
 macro_rules! scalar_operator {
     ($($t:ty),*) => {$(
-        scalar_operator!(@one $t, Add, add);
-        scalar_operator!(@one $t, Sub, sub);
-        scalar_operator!(@one $t, Mul, mul);
-        scalar_operator!(@one $t, Div, div);
-        scalar_operator!(@one $t, Rem, rem);
+        scalar_operator!(@one $t, Add, add, $t);
+        scalar_operator!(@one $t, Sub, sub, $t);
+        scalar_operator!(@one $t, Mul, mul, $t);
+        scalar_operator!(@one $t, Div, div, <$t as TrueDiv>::Out);
+        scalar_operator!(@one $t, Rem, rem, $t);
     )*};
-    (@one $t:ty, $trait:ident, $method:ident) => {
+    (@one $t:ty, $trait:ident, $method:ident, $out:ty) => {
         impl $trait<$t> for &NdArray<$t> {
-            type Output = NdArray<$t>;
+            type Output = NdArray<$out>;
 
-            fn $method(self, rhs: $t) -> NdArray<$t> {
-                self.map(|x| x.$method(rhs))
+            fn $method(self, rhs: $t) -> NdArray<$out> {
+                self.$method(&NdArray::from_values(vec![rhs]))
             }
         }
 
         impl $trait<$t> for NdArray<$t> {
-            type Output = Self;
+            type Output = NdArray<$out>;
 
-            fn $method(self, rhs: $t) -> Self {
+            fn $method(self, rhs: $t) -> NdArray<$out> {
                 (&self).$method(rhs)
             }
         }
@@ -209,15 +225,15 @@ macro_rules! scalar_operator {
 
 scalar_operator!(i8, i16, i32, i64, isize, u8, u16, u32, u64, usize, f32, f64);
 
-impl<T: Neg<Output = T> + Clone> Neg for &NdArray<T> {
+impl<T: Arith> Neg for &NdArray<T> {
     type Output = NdArray<T>;
 
     fn neg(self) -> NdArray<T> {
-        self.map(|x| -x.clone())
+        self.map(|&x| x.neg_())
     }
 }
 
-impl<T: Neg<Output = T> + Clone> Neg for NdArray<T> {
+impl<T: Arith> Neg for NdArray<T> {
     type Output = Self;
 
     fn neg(self) -> Self {

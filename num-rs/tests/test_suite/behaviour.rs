@@ -289,3 +289,16 @@ fn npy_and_npz_files_round_trip() {
     assert_eq!(z.get::<i32>("arr_0").unwrap_err().kind(), ErrorKind::Value);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn empty_views_with_an_offset_can_be_read() {
+    let a = arange(0_i64, 5, 1).unwrap();
+    let tail = a.slice(&[Idx::range(5, 5)]).unwrap();
+    assert!(tail.to_vec().is_empty());
+    let empty_columns = a
+        .reshape(&[5, 1])
+        .unwrap()
+        .slice(&[Idx::all(), Idx::range(1, 1)])
+        .unwrap();
+    assert!(empty_columns.copy().to_vec().is_empty());
+}

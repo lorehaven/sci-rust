@@ -352,15 +352,14 @@ impl<T: Clone> NdArray<T> {
     #[must_use]
     pub fn to_vec(&self) -> Vec<T> {
         let buf = self.buf.borrow();
+        let size = self.size();
+        if size == 0 {
+            return Vec::new();
+        }
         if self.is_c_contiguous() {
-            let size = self.size();
             return buf[self.offset..self.offset + size].to_vec();
         }
-        let size = self.size();
         let mut out = Vec::with_capacity(size);
-        if size == 0 {
-            return out;
-        }
         // walk the outer axes with an odometer and gather each run along the last axis in a tight loop
         let nd = self.ndim();
         let (inner_n, inner_stride) = (self.shape[nd - 1], self.strides[nd - 1]);

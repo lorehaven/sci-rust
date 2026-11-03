@@ -42,12 +42,15 @@ pub mod matlib;
 pub mod ndarray;
 mod npyio;
 mod poly;
+pub mod polynomial;
 pub mod printing;
 mod products;
 pub mod promotion;
+pub mod random;
 mod sets;
 mod sorting;
 mod statistics;
+mod textio;
 pub mod ufunc;
 mod windows;
 
@@ -94,6 +97,8 @@ pub use sorting::*;
 #[doc(inline)]
 pub use statistics::*;
 #[doc(inline)]
+pub use textio::*;
+#[doc(inline)]
 pub use windows::*;
 
 /// The names most programs want.
@@ -124,6 +129,7 @@ pub mod prelude {
     pub use crate::sets::*;
     pub use crate::sorting::*;
     pub use crate::statistics::*;
+    pub use crate::textio::*;
     pub use crate::ufunc::Ufunc;
     pub use crate::windows::*;
 }

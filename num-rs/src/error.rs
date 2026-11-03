@@ -25,6 +25,8 @@ pub enum ErrorKind {
     FloatingPoint,
     /// `KeyError`: a name that is not in a `.npz` archive.
     Key,
+    /// `OverflowError`: a range that does not fit.
+    Overflow,
 }
 
 impl ErrorKind {
@@ -42,6 +44,7 @@ impl ErrorKind {
             Self::Runtime => "RuntimeError",
             Self::FloatingPoint => "FloatingPointError",
             Self::Key => "KeyError",
+            Self::Overflow => "OverflowError",
         }
     }
 }

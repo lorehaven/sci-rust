@@ -8,7 +8,9 @@ use num_rs::dtype::{ALL_DTYPES, Casting, DType, DTypeClass, Dt, HasDType, IsDtyp
 use num_rs::emath;
 use num_rs::fft::{self as nfft, Norm};
 use num_rs::linalg::{self, Eig, Lstsq, NormOrd, Qr, QrMode, Svd};
+use num_rs::matlib;
 use num_rs::prelude::*;
+use num_rs::random::RandomState;
 use python_array::prelude::PyRepr;
 
 type Case = (&'static str, Box<dyn Fn() -> String>);
@@ -2729,7 +2731,83 @@ fn all_cases() -> Vec<Case> {
         "npz_load_numpy" => {let z = NpzFile::from_bytes(&unhex(&golden_value("npz_bytes_numpy"))).unwrap(); format!("[{}, {}, {}]", str_list(z.files()), arr(z.get::<f64>("arr_0")), arr(z.get::<i64>("k")))},
         "npz_roundtrip" => {let mut w = Npz::new(); w.push(&arange(0.0, 3.0, 1.0).unwrap()).add("k", &row(&[1, 2, 3])); let z = NpzFile::from_bytes(&w.to_bytes()).unwrap(); format!("[{}, {}, {}]", str_list(z.files()), arr(z.get::<f64>("arr_0")), arr(z.get::<i64>("k")))},
         "npz_missing_key" => NpzFile::from_bytes(&unhex(&golden_value("npz_bytes_numpy"))).unwrap().get::<f64>("nope").map_or_else(|e| e.kind().name().to_string(), |_| "no error".into()),
+        "matlib_zeros" => rep(&matlib::zeros::<f64>(&[2, 3]).unwrap()),
+        "matlib_zeros_1d" => rep(&matlib::zeros::<f64>(&[3]).unwrap()),
+        "matlib_zeros_3d" => arr(matlib::zeros::<f64>(&[2, 2, 2])),
+        "matlib_ones" => rep(&matlib::ones::<f64>(&[2, 2]).unwrap()),
+        "matlib_ones_int" => rep(&matlib::ones::<i64>(&[2, 2]).unwrap()),
+        "matlib_empty_shape" => format!("{:?}", matlib::empty::<f64>(&[2, 3]).unwrap().shape()),
+        "matlib_eye" => rep(&matlib::eye::<f64>(3, None, 0)),
+        "matlib_eye_k" => rep(&matlib::eye::<i64>(3, Some(4), 1)),
+        "matlib_identity" => rep(&matlib::identity::<i64>(2)),
+        "matlib_repmat_1d" => rep(&matlib::repmat(&row(&[1, 2, 3]), 2, 2).unwrap()),
+        "matlib_repmat_2d" => rep(&matlib::repmat(&arange(0_i64, 4, 1).unwrap().reshape(&[2, 2]).unwrap(), 2, 3).unwrap()),
+        "matlib_repmat_scalar" => rep(&matlib::repmat(&row(&[5]).reshape(&[]).unwrap(), 2, 3).unwrap()),
+        "matlib_repmat_zero" => rep(&matlib::repmat(&row(&[1, 2]), 0, 2).unwrap()),
+        "matlib_repmat_3d" => arr(matlib::repmat(&zeros::<f64>(&[2, 2, 2]), 1, 1)),
+        "matlib_rand_shape" => { let mut s = RandomState::new(1).unwrap(); format!("{:?}", matlib::rand(&mut s, &[2, 3]).unwrap().shape()) },
+        "matlib_rand_values" => { let mut s = RandomState::new(1).unwrap(); rep(&matlib::rand(&mut s, &[2, 3]).unwrap()) },
+        "matlib_randn_values" => { let mut s = RandomState::new(1).unwrap(); rep(&matlib::randn(&mut s, &[2, 3]).unwrap()) },
+        "functional_along_axis0" => rep(&apply_along_axis(|v| v.sum(None).unwrap(), 0, &arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap()).unwrap()),
+        "functional_along_axis1" => rep(&apply_along_axis(|v| v.sum(None).unwrap(), 1, &arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap()).unwrap()),
+        "functional_along_axis_negative" => rep(&apply_along_axis(|v| v.max(None).unwrap(), -1, &arange(0_i64, 24, 1).unwrap().reshape(&[2, 3, 4]).unwrap()).unwrap()),
+        "functional_along_axis_vector" => rep(&apply_along_axis(|v| flip(v, None).unwrap(), 1, &arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap()).unwrap()),
+        "functional_along_axis_longer" => rep(&apply_along_axis(|v| concatenate(&[v, v], 0).unwrap(), 0, &arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap()).unwrap()),
+        "functional_along_axis_matrix" => rep(&apply_along_axis(|v| outer(v, v).unwrap(), 2, &arange(0_i64, 8, 1).unwrap().reshape(&[2, 2, 2]).unwrap()).unwrap()),
+        "functional_along_axis_bad_axis" => arr(apply_along_axis(|v| v.sum(None).unwrap(), 2, &arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap())),
+        "functional_along_axis_empty" => arr(apply_along_axis(|v| v.sum(None).unwrap(), 0, &zeros::<f64>(&[0, 3]))),
+        "functional_over_axes" => rep(&apply_over_axes(|v, ax| v.sum(Some(ax)), &arange(0_i64, 24, 1).unwrap().reshape(&[2, 3, 4]).unwrap(), &[0, 2]).unwrap()),
+        "functional_over_axes_negative" => rep(&apply_over_axes(|v, ax| v.sum(Some(ax)), &arange(0_i64, 24, 1).unwrap().reshape(&[2, 3, 4]).unwrap(), &[-1]).unwrap()),
+        "functional_over_axes_same_ndim" => rep(&apply_over_axes(|v, _| Ok(v.map(|x| x * 2)), &arange(0_i64, 4, 1).unwrap().reshape(&[2, 2]).unwrap(), &[0]).unwrap()),
+        "functional_piecewise" => { let x = f(&[-2.0, -0.5, 0.0, 1.0, 3.0]); let neg = x.map(|&v| v < 0.0); let big = x.map(|&v| v >= 2.0); rep(&piecewise(&x, &[&neg, &big], &[Piece::Func(Box::new(|t| t.map(|&v| -v))), Piece::Value(7.0), Piece::Value(0.5)]).unwrap()) },
+        "functional_piecewise_no_otherwise" => { let x = f(&[-2.0, -0.5, 0.0, 1.0, 3.0]); let neg = x.map(|&v| v < 0.0); rep(&piecewise(&x, &[&neg], &[Piece::Func(Box::new(|t| t.map(|&v| v * v)))]).unwrap()) },
+        "functional_piecewise_overlap" => { let x = arange(0.0, 6.0, 1.0).unwrap(); let c1 = x.map(|&v| v > 1.0); let c2 = x.map(|&v| v > 3.0); rep(&piecewise(&x, &[&c1, &c2], &[Piece::Value(1.0), Piece::Value(2.0)]).unwrap()) },
+        "functional_piecewise_bad_lengths" => { let x = arange(0.0, 3.0, 1.0).unwrap(); let c = x.map(|&v| v > 0.0); arr(piecewise(&x, &[&c], &[Piece::Value(1.0), Piece::Value(2.0), Piece::Value(3.0)])) },
+        "functional_piecewise_2d" => { let x = arange(0.0, 6.0, 1.0).unwrap().reshape(&[2, 3]).unwrap(); let even = x.map(|&v| v % 2.0 == 0.0); rep(&piecewise(&x, &[&even], &[Piece::Func(Box::new(|t| t.map(|&v| v + 10.0))), Piece::Value(0.0)]).unwrap()) },
+        "functional_vectorize" => rep(&vectorize(|a: &i64| a * 2 + 1)(&arange(0_i64, 4, 1).unwrap())),
+        "functional_vectorize_2d" => rep(&vectorize(|a: &i64| *a > 2)(&arange(0_i64, 6, 1).unwrap().reshape(&[2, 3]).unwrap())),
+        "functional_frompyfunc" => rep(&frompyfunc(|a: &i64| a + 1)(&arange(0_i64, 3, 1).unwrap())),
+        "functional_frompyfunc2" => arr(frompyfunc2(|a: &i64, b: &i64| a * b)(&arange(0_i64, 3, 1).unwrap().reshape(&[3, 1]).unwrap(), &arange(1_i64, 4, 1).unwrap())),
+        "functional_frompyfunc2_mismatch" => arr(frompyfunc2(|a: &i64, b: &i64| a * b)(&arange(0_i64, 3, 1).unwrap(), &arange(0_i64, 4, 1).unwrap())),
+        "savetxt_default" => st(&array2(vec![vec![1.5, 2.0], vec![3.0, -4.25]]).unwrap(), SaveTxt::default()),
+        "savetxt_1d" => st(&f(&[1.0, 2.5, 1e-10]), SaveTxt::default()),
+        "savetxt_int_fmt" => st(&a(), fmt1("%d")),
+        "savetxt_width" => st(&a(), fmt1("%5d")),
+        "savetxt_zero_pad" => st(&a(), SaveTxt { delimiter: ",".into(), ..fmt1("%05d") }),
+        "savetxt_flags" => st(&array2(vec![vec![3.14259, -2.5], vec![100.0, 0.0]]).unwrap(), SaveTxt { delimiter: ";".into(), ..fmt1("%+8.3f") }),
+        "savetxt_left" => st(&array2(vec![vec![1.5, 22.5]]).unwrap(), fmt1("%-8.2f|")),
+        "savetxt_g" => st(&f(&[0.0001, 123456789.0, 1.5, 100000.0, 1e-5, 0.5]), fmt1("%g")),
+        "savetxt_g_prec" => st(&f(&[3.14259265, 1234.5678, 0.000123456]), fmt1("%.3g")),
+        "savetxt_e" => st(&f(&[12345.678, -0.00012]), fmt1("%.2e")),
+        "savetxt_E_upper" => st(&f(&[12345.678]), fmt1("%E")),
+        "savetxt_hex" => st(&row(&[255, 16, -1]), fmt1("%#x")),
+        "savetxt_float_as_int" => st(&f(&[3.7, -3.7]), fmt1("%d")),
+        "savetxt_nan_inf" => st(&f(&[f64::NAN, f64::INFINITY, f64::NEG_INFINITY]), fmt1("%.2f")),
+        "savetxt_per_column" => st(&array2(vec![vec![1.5, 2.0], vec![3.0, 4.0]]).unwrap(), SaveTxt { fmt: vec!["%d".into(), "%.2f".into()], delimiter: ", ".into(), ..SaveTxt::default() }),
+        "savetxt_whole_fmt" => st(&array2(vec![vec![1_i64, 2], vec![3, 4]]).unwrap(), fmt1("%d and %d")),
+        "savetxt_header_footer" => st(&arange(0_i64, 4, 1).unwrap().reshape(&[2, 2]).unwrap(), SaveTxt { header: "a b\nsecond".into(), footer: "end".into(), comments: "% ".into(), ..fmt1("%d") }),
+        "savetxt_newline" => st(&arange(0_i64, 4, 1).unwrap().reshape(&[2, 2]).unwrap(), SaveTxt { newline: "|".into(), ..fmt1("%d") }),
+        "savetxt_bool" => st(&NdArray::from_values(vec![true, false]), fmt1("%d")),
+        "savetxt_f32" => st(&NdArray::from_values(vec![0.1_f32, 2.5]), SaveTxt::default()),
+        "savetxt_3d_error" => savetxt_string(&zeros::<f64>(&[2, 2, 2]), &SaveTxt::default()).map_or_else(|e| e.kind().name().to_string(), |s| s.py_repr()),
+        "savetxt_s" => st(&f(&[1.5, 2.0]), fmt1("v=%s")),
+        "genfromtxt_basic" => gt("1 2\n3 4", GenFromTxt::<f64>::default()),
+        "genfromtxt_missing_nan" => gt("1,2\n3,", GenFromTxt::<f64> { delimiter: Some(','), ..GenFromTxt::default() }),
+        "genfromtxt_text_is_nan" => gt("1,2\n3,abc", GenFromTxt::<f64> { delimiter: Some(','), ..GenFromTxt::default() }),
+        "genfromtxt_ragged" => gt("1,2\n3", GenFromTxt::<f64> { delimiter: Some(','), ..GenFromTxt::default() }),
+        "genfromtxt_usecols" => gt("1,2,3\n4,5,6", GenFromTxt::<f64> { delimiter: Some(','), usecols: Some(vec![0, 2]), ..GenFromTxt::default() }),
+        "genfromtxt_skip" => gt("a\n1\n2\n3\nend", GenFromTxt::<f64> { skip_header: 1, skip_footer: 1, ..GenFromTxt::default() }),
+        "genfromtxt_filling" => gt("1,2\n-,4", GenFromTxt::<f64> { delimiter: Some(','), missing_values: vec!["-".into()], filling_values: Some(-9.0), ..GenFromTxt::default() }),
+        "genfromtxt_int" => gt("1,,3", GenFromTxt::<i64> { delimiter: Some(','), ..GenFromTxt::default() }),
+        "genfromtxt_int_bad" => gt("1,x,3", GenFromTxt::<i64> { delimiter: Some(','), ..GenFromTxt::default() }),
+        "genfromtxt_ndmin" => gt("1\n2", GenFromTxt::<f64> { ndmin: 2, ..GenFromTxt::default() }),
+        "genfromtxt_unpack" => gt("1 2\n3 4", GenFromTxt::<f64> { unpack: true, ..GenFromTxt::default() }),
+        "genfromtxt_comments" => gt("1 2 # c\n3 4 # d", GenFromTxt::<f64>::default()),
+        "genfromtxt_scalar" => gt("5", GenFromTxt::<f64>::default()),
+        "genfromtxt_max_rows" => gt("1\n2\n3", GenFromTxt::<f64> { max_rows: Some(2), ..GenFromTxt::default() }),
     ];
+    all.extend(super::polynomial_parity::cases());
+    all.extend(super::random_parity::cases());
     all.extend(approx_unary());
     all.extend(fft_per_length());
     all.extend(approx_quantiles());
@@ -2907,4 +2985,19 @@ fn unhex(text: &str) -> Vec<u8> {
 fn golden_value(name: &str) -> String {
     let text = golden().get(name).cloned().unwrap_or_default();
     text.trim_matches('\'').to_string()
+}
+
+fn st<T: TextElem>(a: &NdArray<T>, options: SaveTxt) -> String {
+    savetxt_string(a, &options).map_or_else(|e| e.kind().name().to_string(), |s| s.py_repr())
+}
+
+fn fmt1(fmt: &str) -> SaveTxt {
+    SaveTxt {
+        fmt: vec![fmt.to_string()],
+        ..SaveTxt::default()
+    }
+}
+
+fn gt<T: GenFromTxtElem + PyRepr>(text: &str, o: GenFromTxt<T>) -> String {
+    arr(genfromtxt_str(text, &o))
 }

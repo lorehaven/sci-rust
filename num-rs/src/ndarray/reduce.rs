@@ -88,16 +88,26 @@ fn extremum<T: PartialOrd + Clone>(r: &[T], better: impl Fn(&T, &T) -> bool) -> 
             acc.clone()
         }
     };
-    if r.len() < 16 {
+    if r.len() < 32 {
         let (first, rest) = r.split_first()?;
         return Some(rest.iter().fold(first.clone(), |acc, x| step(&acc, x)));
     }
-    let (blocks, tail) = r.as_chunks::<8>();
-    let mut acc: [T; 8] = std::array::from_fn(|j| blocks[0][j].clone());
+    // the comparison alone in the loop (it is a single min or max instruction), and the NaNs noted on the side
+    let (blocks, tail) = r.as_chunks::<16>();
+    let mut acc: [T; 16] = std::array::from_fn(|j| blocks[0][j].clone());
+    let mut nan = [false; 16];
     for block in &blocks[1..] {
-        for (slot, x) in acc.iter_mut().zip(block) {
-            *slot = step(slot, x);
+        for ((slot, flag), x) in acc.iter_mut().zip(nan.iter_mut()).zip(block) {
+            *slot = if better(x, slot) {
+                x.clone()
+            } else {
+                slot.clone()
+            };
+            *flag |= is_nan_like(x);
         }
+    }
+    if nan.iter().any(|&f| f) || blocks[0].iter().any(is_nan_like) || tail.iter().any(is_nan_like) {
+        return r.iter().find(|x| is_nan_like(*x)).cloned();
     }
     let folded = acc[1..].iter().fold(acc[0].clone(), |m, x| step(&m, x));
     Some(tail.iter().fold(folded, |m, x| step(&m, x)))
@@ -419,6 +429,37 @@ impl<T: Clone> NdArray<T> {
         {
             return NdArray::from_vec(vec![m], &[]);
         }
+        if let Some(ax) = axis.and_then(|a| normalize_axis(a, self.ndim()).ok())
+            && self.is_c_contiguous()
+            && ax + 1 < self.ndim()
+            && self.shape[ax] > 0
+        {
+            // an outer axis: whole rows are added one after the other, converting as they go
+            let (outer, len, inner) = (
+                self.shape[..ax].iter().product::<usize>(),
+                self.shape[ax],
+                self.shape[ax + 1..].iter().product::<usize>(),
+            );
+            let data = self.with_contiguous(|v| {
+                let mut out = vec![0.0_f64; outer * inner];
+                for o in 0..outer {
+                    let acc = &mut out[o * inner..(o + 1) * inner];
+                    for l in 0..len {
+                        let row = &v[(o * len + l) * inner..(o * len + l + 1) * inner];
+                        for (a, x) in acc.iter_mut().zip(row) {
+                            *a += x.to_f64().unwrap_or(f64::NAN);
+                        }
+                    }
+                }
+                out.iter_mut().for_each(|t| *t /= len as f64);
+                out
+            });
+            if let Some(data) = data {
+                let mut shape = self.shape.clone();
+                shape.remove(ax);
+                return NdArray::from_vec(data, &shape);
+            }
+        }
         // the sum of the floats (pairwise along the fastest axis, row by row along an outer one), over the count
         let floats = self.map(|x| x.to_f64().unwrap_or(f64::NAN));
         let totals = floats.sum(axis)?;
@@ -437,7 +478,13 @@ impl<T: Clone> NdArray<T> {
     where
         T: crate::logic::Truthy,
     {
-        self.reduce(axis, |r| Ok(r.iter().any(crate::logic::Truthy::truthy)))
+        // blocks of 64 are OR-ed without a branch per element (so the loop vectorises), with an early exit between blocks
+        self.reduce(axis, |r| {
+            Ok(r.chunks(64).any(|c| {
+                c.iter()
+                    .fold(false, |a, x| a | crate::logic::Truthy::truthy(x))
+            }))
+        })
     }
 
     /// `a.all(axis)`: whether every element is non-zero.
@@ -448,7 +495,12 @@ impl<T: Clone> NdArray<T> {
     where
         T: crate::logic::Truthy,
     {
-        self.reduce(axis, |r| Ok(r.iter().all(crate::logic::Truthy::truthy)))
+        self.reduce(axis, |r| {
+            Ok(r.chunks(64).all(|c| {
+                c.iter()
+                    .fold(true, |a, x| a & crate::logic::Truthy::truthy(x))
+            }))
+        })
     }
 }
 
@@ -632,6 +684,11 @@ impl<T: Clone> NdArray<T> {
         T: PartialOrd,
     {
         let ax = normalize_axis(axis, self.ndim())?;
+        if self.ndim() == 1 {
+            let mut v = self.to_vec();
+            v.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            return NdArray::from_vec(v, &self.shape);
+        }
         self.along_axis(ax, self.shape[ax], |lane| {
             let mut v = lane.to_vec();
             v.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
@@ -661,7 +718,7 @@ impl<T: Clone> NdArray<T> {
         if self.ndim() != 1 {
             return Err(NumError::value("object too deep for desired array"));
         }
-        let a = self.to_vec();
+        let a = self.c_data();
         Ok(values.map(|v| a.partition_point(|x| if right { x <= v } else { x < v })))
     }
 }

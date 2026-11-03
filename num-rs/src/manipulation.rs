@@ -151,18 +151,21 @@ fn gather_axis<T: Clone>(source: &NdArray<T>, ax: usize, picks: &[usize]) -> Res
     let n = source.shape()[ax];
     let inner: usize = source.shape()[ax + 1..].iter().product();
     let outer: usize = source.shape()[..ax].iter().product();
-    let values = source.to_vec();
-    let mut data = Vec::with_capacity(outer * picks.len() * inner);
-    for o in 0..outer {
-        if inner == 1 {
-            data.extend(picks.iter().map(|&p| values[o * n + p].clone()));
-            continue;
+    let gather = |values: &[T]| {
+        let mut data = Vec::with_capacity(outer * picks.len() * inner);
+        for o in 0..outer {
+            if inner == 1 {
+                data.extend(picks.iter().map(|&p| values[o * n + p].clone()));
+                continue;
+            }
+            for &p in picks {
+                let at = (o * n + p) * inner;
+                data.extend_from_slice(&values[at..at + inner]);
+            }
         }
-        for &p in picks {
-            let at = (o * n + p) * inner;
-            data.extend_from_slice(&values[at..at + inner]);
-        }
-    }
+        data
+    };
+    let data = gather(&source.c_data());
     let mut shape = source.shape().to_vec();
     shape[ax] = picks.len();
     NdArray::from_vec(data, &shape)
@@ -408,6 +411,10 @@ pub fn tile<T: Clone>(a: &NdArray<T>, reps: &[usize]) -> NdArray<T> {
     cur
 }
 
+fn shape_of_repeat(shape: &[usize], repeats: usize) -> Vec<usize> {
+    shape.iter().map(|n| n * repeats).collect()
+}
+
 /// `numpy.repeat(a, repeats, axis)`: each element repeated; `None` works on the flattened array.
 ///
 /// # Errors
@@ -417,6 +424,14 @@ pub fn repeat<T: Clone>(a: &NdArray<T>, repeats: usize, axis: Option<isize>) -> 
         None => (a.flatten(), 0),
         Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
     };
+    if source.ndim() == 1 {
+        let data: Vec<T> = source
+            .c_data()
+            .iter()
+            .flat_map(|x| std::iter::repeat_n(x.clone(), repeats))
+            .collect();
+        return NdArray::from_vec(data, &shape_of_repeat(source.shape(), repeats));
+    }
     let picks: Vec<usize> = (0..source.shape()[ax] * repeats)
         .map(|i| i / repeats)
         .collect();
@@ -464,7 +479,7 @@ pub fn flipud<T>(a: &NdArray<T>) -> Result<NdArray<T>> {
 /// `AxisError` if the axis is out of range.
 pub fn roll<T: Clone>(a: &NdArray<T>, shift: isize, axis: Option<isize>) -> Result<NdArray<T>> {
     let (source, ax) = match axis {
-        None => (a.flatten(), 0),
+        None => (a.ravel(), 0),
         Some(axis) => (a.view(), axis_of(axis, a.ndim())?),
     };
     let n = isize::try_from(source.shape().first().map_or(1, |_| source.shape()[ax]))

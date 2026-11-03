@@ -1019,13 +1019,26 @@ pub enum NormOrd {
     P(f64),
 }
 
+/// The sum of `f(x)` over a lane with eight running sums, so that the loop vectorises (BLAS adds in blocks too).
+fn sum8(x: &[f64], f: impl Fn(f64) -> f64) -> f64 {
+    let (blocks, tail) = x.as_chunks::<8>();
+    let mut acc = [0.0_f64; 8];
+    for block in blocks {
+        for (a, &v) in acc.iter_mut().zip(block) {
+            *a += f(v);
+        }
+    }
+    let head = ((acc[0] + acc[1]) + (acc[2] + acc[3])) + ((acc[4] + acc[5]) + (acc[6] + acc[7]));
+    tail.iter().fold(head, |a, &v| a + f(v))
+}
+
 fn vector_norm_lane(x: &[f64], ord: Option<NormOrd>) -> Result<f64> {
     Ok(match ord {
-        None | Some(NormOrd::P(2.0) | NormOrd::Fro) => x.iter().fold(0.0, |a, &v| a + v * v).sqrt(),
+        None | Some(NormOrd::P(2.0) | NormOrd::Fro) => sum8(x, |v| v * v).sqrt(),
         Some(NormOrd::Inf) => x.iter().fold(f64::NEG_INFINITY, |a, &v| a.max(v.abs())),
         Some(NormOrd::NegInf) => x.iter().fold(f64::INFINITY, |a, &v| a.min(v.abs())),
         Some(NormOrd::P(0.0)) => x.iter().filter(|&&v| v != 0.0).count() as f64,
-        Some(NormOrd::P(1.0)) => x.iter().fold(0.0, |a, &v| a + v.abs()),
+        Some(NormOrd::P(1.0)) => sum8(x, f64::abs),
         Some(NormOrd::P(p)) => x
             .iter()
             .fold(0.0, |a, &v| a + v.abs().powf(p))
@@ -1063,7 +1076,22 @@ pub fn vector_norm<T: Promote<Float = f64>>(
     ord: Option<NormOrd>,
     keepdims: bool,
 ) -> Result<NdArray<f64>> {
-    let x = x.map(|&v| v.promote());
+    vector_norm_f(&x.map(|&v| v.promote()), axis, ord, keepdims)
+}
+
+fn vector_norm_f(
+    x: &NdArray<f64>,
+    axis: Option<isize>,
+    ord: Option<NormOrd>,
+    keepdims: bool,
+) -> Result<NdArray<f64>> {
+    if axis.is_none()
+        && let Some(lane) = x.with_contiguous(|v| vector_norm_lane(v, ord))
+    {
+        let out = NdArray::from_vec(vec![lane?], &[])?;
+        let axes: Vec<usize> = (0..x.ndim()).collect();
+        return keep_dims(out, x.ndim(), &axes, keepdims);
+    }
     let (shape, rows) = x.lanes(axis)?;
     let out = NdArray::from_vec(
         rows.iter()
@@ -1136,12 +1164,12 @@ pub fn norm<T: Promote<Float = f64>>(
     let xf = x.map(|&v| v.promote());
     match axis {
         None => match (ord, xf.ndim()) {
-            (None, _) => vector_norm(&xf, None, None, keepdims),
-            (Some(o), 1) => vector_norm(&xf, Some(0), Some(o), keepdims),
+            (None, _) => vector_norm_f(&xf, None, None, keepdims),
+            (Some(o), 1) => vector_norm_f(&xf, Some(0), Some(o), keepdims),
             (Some(o), 2) => matrix_norm(&xf, o, keepdims),
             _ => Err(NumError::value("Improper number of dimensions to norm.")),
         },
-        Some([a]) => vector_norm(&xf, Some(*a), ord, keepdims),
+        Some([a]) => vector_norm_f(&xf, Some(*a), ord, keepdims),
         Some([a, b]) => {
             let (i, j) = (
                 crate::ndarray::normalize_axis_public(*a, xf.ndim())?,

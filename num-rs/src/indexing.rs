@@ -68,14 +68,15 @@ pub fn r#where<T: ResultType<U>, U: Copy>(
 ) -> Result<NdArray<T::Out>> {
     let shape = broadcast_shapes(&[condition.shape(), x.shape(), y.shape()])?;
     let (c, x, y) = (
-        condition.broadcast_to(&shape)?.to_vec(),
-        x.broadcast_to(&shape)?.to_vec(),
-        y.broadcast_to(&shape)?.to_vec(),
+        condition.broadcast_to(&shape)?,
+        x.broadcast_to(&shape)?,
+        y.broadcast_to(&shape)?,
     );
+    let (c, x, y) = (c.c_data(), x.c_data(), y.c_data());
     let data = c
-        .into_iter()
-        .zip(x.into_iter().zip(y))
-        .map(|(c, (x, y))| if c { T::left(x) } else { T::right(y) })
+        .iter()
+        .zip(x.iter().zip(y.iter()))
+        .map(|(&c, (&x, &y))| if c { T::left(x) } else { T::right(y) })
         .collect();
     NdArray::from_vec(data, &shape)
 }

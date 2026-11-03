@@ -368,7 +368,38 @@ impl<T> NdArray<T> {
     }
 }
 
+/// The elements of an array in C order: borrowed from the buffer when it lies that way, else a copy.
+pub(crate) enum CData<'a, T> {
+    /// The buffer itself.
+    Borrowed(std::cell::Ref<'a, [T]>),
+    /// A gathered copy.
+    Owned(Vec<T>),
+}
+
+impl<T> std::ops::Deref for CData<'_, T> {
+    type Target = [T];
+
+    fn deref(&self) -> &[T] {
+        match self {
+            Self::Borrowed(r) => r,
+            Self::Owned(v) => v,
+        }
+    }
+}
+
 impl<T: Clone> NdArray<T> {
+    /// The elements in C order without a copy when the array is C-contiguous.
+    pub(crate) fn c_data(&self) -> CData<'_, T> {
+        if self.is_c_contiguous() {
+            let (start, n) = (self.offset, self.size());
+            CData::Borrowed(std::cell::Ref::map(self.buf.borrow(), |b| {
+                &b[start..start + n]
+            }))
+        } else {
+            CData::Owned(self.to_vec())
+        }
+    }
+
     /// `ndarray.tolist()` flattened: the elements in C order.
     #[must_use]
     pub fn to_vec(&self) -> Vec<T> {
@@ -398,6 +429,7 @@ impl<T: Clone> NdArray<T> {
             let p = usize::try_from(position).unwrap_or(0);
             match inner_stride {
                 1 => out.extend_from_slice(&buf[p..p + inner_n]),
+                0 => out.extend(std::iter::repeat_n(buf[p].clone(), inner_n)),
                 -1 => out.extend(buf[p + 1 - inner_n..=p].iter().rev().cloned()),
                 stride => {
                     let mut q = position;
@@ -500,11 +532,9 @@ impl<T: Clone> NdArray<T> {
         let data = self
             .to_vec()
             .into_iter()
-            .map(|x| {
-                num_core::cast::<T, U>(x)
-                    .ok_or_else(|| NumError::value("value cannot be converted"))
-            })
-            .collect::<Result<Vec<U>>>()?;
+            .map(num_core::cast::<T, U>)
+            .collect::<Option<Vec<U>>>()
+            .ok_or_else(|| NumError::value("value cannot be converted"))?;
         NdArray::from_vec(data, &self.shape)
     }
 }

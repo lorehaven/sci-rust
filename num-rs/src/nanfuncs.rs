@@ -150,6 +150,28 @@ fn extreme_skipping_nan<F: NanFloat>(
     never_wins: F,
     largest: bool,
 ) -> Result<NdArray<F>> {
+    if axis.is_none()
+        && let Some(done) = a.with_contiguous(|v| {
+            // one pass, eight running extremes; the NaNs never win, and a slice of nothing else gives NaN
+            let mut acc = [never_wins; 8];
+            let (blocks, tail) = v.as_chunks::<8>();
+            for block in blocks {
+                for (slot, &x) in acc.iter_mut().zip(block) {
+                    let wins = if largest { x > *slot } else { x < *slot };
+                    *slot = if wins { x } else { *slot };
+                }
+            }
+            let mut best = never_wins;
+            for &x in acc.iter().chain(tail) {
+                let wins = if largest { x > best } else { x < best };
+                best = if wins { x } else { best };
+            }
+            let any_number = v.iter().any(|x| !x.is_nan());
+            if any_number { best } else { F::nan() }
+        })
+    {
+        return NdArray::from_vec(vec![done], &[]);
+    }
     let filled = a.map(|&v| if v.is_nan() { never_wins } else { v });
     let extreme = if largest {
         filled.max(axis)?

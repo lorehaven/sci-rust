@@ -108,7 +108,7 @@ runs both, `tools/bench_report.py` joins them (`perf/report.md`, `perf/results.c
 with the committed baseline in `perf/`; the pipeline's `numpy-bench` stage does it nightly. The factor is NumPy's time over
 num-rs's, so above 1 num-rs is faster.
 
-Where num-rs is behind (geometric mean 0.75 on a Ryzen 9 9950X): NumPy's transcendental functions (`exp`, `sin`, `power`),
+Where num-rs is behind (geometric mean 0.87 on a Ryzen 9 9950X): NumPy's transcendental functions (`exp`, `sin`, `power`),
 sorting, and the simplest reductions (`min`, `max`, `argmax`) run on AVX2/AVX-512 kernels chosen at run time, which safe Rust
 without `-C target-cpu` does not reach; the remaining gaps are in `take`/`repeat`/`astype`, Unicode string functions and
 `einsum` of a single operand. Matrix products, solves, decompositions, random numbers, broadcasting and masked arrays are on par or faster.

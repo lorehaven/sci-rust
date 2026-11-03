@@ -1,0 +1,277 @@
+//! The fast paths (slices, blocks of 16, broadcasting by rows, gathers, the packed real FFT) against plain loops, on sizes
+//! the golden cases do not reach: more than one block, a tail, NaNs in every place.
+
+use num_rs::fft::{self, Norm};
+use num_rs::linalg;
+use num_rs::prelude::*;
+
+fn data(n: usize) -> Vec<f64> {
+    (0..n)
+        .map(|i| ((i * 7919 + 13) % 101) as f64 - 50.0 + (i % 7) as f64 / 8.0)
+        .collect()
+}
+
+fn vec1(v: Vec<f64>) -> NdArray<f64> {
+    NdArray::from_values(v)
+}
+
+#[test]
+fn min_max_argmax_across_blocks_and_tails() {
+    for n in [1, 2, 15, 16, 31, 32, 33, 47, 48, 100, 1000, 1001] {
+        let v = data(n);
+        let a = vec1(v.clone());
+        let (lo, hi) = v
+            .iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), &x| {
+                (l.min(x), h.max(x))
+            });
+        assert_eq!(a.min(None).unwrap().to_vec(), [lo], "min {n}");
+        assert_eq!(a.max(None).unwrap().to_vec(), [hi], "max {n}");
+        assert_eq!(
+            a.argmax(None).unwrap().to_vec(),
+            [v.iter().position(|&x| x == hi).unwrap()],
+            "argmax {n}"
+        );
+        assert_eq!(
+            a.argmin(None).unwrap().to_vec(),
+            [v.iter().position(|&x| x == lo).unwrap()],
+            "argmin {n}"
+        );
+    }
+}
+
+#[test]
+fn nan_wins_wherever_it_sits() {
+    for n in [20, 32, 40, 100] {
+        for at in [0, 1, 15, 16, n - 1] {
+            let mut v = data(n);
+            v[at] = f64::NAN;
+            let a = vec1(v);
+            assert!(a.min(None).unwrap().to_vec()[0].is_nan(), "min {n} {at}");
+            assert!(a.max(None).unwrap().to_vec()[0].is_nan(), "max {n} {at}");
+            assert_eq!(a.argmax(None).unwrap().to_vec(), [at], "argmax {n} {at}");
+            assert_eq!(a.argmin(None).unwrap().to_vec(), [at], "argmin {n} {at}");
+        }
+    }
+}
+
+#[test]
+fn nanmax_and_nanmin_skip_nan() {
+    let mut v = data(1000);
+    v[3] = f64::NAN;
+    v[999] = f64::NAN;
+    let clean: Vec<f64> = v.iter().copied().filter(|x| !x.is_nan()).collect();
+    let (lo, hi) = clean
+        .iter()
+        .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), &x| {
+            (l.min(x), h.max(x))
+        });
+    let a = vec1(v);
+    assert_eq!(nanmax(&a, None).unwrap().to_vec(), [hi]);
+    assert_eq!(nanmin(&a, None).unwrap().to_vec(), [lo]);
+    assert!(nanmax(&vec1(vec![f64::NAN; 40]), None).unwrap().to_vec()[0].is_nan());
+    assert_eq!(
+        nanmax(&vec1(vec![f64::NEG_INFINITY; 40]), None)
+            .unwrap()
+            .to_vec(),
+        [f64::NEG_INFINITY]
+    );
+}
+
+#[test]
+fn any_and_all_across_blocks() {
+    for n in [1, 63, 64, 65, 200] {
+        for at in [0, n / 2, n - 1] {
+            let mut v = vec![false; n];
+            v[at] = true;
+            let a = NdArray::from_values(v.clone());
+            assert!(a.any(None).unwrap().to_vec()[0], "any {n} {at}");
+            assert!(n == 1 || !a.all(None).unwrap().to_vec()[0], "all {n} {at}");
+            let b = a.map(|x| !x);
+            assert!(!b.all(None).unwrap().to_vec()[0] || n == 1, "all {n} {at}");
+            assert!(b.any(None).unwrap().to_vec()[0] || n == 1, "any {n} {at}");
+        }
+        assert!(
+            !NdArray::from_values(vec![false; n])
+                .any(None)
+                .unwrap()
+                .to_vec()[0]
+        );
+        assert!(
+            NdArray::from_values(vec![true; n])
+                .all(None)
+                .unwrap()
+                .to_vec()[0]
+        );
+    }
+}
+
+#[test]
+fn axis_reductions_match_plain_loops() {
+    let (r, c) = (37, 29);
+    let v = data(r * c);
+    let a = NdArray::from_vec(v.clone(), &[r, c]).unwrap();
+    let vref = &v;
+    let col = |j: usize| (0..r).map(move |i| vref[i * c + j]);
+    let row = |i: usize| (0..c).map(|j| vref[i * c + j]).collect::<Vec<_>>();
+    let max0: Vec<f64> = (0..c)
+        .map(|j| col(j).fold(f64::NEG_INFINITY, f64::max))
+        .collect();
+    let min0: Vec<f64> = (0..c)
+        .map(|j| col(j).fold(f64::INFINITY, f64::min))
+        .collect();
+    assert_eq!(a.max(Some(0)).unwrap().to_vec(), max0);
+    assert_eq!(a.min(Some(0)).unwrap().to_vec(), min0);
+    let max1: Vec<f64> = (0..r)
+        .map(|i| row(i).into_iter().fold(f64::NEG_INFINITY, f64::max))
+        .collect();
+    assert_eq!(a.max(Some(1)).unwrap().to_vec(), max1);
+    let arg1: Vec<usize> = (0..r)
+        .map(|i| row(i).iter().position(|&x| x == max1[i]).unwrap())
+        .collect();
+    assert_eq!(a.argmax(Some(1)).unwrap().to_vec(), arg1);
+    // sums: the last axis pairwise (short rows add in order), an outer axis row after row
+    let sum1: Vec<f64> = (0..r).map(|i| row(i).iter().sum()).collect();
+    for (got, want) in a.sum(Some(1)).unwrap().to_vec().iter().zip(&sum1) {
+        assert!((got - want).abs() < 1e-9);
+    }
+    let sum0: Vec<f64> = (0..c).map(|j| col(j).fold(0.0, |s, x| s + x)).collect();
+    assert_eq!(a.sum(Some(0)).unwrap().to_vec(), sum0);
+    let mean0 = a.mean(Some(0)).unwrap().to_vec();
+    for (g, s) in mean0.iter().zip(&sum0) {
+        assert!((g - s / r as f64).abs() < 1e-12);
+    }
+    let var0 = a.var(Some(0)).unwrap().to_vec();
+    for (j, g) in var0.iter().enumerate() {
+        let m = sum0[j] / r as f64;
+        let want = col(j).map(|x| (x - m) * (x - m)).sum::<f64>() / r as f64;
+        assert!((g - want).abs() < 1e-9 * want.abs().max(1.0));
+    }
+    let b = NdArray::from_vec(data(4 * 5 * 6), &[4, 5, 6]).unwrap();
+    assert_eq!(b.max(Some(1)).unwrap().shape(), [4, 6]);
+    assert_eq!(b.prod(Some(1)).unwrap().shape(), [4, 6]);
+}
+
+#[test]
+fn broadcasting_by_rows_matches_indexing() {
+    let a = NdArray::from_vec(data(5 * 4), &[5, 1, 4]).unwrap();
+    let b = NdArray::from_vec(data(3 * 4), &[3, 4]).unwrap();
+    let s = &a + &b;
+    assert_eq!(s.shape(), [5, 3, 4]);
+    for i in 0..5 {
+        for j in 0..3 {
+            for k in 0..4 {
+                let want = a.get(&[i, 0, k]).unwrap() + b.get(&[j, k]).unwrap();
+                assert_eq!(s.get(&[i, j, k]).unwrap(), want);
+            }
+        }
+    }
+    // a scalar on either side, a column against a row, a reversed (negative stride) view
+    let col = NdArray::from_vec(data(4), &[4, 1]).unwrap();
+    let row = NdArray::from_vec(data(6), &[1, 6]).unwrap();
+    let o = &col * &row;
+    assert_eq!(
+        o.get(&[2, 3]).unwrap(),
+        col.get(&[2, 0]).unwrap() * row.get(&[0, 3]).unwrap()
+    );
+    let flipped = flip(&vec1(data(10)), None).unwrap();
+    let t = &flipped + &vec1(data(10));
+    let (f, d) = (data(10), data(10));
+    for i in 0..10 {
+        assert_eq!(t.get(&[i]).unwrap(), f[9 - i as usize] + d[i as usize]);
+    }
+}
+
+#[test]
+fn gathers_match_plain_indexing() {
+    let v = data(1000);
+    let a = vec1(v.clone());
+    let picks: Vec<isize> = (0..300).map(|i| ((i * 37) % 1000) as isize).collect();
+    assert_eq!(
+        a.take(&picks, None).unwrap().to_vec(),
+        picks.iter().map(|&i| v[i as usize]).collect::<Vec<_>>()
+    );
+    let rep = repeat(&a, 3, None).unwrap().to_vec();
+    assert_eq!(rep.len(), 3000);
+    assert_eq!(&rep[..6], &[v[0], v[0], v[0], v[1], v[1], v[1]]);
+    for shift in [0, 1, 7, -3, 999, 1500] {
+        let r = roll(&a, shift, None).unwrap().to_vec();
+        for i in 0..1000 {
+            assert_eq!(
+                r[(i + shift.rem_euclid(1000) as usize) % 1000],
+                v[i],
+                "roll {shift}"
+            );
+        }
+    }
+    let t = tile(&NdArray::from_vec(data(6), &[2, 3]).unwrap(), &[2, 3]);
+    assert_eq!(t.shape(), [4, 9]);
+    assert_eq!(t.get(&[3, 8]).unwrap(), t.get(&[1, 2]).unwrap());
+    let m = NdArray::from_vec(data(12), &[3, 4]).unwrap();
+    assert_eq!(
+        roll(&m, 1, Some(0)).unwrap().get(&[0, 2]).unwrap(),
+        m.get(&[2, 2]).unwrap()
+    );
+    let joined = concatenate(&[&m, &m], 0).unwrap();
+    assert_eq!(joined.shape(), [6, 4]);
+    assert_eq!(joined.get(&[4, 1]).unwrap(), m.get(&[1, 1]).unwrap());
+    let rows = concatenate(&[&m, &m], 1).unwrap();
+    assert_eq!(rows.get(&[1, 5]).unwrap(), m.get(&[1, 1]).unwrap());
+}
+
+#[test]
+fn packed_real_fft_matches_the_complex_one() {
+    for n in [2, 4, 6, 8, 10, 12, 100, 128, 1000, 1024, 7, 9] {
+        let a = vec1(data(n));
+        let want = fft::fft(&a, None, -1, Norm::Backward).unwrap().to_vec();
+        let got = fft::rfft(&a, None, -1, Norm::Backward).unwrap().to_vec();
+        assert_eq!(got.len(), n / 2 + 1);
+        for (g, w) in got.iter().zip(&want) {
+            assert!(
+                (g.re - w.re).abs() < 1e-8 * n as f64 && (g.im - w.im).abs() < 1e-8 * n as f64,
+                "n={n}"
+            );
+        }
+        let back = fft::irfft(
+            &fft::rfft(&a, None, -1, Norm::Backward).unwrap(),
+            Some(n),
+            -1,
+            Norm::Backward,
+        )
+        .unwrap();
+        for (g, w) in back.to_vec().iter().zip(data(n)) {
+            assert!((g - w).abs() < 1e-9, "n={n}");
+        }
+    }
+}
+
+#[test]
+fn mixed_radix_fft_inverts() {
+    for n in [6, 12, 15, 30, 60, 1000, 3 * 5 * 7] {
+        let a = vec1(data(n));
+        let f = fft::fft(&a, None, -1, Norm::Backward).unwrap();
+        let back = fft::ifft(&f, None, -1, Norm::Backward).unwrap();
+        for (g, w) in back.to_vec().iter().zip(data(n)) {
+            assert!((g.re - w).abs() < 1e-9 && g.im.abs() < 1e-9, "n={n}");
+        }
+    }
+}
+
+#[test]
+fn sort_norm_astype_on_long_inputs() {
+    let v = data(5000);
+    let mut want = v.clone();
+    want.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    assert_eq!(vec1(v.clone()).sorted(0).unwrap().to_vec(), want);
+    let sq: f64 = v.iter().map(|x| x * x).sum::<f64>().sqrt();
+    let got = linalg::norm(&vec1(v.clone()), None, None, false)
+        .unwrap()
+        .to_vec()[0];
+    assert!((got - sq).abs() < 1e-9 * sq);
+    let f = vec1(v.clone()).astype::<f32>().unwrap().to_vec();
+    assert!(f.iter().zip(&v).all(|(a, b)| *a == *b as f32));
+    assert!(
+        vec1(vec![1e300]).astype::<f32>().is_err()
+            || vec1(vec![1e300]).astype::<f32>().unwrap().to_vec()[0].is_infinite()
+    );
+}

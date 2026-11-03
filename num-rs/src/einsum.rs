@@ -156,7 +156,7 @@ fn contract_loops<T: Copy + Arith + Zero>(
         .copied()
         .filter(|l| !output.contains(l))
         .collect();
-    let data: Vec<Vec<T>> = operands.iter().map(|a| a.to_vec()).collect();
+    let data: Vec<_> = operands.iter().map(|a| a.c_data()).collect();
     // stride of each label in each operand (zero where it is absent or broadcast)
     let strides_of = |label: char| -> Vec<usize> {
         inputs

@@ -240,13 +240,18 @@ fn dft(input: &[C]) -> Vec<C> {
         .map(|r| dft(&(0..m).map(|j| input[j * p + r]).collect::<Vec<_>>()))
         .collect();
     let w = twiddles(n, n);
+    // the p-th roots of unity that combine the p sub-transforms, and a buffer for the twiddled values of one column
+    let roots: Vec<C> = (0..p * p).map(|i| w[(i / p) * (i % p) * m % n]).collect();
+    let mut t = vec![c(0.0, 0.0); p];
     let mut out = vec![c(0.0, 0.0); n];
     for k in 0..m {
-        let t: Vec<C> = (0..p).map(|r| mul(subs[r][k], w[(r * k) % n])).collect();
+        for (r, slot) in t.iter_mut().enumerate() {
+            *slot = mul(subs[r][k], w[(r * k) % n]);
+        }
         for q in 0..p {
             let mut acc = c(0.0, 0.0);
             for (r, &tr) in t.iter().enumerate() {
-                let z = mul(tr, w[(r * q * m) % n]);
+                let z = mul(tr, roots[r * p + q]);
                 acc = c(acc.re + z.re, acc.im + z.im);
             }
             out[k + q * m] = acc;

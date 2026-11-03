@@ -80,19 +80,31 @@ macro_rules! larfx_wrapper {
 
 larfx_wrapper!(
     /// Real Single Precision implementation of `larfx`
-    slarfx, slarfx_m, f32, slarf_m
+    slarfx,
+    slarfx_m,
+    f32,
+    slarf_m
 );
 larfx_wrapper!(
     /// Real Double Precision implementation of `larfx`
-    dlarfx, dlarfx_m, f64, dlarf_m
+    dlarfx,
+    dlarfx_m,
+    f64,
+    dlarf_m
 );
 larfx_wrapper!(
     /// Complex Single Precision implementation of `larfx`
-    clarfx, clarfx_m, num_core::complex::Complex<f32>, clarf_m
+    clarfx,
+    clarfx_m,
+    num_core::complex::Complex<f32>,
+    clarf_m
 );
 larfx_wrapper!(
     /// Complex Double Precision implementation of `larfx`
-    zlarfx, zlarfx_m, num_core::complex::Complex<f64>, zlarf_m
+    zlarfx,
+    zlarfx_m,
+    num_core::complex::Complex<f64>,
+    zlarf_m
 );
 
 type LarfFn<N> = for<'a, 'b, 'c, 'd> fn(

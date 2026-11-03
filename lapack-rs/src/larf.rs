@@ -121,19 +121,39 @@ macro_rules! larf_wrapper {
 
 larf_wrapper!(
     /// Real Single Precision implementation of larf
-    slarf, slarf_m, f32, Trans::Transpose, sgemv, sger
+    slarf,
+    slarf_m,
+    f32,
+    Trans::Transpose,
+    sgemv,
+    sger
 );
 larf_wrapper!(
     /// Real Double Precision implementation of larf
-    dlarf, dlarf_m, f64, Trans::Transpose, dgemv, dger
+    dlarf,
+    dlarf_m,
+    f64,
+    Trans::Transpose,
+    dgemv,
+    dger
 );
 larf_wrapper!(
     /// Complex Single Precision implementation of larf
-    clarf, clarf_m, num_core::complex::Complex<f32>, Trans::ConjugateTranspose, cgemv, cgerc
+    clarf,
+    clarf_m,
+    num_core::complex::Complex<f32>,
+    Trans::ConjugateTranspose,
+    cgemv,
+    cgerc
 );
 larf_wrapper!(
     /// Complex Double Precision implementation of larf
-    zlarf, zlarf_m, num_core::complex::Complex<f64>, Trans::ConjugateTranspose, zgemv, zgerc
+    zlarf,
+    zlarf_m,
+    num_core::complex::Complex<f64>,
+    Trans::ConjugateTranspose,
+    zgemv,
+    zgerc
 );
 
 #[allow(clippy::too_many_arguments, clippy::if_not_else)]

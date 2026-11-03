@@ -1,0 +1,33 @@
+# `anvil deny` (cargo-deny): what may come into the build. Only crates.io, a short list of permissive licences,
+# and no known vulnerability. Duplicated versions are reported, not refused.
+
+[graph]
+all-features = true
+
+[advisories]
+# A yanked release is reported; an advisory with no fixed release fails the check.
+yanked = "warn"
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.8
+# The list is what may come in, not what is in today.
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

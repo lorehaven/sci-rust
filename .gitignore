@@ -7,3 +7,6 @@ target/
 **/Cargo.lock
 # gfortran module interface files -- build artefacts
 *.mod
+# CI artefacts (coverage stage)
+lcov.info
+coverage.txt

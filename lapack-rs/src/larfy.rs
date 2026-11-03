@@ -97,19 +97,43 @@ macro_rules! larfy_wrapper {
 
 larfy_wrapper!(
     /// Real Single Precision implementation of `larfy`
-    slarfy, slarfy_m, f32, ssymv, sdot, saxpy, ssyr2
+    slarfy,
+    slarfy_m,
+    f32,
+    ssymv,
+    sdot,
+    saxpy,
+    ssyr2
 );
 larfy_wrapper!(
     /// Real Double Precision implementation of `larfy`
-    dlarfy, dlarfy_m, f64, dsymv, ddot, daxpy, dsyr2
+    dlarfy,
+    dlarfy_m,
+    f64,
+    dsymv,
+    ddot,
+    daxpy,
+    dsyr2
 );
 larfy_wrapper!(
     /// Complex Single Precision implementation of `larfy`
-    clarfy, clarfy_m, num_core::complex::Complex<f32>, chemv, cdotc, caxpy, cher2
+    clarfy,
+    clarfy_m,
+    num_core::complex::Complex<f32>,
+    chemv,
+    cdotc,
+    caxpy,
+    cher2
 );
 larfy_wrapper!(
     /// Complex Double Precision implementation of `larfy`
-    zlarfy, zlarfy_m, num_core::complex::Complex<f64>, zhemv, zdotc, zaxpy, zher2
+    zlarfy,
+    zlarfy_m,
+    num_core::complex::Complex<f64>,
+    zhemv,
+    zdotc,
+    zaxpy,
+    zher2
 );
 
 #[allow(clippy::too_many_arguments)]

@@ -1,14 +1,14 @@
 # Every push to master, every pull request, and - at two o'clock Warsaw time, through summer and winter time alike -
-# the nightly run. The scheduled run is the `parity` and `bench` stages alone: every other stage opts out with
-# `event != 'schedule'`, so pushes and pull requests are what they were.
+# the nightly run. The scheduled run is the `coverage`, `parity` and `bench` stages alone: the stages of a push and a pull
+# request opt out with `event != 'schedule'`, so pushes and pull requests are what they were.
 #
 # The stages are the unit of "run with parameters" (the UI) and of `--stage` (the CLI): naming a stage runs it whatever
 # its `when` says, and drops the `needs` on stages that were not named. So any of them can be run by itself:
 #
 #   conveyor run lorehaven/sci-rust --stage lint
 #   conveyor run lorehaven/sci-rust --stage format,lint,deps --wait
-#   conveyor run lorehaven/sci-rust --stage build,test,coverage --wait      # coverage on a pull request
-#   conveyor run lorehaven/sci-rust --stage parity,bench --wait             # the nightly run, now
+#   conveyor run lorehaven/sci-rust --stage coverage --wait                 # coverage of a branch, now
+#   conveyor run lorehaven/sci-rust --stage coverage,parity,bench --wait    # the nightly run, now
 #
 # stage      on a push   on a pull request   nightly   artifacts
 # format     yes         yes                 -
@@ -16,7 +16,7 @@
 # deps       yes         yes                 -
 # build      yes         yes                 -
 # test       yes         yes                 -
-# coverage   yes         by name only        -         lcov.info, coverage.txt
+# coverage   by name     by name             yes       lcov.info, coverage.txt
 # parity     by name     by name             yes       target/ci/parity.log, parity-summary.txt
 # bench      by name     by name             yes       target/perf/ (timings, report, comparison, machine)
 
@@ -85,17 +85,18 @@ image = "ossiriand.arda:8080/forge/ci/rust-builder:latest"
 env   = { RUST_BACKTRACE = "1" }
 steps = [{ anvil = "test --all" }]
 
-# ---------------------------------------------------------------- coverage
-# Line coverage of the whole workspace. Run on a push only; a pull request gets it by naming the stage. The reference
-# tree is fetched first (`REFERENCE_OPTIONAL`: without it the job carries on, and the parity tests - which cover most of
-# lapack-rs - are not counted), so the report is the coverage of the parity suite as well as of the unit tests.
+# ---------------------------------------------------------------- coverage (nightly, or on request)
+# Line coverage of the whole workspace, parity suite included: the reference tree is fetched first, since the parity tests
+# are most of what exercises lapack-rs. That makes it a 15-20 minute job (an instrumented debug build of the parity tests,
+# and 900-odd of them run unoptimised), so a push does not start it: it runs every night and when it is asked for by name
+# (any branch, any time). `REFERENCE_OPTIONAL`: without the reference the job carries on and the parity tests are not
+# counted.
 #
 # `--lcov` and the text table are separate report formats and one invocation makes one, so the run that exercises the
 # tests is kept report-less and both reports are made from its profile data.
 [[stage]]
-name  = "coverage"
-when  = "event == 'push'"
-needs = ["build"]
+name = "coverage"
+when = "event == 'schedule'"
 
 [[stage.job]]
 name      = "coverage"
@@ -130,13 +131,13 @@ artifacts = ["target/ci/parity.log", "target/ci/parity-summary.txt"]
 
 # ---------------------------------------------------------------- bench (nightly)
 # The full performance run: the catalog of 2284 cases, Rust against the reference Fortran built with gfortran -O3, then its
-# report and a comparison with the baseline committed in lapack-rs/perf. After `parity` so that the numbers are of code
-# that is right, and so that the two builds do not share a node's cores. The comparison reports; put PERF_FAIL_ABOVE (a
+# report and a comparison with the baseline committed in lapack-rs/perf. After `parity` and `coverage` so that the numbers
+# are of code that is right, and so that the builds and test runs do not share a node's cores with the timing. The comparison reports; put PERF_FAIL_ABOVE (a
 # factor, e.g. 1.10) in the job's `env` to make a slower geometric mean fail the night. About 40 minutes with the build.
 [[stage]]
 name  = "bench"
 when  = "event == 'schedule'"
-needs = ["parity"]
+needs = ["parity", "coverage"]
 
 [[stage.job]]
 name      = "catalog"

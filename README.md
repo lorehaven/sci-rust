@@ -14,9 +14,9 @@ stage can be run by itself (`conveyor run lorehaven/sci-rust --stage lint,test -
 | `deps` | `anvil machete`, `audit`, `deny` (`deny.toml`) | push, pull request | |
 | `build` | `anvil build --all`, after the three above | push, pull request | |
 | `test` | `anvil test --all`, doctests included; the Fortran parity tests are left out here | push, pull request | |
-| `coverage` | `cargo llvm-cov` over the workspace, with the parity tests when the reference can be fetched | push; a pull request by name | `lcov.info`, `coverage.txt` |
+| `coverage` | `cargo llvm-cov` over the workspace, with the parity tests when the reference can be fetched (15-20 minutes) | nightly; by name | `lcov.info`, `coverage.txt` |
 | `parity` | every routine against the reference Fortran LAPACK, bit for bit, in release mode | nightly (02:00 Warsaw); by name | `target/ci/parity.log`, `parity-summary.txt` |
-| `bench` | the full catalog (2284 cases, Rust against Fortran `-O3`), its report, and the comparison with `lapack-rs/perf` | nightly, after `parity`; by name | `target/perf/`: `catalog.tsv`, `report/{report.md,report.html,results.csv}`, `perf-diff.md`, `machine.txt` |
+| `bench` | the full catalog (2284 cases, Rust against Fortran `-O3`), its report, and the comparison with `lapack-rs/perf` | nightly, after `parity` and `coverage`; by name | `target/perf/`: `catalog.tsv`, `report/{report.md,report.html,results.csv}`, `perf-diff.md`, `machine.txt` |
 
 `scripts/ci-reference.sh` fetches the reference LAPACK at the commit `lapack-rs/README.md` names into `external/lapack` and
 installs `gfortran` and `python3` if the image lacks them; `scripts/ci-parity.sh` and `scripts/ci-bench.sh` are the two

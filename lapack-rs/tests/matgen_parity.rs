@@ -1248,18 +1248,17 @@ fn same<T: Elem>(a: &[T], b: &[T], what: &str, case: &str) {
 /// Like [`same`], for `clatmt`/`zlatmt`: the reference there calls the *real*
 /// `DLARND( 5, ISEED )` (an undefined `IDIST`, so the function result is
 /// whatever the stack held) and stores it into `DUMMY`, which can leak into
-/// elements outside the band. Those elements are not comparable; every other
-/// element still is.
+/// elements outside the band. The port returns `0` for those elements, so an element the port left
+/// at zero may hold anything in the reference - and what the stack held depends on the compiler
+/// (a pointer's bits on one gfortran, a normal number on another). Every other element is compared
+/// bit for bit.
 fn same_except_dlarnd_garbage<T: Elem>(a: &[T], b: &[T], what: &str, case: &str) {
     assert_eq!(a.len(), b.len(), "{what}: length, {case}");
-    let zero_or_stack = |r: u64, f: u64| {
-        let mag = |x: u64| x & !(1 << 63);
-        r == f || (mag(r) == 0 && (mag(f) == 0 || mag(f) < (1 << 52)))
-    };
+    let is_zero = |x: u64| x & !(1 << 63) == 0;
     for (k, (x, y)) in a.iter().zip(b).enumerate() {
         let ([xr, xi], [yr, yi]) = (x.bits(), y.bits());
         assert!(
-            zero_or_stack(xr, yr) && zero_or_stack(xi, yi),
+            (xr == yr || is_zero(xr)) && (xi == yi || is_zero(xi)),
             "{what}: element {k} differs ({x:?} vs {y:?}), {case}"
         );
     }

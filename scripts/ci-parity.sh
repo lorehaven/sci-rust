@@ -17,7 +17,8 @@ rc=0
 # lower bound panics only with debug assertions on), and the plain `test` stage of the pipeline runs those.
 cargo test -p lapack-rs --release --no-fail-fast >target/ci/parity.log 2>&1 || rc=1
 
-grep -E '^test result|^test .* FAILED|panicked at|^failures:' target/ci/parity.log >target/ci/parity-summary.txt || true
+# A panic's message is on the line after it: that is what says which element, case and value.
+grep -E -A2 '^test result|^test .* FAILED|panicked at' target/ci/parity.log | grep -v '^--$' >target/ci/parity-summary.txt || true
 cat target/ci/parity-summary.txt
 
 if grep -q 'skipping Fortran parity tests\|reference LAPACK sources not found' target/ci/parity.log; then
